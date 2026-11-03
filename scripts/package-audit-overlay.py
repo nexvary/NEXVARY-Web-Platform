@@ -11,6 +11,15 @@ for name in files:
     if name.startswith(('app/','resources/','routes/','config/','lang/')):
         entries['nexvary_app/'+name]=path
     elif name=='public/.htaccess':entries['public_html/.htaccess']=path
+# Composer dependencies are prepared in CI without dev packages. Package the
+# complete production vendor tree so cPanel does not need Composer/network access.
+assert (root/'vendor/autoload.php').is_file(), 'Prepare production Composer vendor before packaging'
+installed=json.loads((root/'vendor/composer/installed.json').read_text())
+assert installed.get('dev') is False, 'Refuse to package development Composer dependencies'
+for name in ['composer.json', 'composer.lock']:
+    entries['nexvary_app/'+name]=root/name
+for path in (root/'vendor').rglob('*'):
+    if path.is_file():entries['nexvary_app/'+path.relative_to(root).as_posix()]=path
 # Vite output must exist and is shared between Laravel's manifest lookup and web root.
 assert (root/'public/build/manifest.json').is_file(), 'Run npm run build first'
 for path in (root/'public/build').rglob('*'):
@@ -25,12 +34,12 @@ Do not deploy until reviewed and explicitly authorized.
 1. Back up affected files and cached routes/config outside public_html.
 2. Verify production still matches the audited design branch; compare affected files.
 3. Extract in account HOME, where nexvary_app and public_html are siblings.
-4. Preserve .env, APP_KEY, database, uploads, vendor, public/index.php and existing build assets.
+4. Preserve .env, APP_KEY, database, uploads, public/index.php and existing build assets. Back up the old vendor outside the web root and replace it with the included production-only vendor; do not mix vendor versions. PHP 8.4+ is required by the existing Symfony runtime.
 5. From nexvary_app run php artisan optimize:clear then php artisan view:cache and php artisan route:cache.
 6. Check all four origins, English/Arabic, sitemap, robots, contact and login. Run scripts/audit-public-site.py against production.
 7. Verify .htaccess 301 on www HTTPS, static assets and query strings before approving completion.
 Rollback: restore only affected files/caches from backup. Keep current DB/env/uploads.
-No migrations, seeders, dependency installation, setup endpoint or credentials are included.
+No migrations, seeders, setup endpoint or credentials are included. Updated Composer runtime dependencies are included; no online installation on cPanel is needed.
 Apache rules must be tested on staging with the same cPanel/LiteSpeed configuration before production.
 '''
 out=root/'artifacts/NEXVARY-cPanel-Audit-Overlay.zip';out.parent.mkdir(exist_ok=True)

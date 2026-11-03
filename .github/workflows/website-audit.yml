@@ -68,6 +68,14 @@ jobs:
               npx --yes --package=lighthouse@12.8.2 lighthouse "$url" "${preset[@]}" --chrome-flags='--headless --no-sandbox' --output=json --output=html --output-path="artifacts/performance/$target-$mode" --only-categories=performance,accessibility,best-practices,seo
             done
           done
+      - name: Prepare production-only Composer runtime
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+          php artisan view:cache
+          php artisan route:cache
+          curl -fsS http://127.0.0.1:8000/ > /dev/null
+          curl -fsS 'http://127.0.0.1:8000/services?lang=ar' > /dev/null
+          php artisan optimize:clear
       - name: Package safe cPanel overlay
         run: python3 scripts/package-audit-overlay.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
