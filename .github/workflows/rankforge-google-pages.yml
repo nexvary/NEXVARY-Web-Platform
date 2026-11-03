@@ -1,0 +1,30 @@
+name: RankForge Google Public Pages
+on:
+  push:
+    branches: [feature/rankforge-google-branding]
+  pull_request:
+    paths:
+      - public/rankforge/**
+      - scripts/build-rankforge-pages.py
+      - tests/static_rankforge_check.py
+      - .github/workflows/rankforge-google-pages.yml
+permissions:
+  contents: read
+jobs:
+  static-pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python scripts/build-rankforge-pages.py --check
+      - run: python -m pip install playwright==1.55.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/static_rankforge_check.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: RankForge-Google-Review-Pages
+          path: artifacts/rankforge-google-pages/
+          retention-days: 14
