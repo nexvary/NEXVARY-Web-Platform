@@ -1,0 +1,16 @@
+[
+  {
+    "locale": "en",
+    "project": "desktop",
+    "byte_identical": true,
+    "before_sha256": "db10accb14207994f53facad5043a2b40b1938570b79d65e18a53f8829501b10",
+    "after_sha256": "db10accb14207994f53facad5043a2b40b1938570b79d65e18a53f8829501b10"
+  },
+  {
+    "locale": "ar",
+    "project": "android15",
+    "byte_identical": true,
+    "before_sha256": "5a93e46672ca07fa9d05a96d4e27f96fd89efa69e5b7d5bcc9f4021b49c70aad",
+    "after_sha256": "5a93e46672ca07fa9d05a96d4e27f96fd89efa69e5b7d5bcc9f4021b49c70aad"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "entries_verified": 7957,
+  "matches_ci_tested_full_zip": true,
+  "source_run": 41728524449,
+  "commit": "dfee3c602525f35b57479204920a472b02eb5682",
+  "overlay_sha256": "23ad78854ae555ec7ced5b0a419f52e07f292948e2590559fa04948b6fdf1737",
+  "full_zip_sha256": "17a3a741138a6e974fe79baa5afff0c6df233bd437ffabd8fd4beea6d743157c"
+}

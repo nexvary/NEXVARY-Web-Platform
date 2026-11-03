@@ -1,0 +1,22 @@
+[
+  {
+    "url": "http://nexvary.com/",
+    "status": 301,
+    "redirect": "https://nexvary.com/"
+  },
+  {
+    "url": "https://nexvary.com/",
+    "status": 200,
+    "redirect": null
+  },
+  {
+    "url": "http://www.nexvary.com/",
+    "status": 301,
+    "redirect": "https://www.nexvary.com/"
+  },
+  {
+    "url": "https://www.nexvary.com/",
+    "status": 200,
+    "redirect": null
+  }
+]

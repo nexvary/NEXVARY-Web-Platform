@@ -1,0 +1,62 @@
+[
+  {
+    "name": "after-desktop.report.json",
+    "url": "https://localhost:8443/",
+    "fetchTime": "2026-11-03T22:09:21.547Z",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcp_ms": 763.172,
+    "cls": 0,
+    "tbt_ms": 0,
+    "runtimeError": null
+  },
+  {
+    "name": "after-mobile.report.json",
+    "url": "https://localhost:8443/",
+    "fetchTime": "2026-11-03T22:08:57.452Z",
+    "scores": {
+      "performance": 95,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcp_ms": 2856.116,
+    "cls": 0,
+    "tbt_ms": 0,
+    "runtimeError": null
+  },
+  {
+    "name": "before-desktop.report.json",
+    "url": "https://nexvary.com/",
+    "fetchTime": "2026-11-03T22:09:08.866Z",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcp_ms": 528.2760000000001,
+    "cls": 0,
+    "tbt_ms": 0,
+    "runtimeError": null
+  },
+  {
+    "name": "before-mobile.report.json",
+    "url": "https://nexvary.com/",
+    "fetchTime": "2026-11-03T22:08:44.667Z",
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcp_ms": 1965.851,
+    "cls": 0,
+    "tbt_ms": 0,
+    "runtimeError": null
+  }
+]
