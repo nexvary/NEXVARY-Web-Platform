@@ -79,6 +79,17 @@ final class PublicSeoRegressionTest extends TestCase
         $this->assertGreaterThanOrEqual(count(self::PATHS) * 2, count($seen));
     }
 
+    public function test_showcase_titles_and_descriptions_are_localized(): void
+    {
+        $en = $this->get('/our-work/nexvary-foodguard')->assertOk()->getContent();
+        $ar = $this->get('/our-work/nexvary-foodguard?lang=ar')->assertOk()->getContent();
+        foreach (['title' => '/<title>(.*?)<\/title>/s', 'description' => '/<meta name="description" content="([^"]+)"/'] as $field => $pattern) {
+            preg_match($pattern, $en, $english);
+            preg_match($pattern, $ar, $arabic);
+            $this->assertNotSame($english[1], $arabic[1], $field);
+        }
+    }
+
     public function test_unknown_public_url_returns_404(): void
     {
         $this->get('/audit-nonexistent-page-20261103')->assertNotFound();

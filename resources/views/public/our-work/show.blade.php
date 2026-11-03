@@ -1,13 +1,18 @@
 @php
     $safeProjectTitle = str((string) ($app->name ?? 'NEXVARY Project'))->squish()->limit(49, '');
-    $safeProjectDescription = str((string) ($app->summary ?? 'Published NEXVARY security project.'))->squish()->limit(155, '');
+    $projectLocale = app()->getLocale() === 'ar' ? 'ar' : 'en';
+    $summary = $projectLocale === 'ar' && !($app->is_development_showcase ?? false)
+        ? 'تعرف على مشروع '.$app->name.' من نيكسفاري لمنصة '.$app->platform.'، وراجع معلوماته المنشورة وحالة توفره وطرق الاستفسار عنه.'
+        : (string) ($app->summary ?? 'Published NEXVARY security project.');
+    $safeProjectDescription = str($summary)->squish()->limit(155, '');
     $technologies = is_string($app->technologies ?? null) ? (json_decode($app->technologies, true) ?: []) : ((array) ($app->technologies ?? []));
     $projectSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'SoftwareApplication',
         'name' => (string) $app->name,
         'description' => (string) $app->summary,
-        'url' => 'https://nexvary.com/our-work/'.$app->slug,
+        'url' => 'https://nexvary.com/our-work/'.$app->slug.($projectLocale === 'ar' ? '?lang=ar' : ''),
+        'inLanguage' => $projectLocale,
         'applicationCategory' => (string) ($app->category ?: 'SecurityApplication'),
         'operatingSystem' => (string) $app->platform,
         'publisher' => ['@id' => 'https://nexvary.com/#organization'],
@@ -17,7 +22,7 @@
 @endphp
 @extends('public.layout')
 
-@section('title', $safeProjectTitle.' | NEXVARY')
+@section('title', $safeProjectTitle.($projectLocale === 'ar' ? ' | نيكسفاري' : ' | NEXVARY'))
 @section('description', $safeProjectDescription)
 @section('canonical', 'https://nexvary.com/our-work/'.$app->slug)
 

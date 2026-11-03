@@ -2,9 +2,6 @@ name: Verified Website Audit
 on:
   push:
     branches: ['fix/verified-website-audit-20261103']
-  pull_request:
-    branches: ['refine/premium-multicolor-20261030']
-    paths: ['app/**', 'resources/**', 'routes/**', 'public/**', 'tests/**', 'scripts/**', '.github/workflows/website-audit.yml']
 permissions:
   contents: read
 concurrency:
@@ -35,6 +32,11 @@ jobs:
           mkdir -p artifacts/security
           npm audit --json > artifacts/security/npm-audit.json || true
           composer audit --format=json > artifacts/security/composer-audit.json || true
+      - name: Apache redirect regression
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2
+          python3 scripts/test-canonical-redirects.py
       - name: Prepare test runtime
         run: |
           cp .env.example .env
