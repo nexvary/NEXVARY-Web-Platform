@@ -16,6 +16,11 @@ final class SetLocale
         // Only English and Arabic have translated public templates.
         if ($request->routeIs('home', 'services', 'apps', 'safescan', 'about', 'contact',
             'privacy', 'terms', 'corporate.*', 'our-work.*')) {
+            // Consolidate legacy English aliases while retaining tracking queries.
+            if ($request->isMethod('GET') && $request->query('lang') === 'en') {
+                return redirect($request->fullUrlWithoutQuery('lang'), 301);
+            }
+
             app()->setLocale($request->query('lang') === 'ar' ? 'ar' : 'en');
 
             return $next($request);

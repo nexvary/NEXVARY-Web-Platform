@@ -26,7 +26,7 @@ final class PublicSeoRegressionTest extends TestCase
         foreach (['en', 'ar'] as $locale) {
             $titles = $descriptions = [];
             foreach (self::PATHS as $path) {
-                $html = $this->get($path.'?lang='.$locale)->assertOk()->getContent();
+                $html = $this->get($path.($locale === 'ar' ? '?lang=ar' : ''))->assertOk()->getContent();
                 preg_match('/<title>(.*?)<\/title>/s', $html, $title);
                 preg_match('/<meta name="description" content="([^"]+)"/', $html, $description);
                 $this->assertNotEmpty($title[1] ?? '', $path);
@@ -108,6 +108,15 @@ final class PublicSeoRegressionTest extends TestCase
         $this->assertStringContainsString('تعرف على مشروع', $arabic[1]);
         $this->assertStringContainsString('"inLanguage":"ar"', $ar);
         $this->assertStringContainsString('https://nexvary.com/our-work/audit-published-project?lang=ar', $ar);
+    }
+
+    public function test_legacy_english_alias_redirects_and_language_switch_uses_canonical_url(): void
+    {
+        $this->get('/services?lang=en')->assertStatus(301)->assertRedirect('http://localhost/services');
+        $this->get('/services?lang=en&utm_source=audit')->assertStatus(301)
+            ->assertRedirect('http://localhost/services?utm_source=audit');
+        $this->get('/services?lang=ar')->assertOk()
+            ->assertSee('class="nc-language" href="/services"', false);
     }
 
     public function test_unknown_public_url_returns_404(): void
