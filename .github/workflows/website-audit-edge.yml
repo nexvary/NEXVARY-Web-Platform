@@ -1,0 +1,48 @@
+name: Website Audit Microsoft Edge
+on:
+  push:
+    branches: ['fix/verified-website-audit-20261103']
+    paths: ['.github/workflows/website-audit-edge.yml', 'playwright.edge.config.ts']
+permissions:
+  contents: read
+jobs:
+  edge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: mbstring, pdo_sqlite, sqlite3
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci && npm run build
+      - name: Isolated runtime and HTTPS
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2
+          cp .env.example .env
+          printf '\nCACHE_STORE=array\nQUEUE_CONNECTION=sync\nSESSION_DRIVER=file\nDB_CONNECTION=sqlite\nDB_DATABASE=${{ github.workspace }}/database/database.sqlite\n' >> .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --force
+          php -S 127.0.0.1:8000 -t public scripts/audit-router.php > /tmp/audit-edge-server.log 2>&1 &
+          python3 scripts/serve-audit-https.py > /tmp/audit-edge-tls.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          exit 1
+      - run: npx playwright install --with-deps msedge
+      - run: npx playwright test --config=playwright.edge.config.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: website-audit-edge
+          path: |
+            artifacts/
+            test-results/
+            playwright-report/
+          retention-days: 30
