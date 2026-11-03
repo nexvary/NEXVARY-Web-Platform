@@ -112,9 +112,9 @@ final class PublicSeoRegressionTest extends TestCase
 
     public function test_legacy_english_alias_redirects_and_language_switch_uses_canonical_url(): void
     {
-        $this->get('/services?lang=en')->assertStatus(301)->assertRedirect('http://localhost/services');
+        $this->get('/services?lang=en')->assertStatus(301)->assertRedirect(url('/services'));
         $this->get('/services?lang=en&utm_source=audit')->assertStatus(301)
-            ->assertRedirect('http://localhost/services?utm_source=audit');
+            ->assertRedirect(url('/services').'?utm_source=audit');
         $this->get('/services?lang=ar')->assertOk()
             ->assertSee('class="nc-language" href="/services"', false);
     }
