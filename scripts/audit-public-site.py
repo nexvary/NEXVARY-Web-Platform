@@ -56,4 +56,29 @@ while queue and len(seen)<100:
     if q.get('lang')==['ar']:dest+='?lang=ar'
     if dest not in seen:queue.append(dest)
  summary['pages'].append(m);print(path,m.get('status'),m.get('titles'),flush=True)
+# Fail release checks for broken crawlable destinations and invalid page metadata.
+from collections import defaultdict
+issues=[]
+for page in summary['pages']:
+ if page.get('status') != 200:
+  issues.append({'url':page['url'],'issue':'non-200 internal page','status':page.get('status')});continue
+ relative=page['url'][len(base):]
+ parsed=urlsplit(relative)
+ expected='https://nexvary.com'+(parsed.path or '/')+('?lang=ar' if parse_qs(parsed.query).get('lang')==['ar'] else '')
+ for key in ['titles','descriptions','canonical']:
+  if len(page.get(key,[])) != 1 or not page[key][0]:issues.append({'url':page['url'],'issue':'invalid '+key})
+ if page.get('canonical') != [expected]:issues.append({'url':page['url'],'issue':'canonical mismatch','expected':expected})
+ if page.get('h1') != 1 or page.get('missing_alt'):issues.append({'url':page['url'],'issue':'heading or alt invariant'})
+ for schema in page.get('schema',[]):
+  if isinstance(schema,dict) and schema.get('error'):issues.append({'url':page['url'],'issue':'invalid JSON-LD'})
+for key in ['titles','descriptions']:
+ groups=defaultdict(list)
+ for page in summary['pages']:
+  if page.get(key):groups[' '.join(page[key])].append(page['url'])
+ for value,urls in groups.items():
+  if len(urls)>1:issues.append({'issue':'duplicate '+key,'urls':urls})
+summary['issues']=issues
 (out/'crawl.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+
+print('Audit issues:',len(issues))
+if issues:sys.exit(1)

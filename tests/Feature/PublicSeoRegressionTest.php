@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Illuminate\Support\Facades\DB;
 
 final class PublicSeoRegressionTest extends TestCase
 {
@@ -88,6 +89,25 @@ final class PublicSeoRegressionTest extends TestCase
             preg_match($pattern, $ar, $arabic);
             $this->assertNotSame($english[1], $arabic[1], $field);
         }
+    }
+
+    public function test_database_project_metadata_differs_between_languages(): void
+    {
+        DB::table('portfolio_apps')->insert([
+            'slug' => 'audit-published-project', 'name' => 'Audit Published Project',
+            'summary' => 'An owner-published project summary for validating localized metadata.',
+            'platform' => 'Web', 'category' => 'Software', 'distribution_mode' => 'showcase',
+            'is_published' => true, 'download_enabled' => false,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $en = $this->get('/our-work/audit-published-project')->assertOk()->getContent();
+        $ar = $this->get('/our-work/audit-published-project?lang=ar')->assertOk()->getContent();
+        preg_match('/<meta name="description" content="([^"]+)"/', $en, $english);
+        preg_match('/<meta name="description" content="([^"]+)"/', $ar, $arabic);
+        $this->assertNotSame($english[1], $arabic[1]);
+        $this->assertStringContainsString('تعرف على مشروع', $arabic[1]);
+        $this->assertStringContainsString('"inLanguage":"ar"', $ar);
+        $this->assertStringContainsString('https://nexvary.com/our-work/audit-published-project?lang=ar', $ar);
     }
 
     public function test_unknown_public_url_returns_404(): void

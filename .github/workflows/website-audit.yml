@@ -2,6 +2,7 @@ name: Verified Website Audit
 on:
   push:
     branches: ['fix/verified-website-audit-20261103']
+    paths: ['app/**', 'resources/**', 'routes/**', 'public/**', 'config/**', 'tests/**', 'scripts/**', 'package*.json', 'composer.*', 'playwright.audit.config.ts', '.github/workflows/website-audit.yml']
 permissions:
   contents: read
 concurrency:
