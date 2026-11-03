@@ -47,6 +47,7 @@ jobs:
           php artisan migrate --force
       - run: php artisan test --log-junit artifacts/phpunit.xml
       - name: Start isolated server
+        id: server
         run: |
           php -S 127.0.0.1:8000 -t public scripts/audit-router.php > /tmp/audit-server.log 2>&1 &
           python3 scripts/serve-audit-https.py > /tmp/audit-tls.log 2>&1 &
@@ -57,6 +58,7 @@ jobs:
       - name: Chrome, Firefox and iPhone Safari emulation
         run: npx playwright test --config=playwright.audit.config.ts
       - name: Lighthouse before production and after isolated build
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         run: |
           mkdir -p artifacts/performance
           export CHROME_PATH="$(find ~/.cache/ms-playwright -path '*/chrome-linux/chrome' -o -path '*/chrome-linux64/chrome' | head -1)"

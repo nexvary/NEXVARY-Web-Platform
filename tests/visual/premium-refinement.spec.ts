@@ -1,17 +1,35 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 const paths = ['/', '/about', '/services', '/research', '/cybersecurity', '/artificial-intelligence', '/contact', '/privacy', '/terms', '/apps', '/our-work', '/safescan'];
 for (const locale of ['en', 'ar']) {
-  test(`premium public pages, multicolor SVG and locale ${locale}`, async ({ page }, info) => {
+  test(`premium public pages, multicolor SVG and locale ${locale}`, async ({ page, browserName }, info) => {
     test.setTimeout(180_000);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    // WebKit's Playwright screenshot helper inserts an inline `body {}` style
+    // to synchronize animation frames. Strict production CSP correctly rejects
+    // that tooling style; do not attribute that exact capture-time warning to
+    // site code. Preserve it separately, and retain all other console errors.
+    const screenshotWarnings: string[] = [];
+    let capturing = false;
+    page.on('console', message => {
+      if (message.type() !== 'error') return;
+      const text = message.text();
+      if (browserName === 'webkit' && capturing && text === "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.") {
+        screenshotWarnings.push(text);
+      } else errors.push(text);
+    });
+    const capture: typeof page.screenshot = async options => {
+      capturing = true;
+      try { return await page.screenshot(options); }
+      finally { capturing = false; }
+    };
     // Production checks must not label a post-deployment capture as a before image.
     if (!String(info.project.use.baseURL).startsWith('https://nexvary.com')) {
       await page.goto(`https://nexvary.com/?lang=${locale}`, { waitUntil: 'networkidle' });
-      await page.screenshot({ path: `artifacts/screenshots/premium-before-${locale}-${info.project.name}.png`, fullPage: true });
+      await capture({ path: `artifacts/screenshots/premium-before-${locale}-${info.project.name}.png`, fullPage: true });
     }
     for (const path of paths) {
       const response = await page.goto(`${path}?lang=${locale}`, { waitUntil: 'networkidle' });
@@ -51,8 +69,13 @@ for (const locale of ['en', 'ar']) {
       for (const icon of await icons.all()) await expect(icon).toHaveAttribute('aria-hidden', 'true');
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
       expect(axe.violations, path).toEqual([]);
-      await page.screenshot({ path: `artifacts/screenshots/premium-after-${path.replaceAll('/', '_') || 'home'}-${locale}-${info.project.name}.png`, fullPage: true });
+      await capture({ path: `artifacts/screenshots/premium-after-${path.replaceAll('/', '_') || 'home'}-${locale}-${info.project.name}.png`, fullPage: true });
     }
+    await mkdir('artifacts/tooling', { recursive: true });
+    await writeFile(`artifacts/tooling/screenshot-csp-${locale}-${info.project.name}.json`, JSON.stringify({
+      source: 'Playwright inPagePrepareForScreenshots syncAnimations inline style',
+      productionCspChanged: false, screenshotWarnings,
+    }, null, 2));
     expect(errors).toEqual([]);
   });
   test(`narrow viewport and card alignment ${locale}`, async ({ page }) => {
