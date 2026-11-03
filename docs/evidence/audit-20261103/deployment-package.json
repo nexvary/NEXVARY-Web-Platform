@@ -1,0 +1,9 @@
+{
+  "source_commit": "0a7ab5f00feb93cd01611706c5622b6ab3ba0102",
+  "zip_bytes": 10779219,
+  "sha256": "26824173b48c71edfc58dc87ccfc76c0c9880953a8fb7976aea5535c33c0c8dc",
+  "hashed_entries": 7956,
+  "all_entry_hashes_verified": true,
+  "composer_dev_dependencies": false,
+  "env_database_uploads_front_controller_included": false
+}

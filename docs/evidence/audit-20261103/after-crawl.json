@@ -1,0 +1,4222 @@
+{
+  "environment": "curl raw HTTP, no cookies, sequential read-only crawl",
+  "base": "http://127.0.0.1:8000",
+  "time_utc": "2026-11-03T19:14:35Z",
+  "pages": [
+    {
+      "url": "http://127.0.0.1:8000/",
+      "final": "http://127.0.0.1:8000/",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.02696,
+      "total_s": 0.027956,
+      "bytes": 20540,
+      "sha256": "235c9b451875102c7c85866dbc673e00d6ee3ec217f1aa8ea3769a4c9ad0e520",
+      "titles": [
+        "Nexvary Inc | Technology, Research & Innovation"
+      ],
+      "descriptions": [
+        "Nexvary Inc develops cybersecurity, artificial intelligence and software through focused engineering, digital research and innovation."
+      ],
+      "canonical": [
+        "https://nexvary.com/"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/",
+        "ar": "https://nexvary.com/?lang=ar",
+        "x-default": "https://nexvary.com/"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/about",
+        "#our-focus",
+        "mailto:info@nexvary.com",
+        "/contact",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/hero-seal-960.jpg",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Nexvary Inc | Technology, Research & Innovation",
+      "og:description": "Nexvary Inc develops cybersecurity, artificial intelligence and software through focused engineering, digital research and innovation.",
+      "og:url": "https://nexvary.com/",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/?lang=ar",
+      "final": "http://127.0.0.1:8000/?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.012786,
+      "total_s": 0.013481,
+      "bytes": 21910,
+      "sha256": "34cbe1783f673a985f8e1338cbc013f20978c493bcb88d3a731ba38e4d8c573d",
+      "titles": [
+        "نيكسفاري | التقنية والبحث والابتكار"
+      ],
+      "descriptions": [
+        "نيكسفاري تطوّر تقنيات الأمن السيبراني والذكاء الاصطناعي والبرمجيات من خلال البحث والابتكار."
+      ],
+      "canonical": [
+        "https://nexvary.com/?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/",
+        "ar": "https://nexvary.com/?lang=ar",
+        "x-default": "https://nexvary.com/"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/about?lang=ar",
+        "#our-focus",
+        "mailto:info@nexvary.com",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/hero-seal-960.jpg",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "نيكسفاري | التقنية والبحث والابتكار",
+      "og:description": "نيكسفاري تطوّر تقنيات الأمن السيبراني والذكاء الاصطناعي والبرمجيات من خلال البحث والابتكار.",
+      "og:url": "https://nexvary.com/?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/services",
+      "final": "http://127.0.0.1:8000/services",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.011286,
+      "total_s": 0.012046,
+      "bytes": 15426,
+      "sha256": "3f17b7f9c7b654180063bac904dc1807f731b61a23938b109feb2581afc1959e",
+      "titles": [
+        "Technology | Nexvary Inc"
+      ],
+      "descriptions": [
+        "Nexvary research and development disciplines: cybersecurity, artificial intelligence and software engineering."
+      ],
+      "canonical": [
+        "https://nexvary.com/services"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/services",
+        "ar": "https://nexvary.com/services?lang=ar",
+        "x-default": "https://nexvary.com/services"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/services?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/cybersecurity",
+        "/artificial-intelligence",
+        "/research",
+        "/research",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Technology | Nexvary Inc",
+      "og:description": "Nexvary research and development disciplines: cybersecurity, artificial intelligence and software engineering.",
+      "og:url": "https://nexvary.com/services",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/services?lang=ar",
+      "final": "http://127.0.0.1:8000/services?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.008437,
+      "total_s": 0.009235,
+      "bytes": 16376,
+      "sha256": "9c2fd7cb6fac66658ebfefba40a72ae8d9c0e82252886adfecc88ab96c212518",
+      "titles": [
+        "التقنية | نيكسفاري"
+      ],
+      "descriptions": [
+        "مجالات البحث والتطوير في نيكسفاري: الأمن السيبراني والذكاء الاصطناعي وهندسة البرمجيات."
+      ],
+      "canonical": [
+        "https://nexvary.com/services?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/services",
+        "ar": "https://nexvary.com/services?lang=ar",
+        "x-default": "https://nexvary.com/services"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/services",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/cybersecurity?lang=ar",
+        "/artificial-intelligence?lang=ar",
+        "/research?lang=ar",
+        "/research?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "التقنية | نيكسفاري",
+      "og:description": "مجالات البحث والتطوير في نيكسفاري: الأمن السيبراني والذكاء الاصطناعي وهندسة البرمجيات.",
+      "og:url": "https://nexvary.com/services?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work",
+      "final": "http://127.0.0.1:8000/our-work",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.023529,
+      "total_s": 0.02508,
+      "bytes": 26846,
+      "sha256": "e84e52f99e325cd233173604e14e40c17b77519a1464d11f4399cc98d7efbcfa",
+      "titles": [
+        "NEXVARY Projects & Products"
+      ],
+      "descriptions": [
+        "Explore NEXVARY products and projects with explicit lifecycle status, technologies and verified public links."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work",
+        "ar": "https://nexvary.com/our-work?lang=ar",
+        "x-default": "https://nexvary.com/our-work"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/our-work/nexvary-recorder-studio",
+        "/our-work/nexvary-recorder-studio",
+        "/our-work/nexvary-foodguard",
+        "/our-work/nexvary-foodguard",
+        "/our-work/nexvary-promptforge",
+        "/our-work/nexvary-promptforge",
+        "/our-work/nexvary-realestate-ai-os",
+        "/our-work/nexvary-realestate-ai-os",
+        "/our-work/nexvary-meta-security",
+        "/our-work/nexvary-meta-security",
+        "/our-work/safescan",
+        "/our-work/safescan",
+        "https://nexvary.com/safescan",
+        "/our-work/tower-guard",
+        "/our-work/tower-guard",
+        "/our-work/audio-shield",
+        "/our-work/audio-shield",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY Projects & Products",
+      "og:description": "Explore NEXVARY products and projects with explicit lifecycle status, technologies and verified public links.",
+      "og:url": "https://nexvary.com/our-work",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.012667,
+      "total_s": 0.013359,
+      "bytes": 28587,
+      "sha256": "577be07ae5d5f5de359ad6cd8092bd0d5aba068ae9a8aa44c23f470f522f6626",
+      "titles": [
+        "مشروعات ومنتجات NEXVARY"
+      ],
+      "descriptions": [
+        "استعرض منتجات ومشروعات NEXVARY مع حالة التوفر والتقنيات والروابط المنشورة بوضوح."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work",
+        "ar": "https://nexvary.com/our-work?lang=ar",
+        "x-default": "https://nexvary.com/our-work"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/our-work/nexvary-recorder-studio?lang=ar",
+        "/our-work/nexvary-recorder-studio?lang=ar",
+        "/our-work/nexvary-foodguard?lang=ar",
+        "/our-work/nexvary-foodguard?lang=ar",
+        "/our-work/nexvary-promptforge?lang=ar",
+        "/our-work/nexvary-promptforge?lang=ar",
+        "/our-work/nexvary-realestate-ai-os?lang=ar",
+        "/our-work/nexvary-realestate-ai-os?lang=ar",
+        "/our-work/nexvary-meta-security?lang=ar",
+        "/our-work/nexvary-meta-security?lang=ar",
+        "/our-work/safescan?lang=ar",
+        "/our-work/safescan?lang=ar",
+        "https://nexvary.com/safescan",
+        "/our-work/tower-guard?lang=ar",
+        "/our-work/tower-guard?lang=ar",
+        "/our-work/audio-shield?lang=ar",
+        "/our-work/audio-shield?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "مشروعات ومنتجات NEXVARY",
+      "og:description": "استعرض منتجات ومشروعات NEXVARY مع حالة التوفر والتقنيات والروابط المنشورة بوضوح.",
+      "og:url": "https://nexvary.com/our-work?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/apps",
+      "final": "http://127.0.0.1:8000/apps",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.00797,
+      "total_s": 0.008303,
+      "bytes": 18018,
+      "sha256": "ab8bb72dad2ac8e24b156b37542e90251ee0e4cb52cbe6f2de41722bd42fab43",
+      "titles": [
+        "NEXVARY Security Applications"
+      ],
+      "descriptions": [
+        "Explore NEXVARY security applications for privacy, zero-storage inspection, threat intelligence, cellular awareness and digital forensics."
+      ],
+      "canonical": [
+        "https://nexvary.com/apps"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/apps",
+        "ar": "https://nexvary.com/apps?lang=ar",
+        "x-default": "https://nexvary.com/apps"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/apps?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/safescan",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY Security Applications",
+      "og:description": "Explore NEXVARY security applications for privacy, zero-storage inspection, threat intelligence, cellular awareness and digital forensics.",
+      "og:url": "https://nexvary.com/apps",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/apps?lang=ar",
+      "final": "http://127.0.0.1:8000/apps?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007718,
+      "total_s": 0.008024,
+      "bytes": 19230,
+      "sha256": "e77a57365d2d7785e0fae894a09e322ce97cc166afbde6b8cf2de803704da731",
+      "titles": [
+        "تطبيقات NEXVARY الأمنية"
+      ],
+      "descriptions": [
+        "تطبيقات NEXVARY للحماية الرقمية والخصوصية والفحص المحلي والاستخبارات الأمنية والتحليل الجنائي الرقمي."
+      ],
+      "canonical": [
+        "https://nexvary.com/apps?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/apps",
+        "ar": "https://nexvary.com/apps?lang=ar",
+        "x-default": "https://nexvary.com/apps"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/apps",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/safescan?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "تطبيقات NEXVARY الأمنية",
+      "og:description": "تطبيقات NEXVARY للحماية الرقمية والخصوصية والفحص المحلي والاستخبارات الأمنية والتحليل الجنائي الرقمي.",
+      "og:url": "https://nexvary.com/apps?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/safescan",
+      "final": "http://127.0.0.1:8000/safescan",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.008063,
+      "total_s": 0.008402,
+      "bytes": 18901,
+      "sha256": "fe8358aeab9f8d790fd8c8d12822856f9fbe9b9a679b64e1cd40d74ad24e5986",
+      "titles": [
+        "SafeScan Zero-Storage File Inspection"
+      ],
+      "descriptions": [
+        "SafeScan performs primary browser-side inspection without uploading file contents to NEXVARY, with optional SHA-256 reputation lookup."
+      ],
+      "canonical": [
+        "https://nexvary.com/safescan"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/safescan",
+        "ar": "https://nexvary.com/safescan?lang=ar",
+        "x-default": "https://nexvary.com/safescan"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/safescan?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "SafeScan Zero-Storage File Inspection",
+      "og:description": "SafeScan performs primary browser-side inspection without uploading file contents to NEXVARY, with optional SHA-256 reputation lookup.",
+      "og:url": "https://nexvary.com/safescan",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/safescan?lang=ar",
+      "final": "http://127.0.0.1:8000/safescan?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007733,
+      "total_s": 0.008119,
+      "bytes": 20151,
+      "sha256": "d04ef12f8f46c2761dd21e15c0f28b31fde90079b50a230adfb02d07c310d123",
+      "titles": [
+        "SafeScan | فحص الملفات دون تخزين"
+      ],
+      "descriptions": [
+        "SafeScan يفحص خصائص الملفات محليًا داخل المتصفح دون رفع محتوى الملف إلى NEXVARY، مع خيار استخدام بصمة SHA-256 فقط."
+      ],
+      "canonical": [
+        "https://nexvary.com/safescan?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/safescan",
+        "ar": "https://nexvary.com/safescan?lang=ar",
+        "x-default": "https://nexvary.com/safescan"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/safescan",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "SafeScan | فحص الملفات دون تخزين",
+      "og:description": "SafeScan يفحص خصائص الملفات محليًا داخل المتصفح دون رفع محتوى الملف إلى NEXVARY، مع خيار استخدام بصمة SHA-256 فقط.",
+      "og:url": "https://nexvary.com/safescan?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/about",
+      "final": "http://127.0.0.1:8000/about",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007829,
+      "total_s": 0.008156,
+      "bytes": 13747,
+      "sha256": "0bfce86f19866974a69255629feb4e65fe13b0659ec7ede80cd4404f314d3c84",
+      "titles": [
+        "Company | Nexvary Inc"
+      ],
+      "descriptions": [
+        "Learn about Nexvary Inc, our software engineering principles and approach to research and security."
+      ],
+      "canonical": [
+        "https://nexvary.com/about"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/about",
+        "ar": "https://nexvary.com/about?lang=ar",
+        "x-default": "https://nexvary.com/about"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/about?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "mailto:info@nexvary.com",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Company | Nexvary Inc",
+      "og:description": "Learn about Nexvary Inc, our software engineering principles and approach to research and security.",
+      "og:url": "https://nexvary.com/about",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/about?lang=ar",
+      "final": "http://127.0.0.1:8000/about?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007422,
+      "total_s": 0.007745,
+      "bytes": 14633,
+      "sha256": "5cd276c9464ffd85da1faebd808100921b0bd852368590a5b3b188dca84e3404",
+      "titles": [
+        "الشركة | نيكسفاري"
+      ],
+      "descriptions": [
+        "تعرّف إلى نيكسفاري ومنهجها في هندسة البرمجيات والأمن والبحث."
+      ],
+      "canonical": [
+        "https://nexvary.com/about?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/about",
+        "ar": "https://nexvary.com/about?lang=ar",
+        "x-default": "https://nexvary.com/about"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/about",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "mailto:info@nexvary.com",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "الشركة | نيكسفاري",
+      "og:description": "تعرّف إلى نيكسفاري ومنهجها في هندسة البرمجيات والأمن والبحث.",
+      "og:url": "https://nexvary.com/about?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/contact",
+      "final": "http://127.0.0.1:8000/contact",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.010569,
+      "total_s": 0.010936,
+      "bytes": 15790,
+      "sha256": "451e08b304d61a05b617db839ffad2e6497954353d43ae3c9248951e65bf0ba8",
+      "titles": [
+        "Contact | Nexvary Inc"
+      ],
+      "descriptions": [
+        "Contact NEXVARY for cybersecurity, counter-surveillance, digital forensics, privacy technology, partnerships and technical support."
+      ],
+      "canonical": [
+        "https://nexvary.com/contact"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/contact",
+        "ar": "https://nexvary.com/contact?lang=ar",
+        "x-default": "https://nexvary.com/contact"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/contact?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Contact | Nexvary Inc",
+      "og:description": "Contact NEXVARY for cybersecurity, counter-surveillance, digital forensics, privacy technology, partnerships and technical support.",
+      "og:url": "https://nexvary.com/contact",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/contact?lang=ar",
+      "final": "http://127.0.0.1:8000/contact?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007554,
+      "total_s": 0.007923,
+      "bytes": 17106,
+      "sha256": "c65a1a5030dd830ca8a86a3bd739ea918554e852922340d4f5b1d25a354726b7",
+      "titles": [
+        "تواصل مع نيكسفاري"
+      ],
+      "descriptions": [
+        "تواصل مع NEXVARY بخصوص الأمن السيبراني ومكافحة التجسس الفني والتحليل الجنائي الرقمي وتقنيات الخصوصية والشراكات."
+      ],
+      "canonical": [
+        "https://nexvary.com/contact?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/contact",
+        "ar": "https://nexvary.com/contact?lang=ar",
+        "x-default": "https://nexvary.com/contact"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/contact",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "تواصل مع نيكسفاري",
+      "og:description": "تواصل مع NEXVARY بخصوص الأمن السيبراني ومكافحة التجسس الفني والتحليل الجنائي الرقمي وتقنيات الخصوصية والشراكات.",
+      "og:url": "https://nexvary.com/contact?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/privacy",
+      "final": "http://127.0.0.1:8000/privacy",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007492,
+      "total_s": 0.007793,
+      "bytes": 13930,
+      "sha256": "f0296853a3d73801213609cd10c6e8fd1c432b48c5291d64c50b1643aa53a6e6",
+      "titles": [
+        "Privacy Policy | NEXVARY"
+      ],
+      "descriptions": [
+        "Privacy information for the NEXVARY website, public forms and product surfaces."
+      ],
+      "canonical": [
+        "https://nexvary.com/privacy"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/privacy",
+        "ar": "https://nexvary.com/privacy?lang=ar",
+        "x-default": "https://nexvary.com/privacy"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Privacy Policy | NEXVARY",
+      "og:description": "Privacy information for the NEXVARY website, public forms and product surfaces.",
+      "og:url": "https://nexvary.com/privacy",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/privacy?lang=ar",
+      "final": "http://127.0.0.1:8000/privacy?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007233,
+      "total_s": 0.007539,
+      "bytes": 15150,
+      "sha256": "6355d65983ddbeba432446308718780441a32b6f3b96d41b7124b7ea2ab7ab1c",
+      "titles": [
+        "سياسة الخصوصية | NEXVARY"
+      ],
+      "descriptions": [
+        "سياسة الخصوصية لموقع NEXVARY ونماذج التواصل والخدمات العامة."
+      ],
+      "canonical": [
+        "https://nexvary.com/privacy?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/privacy",
+        "ar": "https://nexvary.com/privacy?lang=ar",
+        "x-default": "https://nexvary.com/privacy"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "سياسة الخصوصية | NEXVARY",
+      "og:description": "سياسة الخصوصية لموقع NEXVARY ونماذج التواصل والخدمات العامة.",
+      "og:url": "https://nexvary.com/privacy?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/terms",
+      "final": "http://127.0.0.1:8000/terms",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007373,
+      "total_s": 0.007685,
+      "bytes": 13629,
+      "sha256": "73f0bc7f88323d85c8a914993d5850f7271b127a7f5920706dc24a260ca84856",
+      "titles": [
+        "Terms | NEXVARY"
+      ],
+      "descriptions": [
+        "General terms for use of the NEXVARY website, public content and published product information."
+      ],
+      "canonical": [
+        "https://nexvary.com/terms"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/terms",
+        "ar": "https://nexvary.com/terms?lang=ar",
+        "x-default": "https://nexvary.com/terms"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/terms?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Terms | NEXVARY",
+      "og:description": "General terms for use of the NEXVARY website, public content and published product information.",
+      "og:url": "https://nexvary.com/terms",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/terms?lang=ar",
+      "final": "http://127.0.0.1:8000/terms?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007502,
+      "total_s": 0.007835,
+      "bytes": 14658,
+      "sha256": "de3dcd148d66b70b47439836da773796e0fe2a93f2b59ab87f3b68bcdd1d5fd5",
+      "titles": [
+        "الشروط | NEXVARY"
+      ],
+      "descriptions": [
+        "الشروط العامة لاستخدام موقع NEXVARY والمحتوى والمنتجات المنشورة."
+      ],
+      "canonical": [
+        "https://nexvary.com/terms?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/terms",
+        "ar": "https://nexvary.com/terms?lang=ar",
+        "x-default": "https://nexvary.com/terms"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/terms",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "الشروط | NEXVARY",
+      "og:description": "الشروط العامة لاستخدام موقع NEXVARY والمحتوى والمنتجات المنشورة.",
+      "og:url": "https://nexvary.com/terms?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/research",
+      "final": "http://127.0.0.1:8000/research",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007575,
+      "total_s": 0.008335,
+      "bytes": 13512,
+      "sha256": "596a19d73f96acaeba46fdbba45916bdd6bb7c3c1f15d86740c1885f3fead0b2",
+      "titles": [
+        "Research & Innovation | Nexvary Inc"
+      ],
+      "descriptions": [
+        "Nexvary Inc research and engineering: Research & Innovation. Explore our methods, capability boundaries and approach to practical validation."
+      ],
+      "canonical": [
+        "https://nexvary.com/research"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/research",
+        "ar": "https://nexvary.com/research?lang=ar",
+        "x-default": "https://nexvary.com/research"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/research?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Research & Innovation | Nexvary Inc",
+      "og:description": "Nexvary Inc research and engineering: Research & Innovation. Explore our methods, capability boundaries and approach to practical validation.",
+      "og:url": "https://nexvary.com/research",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/research?lang=ar",
+      "final": "http://127.0.0.1:8000/research?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007529,
+      "total_s": 0.007853,
+      "bytes": 14555,
+      "sha256": "4b31198005656273ae7e78938bbc0c178497323e0a024948fde739cbaf5b6d8a",
+      "titles": [
+        "البحث والابتكار | نيكسفاري"
+      ],
+      "descriptions": [
+        "ندرس الأنظمة الرقمية من خلال تجارب منهجية ومراجعة المصدر وتوثيق النتائج. البحث عملية لاختبار الأفكار، وليس ادعاءً بجاهزية منتج تجاري."
+      ],
+      "canonical": [
+        "https://nexvary.com/research?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/research",
+        "ar": "https://nexvary.com/research?lang=ar",
+        "x-default": "https://nexvary.com/research"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/research",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "البحث والابتكار | نيكسفاري",
+      "og:description": "ندرس الأنظمة الرقمية من خلال تجارب منهجية ومراجعة المصدر وتوثيق النتائج. البحث عملية لاختبار الأفكار، وليس ادعاءً بجاهزية منتج تجاري.",
+      "og:url": "https://nexvary.com/research?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/cybersecurity",
+      "final": "http://127.0.0.1:8000/cybersecurity",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.007292,
+      "total_s": 0.007664,
+      "bytes": 13339,
+      "sha256": "9cb4aebc5f438bf89d16a2b1befce475a317f65c12922e82c12755b76b2a861a",
+      "titles": [
+        "Cybersecurity | Nexvary Inc"
+      ],
+      "descriptions": [
+        "Nexvary Inc research and engineering: Cybersecurity. Explore our methods, capability boundaries and approach to practical validation."
+      ],
+      "canonical": [
+        "https://nexvary.com/cybersecurity"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/cybersecurity",
+        "ar": "https://nexvary.com/cybersecurity?lang=ar",
+        "x-default": "https://nexvary.com/cybersecurity"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/cybersecurity?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Cybersecurity | Nexvary Inc",
+      "og:description": "Nexvary Inc research and engineering: Cybersecurity. Explore our methods, capability boundaries and approach to practical validation.",
+      "og:url": "https://nexvary.com/cybersecurity",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/cybersecurity?lang=ar",
+      "final": "http://127.0.0.1:8000/cybersecurity?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.087123,
+      "total_s": 0.087594,
+      "bytes": 14666,
+      "sha256": "555a2b15f6efbeaade3b097a1e6cb769f0d4722aa67393a0f7366b88f896f46e",
+      "titles": [
+        "الأمن السيبراني | نيكسفاري"
+      ],
+      "descriptions": [
+        "يركّز توجهنا الهندسي على البرمجيات الدفاعية والتفويض الواضح وتقليل سطح الهجوم والتحليل القابل للتتبع. تحتاج إشارات البرمجيات إلى السياق والتحقق قبل اتخاذ القرارات."
+      ],
+      "canonical": [
+        "https://nexvary.com/cybersecurity?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/cybersecurity",
+        "ar": "https://nexvary.com/cybersecurity?lang=ar",
+        "x-default": "https://nexvary.com/cybersecurity"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/cybersecurity",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "الأمن السيبراني | نيكسفاري",
+      "og:description": "يركّز توجهنا الهندسي على البرمجيات الدفاعية والتفويض الواضح وتقليل سطح الهجوم والتحليل القابل للتتبع. تحتاج إشارات البرمجيات إلى السياق والتحقق قبل اتخاذ القرارات.",
+      "og:url": "https://nexvary.com/cybersecurity?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/artificial-intelligence",
+      "final": "http://127.0.0.1:8000/artificial-intelligence",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.091454,
+      "total_s": 0.091924,
+      "bytes": 13614,
+      "sha256": "1a1894d9399a1d3c0d2fb3a38ee1a7d695610ab907f5940e91430bde75e1527e",
+      "titles": [
+        "Artificial Intelligence | Nexvary Inc"
+      ],
+      "descriptions": [
+        "Nexvary Inc research and engineering: Artificial Intelligence. Explore our methods, capability boundaries and approach to practical validation."
+      ],
+      "canonical": [
+        "https://nexvary.com/artificial-intelligence"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/artificial-intelligence",
+        "ar": "https://nexvary.com/artificial-intelligence?lang=ar",
+        "x-default": "https://nexvary.com/artificial-intelligence"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/artificial-intelligence?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Artificial Intelligence | Nexvary Inc",
+      "og:description": "Nexvary Inc research and engineering: Artificial Intelligence. Explore our methods, capability boundaries and approach to practical validation.",
+      "og:url": "https://nexvary.com/artificial-intelligence",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/artificial-intelligence?lang=ar",
+      "final": "http://127.0.0.1:8000/artificial-intelligence?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.091671,
+      "total_s": 0.092235,
+      "bytes": 14883,
+      "sha256": "b3029dadd87f63a27a42a7db951003b0970e68be6813e166f387218271a569bb",
+      "titles": [
+        "الذكاء الاصطناعي | نيكسفاري"
+      ],
+      "descriptions": [
+        "نبحث مسارات عمل مدعومة بالذكاء الاصطناعي، مع حدود واضحة لمعالجة البيانات وقيود النماذج والمراجعة البشرية. تُقيَّم النتائج المولّدة وفق متطلبات الاستخدام المقصود."
+      ],
+      "canonical": [
+        "https://nexvary.com/artificial-intelligence?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/artificial-intelligence",
+        "ar": "https://nexvary.com/artificial-intelligence?lang=ar",
+        "x-default": "https://nexvary.com/artificial-intelligence"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/artificial-intelligence",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ]
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "الذكاء الاصطناعي | نيكسفاري",
+      "og:description": "نبحث مسارات عمل مدعومة بالذكاء الاصطناعي، مع حدود واضحة لمعالجة البيانات وقيود النماذج والمراجعة البشرية. تُقيَّم النتائج المولّدة وفق متطلبات الاستخدام المقصود.",
+      "og:url": "https://nexvary.com/artificial-intelligence?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-recorder-studio",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-recorder-studio",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.090935,
+      "total_s": 0.091482,
+      "bytes": 14043,
+      "sha256": "90af918dea7897251a80252a02c1925d20d793a05283a21373c85aa4134117b3",
+      "titles": [
+        "NEXVARY Recorder Studio | NEXVARY"
+      ],
+      "descriptions": [
+        "A recording studio in development for screen and voice capture, local audio workflows and user-controlled broadcasting."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-recorder-studio"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-recorder-studio",
+        "ar": "https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-recorder-studio"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/nexvary-recorder-studio?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY Recorder Studio",
+          "description": "A recording studio in development for screen and voice capture, local audio workflows and user-controlled broadcasting.",
+          "url": "https://nexvary.com/our-work/nexvary-recorder-studio",
+          "inLanguage": "en",
+          "applicationCategory": "Recording & Media",
+          "operatingSystem": "Android",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY Recorder Studio | NEXVARY",
+      "og:description": "A recording studio in development for screen and voice capture, local audio workflows and user-controlled broadcasting.",
+      "og:url": "https://nexvary.com/our-work/nexvary-recorder-studio",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-recorder-studio?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-recorder-studio?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.100703,
+      "total_s": 0.101214,
+      "bytes": 15013,
+      "sha256": "baa7b5442e8a8e0d1dd8a49ad2acd04af79e6984caab31de2d2f591cdf6fe28c",
+      "titles": [
+        "NEXVARY Recorder Studio | نيكسفاري"
+      ],
+      "descriptions": [
+        "استوديو قيد التطوير لتسجيل الشاشة والصوت ومعالجة الوسائط محليًا والبث الذي يتحكم فيه المستخدم."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-recorder-studio",
+        "ar": "https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-recorder-studio"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/nexvary-recorder-studio",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY Recorder Studio",
+          "description": "استوديو قيد التطوير لتسجيل الشاشة والصوت ومعالجة الوسائط محليًا والبث الذي يتحكم فيه المستخدم.",
+          "url": "https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "التسجيل والوسائط",
+          "operatingSystem": "Android",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY Recorder Studio | نيكسفاري",
+      "og:description": "استوديو قيد التطوير لتسجيل الشاشة والصوت ومعالجة الوسائط محليًا والبث الذي يتحكم فيه المستخدم.",
+      "og:url": "https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-foodguard",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-foodguard",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.101772,
+      "total_s": 0.102214,
+      "bytes": 14160,
+      "sha256": "833cc51c266ac42ccec0a19e80d3a28acf51544ac86da439113828b62566e575",
+      "titles": [
+        "NEXVARY FoodGuard | NEXVARY"
+      ],
+      "descriptions": [
+        "A project in development for food freshness education, visible spoilage guidance and storage information. It does not certify food safety or replace labora"
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-foodguard"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-foodguard",
+        "ar": "https://nexvary.com/our-work/nexvary-foodguard?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-foodguard"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/nexvary-foodguard?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY FoodGuard",
+          "description": "A project in development for food freshness education, visible spoilage guidance and storage information. It does not certify food safety or replace laboratory testing.",
+          "url": "https://nexvary.com/our-work/nexvary-foodguard",
+          "inLanguage": "en",
+          "applicationCategory": "Food Guidance",
+          "operatingSystem": "Android",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY FoodGuard | NEXVARY",
+      "og:description": "A project in development for food freshness education, visible spoilage guidance and storage information. It does not certify food safety or replace labora",
+      "og:url": "https://nexvary.com/our-work/nexvary-foodguard",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-foodguard?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-foodguard?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.030874,
+      "total_s": 0.031314,
+      "bytes": 15302,
+      "sha256": "9bb82792d4f4c704f4f86f155beb1dee9d8f75b69dcb9af42da1ca8e137d1ee6",
+      "titles": [
+        "NEXVARY FoodGuard | نيكسفاري"
+      ],
+      "descriptions": [
+        "مشروع قيد التطوير للتوعية بطزاجة الأغذية وعلامات التلف الظاهرة وإرشادات التخزين. لا يثبت سلامة الغذاء ولا يغني عن الاختبارات المعملية."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-foodguard?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-foodguard",
+        "ar": "https://nexvary.com/our-work/nexvary-foodguard?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-foodguard"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/nexvary-foodguard",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY FoodGuard",
+          "description": "مشروع قيد التطوير للتوعية بطزاجة الأغذية وعلامات التلف الظاهرة وإرشادات التخزين. لا يثبت سلامة الغذاء ولا يغني عن الاختبارات المعملية.",
+          "url": "https://nexvary.com/our-work/nexvary-foodguard?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "الإرشاد الغذائي",
+          "operatingSystem": "Android",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY FoodGuard | نيكسفاري",
+      "og:description": "مشروع قيد التطوير للتوعية بطزاجة الأغذية وعلامات التلف الظاهرة وإرشادات التخزين. لا يثبت سلامة الغذاء ولا يغني عن الاختبارات المعملية.",
+      "og:url": "https://nexvary.com/our-work/nexvary-foodguard?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-promptforge",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-promptforge",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.021336,
+      "total_s": 0.021902,
+      "bytes": 14098,
+      "sha256": "a788bb8ab658369088cca1ac5a8c46dcbf3e9c875c624a76f114522801912d7a",
+      "titles": [
+        "NEXVARY PromptForge | NEXVARY"
+      ],
+      "descriptions": [
+        "A prompt workspace in development for organizing, searching and composing structured AI instructions, with Arabic and English interfaces."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-promptforge"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-promptforge",
+        "ar": "https://nexvary.com/our-work/nexvary-promptforge?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-promptforge"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/nexvary-promptforge?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY PromptForge",
+          "description": "A prompt workspace in development for organizing, searching and composing structured AI instructions, with Arabic and English interfaces.",
+          "url": "https://nexvary.com/our-work/nexvary-promptforge",
+          "inLanguage": "en",
+          "applicationCategory": "Prompt Tools",
+          "operatingSystem": "Web / Android / Windows",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY PromptForge | NEXVARY",
+      "og:description": "A prompt workspace in development for organizing, searching and composing structured AI instructions, with Arabic and English interfaces.",
+      "og:url": "https://nexvary.com/our-work/nexvary-promptforge",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-promptforge?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-promptforge?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.021317,
+      "total_s": 0.021854,
+      "bytes": 15159,
+      "sha256": "2dc0286db8e5f07b2264514c78a175c735ebd7c651ce031520014376a8797f32",
+      "titles": [
+        "NEXVARY PromptForge | نيكسفاري"
+      ],
+      "descriptions": [
+        "مساحة عمل قيد التطوير لتنظيم البرومبت والبحث فيه وصياغة تعليمات منظمة للذكاء الاصطناعي، بواجهات عربية وإنجليزية."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-promptforge?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-promptforge",
+        "ar": "https://nexvary.com/our-work/nexvary-promptforge?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-promptforge"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/nexvary-promptforge",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY PromptForge",
+          "description": "مساحة عمل قيد التطوير لتنظيم البرومبت والبحث فيه وصياغة تعليمات منظمة للذكاء الاصطناعي، بواجهات عربية وإنجليزية.",
+          "url": "https://nexvary.com/our-work/nexvary-promptforge?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "أدوات البرومبت",
+          "operatingSystem": "Web / Android / Windows",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY PromptForge | نيكسفاري",
+      "og:description": "مساحة عمل قيد التطوير لتنظيم البرومبت والبحث فيه وصياغة تعليمات منظمة للذكاء الاصطناعي، بواجهات عربية وإنجليزية.",
+      "og:url": "https://nexvary.com/our-work/nexvary-promptforge?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-realestate-ai-os",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-realestate-ai-os",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.012516,
+      "total_s": 0.013008,
+      "bytes": 14044,
+      "sha256": "e9550fe4a37beebc224ee0d165139961ebceb23fcaf7fc99ebc0d4fbdcac9815",
+      "titles": [
+        "NEXVARY RealEstate AI OS | NEXVARY"
+      ],
+      "descriptions": [
+        "A real-estate operations platform in development for property inventory, customer relationships and assisted workflows."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-realestate-ai-os"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-realestate-ai-os",
+        "ar": "https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-realestate-ai-os"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/nexvary-realestate-ai-os?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY RealEstate AI OS",
+          "description": "A real-estate operations platform in development for property inventory, customer relationships and assisted workflows.",
+          "url": "https://nexvary.com/our-work/nexvary-realestate-ai-os",
+          "inLanguage": "en",
+          "applicationCategory": "Real Estate Software",
+          "operatingSystem": "Web",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY RealEstate AI OS | NEXVARY",
+      "og:description": "A real-estate operations platform in development for property inventory, customer relationships and assisted workflows.",
+      "og:url": "https://nexvary.com/our-work/nexvary-realestate-ai-os",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-realestate-ai-os?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-realestate-ai-os?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.011704,
+      "total_s": 0.012119,
+      "bytes": 15100,
+      "sha256": "b7296d281e6bcdc2487629a5fe48dbb2cab05c2e872407597b9831c5ccce61c1",
+      "titles": [
+        "NEXVARY RealEstate AI OS | نيكسفاري"
+      ],
+      "descriptions": [
+        "منصة عمليات عقارية قيد التطوير لإدارة الوحدات والعلاقات مع العملاء وسير العمل بمساعدة التقنيات الذكية."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-realestate-ai-os",
+        "ar": "https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-realestate-ai-os"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/nexvary-realestate-ai-os",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY RealEstate AI OS",
+          "description": "منصة عمليات عقارية قيد التطوير لإدارة الوحدات والعلاقات مع العملاء وسير العمل بمساعدة التقنيات الذكية.",
+          "url": "https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "البرمجيات العقارية",
+          "operatingSystem": "Web",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY RealEstate AI OS | نيكسفاري",
+      "og:description": "منصة عمليات عقارية قيد التطوير لإدارة الوحدات والعلاقات مع العملاء وسير العمل بمساعدة التقنيات الذكية.",
+      "og:url": "https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-meta-security",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-meta-security",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.090804,
+      "total_s": 0.091335,
+      "bytes": 14085,
+      "sha256": "4c97b2f064f2d499a99cb4a12d6cffda2061717aaad9eaa1be57f18c66a1bf06",
+      "titles": [
+        "NEXVARY Meta Security | NEXVARY"
+      ],
+      "descriptions": [
+        "A cybersecurity learning and assessment companion in development, focused on simulated training and authorized enterprise workflows."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-meta-security"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-meta-security",
+        "ar": "https://nexvary.com/our-work/nexvary-meta-security?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-meta-security"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/nexvary-meta-security?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY Meta Security",
+          "description": "A cybersecurity learning and assessment companion in development, focused on simulated training and authorized enterprise workflows.",
+          "url": "https://nexvary.com/our-work/nexvary-meta-security",
+          "inLanguage": "en",
+          "applicationCategory": "Cybersecurity Learning",
+          "operatingSystem": "Android",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY Meta Security | NEXVARY",
+      "og:description": "A cybersecurity learning and assessment companion in development, focused on simulated training and authorized enterprise workflows.",
+      "og:url": "https://nexvary.com/our-work/nexvary-meta-security",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/nexvary-meta-security?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/nexvary-meta-security?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.019719,
+      "total_s": 0.020244,
+      "bytes": 14973,
+      "sha256": "ba73ce113556b154f490803ad4d175af15720963d04983f66361eb902585988c",
+      "titles": [
+        "NEXVARY Meta Security | نيكسفاري"
+      ],
+      "descriptions": [
+        "مشروع قيد التطوير للتعلم والتدريب السيبراني عبر المحاكاة ودعم سير التقييم المؤسسي المصرح به."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/nexvary-meta-security?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/nexvary-meta-security",
+        "ar": "https://nexvary.com/our-work/nexvary-meta-security?lang=ar",
+        "x-default": "https://nexvary.com/our-work/nexvary-meta-security"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/nexvary-meta-security",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "NEXVARY Meta Security",
+          "description": "مشروع قيد التطوير للتعلم والتدريب السيبراني عبر المحاكاة ودعم سير التقييم المؤسسي المصرح به.",
+          "url": "https://nexvary.com/our-work/nexvary-meta-security?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "التدريب السيبراني",
+          "operatingSystem": "Android",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          },
+          "creativeWorkStatus": "In Development"
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "NEXVARY Meta Security | نيكسفاري",
+      "og:description": "مشروع قيد التطوير للتعلم والتدريب السيبراني عبر المحاكاة ودعم سير التقييم المؤسسي المصرح به.",
+      "og:url": "https://nexvary.com/our-work/nexvary-meta-security?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/audio-shield",
+      "final": "http://127.0.0.1:8000/our-work/audio-shield",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.03134,
+      "total_s": 0.031941,
+      "bytes": 15101,
+      "sha256": "3afc05f3335bc6e19e2a95f58672d5b65a634ade117248631e587e5981209c69",
+      "titles": [
+        "Audio Shield | NEXVARY"
+      ],
+      "descriptions": [
+        "NEXVARY product work focused on privacy-aware audio protection, analysis and operator workflows."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/audio-shield"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/audio-shield",
+        "ar": "https://nexvary.com/our-work/audio-shield?lang=ar",
+        "x-default": "https://nexvary.com/our-work/audio-shield"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/audio-shield?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "Audio Shield",
+          "description": "NEXVARY product work focused on privacy-aware audio protection, analysis and operator workflows.",
+          "url": "https://nexvary.com/our-work/audio-shield",
+          "inLanguage": "en",
+          "applicationCategory": "Privacy Technology",
+          "operatingSystem": "Cross-platform",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          }
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Audio Shield | NEXVARY",
+      "og:description": "NEXVARY product work focused on privacy-aware audio protection, analysis and operator workflows.",
+      "og:url": "https://nexvary.com/our-work/audio-shield",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/audio-shield?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/audio-shield?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.111364,
+      "total_s": 0.111969,
+      "bytes": 16190,
+      "sha256": "6d26c2f21e6a0e723c92c83a9298772e9c04200c94aca6f8f3ad71dcc0ecec44",
+      "titles": [
+        "Audio Shield | نيكسفاري"
+      ],
+      "descriptions": [
+        "تعرف على مشروع Audio Shield من نيكسفاري لمنصة Cross-platform، وراجع معلوماته المنشورة وحالة توفره وطرق الاستفسار عنه."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/audio-shield?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/audio-shield",
+        "ar": "https://nexvary.com/our-work/audio-shield?lang=ar",
+        "x-default": "https://nexvary.com/our-work/audio-shield"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/audio-shield",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "Audio Shield",
+          "description": "NEXVARY product work focused on privacy-aware audio protection, analysis and operator workflows.",
+          "url": "https://nexvary.com/our-work/audio-shield?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "Privacy Technology",
+          "operatingSystem": "Cross-platform",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          }
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Audio Shield | نيكسفاري",
+      "og:description": "تعرف على مشروع Audio Shield من نيكسفاري لمنصة Cross-platform، وراجع معلوماته المنشورة وحالة توفره وطرق الاستفسار عنه.",
+      "og:url": "https://nexvary.com/our-work/audio-shield?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/tower-guard",
+      "final": "http://127.0.0.1:8000/our-work/tower-guard",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.091443,
+      "total_s": 0.092009,
+      "bytes": 15214,
+      "sha256": "310485de2209cce1122aabf32dc475546c8688f60cece66c2cf1a67ed28750ef",
+      "titles": [
+        "Tower Guard | NEXVARY"
+      ],
+      "descriptions": [
+        "NEXVARY cellular-security product work for anomaly awareness, structured review and professional validation guidance."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/tower-guard"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/tower-guard",
+        "ar": "https://nexvary.com/our-work/tower-guard?lang=ar",
+        "x-default": "https://nexvary.com/our-work/tower-guard"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/tower-guard?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "Tower Guard",
+          "description": "NEXVARY cellular-security product work for anomaly awareness, structured review and professional validation guidance.",
+          "url": "https://nexvary.com/our-work/tower-guard",
+          "inLanguage": "en",
+          "applicationCategory": "Cybersecurity",
+          "operatingSystem": "Cross-platform",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          }
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Tower Guard | NEXVARY",
+      "og:description": "NEXVARY cellular-security product work for anomaly awareness, structured review and professional validation guidance.",
+      "og:url": "https://nexvary.com/our-work/tower-guard",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/tower-guard?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/tower-guard?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.100646,
+      "total_s": 0.101178,
+      "bytes": 16237,
+      "sha256": "7ded2f10c089d883f74543fc44df11fc7c035e1e544c0dd6f0397023c2552926",
+      "titles": [
+        "Tower Guard | نيكسفاري"
+      ],
+      "descriptions": [
+        "تعرف على مشروع Tower Guard من نيكسفاري لمنصة Cross-platform، وراجع معلوماته المنشورة وحالة توفره وطرق الاستفسار عنه."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/tower-guard?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/tower-guard",
+        "ar": "https://nexvary.com/our-work/tower-guard?lang=ar",
+        "x-default": "https://nexvary.com/our-work/tower-guard"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/tower-guard",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "Tower Guard",
+          "description": "NEXVARY cellular-security product work for anomaly awareness, structured review and professional validation guidance.",
+          "url": "https://nexvary.com/our-work/tower-guard?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "Cybersecurity",
+          "operatingSystem": "Cross-platform",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          }
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "Tower Guard | نيكسفاري",
+      "og:description": "تعرف على مشروع Tower Guard من نيكسفاري لمنصة Cross-platform، وراجع معلوماته المنشورة وحالة توفره وطرق الاستفسار عنه.",
+      "og:url": "https://nexvary.com/our-work/tower-guard?lang=ar",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/safescan",
+      "final": "http://127.0.0.1:8000/our-work/safescan",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.081721,
+      "total_s": 0.082376,
+      "bytes": 15145,
+      "sha256": "ff80f3e0e28434bc236bd5c669b2f654573bf12f07ce7a36294b8e70f142533a",
+      "titles": [
+        "SafeScan | NEXVARY"
+      ],
+      "descriptions": [
+        "A privacy-first NEXVARY web application for browser-side static file inspection with an optional reputation workflow."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/safescan"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/safescan",
+        "ar": "https://nexvary.com/our-work/safescan?lang=ar",
+        "x-default": "https://nexvary.com/our-work/safescan"
+      },
+      "links": [
+        "#main-content",
+        "/",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/our-work/safescan?lang=ar",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/",
+        "/contact",
+        "https://nexvary.com/safescan",
+        "/our-work",
+        "/",
+        "/about",
+        "/services",
+        "/research",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/our-work",
+        "/apps",
+        "/safescan",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "SafeScan",
+          "description": "A privacy-first NEXVARY web application for browser-side static file inspection with an optional reputation workflow.",
+          "url": "https://nexvary.com/our-work/safescan",
+          "inLanguage": "en",
+          "applicationCategory": "Cybersecurity",
+          "operatingSystem": "Web",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          }
+        }
+      ],
+      "lang": "en",
+      "dir": "ltr",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "SafeScan | NEXVARY",
+      "og:description": "A privacy-first NEXVARY web application for browser-side static file inspection with an optional reputation workflow.",
+      "og:url": "https://nexvary.com/our-work/safescan",
+      "twitter:card": "summary"
+    },
+    {
+      "url": "http://127.0.0.1:8000/our-work/safescan?lang=ar",
+      "final": "http://127.0.0.1:8000/our-work/safescan?lang=ar",
+      "status": 200,
+      "redirects": 0,
+      "ttfb_s": 0.100717,
+      "total_s": 0.101255,
+      "bytes": 16134,
+      "sha256": "00e07e8a3fe4ed2575cc4071b5279a86591fff4d03ec979b18565b6eae248235",
+      "titles": [
+        "SafeScan | نيكسفاري"
+      ],
+      "descriptions": [
+        "تعرف على مشروع SafeScan من نيكسفاري لمنصة Web، وراجع معلوماته المنشورة وحالة توفره وطرق الاستفسار عنه."
+      ],
+      "canonical": [
+        "https://nexvary.com/our-work/safescan?lang=ar"
+      ],
+      "hreflang": {
+        "en": "https://nexvary.com/our-work/safescan",
+        "ar": "https://nexvary.com/our-work/safescan?lang=ar",
+        "x-default": "https://nexvary.com/our-work/safescan"
+      },
+      "links": [
+        "#main-content",
+        "/?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/our-work/safescan",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/?lang=ar",
+        "/contact?lang=ar",
+        "https://nexvary.com/safescan",
+        "/our-work?lang=ar",
+        "/?lang=ar",
+        "/about?lang=ar",
+        "/services?lang=ar",
+        "/research?lang=ar",
+        "/contact?lang=ar",
+        "/privacy?lang=ar",
+        "/terms?lang=ar",
+        "/our-work?lang=ar",
+        "/apps?lang=ar",
+        "/safescan?lang=ar",
+        "mailto:info@nexvary.com",
+        "https://www.facebook.com/share/14p9krEn5ij/",
+        "https://www.youtube.com/@NexvaryInc",
+        "https://x.com/Nexvary"
+      ],
+      "assets": [
+        "https://127.0.0.1:8000/build/assets/public-DwVsANAZ.css",
+        "https://127.0.0.1:8000/build/assets/corporate-CAxwW31k.css",
+        "/assets/corporate/seal-nav.webp",
+        "/assets/corporate/seal-nav.webp"
+      ],
+      "h1": 1,
+      "missing_alt": 0,
+      "schema": [
+        [
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://nexvary.com/#organization",
+            "name": "Nexvary Inc",
+            "legalName": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "email": "info@nexvary.com",
+            "logo": "https://nexvary.com/assets/corporate/seal-512.png"
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": "https://nexvary.com/#website",
+            "name": "Nexvary Inc",
+            "url": "https://nexvary.com/",
+            "inLanguage": [
+              "en",
+              "ar"
+            ],
+            "publisher": {
+              "@id": "https://nexvary.com/#organization"
+            }
+          }
+        ],
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "SafeScan",
+          "description": "A privacy-first NEXVARY web application for browser-side static file inspection with an optional reputation workflow.",
+          "url": "https://nexvary.com/our-work/safescan?lang=ar",
+          "inLanguage": "ar",
+          "applicationCategory": "Cybersecurity",
+          "operatingSystem": "Web",
+          "publisher": {
+            "@id": "https://nexvary.com/#organization"
+          }
+        }
+      ],
+      "lang": "ar",
+      "dir": "rtl",
+      "robots": "index,follow,max-image-preview:large",
+      "og:title": "SafeScan | نيكسفاري",
+      "og:description": "تعرف على مشروع SafeScan من نيكسفاري لمنصة Web، وراجع معلوماته المنشورة وحالة توفره وطرق الاستفسار عنه.",
+      "og:url": "https://nexvary.com/our-work/safescan?lang=ar",
+      "twitter:card": "summary"
+    }
+  ],
+  "/robots.txt": {
+    "url": "http://127.0.0.1:8000/robots.txt",
+    "final": "http://127.0.0.1:8000/robots.txt",
+    "status": 200,
+    "redirects": 0,
+    "ttfb_s": 0.037327,
+    "total_s": 0.038833,
+    "bytes": 100,
+    "sha256": "b3d82bfaef0b190a41ab0d50bfd703ca29a4ce0c766f0a371de483039edf7dbb",
+    "body": "User-agent: *\nDisallow: /secure-control/\nDisallow: /health\nSitemap: https://nexvary.com/sitemap.xml\n"
+  },
+  "/sitemap.xml": {
+    "url": "http://127.0.0.1:8000/sitemap.xml",
+    "final": "http://127.0.0.1:8000/sitemap.xml",
+    "status": 200,
+    "redirects": 0,
+    "ttfb_s": 0.013701,
+    "total_s": 0.014741,
+    "bytes": 13534,
+    "sha256": "c8d9fc69e63891c86837b7ebfdd56c26b77771afc3fb9c2727e938dada895dd3",
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\"><url><loc>https://nexvary.com/</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/\"/></url><url><loc>https://nexvary.com/?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/\"/></url><url><loc>https://nexvary.com/services</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/services\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/services?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/services\"/></url><url><loc>https://nexvary.com/services?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/services\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/services?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/services\"/></url><url><loc>https://nexvary.com/our-work</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work\"/></url><url><loc>https://nexvary.com/our-work?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work\"/></url><url><loc>https://nexvary.com/apps</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/apps\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/apps?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/apps\"/></url><url><loc>https://nexvary.com/apps?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/apps\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/apps?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/apps\"/></url><url><loc>https://nexvary.com/safescan</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/safescan\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/safescan?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/safescan\"/></url><url><loc>https://nexvary.com/safescan?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/safescan\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/safescan?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/safescan\"/></url><url><loc>https://nexvary.com/about</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/about\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/about?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/about\"/></url><url><loc>https://nexvary.com/about?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/about\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/about?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/about\"/></url><url><loc>https://nexvary.com/contact</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/contact\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/contact?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/contact\"/></url><url><loc>https://nexvary.com/contact?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/contact\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/contact?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/contact\"/></url><url><loc>https://nexvary.com/privacy</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/privacy\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/privacy?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/privacy\"/></url><url><loc>https://nexvary.com/privacy?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/privacy\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/privacy?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/privacy\"/></url><url><loc>https://nexvary.com/terms</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/terms\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/terms?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/terms\"/></url><url><loc>https://nexvary.com/terms?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/terms\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/terms?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/terms\"/></url><url><loc>https://nexvary.com/research</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/research\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/research?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/research\"/></url><url><loc>https://nexvary.com/research?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/research\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/research?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/research\"/></url><url><loc>https://nexvary.com/cybersecurity</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/cybersecurity\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/cybersecurity?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/cybersecurity\"/></url><url><loc>https://nexvary.com/cybersecurity?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/cybersecurity\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/cybersecurity?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/cybersecurity\"/></url><url><loc>https://nexvary.com/artificial-intelligence</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/artificial-intelligence\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/artificial-intelligence?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/artificial-intelligence\"/></url><url><loc>https://nexvary.com/artificial-intelligence?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/artificial-intelligence\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/artificial-intelligence?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/artificial-intelligence\"/></url><url><loc>https://nexvary.com/our-work/nexvary-recorder-studio</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-recorder-studio\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-recorder-studio\"/></url><url><loc>https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-recorder-studio\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-recorder-studio?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-recorder-studio\"/></url><url><loc>https://nexvary.com/our-work/nexvary-foodguard</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-foodguard\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-foodguard?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-foodguard\"/></url><url><loc>https://nexvary.com/our-work/nexvary-foodguard?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-foodguard\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-foodguard?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-foodguard\"/></url><url><loc>https://nexvary.com/our-work/nexvary-promptforge</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-promptforge\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-promptforge?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-promptforge\"/></url><url><loc>https://nexvary.com/our-work/nexvary-promptforge?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-promptforge\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-promptforge?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-promptforge\"/></url><url><loc>https://nexvary.com/our-work/nexvary-realestate-ai-os</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-realestate-ai-os\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-realestate-ai-os\"/></url><url><loc>https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-realestate-ai-os\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-realestate-ai-os?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-realestate-ai-os\"/></url><url><loc>https://nexvary.com/our-work/nexvary-meta-security</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-meta-security\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-meta-security?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-meta-security\"/></url><url><loc>https://nexvary.com/our-work/nexvary-meta-security?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/nexvary-meta-security\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/nexvary-meta-security?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/nexvary-meta-security\"/></url><url><loc>https://nexvary.com/our-work/audio-shield</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/audio-shield\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/audio-shield?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/audio-shield\"/></url><url><loc>https://nexvary.com/our-work/audio-shield?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/audio-shield\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/audio-shield?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/audio-shield\"/></url><url><loc>https://nexvary.com/our-work/tower-guard</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/tower-guard\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/tower-guard?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/tower-guard\"/></url><url><loc>https://nexvary.com/our-work/tower-guard?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/tower-guard\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/tower-guard?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/tower-guard\"/></url><url><loc>https://nexvary.com/our-work/safescan</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/safescan\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/safescan?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/safescan\"/></url><url><loc>https://nexvary.com/our-work/safescan?lang=ar</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nexvary.com/our-work/safescan\"/><xhtml:link rel=\"alternate\" hreflang=\"ar\" href=\"https://nexvary.com/our-work/safescan?lang=ar\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nexvary.com/our-work/safescan\"/></url></urlset>"
+  },
+  "issues": []
+}

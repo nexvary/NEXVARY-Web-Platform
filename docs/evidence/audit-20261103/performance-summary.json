@@ -1,0 +1,86 @@
+[
+  {
+    "name": "after-desktop.report.json",
+    "fetchTime": "2026-11-03T19:19:33.543Z",
+    "url": "https://localhost:8443/",
+    "lighthouseVersion": "12.8.2",
+    "runtimeError": null,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 763.262,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 0,
+      "first-contentful-paint": 378.26199999999994,
+      "server-response-time": 9.956,
+      "speed-index": 378.26199999999994
+    }
+  },
+  {
+    "name": "after-mobile.report.json",
+    "fetchTime": "2026-11-03T19:19:10.193Z",
+    "url": "https://localhost:8443/",
+    "lighthouseVersion": "12.8.2",
+    "runtimeError": null,
+    "scores": {
+      "performance": 95,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 2852.562,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 0,
+      "first-contentful-paint": 1432.562,
+      "server-response-time": 11.364999999999998,
+      "speed-index": 1432.562
+    }
+  },
+  {
+    "name": "before-desktop.report.json",
+    "fetchTime": "2026-11-03T19:19:21.217Z",
+    "url": "https://nexvary.com/",
+    "lighthouseVersion": "12.8.2",
+    "runtimeError": null,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 531.671,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 0,
+      "first-contentful-paint": 243.67100000000002,
+      "server-response-time": 141.3,
+      "speed-index": 726.0876050833302
+    }
+  },
+  {
+    "name": "before-mobile.report.json",
+    "fetchTime": "2026-11-03T19:18:58.227Z",
+    "url": "https://nexvary.com/",
+    "lighthouseVersion": "12.8.2",
+    "runtimeError": null,
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 1958.859,
+      "cumulative-layout-shift": 0,
+      "total-blocking-time": 0,
+      "first-contentful-paint": 878.8589999999999,
+      "server-response-time": 141.36100000000002,
+      "speed-index": 1218.4828340000213
+    }
+  }
+]

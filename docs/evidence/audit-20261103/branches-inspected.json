@@ -1,0 +1,232 @@
+[
+  {
+    "name": "backup/pre-corporate-wall-20261029",
+    "sha": "32f59d0f48e6864e8ac1c9bc6c04f70f809aa769",
+    "protected": false
+  },
+  {
+    "name": "content/nexvary-panel-showcase-20261004",
+    "sha": "ad3332614d80e486ea5bd8af1f1b2298af5fb116",
+    "protected": false
+  },
+  {
+    "name": "dependabot/composer/inertiajs/inertia-laravel-3.5.2",
+    "sha": "7ee1d334de270c0ee88ac2740226db15c611dc2f",
+    "protected": false
+  },
+  {
+    "name": "dependabot/composer/laravel/fortify-1.41.0",
+    "sha": "6bb21483148a5229676c47e5c496bf10d270868a",
+    "protected": false
+  },
+  {
+    "name": "dependabot/composer/laravel/framework-13.39.0",
+    "sha": "818e0a0eaa003ff60b5a56030c458c5b632a4030",
+    "protected": false
+  },
+  {
+    "name": "dependabot/composer/laravel/pint-1.32.1",
+    "sha": "2c853c3932acf5b6fa546b4360b2b85b67759d29",
+    "protected": false
+  },
+  {
+    "name": "dependabot/composer/phpunit/phpunit-13.4.5",
+    "sha": "a9e6f1fe9e11bf5f7a6fea61e013294cda295ea8",
+    "protected": false
+  },
+  {
+    "name": "dependabot/github_actions/actions/cache-6",
+    "sha": "314adf4afb5b93e5c7814c76082b685446f3da1d",
+    "protected": false
+  },
+  {
+    "name": "dependabot/github_actions/actions/checkout-7.0.1",
+    "sha": "c9f55ae5cce354c5c9a1f63ee909b74253bf322a",
+    "protected": false
+  },
+  {
+    "name": "dependabot/github_actions/actions/setup-node-7.1.0",
+    "sha": "cf0a72f0105f794dca2509f286090ebea3c60ba6",
+    "protected": false
+  },
+  {
+    "name": "dependabot/github_actions/actions/upload-artifact-7.0.2",
+    "sha": "d7880bce302992f68d2e240e2d01d9aa1e3f663e",
+    "protected": false
+  },
+  {
+    "name": "dependabot/github_actions/shivammathur/setup-php-2.40.0",
+    "sha": "b5f9ab11dc3d4742cc29ccd997969f7eb61bb6ff",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/eslint/js-10.0.1",
+    "sha": "39afb00f6ca5a84729b1e8f25500c55f88e32590",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/eslint-10.10.0",
+    "sha": "260efcc59f77939c1c7c205db276f5cc535af912",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/framer-motion-13.2.0",
+    "sha": "d7f7348bb567ad51894d0f63749d917a7efecf67",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/lucide-react-1.44.0",
+    "sha": "2de0923d5145ee928465baf1c17de95710ab4af5",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/multi-7f19880bf6",
+    "sha": "271a81c74929b5c3621eb383f70ef7735bc7ce81",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/multi-de36fa8f59",
+    "sha": "400dd11a2d889c2186486d8f6d2a1d275199613e",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/tanstack/react-table-9.2.4",
+    "sha": "38af8183b08eaadcfd2d2a77a342117f54b8b249",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/types/node-26.5.1",
+    "sha": "410caece4e3178ad23f8efb756b4fe0515f91d2d",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/typescript-7.0.2",
+    "sha": "6cda615b5fd444a0bfbcc78c06d49359d81a69c6",
+    "protected": false
+  },
+  {
+    "name": "dependabot/npm_and_yarn/vitejs/plugin-react-6.1.1",
+    "sha": "55f6a380a3263806db077fe638cfba1af5a25e2f",
+    "protected": false
+  },
+  {
+    "name": "design/engraved-corporate-wall-20261029",
+    "sha": "ce8f0ac79a9edd3fa22233d1dcc6a98cba00889c",
+    "protected": false
+  },
+  {
+    "name": "design/final-security-command-brief",
+    "sha": "b0a8502236997713c6abc7c4c7937027efb27614",
+    "protected": false
+  },
+  {
+    "name": "feat/startup-readiness-2026",
+    "sha": "4c3f338e8551c058b83731684a53639cecb28440",
+    "protected": false
+  },
+  {
+    "name": "feature/app-center-rbac",
+    "sha": "9d2b852457fd334339c37b029f59bc10f033c116",
+    "protected": false
+  },
+  {
+    "name": "feature/approved-daylight-corporate",
+    "sha": "b20019ddc1f83b67a1ec3ca807c1219430c1919f",
+    "protected": false
+  },
+  {
+    "name": "feature/command-center-hero",
+    "sha": "7fc06122ace6093d5e1db41999794e76542ea0db",
+    "protected": false
+  },
+  {
+    "name": "feature/final-public-hardening",
+    "sha": "f5a7e89124ec8ffc1c5a11907572d84c54988d95",
+    "protected": false
+  },
+  {
+    "name": "feature/public-products-showcase",
+    "sha": "c37a8b4a3fab46690c55b72cbfbc5ac8f3fbd849",
+    "protected": false
+  },
+  {
+    "name": "feature/public-seven-languages",
+    "sha": "c17e08e16e064bd2fc339a4ab047ce22d91c58a3",
+    "protected": false
+  },
+  {
+    "name": "feature/quick-install",
+    "sha": "35262d434b1cacc6f9585f429a38a58c5725d0e8",
+    "protected": false
+  },
+  {
+    "name": "feature/rankforge-google-branding",
+    "sha": "4cfa65a2304011c722e7aedb48d5c279b1584b59",
+    "protected": false
+  },
+  {
+    "name": "feature/server-rendered-seo-gate",
+    "sha": "94554297dbe92a15cec692eae8af22f059f3b7e5",
+    "protected": false
+  },
+  {
+    "name": "fix/cpanel-one-click-installer",
+    "sha": "5448cc71ee0540e24b0c1d809d175c84080b281a",
+    "protected": false
+  },
+  {
+    "name": "fix/cpanel-public-views",
+    "sha": "d1ba954a6923550f6ff6e0babb2c96abd87eddac",
+    "protected": false
+  },
+  {
+    "name": "fix/cpanel-runtime-smoke",
+    "sha": "dd6e288656725e0128bbc61c762bef74adeff190",
+    "protected": false
+  },
+  {
+    "name": "fix/first-owner-setup",
+    "sha": "e1970b6a3ddb02a850327bf2c44be6a65ff62707",
+    "protected": false
+  },
+  {
+    "name": "foundation/laravel13-modern-stack",
+    "sha": "ae233a35d7a61fc624a09668ec81ed3740b5bbb0",
+    "protected": false
+  },
+  {
+    "name": "integration/stage160-final",
+    "sha": "ba2431535e7d427c79158f75903394384710a165",
+    "protected": false
+  },
+  {
+    "name": "integration/stage160-security",
+    "sha": "04ddd1c5bf2109b25479ccfeedbe66ba4335cb2c",
+    "protected": false
+  },
+  {
+    "name": "main",
+    "sha": "32f59d0f48e6864e8ac1c9bc6c04f70f809aa769",
+    "protected": false
+  },
+  {
+    "name": "qa/cpanel-runtime-visual-gate",
+    "sha": "491be2490f688e7e06794aec94e684c48071dee2",
+    "protected": false
+  },
+  {
+    "name": "refine/premium-multicolor-20261030",
+    "sha": "031f7c952b8da2aeb7f60c027ddcb7082634fb22",
+    "protected": false
+  },
+  {
+    "name": "update-channel",
+    "sha": "e10f06bcdce9f17f95fe4ed1156caf34e7f71a92",
+    "protected": false
+  },
+  {
+    "name": "work/aws-activate-deployment-platform",
+    "sha": "69a2de10a6b23e7ea6f87820b1620033a021a652",
+    "protected": false
+  }
+]
