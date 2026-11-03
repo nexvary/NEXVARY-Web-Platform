@@ -1,0 +1,78 @@
+name: Verified Website Audit
+on:
+  push:
+    branches: ['fix/verified-website-audit-20261103']
+  pull_request:
+    branches: ['refine/premium-multicolor-20261030']
+    paths: ['app/**', 'resources/**', 'routes/**', 'public/**', 'tests/**', 'scripts/**', '.github/workflows/website-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: website-audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: mbstring, pdo_sqlite, sqlite3
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm run types:check && npm run manifest:validate && npm run security:gate && npm run build
+      - name: Dependency vulnerability evidence
+        run: |
+          mkdir -p artifacts/security
+          npm audit --json > artifacts/security/npm-audit.json || true
+          composer audit --format=json > artifacts/security/composer-audit.json || true
+      - name: Prepare test runtime
+        run: |
+          cp .env.example .env
+          printf '\nCACHE_STORE=array\nQUEUE_CONNECTION=sync\nSESSION_DRIVER=file\nDB_CONNECTION=sqlite\nDB_DATABASE=${{ github.workspace }}/database/database.sqlite\n' >> .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --force
+      - run: php artisan test --log-junit artifacts/phpunit.xml
+      - name: Start isolated server
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/audit-server.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          exit 1
+      - run: python3 scripts/audit-public-site.py http://127.0.0.1:8000 artifacts/audit-after
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Chrome, Firefox and iPhone Safari emulation
+        run: npx playwright test --config=playwright.audit.config.ts
+      - name: Lighthouse before production and after isolated build
+        run: |
+          mkdir -p artifacts/performance
+          export CHROME_PATH="$(find ~/.cache/ms-playwright -path '*/chrome-linux/chrome' -o -path '*/chrome-linux64/chrome' | head -1)"
+          for mode in mobile desktop; do
+            preset=()
+            if [ "$mode" = desktop ]; then preset=(--preset=desktop); fi
+            for target in before after; do
+              url='https://nexvary.com/'
+              if [ "$target" = after ]; then url='http://127.0.0.1:8000/'; fi
+              npx --yes --package=lighthouse@12.8.2 lighthouse "$url" "${preset[@]}" --chrome-flags='--headless --no-sandbox' --output=json --output=html --output-path="artifacts/performance/$target-$mode" --only-categories=performance,accessibility,best-practices,seo
+            done
+          done
+      - name: Package safe cPanel overlay
+        run: python3 scripts/package-audit-overlay.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: verified-website-audit
+          path: |
+            artifacts/
+            test-results/
+            playwright-report/
+          retention-days: 30

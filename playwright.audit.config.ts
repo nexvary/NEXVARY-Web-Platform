@@ -1,0 +1,15 @@
+import { defineConfig, devices } from '@playwright/test';
+export default defineConfig({
+  testDir: './tests/visual',
+  testMatch: ['corporate-daylight.spec.ts', 'premium-refinement.spec.ts', 'project-showcase.spec.ts', 'navigation-integrity.spec.ts'],
+  timeout: 180_000,
+  workers: 2,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: { baseURL: 'http://127.0.0.1:8000', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'android15', use: { ...devices['Pixel 9'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'iphone-safari', use: { ...devices['iPhone 13'], browserName: 'webkit' } },
+  ],
+});

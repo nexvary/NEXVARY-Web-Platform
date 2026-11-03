@@ -5,6 +5,14 @@
 
     RewriteEngine On
 
+    # One canonical origin; applies to static files as well as Laravel routes.
+    # Limit to the production hosts so preview/localhost remain usable.
+    RewriteCond %{HTTP_HOST} ^www\.nexvary\.com(?::[0-9]+)?$ [NC]
+    RewriteRule ^ https://nexvary.com%{REQUEST_URI} [R=301,L,NE]
+    RewriteCond %{HTTP_HOST} ^nexvary\.com(?::[0-9]+)?$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://nexvary.com%{REQUEST_URI} [R=301,L,NE]
+
     # Preserve Authorization header for Laravel/Fortify.
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

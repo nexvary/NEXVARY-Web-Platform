@@ -7,6 +7,7 @@
     $pageCanonical = $baseCanonical.($ar ? '?lang=ar' : '');
     $nav = [['/', 'Home', 'الرئيسية'], ['/about', 'Company', 'الشركة'], ['/services', 'Technology', 'التقنية'], ['/research', 'Research', 'الأبحاث'], ['/contact', 'Contact', 'تواصل معنا']];
     $organization = ['@context'=>'https://schema.org','@type'=>'Organization','@id'=>'https://nexvary.com/#organization','name'=>'Nexvary Inc','legalName'=>'Nexvary Inc','url'=>'https://nexvary.com/','email'=>'info@nexvary.com','logo'=>'https://nexvary.com/assets/corporate/seal-512.png'];
+    $website = ['@context'=>'https://schema.org','@type'=>'WebSite','@id'=>'https://nexvary.com/#website','name'=>'Nexvary Inc','url'=>'https://nexvary.com/','inLanguage'=>['en','ar'],'publisher'=>['@id'=>'https://nexvary.com/#organization']];
     if (config('corporate-identity.registry_verified')) {
         $organization['foundingDate'] = config('corporate-identity.incorporated');
         $organization['identifier'] = config('corporate-identity.entity_id');
@@ -36,6 +37,10 @@
     <meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
     <meta property="og:image:alt" content="{{ $ar ? 'ختم نيكسفاري الرسمي' : 'Official Nexvary corporate seal' }}">
     <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $pageDescription }}">
+    <meta name="twitter:image" content="https://nexvary.com/assets/corporate/seal-512.png">
+    <meta name="twitter:image:alt" content="{{ $ar ? 'ختم نيكسفاري الرسمي' : 'Official Nexvary corporate seal' }}">
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
     @foreach([16,32,48] as $size)<link rel="icon" type="image/png" sizes="{{ $size }}x{{ $size }}" href="/assets/corporate/seal-{{ $size }}.png">@endforeach
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -43,7 +48,7 @@
     @vite(request()->routeIs('home')
         ? ['resources/css/corporate.css', 'resources/js/public.ts']
         : ['resources/css/public.css', 'resources/css/corporate.css', 'resources/js/public.ts'])
-    <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode($organization, JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
+    <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode([$organization, $website], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
     @stack('head')
 </head>
 <body class="nc-site">

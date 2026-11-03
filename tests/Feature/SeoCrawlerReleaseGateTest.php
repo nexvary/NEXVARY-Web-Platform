@@ -138,7 +138,7 @@ final class SeoCrawlerReleaseGateTest extends TestCase
         $sitemap = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
         preg_match_all('/<loc>https:\/\/nexvary\.com([^<]*)<\/loc>/i', $sitemap, $matches);
         foreach ($matches[1] ?? [] as $path) {
-            $normalized = rtrim($path, '/') ?: '/';
+            $normalized = rtrim(parse_url(html_entity_decode($path), PHP_URL_PATH), '/') ?: '/';
             if ($normalized === '/') {
                 continue;
             }
