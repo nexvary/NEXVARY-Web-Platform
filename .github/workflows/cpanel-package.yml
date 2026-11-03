@@ -127,7 +127,7 @@ jobs:
           SETUP_PATH="${SETUP_URL#https://nexvary.com}"
 
           cd "$RUNTIME"
-          php -S 127.0.0.1:8000 -t public_html > "$RUNNER_TEMP/cpanel-runtime-server.log" 2>&1 &
+          NEXVARY_AUDIT_WEB_ROOT="$RUNTIME/public_html" php -S 127.0.0.1:8000 -t public_html "$CHECKOUT/scripts/audit-router.php" > "$RUNNER_TEMP/cpanel-runtime-server.log" 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
 
