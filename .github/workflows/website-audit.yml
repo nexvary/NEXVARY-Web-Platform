@@ -48,7 +48,8 @@ jobs:
       - run: php artisan test --log-junit artifacts/phpunit.xml
       - name: Start isolated server
         run: |
-          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/audit-server.log 2>&1 &
+          php -S 127.0.0.1:8000 -t public scripts/audit-router.php > /tmp/audit-server.log 2>&1 &
+          python3 scripts/serve-audit-https.py > /tmp/audit-tls.log 2>&1 &
           for i in {1..20}; do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
           exit 1
       - run: python3 scripts/audit-public-site.py http://127.0.0.1:8000 artifacts/audit-after
@@ -64,8 +65,8 @@ jobs:
             if [ "$mode" = desktop ]; then preset=(--preset=desktop); fi
             for target in before after; do
               url='https://nexvary.com/'
-              if [ "$target" = after ]; then url='http://127.0.0.1:8000/'; fi
-              npx --yes --package=lighthouse@12.8.2 lighthouse "$url" "${preset[@]}" --chrome-flags='--headless --no-sandbox' --output=json --output=html --output-path="artifacts/performance/$target-$mode" --only-categories=performance,accessibility,best-practices,seo
+              if [ "$target" = after ]; then url='https://localhost:8443/'; fi
+              npx --yes --package=lighthouse@12.8.2 lighthouse "$url" "${preset[@]}" --chrome-flags='--headless --no-sandbox --allow-insecure-localhost' --output=json --output=html --output-path="artifacts/performance/$target-$mode" --only-categories=performance,accessibility,best-practices,seo
             done
           done
       - name: Prepare production-only Composer runtime

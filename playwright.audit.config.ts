@@ -5,7 +5,7 @@ export default defineConfig({
   timeout: 180_000,
   workers: 2,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: 'http://127.0.0.1:8000', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  use: { baseURL: 'https://localhost:8443', ignoreHTTPSErrors: true, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'android15', use: { ...devices['Pixel 9'] } },
