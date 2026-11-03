@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\PublicIndexing;
 use App\Support\ReleaseUpdater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,16 +12,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
-
-Route::get('/', fn () => Inertia::render('home'))->name('home');
-Route::get('/services', fn () => Inertia::render('services'))->name('services');
-Route::get('/about', fn () => Inertia::render('about'))->name('about');
-Route::get('/apps', fn () => Inertia::render('apps'))->name('apps');
-Route::get('/safescan', fn () => Inertia::render('safescan'))->name('safescan');
-Route::get('/our-work', fn () => Inertia::render('our-work'))->name('our-work');
-Route::get('/contact', fn () => Inertia::render('contact'))->name('contact');
-Route::get('/privacy', fn () => Inertia::render('privacy'))->name('privacy');
-Route::get('/terms', fn () => Inertia::render('terms'))->name('terms');
 
 Route::post('/locale/{locale}', function (Request $request, string $locale): RedirectResponse {
     abort_unless(in_array($locale, config('nexvary.languages', ['en']), true), 404);
@@ -35,9 +26,10 @@ Route::get('/health', fn () => response()->json(['status' => 'ok']))
 
 Route::get('/robots.txt', function (): Response {
     $admin = trim((string) config('nexvary.admin_prefix'), '/');
-    $allowIndexing = Schema::hasTable('site_settings') === false || DB::table('site_settings')->where('key', 'seo.index_public_pages')->value('value') !== '0';
+    $allowIndexing = PublicIndexing::enabled();
+    $auth = trim((string) config('fortify.prefix', 'secure-access'), '/');
     $body = $allowIndexing
-        ? "User-agent: *\nDisallow: /{$admin}/\nDisallow: /health\nSitemap: https://nexvary.com/sitemap.xml\n"
+        ? "User-agent: *\nDisallow: /{$admin}\nDisallow: /{$auth}\nDisallow: /health\nSitemap: https://nexvary.com/sitemap.xml\n"
         : "User-agent: *\nDisallow: /\n";
 
     return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);

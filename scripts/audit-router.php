@@ -1,4 +1,5 @@
 <?php
+
 // Isolated CI router behind the local TLS proxy. Never included in cPanel output.
 $_SERVER['HTTPS'] = 'on';
 $_SERVER['SERVER_PORT'] = 8443;

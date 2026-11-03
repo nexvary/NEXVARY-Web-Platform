@@ -1,8 +1,11 @@
 name: Verified Website Audit
 on:
   push:
-    branches: ['fix/verified-website-audit-20261103']
+    branches: ['fix/verified-website-audit-20261103', 'fix/production-seo-reliability']
     paths: ['app/**', 'resources/**', 'routes/**', 'public/**', 'config/**', 'tests/**', 'scripts/**', 'package*.json', 'composer.*', 'playwright.audit.config.ts', '.github/workflows/website-audit.yml']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -27,7 +30,7 @@ jobs:
           cache: npm
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci
-      - run: npm run types:check && npm run manifest:validate && npm run security:gate && npm run build
+      - run: npm run lint:check && npm run types:check && npm run manifest:validate && npm run security:gate && npm run build
       - name: Dependency vulnerability evidence
         run: |
           mkdir -p artifacts/security

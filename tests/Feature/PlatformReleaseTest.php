@@ -83,7 +83,7 @@ final class PlatformReleaseTest extends TestCase
     {
         $this->get('/robots.txt')
             ->assertOk()
-            ->assertSee('Disallow: /secure-control/', false)
+            ->assertSee('Disallow: /secure-control', false)
             ->assertSee('Sitemap: https://nexvary.com/sitemap.xml', false);
 
         $this->get('/sitemap.xml')
@@ -157,6 +157,7 @@ final class PlatformReleaseTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('allowed', $response->getContent());
     }
+
     public function test_arabic_contact_validation_is_localized(): void
     {
         $this->from('/contact?lang=ar')->post('/contact?lang=ar', [])

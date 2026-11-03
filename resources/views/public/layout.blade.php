@@ -20,7 +20,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0a">
     <meta name="color-scheme" content="dark">
-    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="robots" content="{{ \App\Support\PublicIndexing::enabled() ? 'index,follow,max-image-preview:large' : 'noindex,nofollow' }}">
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
     <link rel="canonical" href="{{ $pageCanonical }}">

@@ -7,14 +7,22 @@ WEB="$ROOT/public_html"
 rm -rf "$ROOT"
 mkdir -p "$APP" "$WEB"
 
-rsync -a ./ "$APP/" \
-  --exclude='.git' \
-  --exclude='.github' \
-  --exclude='node_modules' \
-  --exclude='tests' \
-  --exclude='/public/' \
-  --exclude='.env' \
-  --exclude='dist'
+# Copy only runtime inputs; never ship audit evidence, credentials, local DBs,
+# previous ZIPs, cached routes/config, sessions, uploads, or development packages.
+rsync -a app bootstrap config database lang resources routes storage vendor artisan composer.json composer.lock .env.example "$APP/" \
+  --exclude='*.sqlite*' \
+  --exclude='/bootstrap/cache/*.php' \
+  --exclude='/storage/logs/*' \
+  --exclude='/storage/framework/sessions/*' \
+  --exclude='/storage/framework/views/*' \
+  --exclude='/storage/framework/cache/data/*' \
+  --exclude='/storage/app/*'
+mkdir -p "$APP/storage/framework/"{sessions,views,cache/data} "$APP/storage/logs" "$APP/bootstrap/cache"
+python3 - <<'CHECK'
+import json
+from pathlib import Path
+assert json.loads(Path('vendor/composer/installed.json').read_text()).get('dev') is False, 'Refuse development vendor in production ZIP'
+CHECK
 
 cp -a public/. "$WEB/"
 
@@ -81,8 +89,7 @@ if (!is_file($db)) {{
 
 $env = $appDir.'/.env';
 if (!is_file($env)) {{
-    $host = preg_replace('/[^A-Za-z0-9.:-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'nexvary.com'));
-    $url = 'https://'.$host;
+    $url = 'https://nexvary.com';
     $key = 'base64:'.base64_encode(random_bytes(32));
     $lines = [
         'APP_NAME="NEXVARY"',
@@ -151,4 +158,4 @@ guide.write_text(f'''NEXVARY cPanel Ready — One-Click Setup
 ''')
 PY
 
-(cd "$ROOT" && zip -qr "$GITHUB_WORKSPACE/NEXVARY-cPanel-Ready.zip" nexvary_app public_html INSTALL-NEXVARY.txt)
+(cd "$ROOT" && zip -qr "${GITHUB_WORKSPACE:-$PWD}/NEXVARY-cPanel-Ready.zip" nexvary_app public_html INSTALL-NEXVARY.txt)

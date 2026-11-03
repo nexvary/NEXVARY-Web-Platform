@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-use Illuminate\Http\RedirectResponse;
 use App\Support\DevelopmentShowcase;
+use App\Support\PublicIndexing;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +24,6 @@ Route::get('/terms', fn () => view('public.terms'))->name('terms');
 foreach (['research', 'cybersecurity', 'artificial-intelligence'] as $page) {
     Route::get('/'.$page, fn () => view('public.discipline', ['discipline' => $page]))->name('corporate.'.$page);
 }
-
 
 Route::post('/contact', function (Request $request): RedirectResponse {
     if (filled($request->input('website'))) {
@@ -80,6 +80,10 @@ Route::get('/our-work/{slug}', function (string $slug) {
 })->where('slug', '[a-z0-9-]+')->name('our-work.show');
 
 Route::get('/sitemap.xml', function (): Response {
+    if (! PublicIndexing::enabled()) {
+        return response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>', 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
     $urls = ['/', '/services', '/our-work', '/apps', '/safescan', '/about', '/contact', '/privacy', '/terms', '/research', '/cybersecurity', '/artificial-intelligence'];
     foreach (array_keys(config('project-showcase', [])) as $slug) {
         $urls[] = '/our-work/'.$slug;
