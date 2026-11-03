@@ -1,6 +1,6 @@
 @extends('public.layout')
 
-@section('title', 'SafeScan Zero-Storage File Inspection')
+@section('title', app()->getLocale() === 'ar' ? 'SafeScan | فحص الملفات دون تخزين' : 'SafeScan Zero-Storage File Inspection')
 @section('description', app()->getLocale() === 'ar' ? 'SafeScan يفحص خصائص الملفات محليًا داخل المتصفح دون رفع محتوى الملف إلى NEXVARY، مع خيار استخدام بصمة SHA-256 فقط.' : 'SafeScan performs primary browser-side inspection without uploading file contents to NEXVARY, with optional SHA-256 reputation lookup.')
 @section('canonical', 'https://nexvary.com/safescan')
 

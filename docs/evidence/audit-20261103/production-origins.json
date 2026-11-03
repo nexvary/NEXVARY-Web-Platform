@@ -1,0 +1,33 @@
+{
+  "method": "curl initial response, no redirect following",
+  "observations": [
+    {
+      "url": "http://nexvary.com/",
+      "status": 301,
+      "location": "https://nexvary.com/"
+    },
+    {
+      "url": "http://www.nexvary.com/",
+      "status": 301,
+      "location": "https://www.nexvary.com/"
+    },
+    {
+      "url": "https://www.nexvary.com/",
+      "status": 200,
+      "location": null
+    },
+    {
+      "url": "https://nexvary.com/",
+      "status": 200,
+      "location": null
+    }
+  ],
+  "locale_reproduction": {
+    "step1": "GET /?lang=ar, store response cookies",
+    "step2": "GET /services with same cookies",
+    "observed_html_lang": "ar",
+    "observed_title": "التقنية | نيكسفاري",
+    "anonymous_html_lang": "en",
+    "anonymous_title": "Technology | Nexvary Inc"
+  }
+}

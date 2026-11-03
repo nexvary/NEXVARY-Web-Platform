@@ -1,0 +1,12 @@
+{
+  "surface": "Cloud Chrome, live production, read-only UI inspection",
+  "english_homepage": "Approved entrance, flag and seal visibly loaded",
+  "arabic_homepage": "Arabic RTL presentation visibly loaded",
+  "keyboard": [
+    "Tab from Arabic homepage focuses Skip to content",
+    "Enter activates #main-content",
+    "Next Tab focuses the first content action: About Nexvary, rather than returning to header navigation"
+  ],
+  "production_mutation": false,
+  "limits": "Not native Android or iPhone; no contact form submission or administrative action"
+}

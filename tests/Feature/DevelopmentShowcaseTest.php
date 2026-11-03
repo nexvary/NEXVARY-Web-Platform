@@ -14,10 +14,11 @@ final class DevelopmentShowcaseTest extends TestCase
     {
         $this->withoutVite();
         foreach (['en', 'ar'] as $locale) {
-            $catalog = $this->get('/our-work?lang='.$locale)->assertOk();
+            $suffix = $locale === 'ar' ? '?lang=ar' : '';
+            $catalog = $this->get('/our-work'.$suffix)->assertOk();
             foreach (config('project-showcase') as $slug => $project) {
                 $catalog->assertSee($project['name']);
-                $this->get('/our-work/'.$slug.'?lang='.$locale)->assertOk()
+                $this->get('/our-work/'.$slug.$suffix)->assertOk()
                     ->assertSee($locale === 'ar' ? 'قيد التطوير' : 'In Development')
                     ->assertDontSee('/download', false)
                     ->assertDontSee('github.com/nexvary/NEXVARY-', false)

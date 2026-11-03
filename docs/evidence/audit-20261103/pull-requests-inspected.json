@@ -1,0 +1,472 @@
+[
+  {
+    "number": 47,
+    "title": "Draft: RankForge Google branding pages and product privacy review",
+    "state": "open",
+    "head": "feature/rankforge-google-branding",
+    "head_sha": "4cfa65a2304011c722e7aedb48d5c279b1584b59",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/47"
+  },
+  {
+    "number": 46,
+    "title": "build(deps-dev): bump phpunit/phpunit from 12.5.34 to 13.4.5",
+    "state": "open",
+    "head": "dependabot/composer/phpunit/phpunit-13.4.5",
+    "head_sha": "a9e6f1fe9e11bf5f7a6fea61e013294cda295ea8",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/46"
+  },
+  {
+    "number": 45,
+    "title": "build(deps): bump inertiajs/inertia-laravel from 3.3.3 to 3.5.2",
+    "state": "open",
+    "head": "dependabot/composer/inertiajs/inertia-laravel-3.5.2",
+    "head_sha": "7ee1d334de270c0ee88ac2740226db15c611dc2f",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/45"
+  },
+  {
+    "number": 44,
+    "title": "build(deps-dev): bump laravel/pint from 1.30.5 to 1.32.1",
+    "state": "open",
+    "head": "dependabot/composer/laravel/pint-1.32.1",
+    "head_sha": "2c853c3932acf5b6fa546b4360b2b85b67759d29",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/44"
+  },
+  {
+    "number": 43,
+    "title": "build(deps): bump laravel/framework from 13.30.1 to 13.39.0",
+    "state": "open",
+    "head": "dependabot/composer/laravel/framework-13.39.0",
+    "head_sha": "818e0a0eaa003ff60b5a56030c458c5b632a4030",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/43"
+  },
+  {
+    "number": 42,
+    "title": "Refine production corporate UI, multicolor SVG and responsive layout",
+    "state": "open",
+    "head": "refine/premium-multicolor-20261030",
+    "head_sha": "031f7c952b8da2aeb7f60c027ddcb7082634fb22",
+    "base": "feature/approved-daylight-corporate",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/42"
+  },
+  {
+    "number": 41,
+    "title": "Publish corporate website and development-only project showcases",
+    "state": "open",
+    "head": "feature/approved-daylight-corporate",
+    "head_sha": "b20019ddc1f83b67a1ec3ca807c1219430c1919f",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/41"
+  },
+  {
+    "number": 40,
+    "title": "Transform Nexvary Inc into a bilingual engraved-stone corporate website",
+    "state": "open",
+    "head": "design/engraved-corporate-wall-20261029",
+    "head_sha": "ce8f0ac79a9edd3fa22233d1dcc6a98cba00889c",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/40"
+  },
+  {
+    "number": 39,
+    "title": "docs: establish verified product publication evidence gate",
+    "state": "open",
+    "head": "feature/public-products-showcase",
+    "head_sha": "c37a8b4a3fab46690c55b72cbfbc5ac8f3fbd849",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/39"
+  },
+  {
+    "number": 38,
+    "title": "build(deps): bump actions/setup-node from 4.4.0 to 7.1.0",
+    "state": "open",
+    "head": "dependabot/github_actions/actions/setup-node-7.1.0",
+    "head_sha": "cf0a72f0105f794dca2509f286090ebea3c60ba6",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/38"
+  },
+  {
+    "number": 37,
+    "title": "build(deps): bump actions/upload-artifact from 4.6.2 to 7.0.2",
+    "state": "open",
+    "head": "dependabot/github_actions/actions/upload-artifact-7.0.2",
+    "head_sha": "d7880bce302992f68d2e240e2d01d9aa1e3f663e",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/37"
+  },
+  {
+    "number": 36,
+    "title": "build(deps): bump laravel/fortify from 1.39.0 to 1.41.0",
+    "state": "open",
+    "head": "dependabot/composer/laravel/fortify-1.41.0",
+    "head_sha": "6bb21483148a5229676c47e5c496bf10d270868a",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/36"
+  },
+  {
+    "number": 35,
+    "title": "build(deps): bump shivammathur/setup-php from 2.37.2 to 2.40.0",
+    "state": "open",
+    "head": "dependabot/github_actions/shivammathur/setup-php-2.40.0",
+    "head_sha": "b5f9ab11dc3d4742cc29ccd997969f7eb61bb6ff",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/35"
+  },
+  {
+    "number": 34,
+    "title": "Add NEXVARY Panel showcase content and real video frames",
+    "state": "open",
+    "head": "content/nexvary-panel-showcase-20261004",
+    "head_sha": "ad3332614d80e486ea5bd8af1f1b2298af5fb116",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/34"
+  },
+  {
+    "number": 33,
+    "title": "Improve startup credibility and public-site completeness",
+    "state": "closed",
+    "head": "feat/startup-readiness-2026",
+    "head_sha": "4c3f338e8551c058b83731684a53639cecb28440",
+    "base": "main",
+    "merged_at": "2026-10-03T20:08:01Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/33"
+  },
+  {
+    "number": 32,
+    "title": "AWS Activate readiness and deployment platform",
+    "state": "closed",
+    "head": "work/aws-activate-deployment-platform",
+    "head_sha": "69a2de10a6b23e7ea6f87820b1620033a021a652",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/32"
+  },
+  {
+    "number": 31,
+    "title": "AWS Activate readiness and deployment platform",
+    "state": "closed",
+    "head": "work/aws-activate-deployment-platform",
+    "head_sha": "33135512f2b2aa3b5c5dd47fc023843aa7c43679",
+    "base": "main",
+    "merged_at": "2026-10-01T19:01:59Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/31"
+  },
+  {
+    "number": 30,
+    "title": "build(deps): bump laravel/fortify from 1.39.0 to 1.40.0",
+    "state": "closed",
+    "head": "dependabot/composer/laravel/fortify-1.40.0",
+    "head_sha": "bb6fbdb66a9db0e2ffb10db562d7c56d1cec9990",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/30"
+  },
+  {
+    "number": 29,
+    "title": "build(deps-dev): bump @types/node from 22.20.1 to 26.5.1",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/types/node-26.5.1",
+    "head_sha": "410caece4e3178ad23f8efb756b4fe0515f91d2d",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/29"
+  },
+  {
+    "number": 28,
+    "title": "build(deps): bump lucide-react from 0.542.0 to 1.44.0",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/lucide-react-1.44.0",
+    "head_sha": "2de0923d5145ee928465baf1c17de95710ab4af5",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/28"
+  },
+  {
+    "number": 27,
+    "title": "build(deps): bump react-dom and @types/react-dom",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/multi-de36fa8f59",
+    "head_sha": "400dd11a2d889c2186486d8f6d2a1d275199613e",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/27"
+  },
+  {
+    "number": 26,
+    "title": "build(deps): bump actions/cache from 4 to 6",
+    "state": "open",
+    "head": "dependabot/github_actions/actions/cache-6",
+    "head_sha": "314adf4afb5b93e5c7814c76082b685446f3da1d",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/26"
+  },
+  {
+    "number": 25,
+    "title": "build(deps): bump react and @types/react",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/multi-7f19880bf6",
+    "head_sha": "271a81c74929b5c3621eb383f70ef7735bc7ce81",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/25"
+  },
+  {
+    "number": 24,
+    "title": "Visual overhaul: animated globe, RF radar/spectrum + Owner recovery",
+    "state": "open",
+    "head": "fix/first-owner-setup",
+    "head_sha": "e1970b6a3ddb02a850327bf2c44be6a65ff62707",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/24"
+  },
+  {
+    "number": 23,
+    "title": "Adopt final Security Command visual direction",
+    "state": "closed",
+    "head": "design/final-security-command-brief",
+    "head_sha": "b0a8502236997713c6abc7c4c7937027efb27614",
+    "base": "main",
+    "merged_at": "2026-09-09T11:28:50Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/23"
+  },
+  {
+    "number": 22,
+    "title": "Add packaged runtime and screenshot release gate",
+    "state": "closed",
+    "head": "qa/cpanel-runtime-visual-gate",
+    "head_sha": "491be2490f688e7e06794aec94e684c48071dee2",
+    "base": "main",
+    "merged_at": "2026-09-08T15:18:02Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/22"
+  },
+  {
+    "number": 21,
+    "title": "Run cPanel bundle as a real site before release",
+    "state": "open",
+    "head": "fix/cpanel-runtime-smoke",
+    "head_sha": "dd6e288656725e0128bbc61c762bef74adeff190",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/21"
+  },
+  {
+    "number": 20,
+    "title": "Fix cPanel package public Blade views",
+    "state": "closed",
+    "head": "fix/cpanel-public-views",
+    "head_sha": "d1ba954a6923550f6ff6e0babb2c96abd87eddac",
+    "base": "main",
+    "merged_at": "2026-09-08T13:20:48Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/20"
+  },
+  {
+    "number": 19,
+    "title": "Harden and verify one-click cPanel installer",
+    "state": "closed",
+    "head": "fix/cpanel-one-click-installer",
+    "head_sha": "5448cc71ee0540e24b0c1d809d175c84080b281a",
+    "base": "main",
+    "merged_at": "2026-09-08T12:14:32Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/19"
+  },
+  {
+    "number": 18,
+    "title": "Add one-click cPanel Quick Install",
+    "state": "closed",
+    "head": "feature/quick-install",
+    "head_sha": "35262d434b1cacc6f9585f429a38a58c5725d0e8",
+    "base": "main",
+    "merged_at": "2026-09-08T12:09:27Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/18"
+  },
+  {
+    "number": 17,
+    "title": "Build isolated NEXVARY App Center with Admin/Assistant RBAC",
+    "state": "closed",
+    "head": "feature/app-center-rbac",
+    "head_sha": "9d2b852457fd334339c37b029f59bc10f033c116",
+    "base": "main",
+    "merged_at": "2026-09-08T11:17:49Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/17"
+  },
+  {
+    "number": 16,
+    "title": "Harden public SEO metadata, official links and dynamic project pages",
+    "state": "closed",
+    "head": "feature/final-public-hardening",
+    "head_sha": "f5a7e89124ec8ffc1c5a11907572d84c54988d95",
+    "base": "main",
+    "merged_at": "2026-09-08T00:09:25Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/16"
+  },
+  {
+    "number": 15,
+    "title": "Add server-rendered public SEO layer and raw crawler gate",
+    "state": "closed",
+    "head": "feature/server-rendered-seo-gate",
+    "head_sha": "94554297dbe92a15cec692eae8af22f059f3b7e5",
+    "base": "main",
+    "merged_at": "2026-09-07T23:58:54Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/15"
+  },
+  {
+    "number": 14,
+    "title": "Restore premium command-center RF hero",
+    "state": "closed",
+    "head": "feature/command-center-hero",
+    "head_sha": "7fc06122ace6093d5e1db41999794e76542ea0db",
+    "base": "main",
+    "merged_at": "2026-09-07T23:04:11Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/14"
+  },
+  {
+    "number": 13,
+    "title": "build(deps-dev): bump eslint from 9.39.5 to 10.11.0",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/eslint-10.10.0",
+    "head_sha": "260efcc59f77939c1c7c205db276f5cc535af912",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/13"
+  },
+  {
+    "number": 12,
+    "title": "build(deps-dev): bump @types/node from 22.20.1 to 26.4.1",
+    "state": "closed",
+    "head": "dependabot/npm_and_yarn/types/node-26.4.1",
+    "head_sha": "6e061d4670cded8c8b6d22861f405009fc4f67db",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/12"
+  },
+  {
+    "number": 11,
+    "title": "build(deps-dev): bump typescript from 5.9.3 to 7.0.2",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/typescript-7.0.2",
+    "head_sha": "6cda615b5fd444a0bfbcc78c06d49359d81a69c6",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/11"
+  },
+  {
+    "number": 10,
+    "title": "build(deps-dev): bump @vitejs/plugin-react from 5.2.0 to 6.1.1",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/vitejs/plugin-react-6.1.1",
+    "head_sha": "55f6a380a3263806db077fe638cfba1af5a25e2f",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/10"
+  },
+  {
+    "number": 9,
+    "title": "build(deps): bump @tanstack/react-table from 8.21.3 to 9.2.4",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/tanstack/react-table-9.2.4",
+    "head_sha": "38af8183b08eaadcfd2d2a77a342117f54b8b249",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/9"
+  },
+  {
+    "number": 8,
+    "title": "build(deps): bump framer-motion from 12.43.0 to 13.2.0",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/framer-motion-13.2.0",
+    "head_sha": "d7f7348bb567ad51894d0f63749d917a7efecf67",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/8"
+  },
+  {
+    "number": 7,
+    "title": "build(deps): bump lucide-react from 0.542.0 to 1.41.0",
+    "state": "closed",
+    "head": "dependabot/npm_and_yarn/lucide-react-1.41.0",
+    "head_sha": "ed05f5413ea10867e057056bd490452e4a4f1571",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/7"
+  },
+  {
+    "number": 6,
+    "title": "build(deps-dev): bump @eslint/js from 9.39.5 to 10.0.1",
+    "state": "open",
+    "head": "dependabot/npm_and_yarn/eslint/js-10.0.1",
+    "head_sha": "39afb00f6ca5a84729b1e8f25500c55f88e32590",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/6"
+  },
+  {
+    "number": 5,
+    "title": "build(deps): bump actions/checkout from 4.4.0 to 7.0.1",
+    "state": "open",
+    "head": "dependabot/github_actions/actions/checkout-7.0.1",
+    "head_sha": "c9f55ae5cce354c5c9a1f63ee909b74253bf322a",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/5"
+  },
+  {
+    "number": 4,
+    "title": "build(deps): bump actions/upload-artifact from 4.6.2 to 7.0.1",
+    "state": "closed",
+    "head": "dependabot/github_actions/actions/upload-artifact-7.0.1",
+    "head_sha": "6f695a15d6214e1d2cadc0d1407678f1b507c48c",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/4"
+  },
+  {
+    "number": 3,
+    "title": "build(deps): bump actions/setup-node from 4.4.0 to 7.0.0",
+    "state": "closed",
+    "head": "dependabot/github_actions/actions/setup-node-7.0.0",
+    "head_sha": "9c205c892ce4a1fa2082ca71a21ffa12ec47a31e",
+    "base": "main",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/3"
+  },
+  {
+    "number": 2,
+    "title": "Stage 160: security integration and release gate",
+    "state": "closed",
+    "head": "integration/stage160-security",
+    "head_sha": "04ddd1c5bf2109b25479ccfeedbe66ba4335cb2c",
+    "base": "foundation/laravel13-modern-stack",
+    "merged_at": null,
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/2"
+  },
+  {
+    "number": 1,
+    "title": "Stage 160: Laravel 13 + React 19 security-first platform",
+    "state": "closed",
+    "head": "foundation/laravel13-modern-stack",
+    "head_sha": "ae233a35d7a61fc624a09668ec81ed3740b5bbb0",
+    "base": "main",
+    "merged_at": "2026-09-07T17:45:03Z",
+    "url": "https://github.com/nexvary/NEXVARY-Web-Platform/pull/1"
+  }
+]

@@ -1,0 +1,111 @@
+{
+  "/": {
+    "status": "HTTP/2 200 ",
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache, private",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "x-permitted-cross-domain-policies": "none",
+    "x-dns-prefetch-control": "off",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "content-length": "19859",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "290",
+    "csp": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'nonce-[per-response]'; script-src 'self' 'nonce-[per-response]'; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests"
+  },
+  ".env": {
+    "status": "HTTP/2 503 ",
+    "content-length": "98",
+    "content-type": "text/plain",
+    "server": "envoy"
+  },
+  "/composer.json": {
+    "status": "HTTP/2 404 ",
+    "cache-control": "no-cache, private",
+    "content-type": "text/html; charset=utf-8",
+    "content-length": "6586",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "91"
+  },
+  "/storage/logs/laravel.log": {
+    "status": "HTTP/2 404 ",
+    "cache-control": "no-cache, private",
+    "content-type": "text/html; charset=utf-8",
+    "content-length": "6586",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "106"
+  },
+  "/.git/config": {
+    "status": "HTTP/2 403 ",
+    "cache-control": "private, no-cache, no-store, must-revalidate, max-age=0",
+    "pragma": "no-cache",
+    "content-type": "text/html",
+    "content-length": "1242",
+    "server": "envoy",
+    "x-envoy-upstream-service-time": "68"
+  },
+  "/assets/corporate/": {
+    "status": "HTTP/2 403 ",
+    "cache-control": "private, no-cache, no-store, must-revalidate, max-age=0",
+    "pragma": "no-cache",
+    "content-type": "text/html",
+    "content-length": "1242",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "71"
+  },
+  "/audit-nonexistent-page-20261103": {
+    "status": "HTTP/2 404 ",
+    "cache-control": "no-cache, private",
+    "content-type": "text/html; charset=utf-8",
+    "content-length": "6586",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "95"
+  },
+  "/site.webmanifest": {
+    "status": "HTTP/2 200 ",
+    "content-type": "application/octet-stream",
+    "last-modified": "Fri, 30 Oct 2026 02:39:44 GMT",
+    "accept-ranges": "bytes",
+    "content-length": "333",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "71"
+  },
+  "/build/assets/corporate-CAxwW31k.css": {
+    "status": "HTTP/2 200 ",
+    "cache-control": "public, max-age=604800",
+    "expires": "Tue, 10 Nov 2026 18:41:53 GMT",
+    "content-type": "text/css",
+    "last-modified": "Mon, 02 Nov 2026 12:42:52 GMT",
+    "accept-ranges": "bytes",
+    "content-length": "20726",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "69"
+  },
+  "/assets/corporate/hero-seal-640.avif": {
+    "status": "HTTP/2 200 ",
+    "cache-control": "public, max-age=604800",
+    "expires": "Tue, 10 Nov 2026 18:41:57 GMT",
+    "content-type": "image/avif",
+    "last-modified": "Mon, 02 Nov 2026 12:45:48 GMT",
+    "accept-ranges": "bytes",
+    "content-length": "89579",
+    "server": "envoy",
+    "x-turbo-charged-by": "LiteSpeed",
+    "x-envoy-upstream-service-time": "71"
+  },
+  ".env_recheck": {
+    "status": "HTTP/2 403",
+    "method": "later ordinary curl GET, body not retained"
+  }
+}

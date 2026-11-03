@@ -91,10 +91,21 @@ Route::get('/sitemap.xml', function (): Response {
         }
     }
 
-    $items = collect($urls)->unique()->map(
-        fn (string $path): string => '<url><loc>'.e('https://nexvary.com'.$path).'</loc></url>'
-    )->implode('');
-    $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'.$items.'</urlset>';
+    // Every indexable language URL advertises the same reciprocal alternate set.
+    $items = collect($urls)->unique()->filter(
+        fn (string $path): bool => ! str_starts_with($path, '/our-work/')
+            || preg_match('~^/our-work/[a-z0-9-]+$~D', $path) === 1
+    )->map(function (string $path): string {
+        $en = 'https://nexvary.com'.$path;
+        $ar = $en.'?lang=ar';
+        $alternates = '<xhtml:link rel="alternate" hreflang="en" href="'.e($en).'"/>'
+            .'<xhtml:link rel="alternate" hreflang="ar" href="'.e($ar).'"/>'
+            .'<xhtml:link rel="alternate" hreflang="x-default" href="'.e($en).'"/>';
+
+        return '<url><loc>'.e($en).'</loc>'.$alternates.'</url>'
+            .'<url><loc>'.e($ar).'</loc>'.$alternates.'</url>';
+    })->implode('');
+    $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'.$items.'</urlset>';
 
     return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
 })->name('sitemap');
