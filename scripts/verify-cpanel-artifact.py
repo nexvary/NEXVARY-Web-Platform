@@ -10,7 +10,7 @@ with zipfile.ZipFile(archive) as bundle:
     assert bundle.testzip() is None, 'Corrupt ZIP entry'
     names = set(bundle.namelist())
     required = ['public_html/index.php', 'public_html/.htaccess',
-                'public_html/assets/corporate/hero-clear-1536.avif',
+                'public_html/assets/corporate/hero-cctv-r2-1536.avif',
                 'public_html/assets/corporate/seal-nav.webp',
                 'nexvary_app/resources/views/public/layout.blade.php',
                 'nexvary_app/routes/public-seo.php', 'nexvary_app/vendor/autoload.php']
