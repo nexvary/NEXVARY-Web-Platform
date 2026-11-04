@@ -13,5 +13,6 @@ return [
     ),
     'github_token' => env('NEXVARY_GITHUB_TOKEN'),
     'timeout' => (int) env('NEXVARY_UPDATE_TIMEOUT', 30),
+    'download_timeout' => (int) env('NEXVARY_UPDATE_DOWNLOAD_TIMEOUT', 180),
     'max_archive_mb' => (int) env('NEXVARY_UPDATE_MAX_ARCHIVE_MB', 220),
 ];

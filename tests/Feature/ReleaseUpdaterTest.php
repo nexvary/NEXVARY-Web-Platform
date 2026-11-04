@@ -80,4 +80,61 @@ final class ReleaseUpdaterTest extends TestCase
             }
         }
     }
+    public function test_large_asset_timeout_is_independent_of_manifest_and_applies_after_redirect(): void
+    {
+        config(['updates.timeout' => 30, 'updates.download_timeout' => 180]);
+        $asset = $this->manifest()['download_url'];
+        $cdn = 'https://release-assets.githubusercontent.com/test-slow-payload';
+        $seen = [];
+        Http::preventStrayRequests();
+        Http::fake(function ($request, $options) use ($asset, $cdn, &$seen) {
+            $seen[$request->url()] = $options['timeout'];
+            if ($request->url() === $asset) {
+                return Http::response('', 302, ['Location' => $cdn]);
+            }
+            if ($request->url() === $cdn) {
+                return Http::response('verified-test-payload');
+            }
+
+            return Http::response($this->manifest());
+        });
+        (new ReleaseUpdater)->check();
+        $path = sys_get_temp_dir().'/nx-timeout-test-'.bin2hex(random_bytes(8));
+        try {
+            (new \ReflectionMethod(ReleaseUpdater::class, 'download'))->invoke(new ReleaseUpdater, $asset, $path);
+            self::assertSame('verified-test-payload', file_get_contents($path));
+            self::assertSame(180, $seen[$asset]);
+            self::assertSame(180, $seen[$cdn]);
+            self::assertSame(30, $seen[config('updates.manifest_url')]);
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_asset_transfer_budget_cannot_be_unbounded(): void
+    {
+        config(['updates.download_timeout' => 0]);
+        $asset = $this->manifest()['download_url'];
+        $path = sys_get_temp_dir().'/nx-bound-test-'.bin2hex(random_bytes(8));
+        $timeouts = [];
+        Http::fake(function ($request, $options) use (&$timeouts) {
+            $timeouts[] = $options['timeout'];
+
+            return Http::response('payload');
+        });
+        try {
+            $method = new \ReflectionMethod(ReleaseUpdater::class, 'download');
+            $method->invoke(new ReleaseUpdater, $asset, $path);
+            config(['updates.download_timeout' => 99999]);
+            $method->invoke(new ReleaseUpdater, $asset, $path);
+            self::assertSame([30, 300], $timeouts);
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
 }

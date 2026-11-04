@@ -166,4 +166,37 @@ final class AdminControlTest extends TestCase
         $this->assertContains('secure-access/user/two-factor-qr-code', $routes);
         $this->assertContains('secure-access/user/confirmed-two-factor-authentication', $routes);
     }
+    public function test_download_failure_reports_safe_pre_install_status_and_removes_partial_archive(): void
+    {
+        $owner = $this->owner();
+        $partial = null;
+        $marker = base_path('NEXVARY-RELEASE.json');
+        $before = is_file($marker) ? file_get_contents($marker) : null;
+        $maintenance = storage_path('framework/down');
+        $wasDown = is_file($maintenance);
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        \Illuminate\Support\Facades\Http::fake(function ($request, $options) use (&$partial) {
+            if (isset($options['sink'])) {
+                $partial = $options['sink'];
+                file_put_contents($partial, 'incomplete archive');
+                throw new \Illuminate\Http\Client\ConnectionException('private signed URL details');
+            }
+
+            return \Illuminate\Support\Facades\Http::response([
+                'format' => \App\Support\CpanelReleaseInstaller::FORMAT,
+                'project' => 'nexvary/NEXVARY-Web-Platform', 'version' => '99.0.0',
+                'commit' => str_repeat('a', 40), 'sha256' => str_repeat('b', 64),
+                'download_url' => 'https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/123',
+            ]);
+        });
+        $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])
+            ->from('/secure-control/updates')->post('/secure-control/updates/install')
+            ->assertRedirect('/secure-control/updates')
+            ->assertSessionHas('update.error', fn ($message) => str_contains($message, 'Installation did not start') && ! str_contains($message, 'private signed'));
+        self::assertNotNull($partial);
+        self::assertFileDoesNotExist($partial);
+        self::assertSame($wasDown, is_file($maintenance));
+        self::assertSame($before, is_file($marker) ? file_get_contents($marker) : null);
+    }
+
 }
