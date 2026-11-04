@@ -80,6 +80,7 @@ final class ReleaseUpdaterTest extends TestCase
             }
         }
     }
+
     public function test_large_asset_timeout_is_independent_of_manifest_and_applies_after_redirect(): void
     {
         config(['updates.timeout' => 30, 'updates.download_timeout' => 180]);
@@ -136,5 +137,4 @@ final class ReleaseUpdaterTest extends TestCase
             }
         }
     }
-
 }
