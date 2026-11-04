@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\PublicIndexing;
 use App\Support\ReleaseUpdater;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -242,6 +243,12 @@ Route::prefix(config('nexvary.admin_prefix'))
                 $result = $updater->install($manifest);
 
                 return back()->with('update.result', $result);
+            } catch (ConnectionException $exception) {
+                report($exception);
+
+                return back()->with('update.error', app()->getLocale() === 'ar'
+                    ? 'تعذر إكمال تنزيل حزمة التحديث. لم يبدأ التثبيت ولم تتغير ملفات الموقع. أعد المحاولة بعد التحقق من الاتصال.'
+                    : 'The update package could not be fully downloaded. Installation did not start and site files were not changed. Check the connection before trying again.');
             } catch (Throwable $exception) {
                 report($exception);
 

@@ -155,7 +155,10 @@ PROBE;
         $this->assertUrl($url, 'asset');
         $maximum = min(220, max(1, (int) config('updates.max_archive_mb', 100))) * 1024 * 1024;
         for ($hop = 0; $hop < 4; $hop++) {
-            $request = $this->request($url)->replaceHeaders(['Accept' => 'application/octet-stream']);
+            // Large release assets need a separate, bounded transfer budget on shared hosting.
+            $request = $this->request($url)
+                ->timeout(min(300, max(30, (int) config('updates.download_timeout', 180))))
+                ->replaceHeaders(['Accept' => 'application/octet-stream']);
             $response = $request->withOptions([
                 'sink' => $path,
                 'progress' => static function ($total, $downloaded) use ($maximum): void {
