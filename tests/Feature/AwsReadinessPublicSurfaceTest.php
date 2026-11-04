@@ -31,7 +31,8 @@ final class AwsReadinessPublicSurfaceTest extends TestCase
     {
         $this->get('/')->assertOk()
             ->assertSee('Engineering a safer,')
-            ->assertSee('Conceptual architectural visualization')
+            ->assertDontSee('class="nc-concept"', false)
+            ->assertSee('+1 332-269-1151')
             ->assertDontSee('DEMONSTRATION DATA')
             ->assertDontSee('Audio Shield');
 

@@ -12,6 +12,17 @@ for (const locale of ['en', 'ar']) {
     await expect(page.locator('.nc-brand img')).toHaveAttribute('src', '/assets/corporate/seal-nav.webp');
     await expect(page.locator('.nx-brand-mark,.nx-world-stage,.nx-radar,.nx-command-home')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText(/Audio Shield|Tower Guard|SafeScan|DEMONSTRATION DATA/);
+    await expect(page.locator('.nc-concept')).toHaveCount(0);
+    const header = page.getByTestId('site-header');
+    const mobileMenu = header.locator('.nc-menu summary');
+    const hasMobileMenu = await mobileMenu.isVisible();
+    if (hasMobileMenu) await mobileMenu.click();
+    const fax = header.locator('.nc-header-fax:visible');
+    await expect(fax).toHaveCount(1);
+    await expect(fax).toContainText('+1 332-269-1151');
+    await expect(fax.locator('bdi')).toHaveAttribute('dir', 'ltr');
+    expect(await fax.evaluate(element => element.previousElementSibling?.getAttribute('href'))).toBe(`/contact${locale === 'ar' ? '?lang=ar' : ''}`);
+    if (hasMobileMenu) await mobileMenu.click();
     const hero = page.locator('.nc-hero-picture img');
     expect(await hero.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBeTruthy();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();

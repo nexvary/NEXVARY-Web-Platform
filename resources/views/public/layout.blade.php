@@ -56,9 +56,9 @@
 <div class="nc-shell">
 <header class="nc-header" data-testid="site-header">
     <a class="nc-brand" href="/{{ $ar ? '?lang=ar' : '' }}" aria-label="{{ $ar ? 'نيكسفاري — الرئيسية' : 'Nexvary Inc home' }}"><img src="/assets/corporate/seal-nav.webp" width="72" height="72" alt=""><span>NEXVARY INC<small>{{ $ar ? 'التقنية والبحث والابتكار' : 'TECHNOLOGY · RESEARCH · INNOVATION' }}</small></span></a>
-    <nav class="nc-nav" aria-label="{{ $ar ? 'التنقل الرئيسي' : 'Primary navigation' }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ $ar ? '?lang=ar' : '' }}" @if(request()->getPathInfo() === $url) aria-current="page" @endif>{{ $ar ? $arabic : $en }}</a>@endforeach</nav>
+    <nav class="nc-nav" aria-label="{{ $ar ? 'التنقل الرئيسي' : 'Primary navigation' }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ $ar ? '?lang=ar' : '' }}" @if(request()->getPathInfo() === $url) aria-current="page" @endif>{{ $ar ? $arabic : $en }}</a>@if($url === '/contact')@include('public.header-fax')@endif @endforeach</nav>
     <a class="nc-language" href="{{ request()->getPathInfo() }}{{ $ar ? '' : '?lang=ar' }}" lang="{{ $ar ? 'en' : 'ar' }}" aria-label="{{ $ar ? 'Switch to English' : 'التبديل إلى العربية' }}">{{ $ar ? 'English' : 'العربية' }}</a>
-    <details class="nc-menu"><summary>{{ $ar ? 'القائمة' : 'Menu' }}</summary><nav aria-label="{{ $ar ? 'قائمة الهاتف' : 'Mobile navigation' }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ $ar ? '?lang=ar' : '' }}">{{ $ar ? $arabic : $en }}</a>@endforeach</nav></details>
+    <details class="nc-menu"><summary>{{ $ar ? 'القائمة' : 'Menu' }}</summary><nav aria-label="{{ $ar ? 'قائمة الهاتف' : 'Mobile navigation' }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ $ar ? '?lang=ar' : '' }}">{{ $ar ? $arabic : $en }}</a>@if($url === '/contact')@include('public.header-fax')@endif @endforeach</nav></details>
 </header>
 @unless(request()->routeIs('home'))<div class="nx-back-row"><a class="nx-back-button" data-testid="back-button" href="/{{ $ar ? '?lang=ar' : '' }}">@include('public.icon', ['icon'=>'arrow']) {{ $ar ? 'الرئيسية' : 'Home' }}</a></div>@endunless
 @yield('content')
