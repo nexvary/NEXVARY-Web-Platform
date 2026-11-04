@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 for (const locale of ['en', 'ar', 'tr', 'ru', 'de', 'it', 'es']) {
   test(`complete hero and real language picker ${locale}`, async ({ page }, info) => {
+    if (info.project.name === 'desktop') await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto(`/${locale === 'en' ? '' : '?lang=' + locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     const hero = page.locator('.nc-hero-picture img');
@@ -12,7 +13,22 @@ for (const locale of ['en', 'ar', 'tr', 'ru', 'de', 'it', 'es']) {
     const headerBox = (await page.locator('.nc-header').boundingBox())!;
     const copyBox = (await page.locator('.nc-hero-copy').boundingBox())!;
     expect(headerBox.y + headerBox.height).toBeLessThanOrEqual(imageBox.y);
-    expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(copyBox.y + 1);
+    const sceneBox = (await page.locator('.nc-hero').boundingBox())!;
+    if ((page.viewportSize()?.width ?? 0) > 1200) {
+      // The copy belongs inside the scene; the image must never shrink into
+      // a capped, centered postcard above a separate text block.
+      const paintedWidth = await hero.evaluate((img: HTMLImageElement) => {
+        const box = img.getBoundingClientRect();
+        return Math.min(box.width, box.height * img.naturalWidth / img.naturalHeight);
+      });
+      expect(paintedWidth).toBeGreaterThanOrEqual(sceneBox.width * 0.74);
+      expect(copyBox.y).toBeLessThan(imageBox.y + imageBox.height);
+      expect(copyBox.y + copyBox.height).toBeGreaterThan(imageBox.y);
+      expect(copyBox.x + copyBox.width).toBeLessThan(imageBox.x + imageBox.width * 0.3);
+    } else {
+      expect(imageBox.width).toBeGreaterThanOrEqual(sceneBox.width * 0.98);
+      expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(copyBox.y + 1);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
     const picker = page.locator('.nc-language-picker');
     await picker.locator('summary').click();
