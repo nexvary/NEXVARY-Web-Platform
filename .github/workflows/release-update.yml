@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: publish-verified-update
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -23,8 +23,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-      VERSION: 0.1.${{ github.event.workflow_run.run_number }}
-      TAG: v0.1.${{ github.event.workflow_run.run_number }}
+      VERSION: 1.0.${{ github.event.workflow_run.run_number }}
+      TAG: v1.0.${{ github.event.workflow_run.run_number }}
     steps:
       - name: Checkout verified commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -54,12 +54,8 @@ jobs:
 
           bash scripts/build-cpanel.sh
 
-          rm -rf release-stage
-          mkdir -p release-stage
-          cp artisan composer.json composer.lock package.json package-lock.json release-stage/
-          cp -a app bootstrap config database lang public resources routes vendor release-stage/
-          printf '{"version":"%s","commit":"%s","channel":"stable"}\n' "$VERSION" "$HEAD_SHA" > release-stage/NEXVARY-RELEASE.json
-          (cd release-stage && zip -qr ../NEXVARY-update.zip .)
+          python3 scripts/build-update.py NEXVARY-cPanel-Ready.zip NEXVARY-update.zip --version "$VERSION" --commit "$HEAD_SHA"
+          php scripts/test-update-artifact.php NEXVARY-update.zip NEXVARY-cPanel-Ready.zip
           sha256sum NEXVARY-update.zip | awk '{print $1}' > NEXVARY-update.sha256
 
       - name: Create GitHub release
@@ -85,12 +81,15 @@ jobs:
           PUBLISHED_AT="$(jq -r '.published_at' <<< "$RELEASE_JSON")"
 
           jq -n \
+            --arg format "nexvary-cpanel-v2" \
+            --arg project "$REPO" \
+            --arg commit "$HEAD_SHA" \
             --arg version "$VERSION" \
             --arg download_url "$ASSET_URL" \
             --arg sha256 "$SHA256" \
             --arg published_at "$PUBLISHED_AT" \
             --arg notes "Verified stable release from commit $HEAD_SHA" \
-            '{version:$version,download_url:$download_url,sha256:$sha256,published_at:$published_at,notes:$notes}' \
+            '{format:$format,project:$project,commit:$commit,version:$version,download_url:$download_url,sha256:$sha256,published_at:$published_at,notes:$notes}' \
             > update-manifest.json
 
           if ! gh api "repos/$REPO/git/ref/heads/update-channel" >/dev/null 2>&1; then

@@ -1,0 +1,348 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use Closure;
+use RuntimeException;
+use Throwable;
+use ZipArchive;
+
+/** Native file transaction: never overlays database, environment or uploads. */
+final class CpanelReleaseInstaller
+{
+    public const FORMAT = 'nexvary-cpanel-v2';
+
+    public function __construct(
+        private readonly string $appRoot,
+        private readonly string $webRoot,
+        private readonly string $workRoot,
+        private readonly Closure $healthCheck,
+    ) {}
+
+    public function install(string $archive, array $release): array
+    {
+        return $this->locked(function () use ($archive, $release): array {
+            $id = bin2hex(random_bytes(12));
+            $job = $this->workRoot.'/'.$id;
+            $this->directory($job);
+            $manifest = $this->stage($archive, $job.'/stage', $release);
+            $targets = [];
+            foreach ($manifest['entries'] as $name => $hash) {
+                $target = $this->target($name);
+                if (isset($targets[$target]) && $targets[$target]['hash'] !== $hash) {
+                    throw new RuntimeException('Conflicting split-root payload.');
+                }
+                $targets[$target] = ['source' => $job.'/stage/'.$name, 'hash' => $hash];
+            }
+            if (! is_file($job.'/stage/nexvary_app/vendor/autoload.php')) {
+                throw new RuntimeException('Complete production vendor is required.');
+            }
+            $marker = $this->appRoot.'/NEXVARY-RELEASE.json';
+            $this->json($job.'/new-marker.json', ['version' => $manifest['version'], 'commit' => $manifest['commit'], 'format' => self::FORMAT]);
+            $targets[$marker] = ['source' => $job.'/new-marker.json', 'hash' => hash_file('sha256', $job.'/new-marker.json')];
+            $required = array_sum(array_map(static fn ($item) => filesize($item['source']), $targets));
+            $free = disk_free_space($this->workRoot);
+            if ($free !== false && $free < $required + 32 * 1024 * 1024) {
+                throw new RuntimeException('Insufficient free space for a protected update.');
+            }
+            $ledger = [];
+            foreach ($targets as $target => $item) {
+                if (str_starts_with($target, $this->appRoot.'/vendor/')) {
+                    continue;
+                }
+                $relative = str_starts_with($target, $this->appRoot.'/')
+                    ? 'app/'.substr($target, strlen($this->appRoot) + 1)
+                    : 'web/'.substr($target, strlen($this->webRoot) + 1);
+                $exists = is_file($target);
+                if ($exists) {
+                    $this->copy($target, $job.'/backup/'.$relative);
+                }
+                $ledger[] = ['target' => $target, 'backup' => $relative, 'existed' => $exists];
+            }
+            $this->json($job.'/ledger.json', $ledger);
+            $this->maintenance(true);
+            $moved = false;
+            try {
+                if (! rename($this->appRoot.'/vendor', $job.'/old-vendor')) {
+                    throw new RuntimeException('Cannot back up vendor.');
+                }
+                $moved = true;
+                if (! rename($job.'/stage/nexvary_app/vendor', $this->appRoot.'/vendor')) {
+                    throw new RuntimeException('Cannot install complete vendor.');
+                }
+                foreach ($targets as $target => $item) {
+                    if (! str_starts_with($target, $this->appRoot.'/vendor/')) {
+                        $this->copy($item['source'], $target);
+                    }
+                    if (str_ends_with($target, '.php') && function_exists('opcache_invalidate')) {
+                        opcache_invalidate($target, true);
+                    }
+                    if (! is_file($target) || ! hash_equals($item['hash'], hash_file('sha256', $target))) {
+                        throw new RuntimeException('Installed file verification failed.');
+                    }
+                }
+                $this->clearCompiled();
+                ($this->healthCheck)();
+                $this->json($this->workRoot.'/last-backup.json', ['id' => $id, 'version' => $manifest['version']]);
+                $this->maintenance(false);
+
+                return ['installed_version' => $manifest['version'], 'backup_id' => $id, 'verified_files' => count($targets)];
+            } catch (Throwable $failure) {
+                if ($moved) {
+                    try {
+                        $this->restore($job, $ledger);
+                        ($this->healthCheck)();
+                        $this->maintenance(false);
+                    } catch (Throwable $rollbackFailure) {
+                        throw new RuntimeException('Update and recovery failed; maintenance retained. Use the protected backup.', 0, $rollbackFailure);
+                    }
+                } else {
+                    $this->maintenance(false);
+                }
+                throw new RuntimeException('Update failed; the previous version was restored.', 0, $failure);
+            }
+        });
+    }
+
+    public function rollback(): array
+    {
+        return $this->locked(function (): array {
+            $record = $this->latest();
+            if (! preg_match('/^[a-f0-9]{24}$/D', $record['id'] ?? '')) {
+                throw new RuntimeException('No verified rollback is available.');
+            }
+            $job = $this->workRoot.'/'.$record['id'];
+            $ledger = json_decode((string) file_get_contents($job.'/ledger.json'), true, flags: JSON_THROW_ON_ERROR);
+            // The backup is server-generated; revalidate every target before touching it.
+            foreach ($ledger as $entry) {
+                $this->assertInsideRoots($entry['target']);
+                if (! preg_match('~^(app|web)/[A-Za-z0-9_./-]+$~D', $entry['backup']) || str_contains($entry['backup'], '..')) {
+                    throw new RuntimeException('Invalid recovery ledger.');
+                }
+            }
+            $this->maintenance(true);
+            try {
+                $this->restore($job, $ledger);
+                ($this->healthCheck)();
+                unlink($this->workRoot.'/last-backup.json');
+                $this->maintenance(false);
+            } catch (Throwable $failure) {
+                throw new RuntimeException('Recovery incomplete; maintenance retained for inspection.', 0, $failure);
+            }
+
+            return ['installed_version' => $this->version(), 'rolled_back' => true];
+        });
+    }
+
+    public function latest(): array
+    {
+        $path = $this->workRoot.'/last-backup.json';
+
+        return is_file($path) ? json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR) : [];
+    }
+
+    public function version(): string
+    {
+        $path = $this->appRoot.'/NEXVARY-RELEASE.json';
+
+        return is_file($path) ? (json_decode((string) file_get_contents($path), true)['version'] ?? '0.1.0-dev') : '0.1.0-dev';
+    }
+
+    private function locked(Closure $operation): array
+    {
+        $this->directory($this->workRoot);
+        $handle = fopen($this->workRoot.'/install.lock', 'c');
+        if (! $handle || ! flock($handle, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException('Another update or rollback is running.');
+        }
+        try {
+            if (! is_dir($this->appRoot) || ! is_dir($this->webRoot) || ! is_writable($this->appRoot) || ! is_writable($this->webRoot)) {
+                throw new RuntimeException('Application/public roots are not writable.');
+            }
+            if (is_file($this->appRoot.'/storage/framework/down')) {
+                throw new RuntimeException('An existing maintenance session must finish first.');
+            }
+
+            return $operation();
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    private function stage(string $archive, string $stage, array $release): array
+    {
+        if (! hash_equals($release['sha256'], hash_file('sha256', $archive))) {
+            throw new RuntimeException('Archive checksum mismatch.');
+        }
+        $zip = new ZipArchive;
+        if ($zip->open($archive) !== true) {
+            throw new RuntimeException('Invalid ZIP.');
+        }
+        try {
+            $raw = $zip->getFromName('NEXVARY-UPDATE.json');
+            if (! is_string($raw) || strlen($raw) > 4 * 1024 * 1024) {
+                throw new RuntimeException('Missing v2 package manifest.');
+            }
+            $m = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+            if (($m['format'] ?? '') !== self::FORMAT || ($m['project'] ?? '') !== 'nexvary/NEXVARY-Web-Platform'
+                || ($m['version'] ?? '') !== $release['available_version'] || ($m['commit'] ?? '') !== $release['commit']
+                || ($m['migrations'] ?? true) !== false || ! is_array($m['entries'] ?? null) || count($m['entries']) > 20000) {
+                throw new RuntimeException('Incompatible release manifest.');
+            }
+            $seen = [];
+            $bytes = 0;
+            $markers = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if ($name === 'NEXVARY-UPDATE.json') {
+                    if (++$markers !== 1) {
+                        throw new RuntimeException('Duplicate package manifest.');
+                    }
+
+                    continue;
+                }
+                if (isset($seen[$name])) {
+                    throw new RuntimeException('Duplicate ZIP entry.');
+                }
+                $seen[$name] = true;
+                $this->target($name);
+                $hash = $m['entries'][$name] ?? '';
+                $stat = $zip->statIndex($i);
+                $zip->getExternalAttributesIndex($i, $opsys, $attributes);
+                $bytes += $stat['size'];
+                if (! preg_match('/^[a-f0-9]{64}$/D', $hash) || (($attributes >> 16) & 0170000) === 0120000
+                    || $stat['size'] > 50 * 1024 * 1024 || $bytes > 512 * 1024 * 1024) {
+                    throw new RuntimeException('Unsafe or oversized archive entry.');
+                }
+                $destination = $stage.'/'.$name;
+                $this->directory(dirname($destination));
+                $source = $zip->getStream($name);
+                $out = fopen($destination, 'wb');
+                if (! $source || ! $out) {
+                    throw new RuntimeException('Cannot stage entry.');
+                }
+                try {
+                    stream_copy_to_stream($source, $out, $stat['size'] + 1);
+                } finally {
+                    fclose($source);
+                    fclose($out);
+                }
+                if (! hash_equals($hash, hash_file('sha256', $destination))) {
+                    throw new RuntimeException('Payload hash mismatch.');
+                }
+            }
+            if (count($seen) !== count($m['entries'])) {
+                throw new RuntimeException('Missing payload entries.');
+            }
+
+            return $m;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private function target(string $name): string
+    {
+        if (str_contains($name, '\\') || str_contains($name, "\0") || in_array('..', explode('/', $name), true)
+            || in_array('.', explode('/', $name), true)
+            || ! preg_match('~^(nexvary_app/(app|bootstrap|config|lang|resources|routes|vendor)/[A-Za-z0-9_./-]+|nexvary_app/(artisan|composer.json|composer.lock)|nexvary_app/public/build/[A-Za-z0-9_./-]+|public_html/(assets/|build/)[A-Za-z0-9_./-]+|public_html/(favicon.ico|apple-touch-icon.png|site.webmanifest|\.htaccess))$~D', $name)
+            || str_starts_with($name, 'nexvary_app/bootstrap/cache/')) {
+            throw new RuntimeException('Protected or unsafe update path.');
+        }
+        $target = str_starts_with($name, 'nexvary_app/') ? $this->appRoot.'/'.substr($name, 12) : $this->webRoot.'/'.substr($name, 12);
+        $this->assertInsideRoots($target);
+
+        return $target;
+    }
+
+    private function assertInsideRoots(string $path): void
+    {
+        $root = str_starts_with($path, $this->appRoot.'/') ? $this->appRoot : $this->webRoot;
+        if (! str_starts_with($path, $root.'/') || str_contains($path, '/../')) {
+            throw new RuntimeException('Invalid target root.');
+        }
+        for ($p = $path; $p !== $root; $p = dirname($p)) {
+            if (is_link($p)) {
+                throw new RuntimeException('Symlink target refused.');
+            }
+        }
+    }
+
+    private function restore(string $job, array $ledger): void
+    {
+        if (is_dir($this->appRoot.'/vendor')) {
+            if (! rename($this->appRoot.'/vendor', $job.'/rejected-vendor-'.bin2hex(random_bytes(4)))) {
+                throw new RuntimeException('Cannot preserve rejected vendor.');
+            }
+        }
+        if (! rename($job.'/old-vendor', $this->appRoot.'/vendor')) {
+            throw new RuntimeException('Vendor recovery failed.');
+        }
+        foreach ($ledger as $item) {
+            if ($item['existed']) {
+                $this->copy($job.'/backup/'.$item['backup'], $item['target']);
+            } elseif (is_file($item['target'])) {
+                unlink($item['target']);
+            }
+        }
+        $this->clearCompiled();
+    }
+
+    private function maintenance(bool $enabled): void
+    {
+        $path = $this->appRoot.'/storage/framework/down';
+        if ($enabled) {
+            $this->json($path, ['time' => time(), 'retry' => 30, 'refresh' => 30, 'status' => 503, 'template' => null]);
+        } elseif (is_file($path) && ! unlink($path)) {
+            throw new RuntimeException('Cannot leave maintenance.');
+        }
+    }
+
+    private function clearCompiled(): void
+    {
+        foreach (array_merge(glob($this->appRoot.'/bootstrap/cache/*.php') ?: [], glob($this->appRoot.'/storage/framework/views/*.php') ?: []) as $path) {
+            if (is_link($path) || ! unlink($path)) {
+                throw new RuntimeException('Cannot clear compiled cache.');
+            }
+        }
+    }
+
+    private function directory(string $path): void
+    {
+        if (! is_dir($path) && ! mkdir($path, 0755, true) && ! is_dir($path)) {
+            throw new RuntimeException('Cannot create directory.');
+        }
+        if ($path === $this->workRoot) {
+            chmod($path, 0700);
+        }
+    }
+
+    private function copy(string $source, string $destination): void
+    {
+        $this->directory(dirname($destination));
+        $temp = $destination.'.updating-'.bin2hex(random_bytes(4));
+        if (! copy($source, $temp) || ! rename($temp, $destination)) {
+            throw new RuntimeException('Atomic file replacement failed.');
+        }
+        chmod($destination, 0644);
+        if (str_ends_with($destination, '.php') && function_exists('opcache_invalidate')) {
+            opcache_invalidate($destination, true);
+        }
+    }
+
+    private function json(string $path, array $data): void
+    {
+        $this->directory(dirname($path));
+        $temp = $path.'.tmp-'.bin2hex(random_bytes(4));
+        if (file_put_contents($temp, json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) === false) {
+            throw new RuntimeException('Cannot write update state.');
+        }
+        chmod($temp, 0600);
+        if (! rename($temp, $path)) {
+            throw new RuntimeException('Cannot persist update state.');
+        }
+    }
+}
