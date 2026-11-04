@@ -16,6 +16,11 @@ for (const locale of ['en', 'ar']) {
     expect(await hero.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBeTruthy();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
     const imageSource = await hero.evaluate((image: HTMLImageElement) => image.currentSrc);
+    expect(imageSource).toMatch(/\/hero-clear-(640|960|1536)\.(avif|webp|jpg)$/);
+    expect((await request.get(imageSource)).ok()).toBeTruthy();
+    for (const preload of await page.locator('link[rel=preload][as=image]').all()) {
+      await expect(preload).toHaveAttribute('imagesrcset', /hero-clear-/);
+    }
     if (info.project.name === 'android15') expect(imageSource).not.toMatch(/-1536\.(avif|webp|jpg)$/);
     for (const path of ['/favicon.ico', '/assets/corporate/seal-16.png', '/assets/corporate/seal-32.png', '/assets/corporate/seal-48.png', '/apple-touch-icon.png', '/site.webmanifest']) {
       expect((await request.get(path)).ok()).toBeTruthy();
