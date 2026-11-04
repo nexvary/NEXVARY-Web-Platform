@@ -7,7 +7,8 @@ export default defineConfig({
   retries: 1,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:8000',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000',
+    ignoreHTTPSErrors: process.env.PLAYWRIGHT_BASE_URL === 'https://localhost:8443',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

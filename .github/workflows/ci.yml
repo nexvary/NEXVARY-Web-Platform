@@ -154,12 +154,14 @@ jobs:
           touch database/database.sqlite
           php artisan migrate --force
       - name: Start Laravel
-        run: php artisan serve --host=127.0.0.1 --port=8000 > /tmp/nexvary-laravel.log 2>&1 &
+        run: |
+          php -S 127.0.0.1:8000 -t public scripts/audit-router.php > /tmp/nexvary-laravel.log 2>&1 &
+          python3 scripts/serve-audit-https.py > /tmp/nexvary-login-tls.log 2>&1 &
       - name: Wait for application
         shell: bash
         run: |
           for i in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then exit 0; fi
+            if curl --insecure --fail --silent https://localhost:8443/health >/dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/nexvary-laravel.log
@@ -174,6 +176,8 @@ jobs:
           grep -qi '^X-Frame-Options: DENY' <<< "$headers"
           grep -qi '^Referrer-Policy: strict-origin-when-cross-origin' <<< "$headers"
       - run: npm run visual:test
+        env:
+          PLAYWRIGHT_BASE_URL: https://localhost:8443
       - name: Upload visual release evidence
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
