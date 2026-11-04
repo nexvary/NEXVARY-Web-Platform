@@ -22,3 +22,9 @@ This release repairs the deployed Blade public path and the Inertia administrati
 After all required CI and packaged runtime checks pass, publish the approved GitHub update release and install it under Website updates / Check for updates. The existing installer verifies the archive, backs up managed files and runs its health check. The database, uploads and application key remain intact. The same screen offers Restore previous release. Retain the previous backup until checking the public homepage, languages, contact form and administrator navigation in both desktop and mobile browsers.
 
 Deployment is complete only after the installed version and live behavior have been verified. A green build alone is not deployment evidence.
+
+## Security dependency reconciliation (2026-11-04)
+
+The release gate subsequently reported nine newly published advisories in four locked Symfony dependencies. Composer updated only `http-foundation` (8.1.10), `http-kernel`, `routing` and `serializer` (8.1.6) to patched 8.1.11 versions. No advisory exclusions or audit bypasses were added. The authoritative fixes are linked from the Composer advisory output; for example https://github.com/symfony/symfony/security/advisories/GHSA-wg5q-m2ww-f3c9 identifies 8.1.11 as patched. An affected dependency is not proof of exploitability or compromise of this Laravel application.
+
+The existing narrow-viewport test was also updated to explicitly select a language after opening the new seven-language disclosure. It still asserts the resulting page language and URL, instead of treating opening the picker as an immediate language change.
