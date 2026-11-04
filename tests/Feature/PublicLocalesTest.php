@@ -78,6 +78,7 @@ final class PublicLocalesTest extends TestCase
     public function test_contact_submission_uses_selected_language_and_localized_validation(): void
     {
         $this->withoutVite();
+        $this->get('/services?lang%5B%5D=de')->assertOk()->assertSee('<html lang="en" dir="ltr">', false);
         $this->get('/contact?lang=tr')->assertOk()->assertSee('action="/contact?lang=tr"', false);
         $this->from('/contact?lang=tr')->post('/contact?lang=tr', [])->assertSessionHasErrors(['name' => 'ad soyad alanı zorunludur.']);
         $this->post('/contact?lang=tr', ['name' => 'Test User', 'email' => 'visitor@example.test', 'reason' => 'general', 'preferred_contact' => 'email', 'message' => 'A test contact message.'])->assertRedirect();

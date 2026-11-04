@@ -16,13 +16,14 @@ final class SetLocale
         // Public URLs have a deterministic language, independent of session history.
         // Public languages require complete, shipped translation catalogs.
         if ($request->routeIs('home', 'services', 'apps', 'safescan', 'about', 'contact',
-            'privacy', 'terms', 'corporate.*', 'our-work.*')) {
+            'privacy', 'terms', 'contact.store', 'corporate.*', 'our-work.*')) {
             // Consolidate legacy English aliases while retaining tracking queries.
             if ($request->isMethod('GET') && $request->query('lang') === 'en') {
                 return redirect($request->fullUrlWithoutQuery('lang'), 301);
             }
 
-            $locale = (string) $request->query('lang', 'en');
+            $locale = $request->query('lang', 'en');
+            $locale = is_string($locale) ? $locale : 'en';
             $available = PublicLocales::forPath($request->getPathInfo());
             if (array_key_exists($locale, PublicLocales::labels()) && ! in_array($locale, $available, true)) {
                 return redirect($request->fullUrlWithoutQuery('lang'));
