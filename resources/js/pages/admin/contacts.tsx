@@ -26,7 +26,7 @@ export default function Contacts({ requests }: { requests: ContactRequest[] }) {
           <AdminNav active="Contacts" />
           <div className="mb-6 flex items-center gap-3">
             <div className="rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-cyan-300"><AdminIcon name="contacts" /></div>
-            <div><h1 className="text-3xl font-black">Contact Inbox</h1><p className="text-sm text-slate-400">Requests submitted through the public Contact NEXVARY form.</p></div>
+            <div><h1 className="text-3xl font-black">Contact Inbox</h1><p className="text-sm text-slate-400">Requests submitted through the public website contact form.</p></div>
           </div>
 
           <div className="grid gap-4">

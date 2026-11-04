@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('security:audit-verify', function (): int {
@@ -48,3 +51,27 @@ Artisan::command('security:audit-verify', function (): int {
 })->purpose('Verify the tamper-evident security audit chain');
 
 Schedule::command('model:prune')->daily();
+
+Artisan::command('white-label:owner {email} {--name=Owner}', function (): int {
+    if (! Brand::enabled() || User::query()->where('role', 'owner')->exists()) {
+        $this->error('Requires an independent installation with no existing owner.');
+
+        return 1;
+    }
+    $email = strtolower(trim((string) $this->argument('email')));
+    if (! filter_var($email, FILTER_VALIDATE_EMAIL) || User::query()->where('email', $email)->exists()) {
+        $this->error('Use a valid unused email address.');
+
+        return 1;
+    }
+    $password = $this->secret('New owner password (minimum 12 characters)');
+    if (! is_string($password) || strlen($password) < 12 || $password !== $this->secret('Confirm password')) {
+        $this->error('Password confirmation failed.');
+
+        return 1;
+    }
+    User::query()->create(['name' => (string) $this->option('name'), 'email' => $email, 'password' => Hash::make($password), 'email_verified_at' => now(), 'is_admin' => true, 'role' => 'owner']);
+    $this->info('Owner created. Sign in at /'.trim((string) config('fortify.prefix'), '/').'/login');
+
+    return 0;
+})->purpose('Create the first owner for a fresh independent installation');

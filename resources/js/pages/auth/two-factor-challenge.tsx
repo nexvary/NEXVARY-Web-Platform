@@ -1,8 +1,10 @@
+import { useBrand } from '../../components/brand';
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
 export default function TwoFactorChallenge() {
+  const brand = useBrand();
   const [recovery, setRecovery] = useState(false);
   const form = useForm({ code: '', recovery_code: '' });
 
@@ -13,7 +15,7 @@ export default function TwoFactorChallenge() {
 
   return (
     <main className="nx-auth-page">
-      <Head title="Two-Factor Challenge — NEXVARY"><meta name="robots" content="noindex,nofollow,noarchive" /></Head>
+      <Head title={`Two-Factor Challenge — ${brand.name}`}><meta name="robots" content="noindex,nofollow,noarchive" /></Head>
       <section className="nx-auth-card">
         <p className="nx-kicker">MULTI-FACTOR AUTHENTICATION</p>
         <h1>Verify your identity</h1>

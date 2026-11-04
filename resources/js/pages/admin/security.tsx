@@ -1,3 +1,4 @@
+import { useBrand } from '../../components/brand';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Passkeys } from '@laravel/passkeys';
 
@@ -9,6 +10,7 @@ type PasskeyRow = { id: number; name: string; last_used_at: string | null; creat
 type Props = { mfaEnabled: boolean; mfaConfirmed: boolean; passkeys: PasskeyRow[]; authPrefix: string };
 
 export default function Security({ mfaEnabled, mfaConfirmed, passkeys, authPrefix }: Props) {
+  const brand = useBrand();
   const [registering, setRegistering] = useState(false);
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [qrSvg, setQrSvg] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function Security({ mfaEnabled, mfaConfirmed, passkeys, authPrefi
     setRegistering(true);
     setPasskeyError(null);
     try {
-      await Passkeys.register({ name: `NEXVARY-${new Date().toISOString().slice(0, 10)}`, routes: { options: `${base}/user/passkeys/options`, submit: `${base}/user/passkeys` } });
+      await Passkeys.register({ name: `${brand.name}-${new Date().toISOString().slice(0, 10)}`, routes: { options: `${base}/user/passkeys/options`, submit: `${base}/user/passkeys` } });
       window.location.reload();
     } catch (error) {
       setPasskeyError(error instanceof Error ? error.message : 'Passkey registration failed.');

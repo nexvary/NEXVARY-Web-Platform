@@ -1,9 +1,11 @@
+import { useBrand } from '../../components/brand';
 import { Head, useForm } from '@inertiajs/react';
 import { Passkeys } from '@laravel/passkeys';
 import { Fingerprint } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 export default function Login({ locale = 'ar', adminPrefix = '/secure-control' }: { locale?: string; adminPrefix?: string }) {
+  const brand = useBrand();
   const [arabic, setArabic] = useState(locale === 'ar');
   const t = (ar: string, en: string) => arabic ? ar : en;
   const [showPassword, setShowPassword] = useState(false);
@@ -61,12 +63,12 @@ export default function Login({ locale = 'ar', adminPrefix = '/secure-control' }
 
   return (
     <main className="nx-auth-page" dir={arabic ? 'rtl' : 'ltr'}>
-      <Head title="Secure Access — NEXVARY"><meta name="robots" content="noindex,nofollow,noarchive" /></Head>
+      <Head title={`Secure Access — ${brand.name}`}><meta name="robots" content="noindex,nofollow,noarchive" /></Head>
       <section className="nx-auth-card">
-        <div className="nx-about-emblem nx-auth-emblem" aria-hidden="true"><img src="/assets/corporate/seal-nav.webp" width="160" height="160" alt="" /></div>
+        <div className="nx-about-emblem nx-auth-emblem" aria-hidden="true"><img src={brand.logo} width="160" height="160" alt="" /></div>
         <button type="button" className="nx-auth-switch" onClick={() => setArabic(!arabic)}>{arabic ? 'English' : 'العربية'}</button>
         <p className="nx-kicker">{t('دخول الإدارة الخاص', 'PRIVATE ADMIN ACCESS')}</p>
-        <h1>{t('بوابة NEXVARY الآمنة', 'NEXVARY Secure Portal')}</h1>
+        <h1>{t(`بوابة ${brand.name} الآمنة`, `${brand.name} Secure Portal`)}</h1>
         <p className="nx-auth-note">{t('سجّل الدخول بحساب إدارة الموقع. حساب الاستضافة cPanel منفصل عن هذا الحساب.', 'Sign in with your website administrator account. Your cPanel hosting account is separate.')}</p>
         {(loginNotice || errors.length > 0) && (
           <div className="nx-auth-error" role="alert" aria-live="assertive">

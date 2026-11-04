@@ -23,7 +23,7 @@ const platforms = ['Android', 'Windows', 'Web', 'Linux', 'Cross-platform'];
 const lifecycleStatuses: LifecycleStatus[] = ['Available', 'Beta', 'In Development', 'Private Preview', 'Internal'];
 const visibilities: Visibility[] = ['public', 'private', 'internal'];
 const modes: Array<{ value: DistributionMode; label: string; help: string }> = [
-  { value: 'download', label: 'Public download', help: 'Public page with a protected NEXVARY download route.' },
+  { value: 'download', label: 'Public download', help: 'Public page with a protected download route.' },
   { value: 'showcase', label: 'Showcase only', help: 'Public product page with no download access.' },
   { value: 'request', label: 'Available on request', help: 'Shows a request-access action instead of download.' },
   { value: 'internal', label: 'Private / internal', help: 'No public package delivery.' },

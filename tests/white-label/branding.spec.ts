@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+for (const locale of ['en', 'ar']) {
+  test(`independent brand, public routes and owner editor ${locale}`, async ({ page, request }, info) => {
+    const suffix = locale === 'ar' ? '?lang=ar' : '';
+    for (const path of ['/', '/about', '/services', '/research', '/contact', '/privacy', '/terms']) {
+      const response = await page.goto(`${path}${suffix}`, { waitUntil: 'networkidle' });
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
+      expect(await page.locator('link[rel=canonical]').getAttribute('href')).toBe(`https://atlas.example${path}${suffix}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      expect(results.violations).toEqual([]);
+    }
+    await page.goto(`/${suffix}`);
+    await page.screenshot({ path: `artifacts/white-label/public-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.goto(`/secure-access/login?lang=${locale}`);
+    await expect(page.locator('h1')).toContainText('Atlas Systems');
+    await page.locator('input[name=email]').fill(`qa-${info.project.name}@example.test`);
+    await page.locator('input[name=password]').fill('disposable-white-label-password');
+    await page.locator('button[type=submit]').click();
+    await page.waitForURL(/secure-control/);
+    await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
+    await page.goto(`/secure-control/branding?lang=${locale}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('input[name=name]')).toHaveValue('Atlas Systems');
+    await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    await page.screenshot({ path: `artifacts/white-label/editor-${locale}-${info.project.name}.png`, fullPage: true });
+    expect((await request.get('/safescan')).status()).toBe(404);
+  });
+}

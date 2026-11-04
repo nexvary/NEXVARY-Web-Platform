@@ -1,0 +1,64 @@
+name: White Label Package Gate
+on:
+  push:
+    branches: [feature/white-label-template]
+  pull_request:
+    paths: ['app/**', 'config/**', 'routes/**', 'bootstrap/**', 'resources/**', 'public/**', 'scripts/**', 'tests/**', 'playwright.white-label.config.ts', '.github/workflows/white-label.yml']
+permissions:
+  contents: read
+concurrency:
+  group: white-label-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  independent-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate --quiet
+      - run: php artisan test
+      - run: npm ci && npm run types:check && npm run build
+      - run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+      - run: python3 scripts/build-white-label.py https://atlas.example
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq apache2
+      - name: Boot extracted independent ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime="$RUNNER_TEMP/white-label-runtime"
+          mkdir -p "$runtime"
+          unzip -q WhiteLabel-cPanel-Ready.zip -d "$runtime"
+          cp "$runtime/site_app/.env.example" "$runtime/site_app/.env"
+          sed -i "s|^DB_DATABASE=.*|DB_DATABASE=$runtime/site_app/database/database.sqlite|" "$runtime/site_app/.env"
+          touch "$runtime/site_app/database/database.sqlite"
+          php "$runtime/site_app/artisan" key:generate --quiet
+          php "$runtime/site_app/artisan" migrate --force
+          WHITE_LABEL_QA=1 php scripts/prepare-white-label-fixture.php "$runtime/site_app"
+          NEXVARY_AUDIT_WEB_ROOT="$runtime/public_html" php -S 127.0.0.1:8000 -t "$runtime/public_html" scripts/audit-router.php > "$RUNNER_TEMP/white-label-server.log" 2>&1 &
+          for i in {1..30}; do if curl -fsS http://127.0.0.1:8000/ > /dev/null; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/ | grep -q 'Atlas Systems'
+          python3 scripts/serve-audit-https.py > "$RUNNER_TEMP/white-label-tls.log" 2>&1 &
+          for i in {1..30}; do if curl -kfsS https://localhost:8443/ > /dev/null; then break; fi; sleep 1; done
+          curl -kfsS https://localhost:8443/ | grep -q 'Atlas Systems'
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config=playwright.white-label.config.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: WhiteLabel-cPanel-Ready
+          path: WhiteLabel-cPanel-Ready.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: WhiteLabel-QA
+          path: artifacts/white-label/
+          if-no-files-found: warn

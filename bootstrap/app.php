@@ -7,6 +7,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseCspNonce;
+use App\Http\Middleware\WhiteLabelSurface;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/public-seo.php',
             __DIR__.'/../routes/security-command.php',
             __DIR__.'/../routes/deployments.php',
+            __DIR__.'/../routes/white-label.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
@@ -39,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             UseCspNonce::class,
             SecurityHeaders::class,
             HandleInertiaRequests::class,
+            WhiteLabelSurface::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

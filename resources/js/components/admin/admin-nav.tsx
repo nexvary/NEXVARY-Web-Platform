@@ -1,3 +1,4 @@
+import { useBrand } from '../brand';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -18,6 +19,7 @@ export function AdminNav({ active = 'Overview' }: { active?: string }) {
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
+  const brandProfile = useBrand();
   const page = usePage<{ locale?: string; adminPrefix?: string }>();
   const ar = page.props.locale === 'ar';
   const prefix = page.props.adminPrefix ?? '/secure-control';
@@ -50,21 +52,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const navigation = <nav aria-label={t('Administration', 'إدارة الموقع')}>
     {groups.map(group => <section className="nx-admin-nav-group" key={group.en}>
       <h2>{t(group.en, group.ar)}</h2>
-      {group.items.map(([en, arabic, path, icon]) => {
+      {group.items.filter(item => !brandProfile.enabled || !['safescan','updates','deployments','our-work','settings','languages','content'].includes(item[2])).map(([en, arabic, path, icon]) => {
         const href = `${prefix}/${path}`;
         return <Link key={en} href={href} onClick={close} aria-current={current === href.replace(/\/$/, '') ? 'page' : undefined}>
           <AdminIcon name={icon} /><span>{t(en, arabic)}</span>
         </Link>;
       })}
     </section>)}
+    {brandProfile.enabled && <a href={`${prefix}/branding`}><AdminIcon name="settings" /><span>{t('Brand identity & content', 'هوية الشركة والمحتوى')}</span></a>}
   </nav>;
-  const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src="/assets/corporate/seal-nav.webp" width="48" height="48" alt="" /><span>NEXVARY<small>{t('Administration', 'لوحة الإدارة')}</small></span></Link>;
+  const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src={brandProfile.logo} width="48" height="48" alt="" /><span>{brandProfile.name}<small>{t('Administration', 'لوحة الإدارة')}</small></span></Link>;
   return <div className="nx-admin-shell" dir={ar ? 'rtl' : 'ltr'}>
     <aside className="nx-admin-sidebar">{brand}{navigation}<a className="nx-admin-public-link" href="/">{t('View public website', 'عرض الموقع العام')}</a></aside>
     <div className="nx-admin-workspace">
       <header className="nx-admin-toolbar">
         <button ref={trigger} className="nx-admin-menu-toggle" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}><AdminIcon name="work" />{t('Menu', 'القائمة')}</button>
-        <span className="nx-admin-toolbar-title">{t('NEXVARY Control Center', 'مركز تحكم NEXVARY')}</span>
+        <span className="nx-admin-toolbar-title">{t(`${brandProfile.name} Control Center`, `مركز تحكم ${brandProfile.name}`)}</span>
         <label className="nx-admin-locale"><AdminIcon name="languages" /><span className="sr-only">{t('Administration language', 'لغة الإدارة')}</span><select aria-label={t('Administration language', 'لغة الإدارة')} value={ar ? 'ar' : 'en'} onChange={event => router.get(current || `${prefix}/`, { lang: event.target.value }, { preserveState: false, preserveScroll: true })}><option value="en">English</option><option value="ar">العربية</option></select></label>
       </header>
       <div className="nx-admin-content">{children}</div>

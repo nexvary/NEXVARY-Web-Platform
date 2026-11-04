@@ -13,6 +13,9 @@ final class ReleaseUpdater
 {
     public function status(): array
     {
+        if (Brand::enabled()) {
+            return ['configured' => false, 'can_install' => false, 'can_rollback' => false, 'current_version' => 'white-label', 'manifest_url' => '', 'channel' => 'disabled'];
+        }
         $binary = $this->phpBinary();
 
         return [
@@ -29,6 +32,7 @@ final class ReleaseUpdater
 
     public function check(): array
     {
+        $this->assertCompanyChannel();
         $url = (string) config('updates.manifest_url');
         $this->assertUrl($url, 'manifest');
         $response = $this->request($url)->get($url)->throw();
@@ -57,6 +61,7 @@ final class ReleaseUpdater
 
     public function install(array $release): array
     {
+        $this->assertCompanyChannel();
         if (! ($release['update_available'] ?? false) || ! version_compare($release['available_version'], $this->installer()->version(), '>')) {
             throw new RuntimeException('No newer compatible release.');
         }
@@ -82,12 +87,20 @@ final class ReleaseUpdater
 
     public function rollback(): array
     {
+        $this->assertCompanyChannel();
         if (! $this->status()['can_install']) {
             throw new RuntimeException('PHP CLI is not available.');
         }
         @set_time_limit(180);
 
         return $this->installer()->rollback();
+    }
+
+    private function assertCompanyChannel(): void
+    {
+        if (Brand::enabled()) {
+            throw new RuntimeException('Company update channel is disabled for independent installations.');
+        }
     }
 
     private function installer(): CpanelReleaseInstaller
