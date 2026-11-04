@@ -5,278 +5,197 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use ZipArchive;
+use Symfony\Component\Process\Process;
 
 final class ReleaseUpdater
 {
     public function status(): array
     {
-        $manifestUrl = (string) config('updates.manifest_url');
+        $binary = $this->phpBinary();
 
         return [
-            'current_version' => $this->installedVersion(),
-            'channel' => (string) config('updates.channel'),
-            'configured' => $manifestUrl !== '',
-            'manifest_url' => $manifestUrl !== '' ? $this->redactUrl($manifestUrl) : null,
-            'private_repo_ready' => filled(config('updates.github_token')),
+            'current_version' => $this->installer()->version(),
+            'channel' => 'stable',
+            'configured' => (string) config('updates.manifest_url') !== '',
+            'manifest_url' => 'GitHub / nexvary/NEXVARY-Web-Platform',
+            'can_install' => function_exists('proc_open') && is_executable($binary),
+            'can_rollback' => $this->installer()->latest() !== [],
+            'admin_prefix' => '/'.trim((string) config('nexvary.admin_prefix'), '/'),
+            'locale' => app()->getLocale(),
         ];
     }
 
     public function check(): array
     {
-        $manifestUrl = (string) config('updates.manifest_url');
-        if ($manifestUrl === '') {
-            throw new RuntimeException('Update manifest URL is not configured.');
+        $url = (string) config('updates.manifest_url');
+        $this->assertUrl($url, 'manifest');
+        $response = $this->request($url)->get($url)->throw();
+        $body = $response->body();
+        if ($response->redirect() || strlen($body) > 256 * 1024) {
+            throw new RuntimeException('Invalid update manifest response.');
         }
-
-        $this->assertAllowedHttpsUrl($manifestUrl);
-        $request = $this->request();
-        if (str_starts_with($manifestUrl, 'https://api.github.com/')) {
-            $request = $request->withHeaders([
-                'Accept' => 'application/vnd.github.raw+json',
-                'X-GitHub-Api-Version' => '2022-11-28',
-            ]);
-        } else {
-            $request = $request->acceptJson();
+        $m = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+        if (($m['format'] ?? '') !== CpanelReleaseInstaller::FORMAT || ($m['project'] ?? '') !== 'nexvary/NEXVARY-Web-Platform'
+            || ! preg_match('/^\d+\.\d+\.\d+$/D', $m['version'] ?? '')
+            || ! preg_match('/^[a-f0-9]{40}$/D', $m['commit'] ?? '')
+            || ! preg_match('/^[a-f0-9]{64}$/D', $m['sha256'] ?? '')) {
+            throw new RuntimeException('The update channel has no compatible verified v2 release.');
         }
-
-        $manifest = $request->get($manifestUrl)->throw()->json();
-        if (! is_array($manifest)) {
-            throw new RuntimeException('Update manifest is invalid.');
-        }
-
-        foreach (['version', 'download_url', 'sha256'] as $key) {
-            if (! isset($manifest[$key]) || ! is_string($manifest[$key]) || $manifest[$key] === '') {
-                throw new RuntimeException("Update manifest is missing {$key}.");
-            }
-        }
-
-        $this->assertAllowedHttpsUrl($manifest['download_url']);
-        if (! preg_match('/^[a-f0-9]{64}$/i', $manifest['sha256'])) {
-            throw new RuntimeException('Update manifest contains an invalid SHA-256.');
-        }
-
-        $current = $this->installedVersion();
+        $this->assertUrl($m['download_url'] ?? '', 'asset');
+        $version = $this->installer()->version();
 
         return [
-            'current_version' => $current,
-            'available_version' => $manifest['version'],
-            'update_available' => version_compare($manifest['version'], $current, '>'),
-            'notes' => is_string($manifest['notes'] ?? null) ? $manifest['notes'] : null,
-            'published_at' => is_string($manifest['published_at'] ?? null) ? $manifest['published_at'] : null,
-            'download_url' => $manifest['download_url'],
-            'sha256' => strtolower($manifest['sha256']),
+            'current_version' => $version, 'available_version' => $m['version'],
+            'update_available' => version_compare($m['version'], $version, '>'),
+            'download_url' => $m['download_url'], 'sha256' => $m['sha256'], 'commit' => $m['commit'],
+            'notes' => is_string($m['notes'] ?? null) ? mb_substr($m['notes'], 0, 4000) : null,
+            'published_at' => $m['published_at'] ?? null,
         ];
     }
 
-    public function install(array $manifest): array
+    public function install(array $release): array
     {
-        if (! ($manifest['update_available'] ?? false)) {
-            throw new RuntimeException('No newer release is available.');
+        if (! ($release['update_available'] ?? false) || ! version_compare($release['available_version'], $this->installer()->version(), '>')) {
+            throw new RuntimeException('No newer compatible release.');
         }
-
-        $updatesDir = storage_path('app/updates');
-        $stageDir = $updatesDir.'/stage';
-        $archivePath = $updatesDir.'/release.zip';
-        File::ensureDirectoryExists($updatesDir);
-        File::deleteDirectory($stageDir);
-        File::ensureDirectoryExists($stageDir);
-
-        $this->downloadArchive((string) $manifest['download_url'], $archivePath);
-        $actualHash = hash_file('sha256', $archivePath);
-        if (! is_string($actualHash) || ! hash_equals((string) $manifest['sha256'], $actualHash)) {
-            File::delete($archivePath);
-            throw new RuntimeException('Update archive checksum verification failed.');
+        if (! $this->status()['can_install']) {
+            throw new RuntimeException('A PHP CLI worker must be enabled during one-time setup.');
         }
-
-        $this->extractSafely($archivePath, $stageDir);
-        $this->assertReleaseMarker($stageDir, (string) $manifest['available_version']);
-
-        $root = base_path();
-        $backupDir = $updatesDir.'/backup-'.date('Ymd-His');
-        $this->backupOverlayTargets($stageDir, $root, $backupDir);
-
-        Artisan::call('down', ['--retry' => 30]);
+        @set_time_limit(180);
+        $directory = storage_path('app/updates');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0700, true);
+        }
+        $archive = $directory.'/download-'.bin2hex(random_bytes(12)).'.zip';
         try {
-            $this->overlayDirectory($stageDir, $root);
-            Artisan::call('migrate', ['--force' => true]);
-            Artisan::call('optimize:clear');
-            Artisan::call('config:cache');
-            Artisan::call('route:cache');
-            Artisan::call('view:cache');
-        } catch (\Throwable $exception) {
-            $this->restoreBackup($backupDir, $root);
-            Artisan::call('optimize:clear');
-            throw $exception;
+            $this->download($release['download_url'], $archive);
+
+            return $this->installer()->install($archive, $release);
         } finally {
-            Artisan::call('up');
-            File::delete($archivePath);
-            File::deleteDirectory($stageDir);
-        }
-
-        return [
-            'installed_version' => (string) $manifest['available_version'],
-            'backup_path' => $backupDir,
-        ];
-    }
-
-    private function request(): PendingRequest
-    {
-        $request = Http::timeout((int) config('updates.timeout', 30));
-        $token = trim((string) config('updates.github_token'));
-
-        return $token !== '' ? $request->withToken($token) : $request;
-    }
-
-    private function installedVersion(): string
-    {
-        $marker = base_path('NEXVARY-RELEASE.json');
-        if (File::exists($marker)) {
-            $decoded = json_decode((string) File::get($marker), true);
-            if (is_array($decoded) && is_string($decoded['version'] ?? null) && $decoded['version'] !== '') {
-                return $decoded['version'];
+            if (is_file($archive)) {
+                unlink($archive);
             }
         }
-
-        return (string) config('updates.current_version');
     }
 
-    private function assertAllowedHttpsUrl(string $url): void
+    public function rollback(): array
     {
-        $parts = parse_url($url);
-        if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'https' || empty($parts['host'])) {
-            throw new RuntimeException('Update URL must use HTTPS.');
+        if (! $this->status()['can_install']) {
+            throw new RuntimeException('PHP CLI is not available.');
         }
+        @set_time_limit(180);
 
-        $host = strtolower((string) $parts['host']);
-        $allowed = array_map('strtolower', (array) config('updates.allowed_hosts', []));
-        if (! in_array($host, $allowed, true)) {
-            throw new RuntimeException('Update host is not allow-listed.');
-        }
+        return $this->installer()->rollback();
     }
 
-    private function downloadArchive(string $url, string $destination): void
+    private function installer(): CpanelReleaseInstaller
     {
-        $this->assertAllowedHttpsUrl($url);
-        $request = $this->request();
-        if (str_starts_with($url, 'https://api.github.com/')) {
-            $request = $request->withHeaders([
-                'Accept' => 'application/octet-stream',
-                'X-GitHub-Api-Version' => '2022-11-28',
-            ]);
+        $root = rtrim(base_path(), '/');
+        $defaultWeb = is_file(dirname($root).'/public_html/index.php') ? dirname($root).'/public_html' : public_path();
+        $web = realpath((string) (config('updates.public_root') ?: $defaultWeb));
+        if ($web === false) {
+            throw new RuntimeException('Public root is not available.');
         }
 
-        $body = $request->get($url)->throw()->body();
-        $maxBytes = max(1, (int) config('updates.max_archive_mb', 220)) * 1024 * 1024;
-        if (strlen($body) > $maxBytes) {
-            throw new RuntimeException('Update archive exceeds configured size limit.');
-        }
-        File::put($destination, $body);
-    }
-
-    private function extractSafely(string $archivePath, string $stageDir): void
-    {
-        $zip = new ZipArchive;
-        if ($zip->open($archivePath) !== true) {
-            throw new RuntimeException('Unable to open update archive.');
-        }
-
-        try {
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $name = (string) $zip->getNameIndex($i);
-                if ($name === '' || str_contains($name, "\0") || str_starts_with($name, '/') || str_contains($name, '..') || str_contains($name, '\\')) {
-                    throw new RuntimeException('Unsafe path detected in update archive.');
+        return new CpanelReleaseInstaller($root, $web, storage_path('app/updates'), function () use ($root): void {
+            foreach ([['config:clear'], ['route:clear'], ['view:clear'], ['config:cache'], ['route:cache'], ['view:cache']] as $args) {
+                $process = new Process(array_merge([$this->phpBinary(), $root.'/artisan'], $args), $root);
+                $process->setTimeout(45);
+                if ($process->run() !== 0) {
+                    throw new RuntimeException('Release cache verification failed.');
                 }
             }
-            if (! $zip->extractTo($stageDir)) {
-                throw new RuntimeException('Unable to extract update archive.');
+            // A fresh PHP process loads the newly installed vendor and application.
+            // Check database connectivity and raw server-rendered public HTML, without sending a contact message.
+            $probe = <<<'PROBE'
+require $argv[1].'/vendor/autoload.php';
+$app = require $argv[1].'/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make('db')->connection()->getPdo();
+Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::except(['*']);
+$kernel=$app->make(Illuminate\Contracts\Http\Kernel::class);
+$request=Illuminate\Http\Request::create(rtrim((string)config('app.url'),'/').'/', 'GET');
+$response=$kernel->handle($request);
+$html=(string)$response->getContent();
+$ok=$response->getStatusCode()===200 && preg_match_all('/<title>.*?<\/title>/is',$html)===1 && str_contains($html,'rel="canonical"');
+$kernel->terminate($request,$response);
+exit($ok?0:1);
+PROBE;
+            $process = new Process([$this->phpBinary(), '-r', $probe, $root], $root);
+            $process->setTimeout(45);
+            if ($process->run() !== 0) {
+                throw new RuntimeException('Fresh-process application health check failed.');
             }
-        } finally {
-            $zip->close();
-        }
+        });
     }
 
-    private function assertReleaseMarker(string $stageDir, string $version): void
+    private function phpBinary(): string
     {
-        $marker = $stageDir.'/NEXVARY-RELEASE.json';
-        if (! File::exists($marker)) {
-            throw new RuntimeException('Release marker is missing.');
-        }
-        $decoded = json_decode((string) File::get($marker), true);
-        if (! is_array($decoded) || ($decoded['version'] ?? null) !== $version) {
-            throw new RuntimeException('Release marker version mismatch.');
-        }
+        return (string) (config('updates.php_binary') ?: (PHP_SAPI === 'cli' ? PHP_BINARY : dirname(PHP_BINARY).'/php'));
     }
 
-    private function backupOverlayTargets(string $stageDir, string $root, string $backupDir): void
+    private function request(string $url): PendingRequest
     {
-        File::ensureDirectoryExists($backupDir);
-        $created = [];
-        foreach (File::allFiles($stageDir, true) as $file) {
-            $relative = $file->getRelativePathname();
-            if ($relative === '.env' || str_starts_with($relative, 'storage/')) {
-                continue;
-            }
-            $target = $root.'/'.$relative;
-            if (File::exists($target)) {
-                $backup = $backupDir.'/files/'.$relative;
-                File::ensureDirectoryExists(dirname($backup));
-                File::copy($target, $backup);
-            } else {
-                $created[] = $relative;
+        $request = Http::withoutRedirecting()->connectTimeout(10)->timeout((int) config('updates.timeout', 30));
+        // Never forward a repository token to GitHub's signed asset/CDN redirect.
+        if (parse_url($url, PHP_URL_HOST) === 'api.github.com') {
+            $request = $request->withHeaders(['Accept' => 'application/vnd.github.raw+json', 'X-GitHub-Api-Version' => '2022-11-28']);
+            if (filled(config('updates.github_token'))) {
+                $request = $request->withToken((string) config('updates.github_token'));
             }
         }
-        File::put($backupDir.'/created.json', json_encode($created, JSON_THROW_ON_ERROR));
+
+        return $request;
     }
 
-    private function restoreBackup(string $backupDir, string $root): void
+    private function download(string $url, string $path): void
     {
-        $filesDir = $backupDir.'/files';
-        if (File::isDirectory($filesDir)) {
-            foreach (File::allFiles($filesDir, true) as $file) {
-                $target = $root.'/'.$file->getRelativePathname();
-                File::ensureDirectoryExists(dirname($target));
-                File::copy($file->getPathname(), $target);
-            }
-        }
-
-        $createdManifest = $backupDir.'/created.json';
-        if (File::exists($createdManifest)) {
-            $created = json_decode((string) File::get($createdManifest), true);
-            if (is_array($created)) {
-                foreach ($created as $relative) {
-                    if (is_string($relative) && $relative !== '') {
-                        File::delete($root.'/'.$relative);
+        $this->assertUrl($url, 'asset');
+        $maximum = min(220, max(1, (int) config('updates.max_archive_mb', 100))) * 1024 * 1024;
+        for ($hop = 0; $hop < 4; $hop++) {
+            $request = $this->request($url)->withHeaders(['Accept' => 'application/octet-stream']);
+            $response = $request->withOptions([
+                'sink' => $path,
+                'progress' => static function ($total, $downloaded) use ($maximum): void {
+                    if ($total > $maximum || $downloaded > $maximum) {
+                        throw new RuntimeException('Update download exceeds size limit.');
                     }
+                },
+            ])->get($url)->throw();
+            if (! $response->redirect()) {
+                if (! is_file($path) || filesize($path) > $maximum) {
+                    throw new RuntimeException('Invalid downloaded archive.');
                 }
+                chmod($path, 0600);
+
+                return;
             }
+            $url = (string) $response->header('Location');
+            $this->assertUrl($url, 'redirect');
         }
+        throw new RuntimeException('Too many download redirects.');
     }
 
-    private function overlayDirectory(string $source, string $destination): void
-    {
-        foreach (File::allFiles($source, true) as $file) {
-            $relative = $file->getRelativePathname();
-            if ($relative === '.env' || str_starts_with($relative, 'storage/')) {
-                continue;
-            }
-            $target = $destination.'/'.$relative;
-            File::ensureDirectoryExists(dirname($target));
-            File::copy($file->getPathname(), $target);
-        }
-    }
-
-    private function redactUrl(string $url): string
+    private function assertUrl(string $url, string $kind): void
     {
         $parts = parse_url($url);
-        if (! is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
-            return '[configured]';
+        if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])
+            || isset($parts['fragment']) || (isset($parts['port']) && $parts['port'] !== 443)) {
+            throw new RuntimeException('Unsafe release URL.');
         }
-
-        return $parts['scheme'].'://'.$parts['host'].($parts['path'] ?? '');
+        $host = strtolower($parts['host'] ?? '');
+        $path = $parts['path'] ?? '';
+        $repo = '/repos/nexvary/NEXVARY-Web-Platform/';
+        $ok = match ($kind) {
+            'manifest' => $host === 'api.github.com' && $path === $repo.'contents/update-manifest.json',
+            'asset' => $host === 'api.github.com' && preg_match('~^'.preg_quote($repo, '~').'releases/assets/[0-9]+$~D', $path),
+            'redirect' => in_array($host, ['release-assets.githubusercontent.com', 'objects.githubusercontent.com'], true),
+            default => false,
+        };
+        if (! $ok) {
+            throw new RuntimeException('Release URL is outside the configured project.');
+        }
     }
 }

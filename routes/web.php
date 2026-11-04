@@ -245,9 +245,20 @@ Route::prefix(config('nexvary.admin_prefix'))
             } catch (Throwable $exception) {
                 report($exception);
 
-                return back()->with('update.error', 'Update installation failed safely. The site was returned from maintenance mode; review the logs before retrying.');
+                return back()->with('update.error', 'Update did not complete. Inspect the site and protected recovery log before retrying; maintenance may remain enabled.');
             }
         })->middleware('password.confirm')->name('admin.updates.install');
+
+        Route::post('/updates/rollback', function (ReleaseUpdater $updater): RedirectResponse {
+            abort_unless(request()->user()?->role === 'owner', 403);
+            try {
+                return back()->with('update.result', $updater->rollback());
+            } catch (Throwable $exception) {
+                report($exception);
+
+                return back()->with('update.error', 'Recovery did not complete. Check maintenance and the protected backup before retrying.');
+            }
+        })->middleware('password.confirm')->name('admin.updates.rollback');
 
         Route::get('/settings', function () {
             $settings = DB::table('site_settings')->pluck('value', 'key');
