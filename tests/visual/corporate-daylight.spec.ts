@@ -12,14 +12,25 @@ for (const locale of ['en', 'ar']) {
     await expect(page.locator('.nc-brand img')).toHaveAttribute('src', '/assets/corporate/seal-nav.webp');
     await expect(page.locator('.nx-brand-mark,.nx-world-stage,.nx-radar,.nx-command-home')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText(/Audio Shield|Tower Guard|SafeScan|DEMONSTRATION DATA/);
+    await expect(page.locator('.nc-concept')).toHaveCount(0);
+    const header = page.getByTestId('site-header');
+    const mobileMenu = header.locator('.nc-menu summary');
+    const hasMobileMenu = await mobileMenu.isVisible();
+    if (hasMobileMenu) await mobileMenu.click();
+    const fax = header.locator('.nc-header-fax:visible');
+    await expect(fax).toHaveCount(1);
+    await expect(fax).toContainText('+1 332-269-1151');
+    await expect(fax.locator('bdi')).toHaveAttribute('dir', 'ltr');
+    expect(await fax.evaluate(element => element.previousElementSibling?.getAttribute('href'))).toBe(`/contact${locale === 'ar' ? '?lang=ar' : ''}`);
+    if (hasMobileMenu) await mobileMenu.click();
     const hero = page.locator('.nc-hero-picture img');
     expect(await hero.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBeTruthy();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
     const imageSource = await hero.evaluate((image: HTMLImageElement) => image.currentSrc);
-    expect(imageSource).toMatch(/\/hero-clear-(640|960|1536)\.(avif|webp|jpg)$/);
+    expect(imageSource).toMatch(/\/hero-cctv-r2-(640|960|1536)\.(avif|webp|jpg)$/);
     expect((await request.get(imageSource)).ok()).toBeTruthy();
     for (const preload of await page.locator('link[rel=preload][as=image]').all()) {
-      await expect(preload).toHaveAttribute('imagesrcset', /hero-clear-/);
+      await expect(preload).toHaveAttribute('imagesrcset', /hero-cctv-r2-/);
     }
     if (info.project.name === 'android15') expect(imageSource).not.toMatch(/-1536\.(avif|webp|jpg)$/);
     for (const path of ['/favicon.ico', '/assets/corporate/seal-16.png', '/assets/corporate/seal-32.png', '/assets/corporate/seal-48.png', '/apple-touch-icon.png', '/site.webmanifest']) {

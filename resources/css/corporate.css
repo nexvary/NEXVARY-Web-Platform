@@ -115,3 +115,9 @@
 .nc-site .nx-safescan-radar .nx-command-meta .nc-icon{width:23px;height:23px;flex:0 0 23px;padding:0;border:0;background:none}
 @media(max-width:600px){.nc-site .nx-safescan-radar{gap:16px;padding:18px}.nc-site .nx-safescan-radar .nx-radar{width:min(100%,300px)}.nc-site .nx-safescan-radar .nx-command-meta{grid-template-columns:minmax(0,1fr)}.nc-site .nx-safescan-radar .nx-command-meta>span>span{font-size:12px}.nc-site .nx-safescan-radar .nx-command-meta b{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.nc-site .nx-safescan-radar .nx-sweep{animation:none}}
+
+/* Fax follows Contact in desktop navigation and the mobile menu. */
+.nc-nav{flex-wrap:wrap;column-gap:20px;row-gap:0;min-width:0}
+.nc-header-fax{display:inline-flex;align-items:center;gap:6px;min-height:44px;white-space:nowrap;font:12px/1.5 Arial,sans-serif;color:#d9e5ef}
+.nc-header-fax .nc-icon{width:18px;height:18px;padding:0;border:0;background:none;flex-shrink:0}
+.nc-menu .nc-header-fax{padding-inline:12px}

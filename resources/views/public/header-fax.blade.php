@@ -1,0 +1,1 @@
+<span class="nc-header-fax" aria-label="{{ $ar ? 'فاكس' : 'Fax' }}: {{ config('corporate-identity.fax') }}">@include('public.icon', ['icon'=>'fax'])<span>{{ $ar ? 'فاكس' : 'Fax' }} <bdi dir="ltr">{{ config('corporate-identity.fax') }}</bdi></span></span>

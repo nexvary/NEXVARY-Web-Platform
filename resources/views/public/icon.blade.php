@@ -10,6 +10,7 @@
 @case('chart')<path stroke="#c5cedb" d="M3 3v18h18"/><path stroke="#69b7ff" stroke-width="3" d="M7 14v3m5-8v8"/><path stroke="#66e4ae" stroke-width="3" d="M17 5v12"/>@break
 @case('globe')<circle fill="#172f49" stroke="#69d9eb" cx="12" cy="12" r="10"/><path stroke="#69b7ff" d="M2 12h20M12 2a17 17 0 0 1 0 20 17 17 0 0 1 0-20Z"/><path stroke="#edc77f" d="M5 5h3m8 14h3"/>@break
 @case('mail')<rect fill="#172d46" stroke="#69b7ff" x="2" y="4" width="20" height="16" rx="3"/><path stroke="#edc77f" d="m3 6 9 7 9-7"/>@break
+@case('fax')<path fill="#172d46" stroke="#69b7ff" d="M7 8V2h11v7M7 18H3V8h18v10h-3"/><path fill="#262b36" stroke="#c5cedb" d="M7 14h11v8H7z"/><path stroke="#edc77f" d="M10 17h5m-5 2h5M4 10v5m12-4h2"/>@break
 @case('building')<path fill="#322c20" stroke="#edc77f" d="m2 8 10-6 10 6Z"/><path stroke="#c5cedb" d="M5 11v7m5-7v7m4-7v7m5-7v7"/><path stroke="#edc77f" d="M3 21h18"/>@break
 @case('forensics')<path fill="#172d39" stroke="#69d9eb" d="M4 2h10l4 4v7M4 2v20h9M14 2v5h4M7 7h3m-3 4h6"/><circle stroke="#c5cedb" cx="16" cy="16" r="4"/><path stroke="#69d9eb" d="m19 19 3 3"/>@break
 @case('mobile')<rect fill="#172d46" stroke="#69d9eb" x="6" y="2" width="12" height="20" rx="3"/><path stroke="#69b7ff" d="M10 5h4m-3 14h2"/><path stroke="#69d9eb" d="m10 10 2 2 3-3"/>@break

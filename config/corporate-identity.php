@@ -9,4 +9,5 @@ return [
     'registry_verified' => false,
     'registry_url' => 'https://wyobiz.wyo.gov/Business/FilingSearch.aspx',
     'email' => 'info@nexvary.com',
+    'fax' => '+1 332-269-1151',
 ];
