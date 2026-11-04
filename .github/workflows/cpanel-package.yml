@@ -7,13 +7,16 @@ on:
       - main
     paths:
       - '.github/workflows/cpanel-package.yml'
-      - 'scripts/build-cpanel.sh'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'playwright*.ts'
       - 'app/**'
       - 'bootstrap/**'
       - 'config/**'
       - 'database/**'
       - 'public/**'
       - 'resources/**'
+      - 'lang/**'
       - 'routes/**'
       - 'storage/**'
       - 'composer.json'
@@ -26,13 +29,16 @@ on:
       - main
     paths:
       - '.github/workflows/cpanel-package.yml'
-      - 'scripts/build-cpanel.sh'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'playwright*.ts'
       - 'app/**'
       - 'bootstrap/**'
       - 'config/**'
       - 'database/**'
       - 'public/**'
       - 'resources/**'
+      - 'lang/**'
       - 'routes/**'
       - 'storage/**'
       - 'composer.json'
@@ -64,6 +70,9 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+
+      - name: Install TLS test fixture
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apache2
 
       - name: Install production PHP dependencies
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
@@ -107,6 +116,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          CHECKOUT="$GITHUB_WORKSPACE"
           RUNTIME="$RUNNER_TEMP/cpanel-runtime"
           rm -rf "$RUNTIME"
           mkdir -p "$RUNTIME"
@@ -117,12 +127,12 @@ jobs:
           SETUP_PATH="${SETUP_URL#https://nexvary.com}"
 
           cd "$RUNTIME"
-          php -S 127.0.0.1:8787 -t public_html > "$RUNNER_TEMP/cpanel-runtime-server.log" 2>&1 &
+          NEXVARY_AUDIT_WEB_ROOT="$RUNTIME/public_html" php -S 127.0.0.1:8000 -t public_html "$CHECKOUT/scripts/audit-router.php" > "$RUNNER_TEMP/cpanel-runtime-server.log" 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
 
           for i in {1..30}; do
-            if curl -fsS "http://127.0.0.1:8787${SETUP_PATH}" -o "$RUNNER_TEMP/setup-result.html"; then
+            if curl -fsS "http://127.0.0.1:8000${SETUP_PATH}" -o "$RUNNER_TEMP/setup-result.html"; then
               break
             fi
             sleep 1
@@ -131,9 +141,11 @@ jobs:
           grep -q 'تم تثبيت NEXVARY بنجاح' "$RUNNER_TEMP/setup-result.html"
           test ! -e "$RUNTIME/public_html/setup-nexvary.php"
           test -e "$RUNTIME/nexvary_app/.installed"
+          sed -i 's|^APP_URL=.*|APP_URL=https://localhost:8443|' "$RUNTIME/nexvary_app/.env"
+          php "$RUNTIME/nexvary_app/artisan" optimize:clear
 
           for route in / /services /apps /safescan /about /contact /our-work /privacy /terms /sitemap.xml; do
-            code="$(curl -sS -o "$RUNNER_TEMP/route-body" -w '%{http_code}' "http://127.0.0.1:8787${route}")"
+            code="$(curl -sS -o "$RUNNER_TEMP/route-body" -w '%{http_code}' "http://127.0.0.1:8000${route}")"
             if [ "$code" != "200" ]; then
               echo "Route ${route} returned HTTP ${code}"
               cat "$RUNNER_TEMP/route-body" || true
@@ -143,8 +155,29 @@ jobs:
             fi
           done
 
+          python3 "$CHECKOUT/scripts/audit-public-site.py" http://127.0.0.1:8000 "$CHECKOUT/artifacts/packaged-crawl"
+          cd "$CHECKOUT"
+          python3 "$CHECKOUT/scripts/verify-cpanel-artifact.py" "$CHECKOUT/NEXVARY-cPanel-Ready.zip"
+          cd "$CHECKOUT"
+          python3 scripts/serve-audit-https.py > "$RUNNER_TEMP/cpanel-tls.log" 2>&1 &
+          TLS_PID=$!
+          trap 'kill "$SERVER_PID" "$TLS_PID" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -kfsS https://localhost:8443/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          npx playwright install --with-deps chromium
+          npx playwright test --config=playwright.audit.config.ts --project=desktop --project=android15
+
+      - name: Upload package QA evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cpanel-package-qa
+          path: artifacts/
+          if-no-files-found: error
+
       - name: Upload cPanel ready package
-        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: NEXVARY-cPanel-Ready

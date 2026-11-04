@@ -1,0 +1,50 @@
+[
+  {
+    "host": "www.nexvary.com",
+    "path": "/services?lang=ar",
+    "status": 301,
+    "location": "https://nexvary.com/services?lang=ar"
+  },
+  {
+    "host": "nexvary.com",
+    "path": "/services?lang=ar",
+    "status": 301,
+    "location": "https://nexvary.com/services?lang=ar"
+  },
+  {
+    "host": "www.nexvary.com",
+    "path": "/services/?lang=ar",
+    "status": 301,
+    "location": "https://nexvary.com/services?lang=ar"
+  },
+  {
+    "host": "nexvary.com",
+    "path": "/assets/example.webp",
+    "status": 301,
+    "location": "https://nexvary.com/assets/example.webp"
+  },
+  {
+    "host": "www.nexvary.com",
+    "path": "/",
+    "status": 301,
+    "location": "https://nexvary.com/"
+  },
+  {
+    "host": "localhost",
+    "path": "/index.php",
+    "status": 200,
+    "location": null
+  },
+  {
+    "host": "www.nexvary.com",
+    "path": "/services?lang=ar",
+    "status": 301,
+    "location": "https://nexvary.com/services?lang=ar"
+  },
+  {
+    "host": "nexvary.com",
+    "path": "/index.php",
+    "status": 200,
+    "location": null
+  }
+]

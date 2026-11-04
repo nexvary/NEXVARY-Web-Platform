@@ -45,7 +45,7 @@ test('Arabic RTL alignment gate', async ({ page }, testInfo) => {
   await page.goto('/?lang=ar', { waitUntil: 'networkidle' });
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', /ar/);
-  await expect(page.getByRole('navigation')).toContainText('الخدمات');
+  await expect(page.locator('.nc-header')).toContainText('التقنية');
 
   const state = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
@@ -88,9 +88,11 @@ test('Android 15 viewport-safe tap target gate', async ({ page }) => {
   expect(viewportMeta).toContain('viewport-fit=cover');
 });
 
-test('About exposes all official NEXVARY channels', async ({ page }) => {
+test('About exposes approved official NEXVARY channels', async ({ page }) => {
   await page.goto('/about', { waitUntil: 'networkidle' });
-  for (const label of ['Website', 'GitHub', 'Facebook', 'Email', 'YouTube', 'X']) {
+  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
+  await expect(page.locator('.nc-footer a[href="https://nexvary.com/"]')).toHaveCount(0);
+  for (const label of ['Facebook', 'YouTube', 'X', 'info@nexvary.com']) {
     await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
   }
 });
