@@ -2,7 +2,7 @@
 
 Review: https://github.com/nexvary/NEXVARY-Web-Platform/pull/49
 Runtime implementation commit: `ddbe16774c1683c6fba41b9d9f48ff83e870377b`. Final QA fixture commit: `dfee3c602525f35b57479204920a472b02eb5682` (runtime bytes unchanged).
-Production was read only. No deployment, merge, Search Console submission or live contact-form POST occurred.
+The initial audit was read-only. Production was subsequently deployed successfully at `dfee3c602525f35b57479204920a472b02eb5682` on 2026-11-04T03:50:22Z. Server-side verification checked 7,957 payload hashes; protected inputs were unchanged. The temporary cron was removed. A fresh live crawl passed 42 documents, all HTTP 200, with zero reported issues. [Live deployment evidence](evidence/production-reconciliation/deployment-live-20261104.json). No PR merge, Search Console submission or live contact-form POST occurred.
 
 ## Source of truth
 
@@ -116,3 +116,6 @@ Delivered archive SHA-256 values:
   "full_zip_sha256": "17a3a741138a6e974fe79baa5afff0c6df233bd437ffabd8fd4beea6d743157c"
 }
 ```
+
+
+Later deployment supersedes the earlier rollout-pending statements in this historical audit. The full backup is outside the web root with mode 0600. HTTP www retains an additional host-level HTTPS redirect; its final canonical origin is correct. No new post-deployment Lighthouse or field INP measurement is claimed. Runtime main/PR merge status is separate from this cPanel deployment.

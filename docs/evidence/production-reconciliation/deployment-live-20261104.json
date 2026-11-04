@@ -1,0 +1,83 @@
+{
+  "deployment": {
+    "status": "deployed",
+    "commit": "dfee3c602525f35b57479204920a472b02eb5682",
+    "time_utc": "2026-11-04T03:50:22+00:00",
+    "php": "8.4.27",
+    "verified_entries": 7957,
+    "protected_inputs_unchanged": true,
+    "temporary_cron_removed": true,
+    "backup": "NEXVARY-before-seo-dfee3c6-20261104.zip",
+    "backup_mode": "0600"
+  },
+  "production_crawl": {
+    "documents": 42,
+    "issues": [],
+    "all_status_200": true,
+    "sitemap_status": 200,
+    "robots_status": 200
+  },
+  "http_checks": [
+    {
+      "url": "http://nexvary.com/",
+      "status": 301,
+      "redirect": "https://nexvary.com/",
+      "content_type": "text/html",
+      "tls_verified": null,
+      "ttfb_s": 3.846463
+    },
+    {
+      "url": "https://nexvary.com/",
+      "status": 200,
+      "redirect": null,
+      "content_type": "text/html; charset=utf-8",
+      "tls_verified": true,
+      "ttfb_s": 4.281516
+    },
+    {
+      "url": "http://www.nexvary.com/",
+      "status": 301,
+      "redirect": "https://www.nexvary.com/",
+      "content_type": "text/html",
+      "tls_verified": null,
+      "ttfb_s": 3.799581
+    },
+    {
+      "url": "https://www.nexvary.com/",
+      "status": 301,
+      "redirect": "https://nexvary.com/",
+      "content_type": "text/html",
+      "tls_verified": true,
+      "ttfb_s": 4.504283
+    },
+    {
+      "url": "https://nexvary.com/robots.txt",
+      "status": 200,
+      "redirect": null,
+      "content_type": "text/plain; charset=UTF-8",
+      "tls_verified": true,
+      "ttfb_s": 4.636843
+    },
+    {
+      "url": "https://nexvary.com/sitemap.xml",
+      "status": 200,
+      "redirect": null,
+      "content_type": "application/xml; charset=UTF-8",
+      "tls_verified": true,
+      "ttfb_s": 4.939932
+    },
+    {
+      "url": "https://nexvary.com/services?lang=en",
+      "status": 301,
+      "redirect": "https://nexvary.com/services",
+      "content_type": "text/html; charset=utf-8",
+      "tls_verified": true,
+      "ttfb_s": 4.166843
+    }
+  ],
+  "limitations": [
+    "HTTP www still has an extra HTTPS redirect before non-www normalization; final canonical origin is correct.",
+    "No new post-deployment Lighthouse or field INP measurement was performed.",
+    "This does not modify main or merge PR #49."
+  ]
+}
