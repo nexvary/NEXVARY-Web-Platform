@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuditAdminActivity;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAppCenter;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseCspNonce;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             UseCspNonce::class,
             SecurityHeaders::class,
+            HandleInertiaRequests::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
