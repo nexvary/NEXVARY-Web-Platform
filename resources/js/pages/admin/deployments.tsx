@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import { ExternalLink, FileText, RefreshCw, Rocket, RotateCcw, Undo2 } from 'lucide-react';
-import { AdminNav } from '../../components/admin/admin-nav';
+import { ExternalLink, RotateCcw } from 'lucide-react';
+import { AdminIcon, AdminNav } from '../../components/admin/admin-nav';
 import { NxCard } from '../../components/ui/nx-card';
 
 type Project = {
@@ -51,7 +51,7 @@ export default function Deployments({ projects, runs }: { projects: Project[]; r
       <div className="mx-auto max-w-7xl">
         <AdminNav active="Deployments" />
         <div className="mb-6 flex items-center gap-3">
-          <Rocket className="text-cyan-300" />
+          <AdminIcon name="deployments" />
           <div>
             <h1 className="text-3xl font-black">Deployments</h1>
             <p className="text-sm text-slate-400">GitHub → CI → Coolify → HTTPS health verification → optional Our Work publication.</p>
@@ -75,8 +75,8 @@ export default function Deployments({ projects, runs }: { projects: Project[]; r
               <span>Resource: {project.coolify_resource_uuid ? 'Configured' : 'Not configured'}</span>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <button disabled={!project.coolify_resource_uuid} onClick={() => deploy(project, 'deploy_publish')} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"><Rocket size={16}/>Deploy & Publish</button>
-              <button disabled={!project.coolify_resource_uuid} onClick={() => deploy(project, 'deploy_only')} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-300/20 px-4 text-cyan-100 disabled:cursor-not-allowed disabled:opacity-40"><Rocket size={16}/>Deploy Only</button>
+              <button disabled={!project.coolify_resource_uuid} onClick={() => deploy(project, 'deploy_publish')} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-300 px-4 font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"><AdminIcon name="deployments" />Deploy & Publish</button>
+              <button disabled={!project.coolify_resource_uuid} onClick={() => deploy(project, 'deploy_only')} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-300/20 px-4 text-cyan-100 disabled:cursor-not-allowed disabled:opacity-40"><AdminIcon name="deployments" />Deploy Only</button>
               {project.website_url && <a className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-4 text-slate-200" href={project.website_url} target="_blank" rel="noreferrer"><ExternalLink size={16}/>Open Project</a>}
               <button onClick={() => router.post(`/secure-control/deployments/projects/${project.id}/publication`, { published: !project.is_published }, { preserveScroll: true })} className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-4 text-slate-200">{project.is_published ? 'Unpublish' : 'Publish'}</button>
             </div>
@@ -101,11 +101,11 @@ export default function Deployments({ projects, runs }: { projects: Project[]; r
                   <td className="px-4 py-4 text-slate-300">{run.duration_ms ? `${Math.round(run.duration_ms / 1000)}s` : '—'}</td>
                   <td className="px-4 py-4">
                     <div className="flex flex-wrap gap-2">
-                      {run.remote_deployment_id && <button onClick={() => router.post(`/secure-control/deployments/${run.id}/refresh`, {}, { preserveScroll: true })} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/10 px-3"><RefreshCw size={14}/>Refresh</button>}
+                      {run.remote_deployment_id && <button onClick={() => router.post(`/secure-control/deployments/${run.id}/refresh`, {}, { preserveScroll: true })} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-white/10 px-3"><AdminIcon name="updates" />Refresh</button>}
                       {run.status === 'Failed' && <button onClick={() => router.post(`/secure-control/deployments/${run.id}/retry`, {}, { preserveScroll: true })} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-amber-300/20 px-3 text-amber-200"><RotateCcw size={14}/>Retry</button>}
-                      <button onClick={() => router.post(`/secure-control/deployments/${run.id}/rollback`, {}, { preserveScroll: true })} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-red-300/20 px-3 text-red-200"><Undo2 size={14}/>Rollback</button>
+                      <button onClick={() => router.post(`/secure-control/deployments/${run.id}/rollback`, {}, { preserveScroll: true })} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-red-300/20 px-3 text-red-200"><AdminIcon name="updates" />Rollback</button>
                     </div>
-                    {run.log_summary && <details className="mt-2 max-w-md text-xs text-slate-500"><summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-slate-400"><FileText size={13}/>Open Logs Summary</summary><p className="whitespace-pre-wrap pb-2">{run.log_summary}</p></details>}
+                    {run.log_summary && <details className="mt-2 max-w-md text-xs text-slate-500"><summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-slate-400"><AdminIcon name="content" />Open Logs Summary</summary><p className="whitespace-pre-wrap pb-2">{run.log_summary}</p></details>}
                   </td>
                 </tr>)}
                 {runs.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500">No deployment runs have been recorded yet.</td></tr>}

@@ -1,0 +1,53 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+// Uses normal authentication against a disposable, explicitly seeded QA database.
+test('admin sidebar, multicolor assets, mobile drawer and RTL work together', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/secure-access/login');
+  await page.locator('input[name=email]').fill(`visual-${info.project.name}@example.test`);
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  for (const locale of ['en', 'ar']) {
+    await page.goto(`/secure-control/updates?lang=${locale}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+    const mobile = (page.viewportSize()?.width ?? 1440) < 1024;
+    const sidebar = page.locator(mobile ? '.nx-admin-drawer' : '.nx-admin-sidebar');
+    if (mobile) {
+      const trigger = page.locator('.nx-admin-menu-toggle');
+      await trigger.click();
+      await expect(sidebar).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(sidebar).not.toBeVisible();
+      await expect(trigger).toBeFocused();
+      await trigger.click();
+    } else {
+      await expect(sidebar).toBeVisible();
+      expect(await sidebar.evaluate(node => getComputedStyle(node).position)).toBe('fixed');
+      const box = await sidebar.boundingBox();
+      expect(box?.width).toBe(264);
+      if (locale === 'ar') expect(box!.x).toBeGreaterThan(500);
+    }
+    const links = sidebar.locator('.nx-admin-nav-group a');
+    await expect(links).toHaveCount(14);
+    await expect(sidebar.locator('[aria-current=page]')).toHaveAttribute('href', '/secure-control/updates');
+    expect(await sidebar.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBeTruthy();
+    for (const icon of await sidebar.locator('.nx-admin-icon').all()) {
+      expect(await icon.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBeTruthy();
+    }
+    await page.screenshot({ path: `artifacts/screenshots/admin-menu-${locale}-${info.project.name}.png`, fullPage: true });
+    await sidebar.locator('a[href="/secure-control/languages"]').click();
+    await expect(page).toHaveURL(/secure-control\/languages/);
+    await expect(page.locator('input[type=range]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Deutsch/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(result.violations).toEqual([]);
+    await page.screenshot({ path: `artifacts/screenshots/admin-languages-${locale}-${info.project.name}.png`, fullPage: true });
+  }
+  expect(errors).toEqual([]);
+});

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Support\PublicIndexing;
+use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -117,17 +119,25 @@ Route::prefix(config('nexvary.admin_prefix'))
         })->name('admin.content.save');
 
         Route::get('/languages', function () {
-            $languages = Schema::hasTable('language_settings')
-                ? DB::table('language_settings')->orderBy('id')->get(['locale', 'label', 'is_rtl', 'is_enabled', 'completion_percent'])
-                : collect();
+            $languages = collect(PublicLocales::labels())->map(function (string $label, string $locale): array {
+                $coverage = PublicLocales::coverage($locale);
+
+                return ['locale' => $locale, 'label' => $label, 'is_rtl' => $locale === 'ar',
+                    'is_enabled' => in_array($locale, PublicLocales::available(), true),
+                    'completion_percent' => $coverage, 'is_ready' => $coverage === 100,
+                    'is_required' => in_array($locale, ['en', 'ar'], true)];
+            })->values();
 
             return Inertia::render('admin/languages', ['languages' => $languages]);
         })->name('admin.languages');
 
         Route::post('/languages/{locale}', function (Request $request, string $locale): RedirectResponse {
-            abort_unless(in_array($locale, config('nexvary.languages', ['en']), true), 404);
-            $validated = $request->validate(['is_enabled' => ['required', 'boolean'], 'completion_percent' => ['required', 'integer', 'between:0,100']]);
-            DB::table('language_settings')->where('locale', $locale)->update(['is_enabled' => $validated['is_enabled'], 'completion_percent' => $validated['completion_percent'], 'updated_at' => now()]);
+            abort_unless(array_key_exists($locale, PublicLocales::labels()), 404);
+            $validated = $request->validate(['is_enabled' => ['required', 'boolean']]);
+            if (in_array($locale, ['en', 'ar'], true) || ($validated['is_enabled'] && PublicLocales::coverage($locale) !== 100)) {
+                throw ValidationException::withMessages(['is_enabled' => app()->getLocale() === 'ar' ? 'لا يمكن تغيير لغة أساسية أو تفعيل ترجمة غير مكتملة.' : 'Core languages cannot be disabled; incomplete translations cannot be enabled.']);
+            }
+            DB::table('language_settings')->updateOrInsert(['locale' => $locale], ['label' => PublicLocales::labels()[$locale], 'is_rtl' => false, 'is_enabled' => $validated['is_enabled'], 'completion_percent' => PublicLocales::coverage($locale), 'updated_at' => now()]);
 
             return back();
         })->name('admin.languages.update');

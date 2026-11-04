@@ -153,6 +153,8 @@ jobs:
           php artisan key:generate
           touch database/database.sqlite
           php artisan migrate --force
+      - name: Seed isolated admin browser fixture
+        run: NEXVARY_VISUAL_TESTS=1 php scripts/prepare-admin-visual-fixture.php
       - name: Start Laravel
         run: |
           php -S 127.0.0.1:8000 -t public scripts/audit-router.php > /tmp/nexvary-laravel.log 2>&1 &
@@ -178,6 +180,7 @@ jobs:
       - run: npm run visual:test
         env:
           PLAYWRIGHT_BASE_URL: https://localhost:8443
+          NEXVARY_VISUAL_TESTS: '1'
       - name: Upload visual release evidence
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

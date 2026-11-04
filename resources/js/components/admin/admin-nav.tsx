@@ -1,33 +1,76 @@
-import { Link } from '@inertiajs/react';
-import { Activity, DownloadCloud, FileText, Fingerprint, Gauge, Languages, MessageSquareText, MonitorSmartphone, PackageOpen, Radar, Rocket, Search, Settings, ShieldCheck, Users } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-const items = [
-  { label: 'Overview', href: '/secure-control/', icon: Gauge },
-  { label: 'Command', href: '/secure-control/security-command', icon: Radar },
-  { label: 'Audit', href: '/secure-control/audit', icon: Activity },
-  { label: 'Content', href: '/secure-control/content', icon: FileText },
-  { label: 'Our Work', href: '/secure-control/our-work', icon: PackageOpen },
-  { label: 'Deployments', href: '/secure-control/deployments', icon: Rocket },
-  { label: 'Languages', href: '/secure-control/languages', icon: Languages },
-  { label: 'Contacts', href: '/secure-control/contacts', icon: MessageSquareText },
-  { label: 'Users', href: '/secure-control/users', icon: Users },
-  { label: 'Sessions', href: '/secure-control/sessions', icon: MonitorSmartphone },
-  { label: 'Security', href: '/secure-control/security', icon: Fingerprint },
-  { label: 'SafeScan', href: '/secure-control/safescan', icon: Search },
-  { label: 'Updates', href: '/secure-control/updates', icon: DownloadCloud },
-  { label: 'Settings', href: '/secure-control/settings', icon: Settings },
+const groups = [
+  { en: 'Operations', ar: 'العمليات', items: [['Overview', 'نظرة عامة', '', 'overview'], ['Command', 'مركز القيادة', 'security-command', 'command'], ['Audit', 'سجل التدقيق', 'audit', 'audit']] },
+  { en: 'Publishing', ar: 'المحتوى والنشر', items: [['Content', 'المحتوى', 'content', 'content'], ['Our Work', 'أعمالنا', 'our-work', 'work'], ['Deployments', 'عمليات النشر', 'deployments', 'deployments'], ['Languages', 'اللغات', 'languages', 'languages']] },
+  { en: 'Access & communication', ar: 'الوصول والتواصل', items: [['Contacts', 'طلبات التواصل', 'contacts', 'contacts'], ['Users', 'المستخدمون', 'users', 'users'], ['Sessions', 'الجلسات', 'sessions', 'sessions'], ['Security', 'الأمان', 'security', 'security']] },
+  { en: 'System', ar: 'النظام', items: [['SafeScan', 'SafeScan', 'safescan', 'safescan'], ['Updates', 'التحديثات', 'updates', 'updates'], ['Settings', 'الإعدادات', 'settings', 'settings']] },
 ];
 
+export function AdminIcon({ name, className = '' }: { name: string; className?: string }) {
+  return <img className={`nx-admin-icon ${className}`} src={`/assets/admin/icons/${name}.svg`} width="32" height="32" alt="" aria-hidden="true" />;
+}
+
+// The shared shell owns navigation; pages retain their section marker.
 export function AdminNav({ active = 'Overview' }: { active?: string }) {
-  return (
-    <nav aria-label="Administration" className="mb-7 overflow-x-auto rounded-2xl border border-cyan-300/10 bg-slate-950/60 p-2 backdrop-blur-xl">
-      <div className="flex min-w-max items-center gap-1">
-        <div className="mr-2 flex items-center gap-2 px-3 text-cyan-300"><ShieldCheck size={18}/><span className="text-xs font-black tracking-[0.2em]">CONTROL</span></div>
-        {items.map(({ label, href, icon: Icon }) => {
-          const selected = label === active;
-          return <Link key={label} href={href} aria-current={selected ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${selected ? 'border border-cyan-300/20 bg-cyan-300/10 text-cyan-100' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}><Icon size={16}/>{label}</Link>;
-        })}
-      </div>
-    </nav>
-  );
+  return <span className="sr-only" data-admin-section={active} aria-hidden="true" />;
+}
+
+export function AdminShell({ children }: { children: ReactNode }) {
+  const page = usePage<{ locale?: string; adminPrefix?: string }>();
+  const ar = page.props.locale === 'ar';
+  const prefix = page.props.adminPrefix ?? '/secure-control';
+  const current = page.url.split('?')[0].replace(/\/$/, '');
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const t = (en: string, arabic: string) => ar ? arabic : en;
+  useEffect(() => {
+    document.documentElement.lang = ar ? 'ar' : 'en';
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    return () => { document.documentElement.dir = 'ltr'; };
+  }, [ar]);
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+    if (!open && dialog.current?.open) dialog.current?.close();
+  }, [open]);
+  useEffect(() => {
+    const before = document.body.style.overflow;
+    if (open) document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = before; };
+  }, [open]);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const resize = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener('change', resize);
+    return () => desktop.removeEventListener('change', resize);
+  }, []);
+  const close = () => { setOpen(false); trigger.current?.focus(); };
+  const navigation = <nav aria-label={t('Administration', 'إدارة الموقع')}>
+    {groups.map(group => <section className="nx-admin-nav-group" key={group.en}>
+      <h2>{t(group.en, group.ar)}</h2>
+      {group.items.map(([en, arabic, path, icon]) => {
+        const href = `${prefix}/${path}`;
+        return <Link key={en} href={href} onClick={close} aria-current={current === href.replace(/\/$/, '') ? 'page' : undefined}>
+          <AdminIcon name={icon} /><span>{t(en, arabic)}</span>
+        </Link>;
+      })}
+    </section>)}
+  </nav>;
+  const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src="/assets/corporate/seal-nav.webp" width="48" height="48" alt="" /><span>NEXVARY<small>{t('Administration', 'لوحة الإدارة')}</small></span></Link>;
+  return <div className="nx-admin-shell" dir={ar ? 'rtl' : 'ltr'}>
+    <aside className="nx-admin-sidebar">{brand}{navigation}<a className="nx-admin-public-link" href="/">{t('View public website', 'عرض الموقع العام')}</a></aside>
+    <div className="nx-admin-workspace">
+      <header className="nx-admin-toolbar">
+        <button ref={trigger} className="nx-admin-menu-toggle" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}><AdminIcon name="work" />{t('Menu', 'القائمة')}</button>
+        <span className="nx-admin-toolbar-title">{t('NEXVARY Control Center', 'مركز تحكم NEXVARY')}</span>
+        <label className="nx-admin-locale"><AdminIcon name="languages" /><span className="sr-only">{t('Administration language', 'لغة الإدارة')}</span><select aria-label={t('Administration language', 'لغة الإدارة')} value={ar ? 'ar' : 'en'} onChange={event => router.get(current || `${prefix}/`, { lang: event.target.value }, { preserveState: false, preserveScroll: true })}><option value="en">English</option><option value="ar">العربية</option></select></label>
+      </header>
+      <div className="nx-admin-content">{children}</div>
+    </div>
+    <dialog ref={dialog} className="nx-admin-drawer" onCancel={close} onClose={() => setOpen(false)} aria-label={t('Administration menu', 'قائمة الإدارة')}>
+      <div className="nx-admin-drawer-heading">{brand}<button onClick={close}>{t('Close', 'إغلاق')}</button></div>{navigation}
+    </dialog>
+  </div>;
 }

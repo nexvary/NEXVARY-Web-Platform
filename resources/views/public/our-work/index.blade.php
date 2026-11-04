@@ -16,9 +16,9 @@
 
 <main id="main-content" class="nx-section nx-page-body">
     <div class="nx-section-title">@include('public.icon', ['icon'=>'desktop'])
-        <p>{{ $ar ? 'مشروعاتنا وأعمالنا' : 'PROJECTS / OUR WORK' }}</p>
-        <h1>{{ $ar ? 'مشروعاتنا وحالة تطويرها' : 'Our projects and their development status' }}</h1>
-        <p class="nx-lead">{{ $ar ? 'نوضح ما هو متاح وما هو تجريبي أو خاص، ونربط المشروع بموقعه أو مستودعه فقط عندما يكون الرابط عامًا ورسميًا.' : 'We distinguish available products from beta, private-preview and internal work, and expose product or repository links only when they are public and official.' }}</p>
+        <p>{{ __($ar ? 'مشروعاتنا وأعمالنا' : 'PROJECTS / OUR WORK') }}</p>
+        <h1>{{ __($ar ? 'مشروعاتنا وحالة تطويرها' : 'Our projects and their development status') }}</h1>
+        <p class="nx-lead">{{ __($ar ? 'نوضح ما هو متاح وما هو تجريبي أو خاص، ونربط المشروع بموقعه أو مستودعه فقط عندما يكون الرابط عامًا ورسميًا.' : 'We distinguish available products from beta, private-preview and internal work, and expose product or repository links only when they are public and official.') }}</p>
     </div>
 
     @if($apps->isEmpty())
@@ -33,7 +33,7 @@
                     <h2>{{ $fallback[0] }}</h2>
                     <p>{{ $fallback[3] }}</p>
                     <div class="nx-actions">
-                        <a class="nx-btn" href="{{ $fallback[4] }}{{ $ar ? '?lang=ar' : '' }}">{{ $ar ? 'اعرف المزيد' : 'Learn more' }}</a>
+                        <a class="nx-btn" href="{{ $fallback[4] }}{{ \App\Support\PublicLocales::suffix() }}">{{ __($ar ? 'اعرف المزيد' : 'Learn more') }}</a>
                     </div>
                 </article>
             @endforeach
@@ -48,7 +48,7 @@
                     $technologies = array_slice(is_array($decodedTechnologies) ? $decodedTechnologies : [], 0, 6);
                     $status = $app->lifecycle_status ?? strtoupper(str_replace('_', ' ', (string) $app->distribution_mode));
                 @endphp
-                <article class="nx-card">
+                <article class="nx-card" @unless($app->is_development_showcase ?? false) lang="en" @endunless>
                     @if($app->icon_url)
                         <img src="{{ $app->icon_url }}" alt="{{ $app->name }} visual" loading="lazy" decoding="async" class="nx-project-visual">
                     @else
@@ -66,7 +66,7 @@
                         @endif
                     </div>
 
-                    <h2><a href="{{ route('our-work.show', ['slug' => $app->slug, ...($ar ? ['lang' => 'ar'] : [])], false) }}">{{ $app->name }}</a></h2>
+                    <h2><a href="{{ route('our-work.show', ['slug' => $app->slug], false) }}{{ ($app->is_development_showcase ?? false) ? \App\Support\PublicLocales::suffix() : ($ar ? '?lang=ar' : '') }}">{{ $app->name }}</a></h2>
                     @if($app->tagline)
                         <p><strong>{{ $app->tagline }}</strong></p>
                     @endif
@@ -82,7 +82,7 @@
 
                     @if($app->updated_at)
                     <p class="nx-project-note nx-rich-text">
-                        {{ $ar ? 'آخر تحديث:' : 'Last updated:' }} {{ substr((string) $app->updated_at, 0, 10) }}
+                        {{ __($ar ? 'آخر تحديث:' : 'Last updated:') }} {{ substr((string) $app->updated_at, 0, 10) }}
                     </p>
                     @endif
                     @if($app->is_development_showcase ?? false)
@@ -90,9 +90,9 @@
                     @endif
 
                     <div class="nx-actions">
-                        <a class="nx-btn" href="{{ route('our-work.show', ['slug' => $app->slug, ...($ar ? ['lang' => 'ar'] : [])], false) }}">{{ $ar ? 'اعرف المزيد' : 'Learn more' }}</a>
+                        <a class="nx-btn" href="{{ route('our-work.show', ['slug' => $app->slug], false) }}{{ ($app->is_development_showcase ?? false) ? \App\Support\PublicLocales::suffix() : ($ar ? '?lang=ar' : '') }}">{{ __($ar ? 'اعرف المزيد' : 'Learn more') }}</a>
                         @if($app->website_url)
-                            <a class="nx-btn" href="{{ $app->website_url }}" target="_blank" rel="noreferrer">{{ $ar ? 'فتح المنتج' : 'Product URL' }}</a>
+                            <a class="nx-btn" href="{{ $app->website_url }}" target="_blank" rel="noreferrer">{{ __($ar ? 'فتح المنتج' : 'Product URL') }}</a>
                         @endif
                     </div>
                 </article>
@@ -102,9 +102,9 @@
 
     <div class="nx-space-34 nx-ssr-copy">
         @if($ar)
-            <p>لا يعني ظهور المشروع هنا أنه متاح للتنزيل. حالة المشروع المنشورة هي المرجع: Available أو Beta أو In Development أو Private Preview أو Internal.</p>
+            <p>{{ __('لا يعني ظهور المشروع هنا أنه متاح للتنزيل. حالة المشروع المنشورة هي المرجع: Available أو Beta أو In Development أو Private Preview أو Internal.') }}</p>
         @else
-            <p>Listing a project does not imply public download access. The published lifecycle state is authoritative: Available, Beta, In Development, Private Preview or Internal.</p>
+            <p>{{ __('Listing a project does not imply public download access. The published lifecycle state is authoritative: Available, Beta, In Development, Private Preview or Internal.') }}</p>
         @endif
     </div>
 </main>

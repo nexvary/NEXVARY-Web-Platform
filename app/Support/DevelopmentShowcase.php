@@ -17,11 +17,11 @@ final class DevelopmentShowcase
 
             return (object) [
                 'slug' => $slug, 'name' => $project['name'], 'platform' => $project['platform'],
-                'category' => $category, 'summary' => $summary, 'description' => null,
-                'lifecycle_status' => $ar ? 'قيد التطوير' : 'In Development',
-                'availability_note' => $ar
+                'category' => __($category), 'summary' => __($summary), 'description' => null,
+                'lifecycle_status' => __($ar ? 'قيد التطوير' : 'In Development'),
+                'availability_note' => __($ar
                     ? 'هذا المشروع قيد العمل والتطوير. الصفحة للتعريف فقط، ولا تتوفر روابط تحميل أو إصدار تجاري معلن هنا.'
-                    : 'Work on this project is ongoing. This is an introduction only; no downloads or commercial release are offered here.',
+                    : 'Work on this project is ongoing. This is an introduction only; no downloads or commercial release are offered here.'),
                 'distribution_mode' => 'showcase', 'download_enabled' => false,
                 'can_download' => false, 'apk_url' => null, 'request_url' => null,
                 'website_url' => null, 'repository_url' => null, 'icon_url' => null,

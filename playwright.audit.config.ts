@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/visual',
-  testMatch: ['corporate-daylight.spec.ts', 'premium-refinement.spec.ts', 'project-showcase.spec.ts', 'navigation-integrity.spec.ts'],
+  testMatch: ['corporate-daylight.spec.ts', 'premium-refinement.spec.ts', 'project-showcase.spec.ts', 'navigation-integrity.spec.ts', 'admin-shell.spec.ts', 'public-locales.spec.ts'],
   timeout: 180_000,
   workers: 2,
   reporter: [['list'], ['html', { open: 'never' }]],

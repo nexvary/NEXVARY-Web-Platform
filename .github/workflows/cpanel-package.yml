@@ -144,6 +144,9 @@ jobs:
           sed -i 's|^APP_URL=.*|APP_URL=https://localhost:8443|' "$RUNTIME/nexvary_app/.env"
           php "$RUNTIME/nexvary_app/artisan" optimize:clear
 
+          cd "$RUNTIME/nexvary_app"
+          NEXVARY_VISUAL_TESTS=1 php "$CHECKOUT/scripts/prepare-admin-visual-fixture.php"
+
           for route in / /services /apps /safescan /about /contact /our-work /privacy /terms /sitemap.xml; do
             code="$(curl -sS -o "$RUNNER_TEMP/route-body" -w '%{http_code}' "http://127.0.0.1:8000${route}")"
             if [ "$code" != "200" ]; then
@@ -167,7 +170,7 @@ jobs:
             sleep 1
           done
           npx playwright install --with-deps chromium
-          npx playwright test --config=playwright.audit.config.ts --project=desktop --project=android15
+          NEXVARY_VISUAL_TESTS=1 npx playwright test --config=playwright.audit.config.ts --project=desktop --project=android15
 
       - name: Upload package QA evidence
         if: always()

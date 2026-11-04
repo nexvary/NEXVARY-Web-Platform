@@ -43,7 +43,7 @@ queue=['/']; sm=summary['/sitemap.xml']
 try:queue += [(urlsplit(e.text).path + ('?'+urlsplit(e.text).query if urlsplit(e.text).query else '')) for e in ET.fromstring(sm['body']).iter() if e.tag.endswith('}loc')]
 except ET.ParseError:pass
 seen=set()
-while queue and len(seen)<100:
+while queue and len(seen)<250:
  path=queue.pop(0)
  if path in seen:continue
  seen.add(path);m,b=fetch(base+path)
@@ -51,9 +51,9 @@ while queue and len(seen)<100:
   p=Page();p.feed(b);m.update(p.d)
   for href in p.d['links']:
    u=urlsplit(urljoin(base+path,href));q=parse_qs(u.query)
-   if u.netloc==urlsplit(base).netloc and not u.fragment and u.path not in ['/robots.txt','/sitemap.xml'] and (not q or set(q)=={'lang'} and q['lang'][0] in ['en','ar']):
+   if u.netloc==urlsplit(base).netloc and not u.fragment and u.path not in ['/robots.txt','/sitemap.xml'] and (not q or set(q)=={'lang'} and q['lang'][0] in ['en','ar','tr','ru','de','it','es']):
     dest=u.path or '/'
-    if q.get('lang')==['ar']:dest+='?lang=ar'
+    if q.get('lang') and q['lang'][0] != 'en':dest+='?lang='+q['lang'][0]
     if dest not in seen:queue.append(dest)
  summary['pages'].append(m);print(path,m.get('status'),m.get('titles'),flush=True)
 # Fail release checks for broken crawlable destinations and invalid page metadata.
@@ -64,7 +64,8 @@ for page in summary['pages']:
   issues.append({'url':page['url'],'issue':'non-200 internal page','status':page.get('status')});continue
  relative=page['url'][len(base):]
  parsed=urlsplit(relative)
- expected='https://nexvary.com'+(parsed.path or '/')+('?lang=ar' if parse_qs(parsed.query).get('lang')==['ar'] else '')
+ locale=parse_qs(parsed.query).get('lang',['en'])[0]
+ expected='https://nexvary.com'+(parsed.path or '/')+('?lang='+locale if locale != 'en' else '')
  for key in ['titles','descriptions','canonical']:
   if len(page.get(key,[])) != 1 or not page[key][0]:issues.append({'url':page['url'],'issue':'invalid '+key})
  if page.get('canonical') != [expected]:issues.append({'url':page['url'],'issue':'canonical mismatch','expected':expected})
@@ -74,7 +75,7 @@ for page in summary['pages']:
 for key in ['titles','descriptions']:
  groups=defaultdict(list)
  for page in summary['pages']:
-  if page.get(key):groups[' '.join(page[key])].append(page['url'])
+  if page.get(key):groups[(page.get('lang'), ' '.join(page[key]))].append(page['url'])
  for value,urls in groups.items():
   if len(urls)>1:issues.append({'issue':'duplicate '+key,'urls':urls})
 summary['issues']=issues

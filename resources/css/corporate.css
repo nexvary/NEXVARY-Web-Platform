@@ -121,3 +121,16 @@
 .nc-header-fax{display:inline-flex;align-items:center;gap:6px;min-height:44px;white-space:nowrap;font:12px/1.5 Arial,sans-serif;color:#d9e5ef}
 .nc-header-fax .nc-icon{width:18px;height:18px;padding:0;border:0;background:none;flex-shrink:0}
 .nc-menu .nc-header-fax{padding-inline:12px}
+
+/* Display the complete approved building frame on desktop as well as mobile. */
+.nc-header{position:relative;inset:auto;margin:16px 24px;max-width:none}
+.nc-hero{display:flex;flex-direction:column;min-height:0;padding:0;overflow:visible}
+.nc-hero-picture{position:relative;inset:auto;z-index:0;display:block;width:100%;height:min(66.6667vw,760px);aspect-ratio:auto;background:radial-gradient(ellipse,#20252c,#0a0a0a 78%)}
+.nc-hero-picture img{width:100%;height:100%;object-fit:contain;object-position:center}
+.nc-hero:before,.nc-hero:after{display:none}
+.nc-hero-copy,[dir=rtl] .nc-hero-copy{position:relative;max-width:1200px;width:100%;margin:0 auto;padding:40px 5%;text-shadow:none}
+.nc-hero h1,[dir=rtl] .nc-hero h1{white-space:normal;font-size:clamp(32px,4vw,54px)}
+.nc-hero h1 span{font-size:clamp(27px,3vw,38px)}.nc-hero .nc-lead{max-width:780px}
+@media(max-width:600px){.nc-header{margin:8px 10px}.nc-hero-copy,[dir=rtl] .nc-hero-copy{padding:26px 22px}.nc-hero-picture{height:auto;aspect-ratio:3/2}}
+.nc-language-picker{position:relative;flex:none;font-family:Arial,Tahoma,sans-serif;font-size:14px}.nc-language-picker summary{cursor:pointer;padding-inline:10px}.nc-language-picker nav{position:absolute;inset-inline-end:0;top:calc(100% + 10px);min-width:170px;padding:8px;background:#111c29;border:1px solid #aeb8c4;border-radius:10px;box-shadow:0 10px 30px #0009}.nc-language-picker nav a{display:flex;align-items:center;min-height:44px;padding:8px 12px;text-decoration:none;border-radius:5px}.nc-language-picker nav a:hover,.nc-language-picker nav [aria-current]{background:#344454;color:#f9dc99}.nc-site .nx-back-row{padding-top:24px}
+@media(max-width:1200px){.nc-nav{display:none}.nc-brand{margin-inline-end:auto}.nc-menu{display:block;position:relative;font:14px Arial,sans-serif}}
