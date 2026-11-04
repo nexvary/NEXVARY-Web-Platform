@@ -78,7 +78,7 @@ final class SeoCrawlerReleaseGateTest extends TestCase
 
     public function test_language_fallback_never_declares_english_content_as_an_untranslated_language(): void
     {
-        $this->get('/services?lang=tr')
+        $this->get('/services?lang=xx')
             ->assertOk()
             ->assertSee('<html lang="en" dir="ltr">', false)
             ->assertSee('lang=ar', false);

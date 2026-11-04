@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Support\PublicLocales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -23,17 +24,17 @@ final class PublicSeoRegressionTest extends TestCase
 
     public function test_all_public_metadata_is_unique_within_each_language(): void
     {
-        foreach (['en', 'ar'] as $locale) {
+        foreach (array_keys(PublicLocales::labels()) as $locale) {
             $titles = $descriptions = [];
             foreach (self::PATHS as $path) {
-                $html = $this->get($path.($locale === 'ar' ? '?lang=ar' : ''))->assertOk()->getContent();
+                $html = $this->get($path.PublicLocales::suffix($locale))->assertOk()->getContent();
                 preg_match('/<title>(.*?)<\/title>/s', $html, $title);
                 preg_match('/<meta name="description" content="([^"]+)"/', $html, $description);
                 $this->assertNotEmpty($title[1] ?? '', $path);
                 $this->assertNotEmpty($description[1] ?? '', $path);
                 $titles[] = html_entity_decode($title[1]);
                 $descriptions[] = html_entity_decode($description[1]);
-                $canonical = 'https://nexvary.com'.$path.($locale === 'ar' ? '?lang=ar' : '');
+                $canonical = 'https://nexvary.com'.$path.PublicLocales::suffix($locale);
                 $this->assertStringContainsString('<link rel="canonical" href="'.$canonical.'">', $html);
                 $this->assertStringContainsString('<meta name="twitter:title"', $html);
                 $this->assertStringContainsString('hreflang="en" href="https://nexvary.com'.$path.'"', $html);
@@ -52,7 +53,7 @@ final class PublicSeoRegressionTest extends TestCase
             $this->withSession(['locale' => 'tr'])->get($path.'?lang=ar&utm_source=audit')
                 ->assertOk()->assertSee('<html lang="ar" dir="rtl">', false);
             $this->withSession(['locale' => 'ar'])->get($path.'?lang=de')
-                ->assertOk()->assertSee('<html lang="en" dir="ltr">', false);
+                ->assertOk()->assertSee('<html lang="de" dir="ltr">', false);
         }
     }
 
@@ -69,9 +70,12 @@ final class PublicSeoRegressionTest extends TestCase
             $target = substr($url, strlen('https://nexvary.com'));
             $this->get($target)->assertOk()->assertSee('<link rel="canonical" href="'.$url.'">', false);
             $links = $entry->children('http://www.w3.org/1999/xhtml')->link;
-            $this->assertCount(3, $links);
+            $this->assertCount(count(PublicLocales::forPath(parse_url($url, PHP_URL_PATH))) + 1, $links);
             $base = strtok($url, '?');
-            $expected = ['en' => $base, 'ar' => $base.'?lang=ar', 'x-default' => $base];
+            $expected = ['x-default' => $base];
+            foreach (PublicLocales::forPath(parse_url($url, PHP_URL_PATH)) as $locale) {
+                $expected[$locale] = $base.PublicLocales::suffix($locale);
+            }
             foreach ($links as $link) {
                 $attrs = $link->attributes();
                 $this->assertSame($expected[(string) $attrs['hreflang']], (string) $attrs['href']);
@@ -116,7 +120,7 @@ final class PublicSeoRegressionTest extends TestCase
         $this->get('/services?lang=en&utm_source=audit')->assertStatus(301)
             ->assertRedirect(url('/services').'?utm_source=audit');
         $this->get('/services?lang=ar')->assertOk()
-            ->assertSee('class="nc-language" href="/services"', false);
+            ->assertSee('href="/services" lang="en" hreflang="en"', false);
     }
 
     public function test_unknown_public_url_returns_404(): void

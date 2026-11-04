@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import { Mail, MessageSquareText, Phone } from 'lucide-react';
-import { AdminNav } from '../../components/admin/admin-nav';
+import { Phone } from 'lucide-react';
+import { AdminIcon, AdminNav } from '../../components/admin/admin-nav';
 import { NxCard } from '../../components/ui/nx-card';
 
 type ContactRequest = {
@@ -25,7 +25,7 @@ export default function Contacts({ requests }: { requests: ContactRequest[] }) {
         <div className="mx-auto max-w-7xl">
           <AdminNav active="Contacts" />
           <div className="mb-6 flex items-center gap-3">
-            <div className="rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-cyan-300"><MessageSquareText /></div>
+            <div className="rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-cyan-300"><AdminIcon name="contacts" /></div>
             <div><h1 className="text-3xl font-black">Contact Inbox</h1><p className="text-sm text-slate-400">Requests submitted through the public Contact NEXVARY form.</p></div>
           </div>
 
@@ -43,7 +43,7 @@ export default function Contacts({ requests }: { requests: ContactRequest[] }) {
                 </div>
 
                 <div className="mt-4 grid gap-2 text-sm text-slate-300 md:grid-cols-2">
-                  <a href={`mailto:${request.email}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 hover:border-cyan-300/20"><Mail size={16} className="text-cyan-300" />{request.email}</a>
+                  <a href={`mailto:${request.email}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 hover:border-cyan-300/20"><AdminIcon name="contacts" />{request.email}</a>
                   {request.phone && <a href={`tel:${request.phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 hover:border-cyan-300/20"><Phone size={16} className="text-cyan-300" />{request.phone}</a>}
                   {request.company && <div className="rounded-xl border border-white/5 bg-white/[0.02] px-3 py-3">Company: {request.company}</div>}
                   {request.country && <div className="rounded-xl border border-white/5 bg-white/[0.02] px-3 py-3">Country: {request.country}</div>}

@@ -101,8 +101,14 @@ for (const locale of ['en', 'ar']) {
     await expect(page.locator('.nc-menu nav')).toBeVisible();
     await page.locator('.nc-menu nav a').nth(1).click();
     await expect(page).toHaveURL(new RegExp(`/about${locale==='ar'?'\\?lang=ar':''}$`));
-    await page.locator('.nc-language').click();
-    await expect(page.locator('html')).toHaveAttribute('lang',locale==='ar'?'en':'ar');
+    const targetLocale = locale === 'ar' ? 'en' : 'ar';
+    const picker = page.locator('.nc-language-picker');
+    await picker.locator('summary').click();
+    await expect(picker.locator('nav')).toBeVisible();
+    await expect(picker.locator('a')).toHaveCount(7);
+    await picker.locator(`a[lang="${targetLocale}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/about${targetLocale === 'ar' ? '\\?lang=ar' : ''}$`));
+    await expect(page.locator('html')).toHaveAttribute('lang', targetLocale);
     await page.goto(`/?lang=${locale}`);
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect(page.locator('.nc-grid article').first()).toHaveCSS('transition-duration','0s');

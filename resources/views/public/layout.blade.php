@@ -1,13 +1,14 @@
 @php
     $ar = $isRtl = app()->getLocale() === 'ar';
-    $publicLocale = $ar ? 'ar' : 'en';
-    $pageTitle = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES, 'UTF-8');
-    $pageDescription = html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES, 'UTF-8');
+    $publicLocale = app()->getLocale();
+    $publicLanguages = \App\Support\PublicLocales::forPath(request()->getPathInfo());
+    $pageTitle = __(html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES, 'UTF-8'));
+    $pageDescription = __(html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES, 'UTF-8'));
     $baseCanonical = trim($__env->yieldContent('canonical'));
-    $pageCanonical = $baseCanonical.($ar ? '?lang=ar' : '');
+    $pageCanonical = $baseCanonical.\App\Support\PublicLocales::suffix();
     $nav = [['/', 'Home', 'الرئيسية'], ['/about', 'Company', 'الشركة'], ['/services', 'Technology', 'التقنية'], ['/research', 'Research', 'الأبحاث'], ['/contact', 'Contact', 'تواصل معنا']];
     $organization = ['@context'=>'https://schema.org','@type'=>'Organization','@id'=>'https://nexvary.com/#organization','name'=>'Nexvary Inc','legalName'=>'Nexvary Inc','url'=>'https://nexvary.com/','email'=>'info@nexvary.com','logo'=>'https://nexvary.com/assets/corporate/seal-512.png'];
-    $website = ['@context'=>'https://schema.org','@type'=>'WebSite','@id'=>'https://nexvary.com/#website','name'=>'Nexvary Inc','url'=>'https://nexvary.com/','inLanguage'=>['en','ar'],'publisher'=>['@id'=>'https://nexvary.com/#organization']];
+    $website = ['@context'=>'https://schema.org','@type'=>'WebSite','@id'=>'https://nexvary.com/#website','name'=>'Nexvary Inc','url'=>'https://nexvary.com/','inLanguage'=>$publicLanguages,'publisher'=>['@id'=>'https://nexvary.com/#organization']];
     if (config('corporate-identity.registry_verified')) {
         $organization['foundingDate'] = config('corporate-identity.incorporated');
         $organization['identifier'] = config('corporate-identity.entity_id');
@@ -24,23 +25,24 @@
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
     <link rel="canonical" href="{{ $pageCanonical }}">
-    <link rel="alternate" hreflang="en" href="{{ $baseCanonical }}">
-    <link rel="alternate" hreflang="ar" href="{{ $baseCanonical }}?lang=ar">
+    @foreach($publicLanguages as $language)
+    <link rel="alternate" hreflang="{{ $language }}" href="{{ $baseCanonical }}{{ \App\Support\PublicLocales::suffix($language) }}">
+    @endforeach
     <link rel="alternate" hreflang="x-default" href="{{ $baseCanonical }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Nexvary Inc">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $pageCanonical }}">
-    <meta property="og:locale" content="{{ $ar ? 'ar_AR' : 'en_US' }}">
+    <meta property="og:locale" content="{{ \App\Support\PublicLocales::openGraphLocale() }}">
     <meta property="og:image" content="https://nexvary.com/assets/corporate/seal-512.png">
     <meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
-    <meta property="og:image:alt" content="{{ $ar ? 'ختم نيكسفاري الرسمي' : 'Official Nexvary corporate seal' }}">
+    <meta property="og:image:alt" content="{{ __($ar ? 'ختم نيكسفاري الرسمي' : 'Official Nexvary corporate seal') }}">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="{{ $pageTitle }}">
     <meta name="twitter:description" content="{{ $pageDescription }}">
     <meta name="twitter:image" content="https://nexvary.com/assets/corporate/seal-512.png">
-    <meta name="twitter:image:alt" content="{{ $ar ? 'ختم نيكسفاري الرسمي' : 'Official Nexvary corporate seal' }}">
+    <meta name="twitter:image:alt" content="{{ __($ar ? 'ختم نيكسفاري الرسمي' : 'Official Nexvary corporate seal') }}">
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
     @foreach([16,32,48] as $size)<link rel="icon" type="image/png" sizes="{{ $size }}x{{ $size }}" href="/assets/corporate/seal-{{ $size }}.png">@endforeach
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -52,15 +54,15 @@
     @stack('head')
 </head>
 <body class="nc-site">
-<a href="#main-content" class="nc-skip">{{ $ar ? 'انتقل إلى المحتوى' : 'Skip to content' }}</a>
+<a href="#main-content" class="nc-skip">{{ __($ar ? 'انتقل إلى المحتوى' : 'Skip to content') }}</a>
 <div class="nc-shell">
 <header class="nc-header" data-testid="site-header">
-    <a class="nc-brand" href="/{{ $ar ? '?lang=ar' : '' }}" aria-label="{{ $ar ? 'نيكسفاري — الرئيسية' : 'Nexvary Inc home' }}"><img src="/assets/corporate/seal-nav.webp" width="72" height="72" alt=""><span>NEXVARY INC<small>{{ $ar ? 'التقنية والبحث والابتكار' : 'TECHNOLOGY · RESEARCH · INNOVATION' }}</small></span></a>
-    <nav class="nc-nav" aria-label="{{ $ar ? 'التنقل الرئيسي' : 'Primary navigation' }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ $ar ? '?lang=ar' : '' }}" @if(request()->getPathInfo() === $url) aria-current="page" @endif>{{ $ar ? $arabic : $en }}</a>@if($url === '/contact')@include('public.header-fax')@endif @endforeach</nav>
-    <a class="nc-language" href="{{ request()->getPathInfo() }}{{ $ar ? '' : '?lang=ar' }}" lang="{{ $ar ? 'en' : 'ar' }}" aria-label="{{ $ar ? 'Switch to English' : 'التبديل إلى العربية' }}">{{ $ar ? 'English' : 'العربية' }}</a>
-    <details class="nc-menu"><summary>{{ $ar ? 'القائمة' : 'Menu' }}</summary><nav aria-label="{{ $ar ? 'قائمة الهاتف' : 'Mobile navigation' }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ $ar ? '?lang=ar' : '' }}">{{ $ar ? $arabic : $en }}</a>@if($url === '/contact')@include('public.header-fax')@endif @endforeach</nav></details>
+    <a class="nc-brand" href="/{{ \App\Support\PublicLocales::suffix() }}" aria-label="{{ __($ar ? 'نيكسفاري — الرئيسية' : 'Nexvary Inc home') }}"><img src="/assets/corporate/seal-nav.webp" width="72" height="72" alt=""><span>NEXVARY INC<small>{{ __($ar ? 'التقنية والبحث والابتكار' : 'TECHNOLOGY · RESEARCH · INNOVATION') }}</small></span></a>
+    <nav class="nc-nav" aria-label="{{ __($ar ? 'التنقل الرئيسي' : 'Primary navigation') }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ \App\Support\PublicLocales::suffix() }}" @if(request()->getPathInfo() === $url) aria-current="page" @endif>{{ __($ar ? $arabic : $en) }}</a>@if($url === '/contact')@include('public.header-fax')@endif @endforeach</nav>
+    <details class="nc-language-picker"><summary class="nc-language">{{ \App\Support\PublicLocales::labels()[$publicLocale] }}</summary><nav aria-label="{{ $ar ? 'اللغات' : __('Languages') }}">@foreach($publicLanguages as $language)<a href="{{ request()->getPathInfo() }}{{ \App\Support\PublicLocales::suffix($language) }}" lang="{{ $language }}" hreflang="{{ $language }}" @if($language === $publicLocale) aria-current="true" @endif>{{ \App\Support\PublicLocales::labels()[$language] }}</a>@endforeach</nav></details>
+    <details class="nc-menu"><summary>{{ __($ar ? 'القائمة' : 'Menu') }}</summary><nav aria-label="{{ __($ar ? 'قائمة الهاتف' : 'Mobile navigation') }}">@foreach($nav as [$url,$en,$arabic])<a href="{{ $url }}{{ \App\Support\PublicLocales::suffix() }}">{{ __($ar ? $arabic : $en) }}</a>@if($url === '/contact')@include('public.header-fax')@endif @endforeach</nav></details>
 </header>
-@unless(request()->routeIs('home'))<div class="nx-back-row"><a class="nx-back-button" data-testid="back-button" href="/{{ $ar ? '?lang=ar' : '' }}">@include('public.icon', ['icon'=>'arrow']) {{ $ar ? 'الرئيسية' : 'Home' }}</a></div>@endunless
+@unless(request()->routeIs('home'))<div class="nx-back-row"><a class="nx-back-button" data-testid="back-button" href="/{{ \App\Support\PublicLocales::suffix() }}">@include('public.icon', ['icon'=>'arrow']) {{ __($ar ? 'الرئيسية' : 'Home') }}</a></div>@endunless
 @yield('content')
 <footer class="nc-footer">
     @php
@@ -78,23 +80,23 @@
         ];
     @endphp
     <div class="nc-footer-top">
-        <div class="nc-footer-brand"><img src="/assets/corporate/seal-nav.webp" alt="" width="64" height="64" loading="lazy"><strong>NEXVARY INC</strong><p>{{ $ar ? 'هندسة مستقبل رقمي أكثر أمانًا وذكاءً.' : 'Engineering a safer, smarter digital world.' }}</p></div>
-        <nav class="nc-footer-links" aria-label="{{ $ar ? 'روابط التذييل' : 'Footer navigation' }}">
+        <div class="nc-footer-brand"><img src="/assets/corporate/seal-nav.webp" alt="" width="64" height="64" loading="lazy"><strong>NEXVARY INC</strong><p>{{ __($ar ? 'هندسة مستقبل رقمي أكثر أمانًا وذكاءً.' : 'Engineering a safer, smarter digital world.') }}</p></div>
+        <nav class="nc-footer-links" aria-label="{{ __($ar ? 'روابط التذييل' : 'Footer navigation') }}">
             @foreach($footerLinks as [$url, $en, $arabic, $icon])
-                <a class="nc-footer-card" href="{{ $url }}{{ $ar ? '?lang=ar' : '' }}">@include('public.icon', ['icon'=>$icon])<span>{{ $ar ? $arabic : $en }}</span></a>
+                <a class="nc-footer-card" href="{{ $url }}{{ \App\Support\PublicLocales::suffix() }}">@include('public.icon', ['icon'=>$icon])<span>{{ __($ar ? $arabic : $en) }}</span></a>
             @endforeach
         </nav>
         <div class="nc-footer-contact">
-            <nav class="nc-footer-social" aria-label="{{ $ar ? 'التواصل وحسابات الشركة' : 'Contact and company profiles' }}">
+            <nav class="nc-footer-social" aria-label="{{ __($ar ? 'التواصل وحسابات الشركة' : 'Contact and company profiles') }}">
                 <a class="nc-footer-card nc-footer-email" href="mailto:info@nexvary.com">@include('public.icon', ['icon'=>'mail'])<span dir="ltr">info@nexvary.com</span></a>
-                <a class="nc-footer-card" href="https://www.facebook.com/share/14p9krEn5ij/" target="_blank" rel="noopener noreferrer">@include('public.footer-brand-icon', ['brand'=>'facebook'])<span>Facebook</span></a>
-                <a class="nc-footer-card" href="https://www.youtube.com/@NexvaryInc" target="_blank" rel="noopener noreferrer">@include('public.footer-brand-icon', ['brand'=>'youtube'])<span>YouTube</span></a>
-                <a class="nc-footer-card" href="https://x.com/Nexvary" target="_blank" rel="noopener noreferrer">@include('public.footer-brand-icon', ['brand'=>'x'])<span>X</span></a>
+                <a class="nc-footer-card" href="https://www.facebook.com/share/14p9krEn5ij/" target="_blank" rel="noopener noreferrer">@include('public.footer-brand-icon', ['brand'=>'facebook'])<span>{{ __('Facebook') }}</span></a>
+                <a class="nc-footer-card" href="https://www.youtube.com/@NexvaryInc" target="_blank" rel="noopener noreferrer">@include('public.footer-brand-icon', ['brand'=>'youtube'])<span>{{ __('YouTube') }}</span></a>
+                <a class="nc-footer-card" href="https://x.com/Nexvary" target="_blank" rel="noopener noreferrer">@include('public.footer-brand-icon', ['brand'=>'x'])<span>{{ __('X') }}</span></a>
             </nav>
-            <p>{{ $ar ? 'بيانات الشركة كما قدّمها المالك: وايومنغ، الولايات المتحدة.' : 'Owner-supplied company jurisdiction: Wyoming, United States.' }}</p>
+            <p>{{ __($ar ? 'بيانات الشركة كما قدّمها المالك: وايومنغ، الولايات المتحدة.' : 'Owner-supplied company jurisdiction: Wyoming, United States.') }}</p>
         </div>
     </div>
-    <div class="nc-copyright">© {{ date('Y') }} Nexvary Inc. {{ $ar ? 'جميع الحقوق محفوظة.' : 'All rights reserved.' }}</div>
+    <div class="nc-copyright">© {{ date('Y') }} Nexvary Inc. {{ __($ar ? 'جميع الحقوق محفوظة.' : 'All rights reserved.') }}</div>
 </footer>
 </div>
 </body></html>

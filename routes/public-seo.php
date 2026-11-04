@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\DevelopmentShowcase;
 use App\Support\PublicIndexing;
+use App\Support\PublicLocales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,14 +101,15 @@ Route::get('/sitemap.xml', function (): Response {
         fn (string $path): bool => ! str_starts_with($path, '/our-work/')
             || preg_match('~^/our-work/[a-z0-9-]+$~D', $path) === 1
     )->map(function (string $path): string {
-        $en = 'https://nexvary.com'.$path;
-        $ar = $en.'?lang=ar';
-        $alternates = '<xhtml:link rel="alternate" hreflang="en" href="'.e($en).'"/>'
-            .'<xhtml:link rel="alternate" hreflang="ar" href="'.e($ar).'"/>'
-            .'<xhtml:link rel="alternate" hreflang="x-default" href="'.e($en).'"/>';
+        $base = 'https://nexvary.com'.$path;
+        $languages = PublicLocales::forPath($path);
+        $alternates = '';
+        foreach ($languages as $language) {
+            $alternates .= '<xhtml:link rel="alternate" hreflang="'.$language.'" href="'.e($base.PublicLocales::suffix($language)).'"/>';
+        }
+        $alternates .= '<xhtml:link rel="alternate" hreflang="x-default" href="'.e($base).'"/>';
 
-        return '<url><loc>'.e($en).'</loc>'.$alternates.'</url>'
-            .'<url><loc>'.e($ar).'</loc>'.$alternates.'</url>';
+        return collect($languages)->map(fn (string $language): string => '<url><loc>'.e($base.PublicLocales::suffix($language)).'</loc>'.$alternates.'</url>')->implode('');
     })->implode('');
     $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'.$items.'</urlset>';
 
