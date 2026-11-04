@@ -57,4 +57,27 @@ final class ReleaseUpdaterTest extends TestCase
         $this->expectExceptionMessage('no compatible verified v2 release');
         (new ReleaseUpdater)->check();
     }
+
+    public function test_binary_download_replaces_raw_accept_and_does_not_leak_token_to_cdn(): void
+    {
+        config(['updates.github_token' => 'test-only-token']);
+        $asset = $this->manifest()['download_url'];
+        $cdn = 'https://release-assets.githubusercontent.com/test-payload';
+        Http::preventStrayRequests();
+        Http::fake([
+            $asset => Http::response('', 302, ['Location' => $cdn]),
+            $cdn => Http::response('zip-test-payload', 200),
+        ]);
+        $path = sys_get_temp_dir().'/nx-download-test-'.bin2hex(random_bytes(8));
+        try {
+            (new \ReflectionMethod(ReleaseUpdater::class, 'download'))->invoke(new ReleaseUpdater, $asset, $path);
+            self::assertSame('zip-test-payload', file_get_contents($path));
+            Http::assertSent(fn ($request) => $request->url() === $asset && $request->header('Accept') === ['application/octet-stream'] && $request->hasHeader('Authorization', 'Bearer test-only-token'));
+            Http::assertSent(fn ($request) => $request->url() === $cdn && $request->header('Accept') === ['application/octet-stream'] && ! $request->hasHeader('Authorization'));
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
 }
