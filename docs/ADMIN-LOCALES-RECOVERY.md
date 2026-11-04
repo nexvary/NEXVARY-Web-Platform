@@ -32,3 +32,5 @@ The existing narrow-viewport test was also updated to explicitly select a langua
 ## Desktop hero regression correction
 
 The first full-frame implementation capped the image height at 760px and put copy below it, shrinking the photograph on wide monitors. The correction restores an integrated desktop composition without regenerating the approved asset. Browser checks now measure the actual painted image width (not just its CSS box), require the copy to remain within the desktop scene, and verify all seven locales at 1920px.
+
+Release Gate now probes the cached Chromium executable before refreshing OS packages. Missing dependencies still trigger installation and a second mandatory launch probe; the full UI test suite always runs. The dependency step is bounded to five minutes. This avoids redundant apt work on already-ready hosted runners without skipping browser checks.
