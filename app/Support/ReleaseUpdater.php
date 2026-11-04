@@ -155,7 +155,7 @@ PROBE;
         $this->assertUrl($url, 'asset');
         $maximum = min(220, max(1, (int) config('updates.max_archive_mb', 100))) * 1024 * 1024;
         for ($hop = 0; $hop < 4; $hop++) {
-            $request = $this->request($url)->withHeaders(['Accept' => 'application/octet-stream']);
+            $request = $this->request($url)->replaceHeaders(['Accept' => 'application/octet-stream']);
             $response = $request->withOptions([
                 'sink' => $path,
                 'progress' => static function ($total, $downloaded) use ($maximum): void {
