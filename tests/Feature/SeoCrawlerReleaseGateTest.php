@@ -150,7 +150,7 @@ final class SeoCrawlerReleaseGateTest extends TestCase
     {
         foreach ([640, 960, 1536] as $width) {
             foreach (['avif', 'webp', 'jpg'] as $format) {
-                $name = "hero-cctv-r2-{$width}.{$format}";
+                $name = "hero-daylight-r3-{$width}.{$format}";
                 $path = public_path("assets/corporate/{$name}");
                 $this->assertFileExists($path);
                 $this->assertGreaterThan(1000, filesize($path));
