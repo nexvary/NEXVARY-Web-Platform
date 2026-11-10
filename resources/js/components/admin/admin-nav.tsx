@@ -59,6 +59,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>;
       })}
     </section>)}
+    {brandProfile.enabled && <a href={`${prefix}/security-center`}><AdminIcon name="security" /><span>{t('Security Center', 'مركز الأمان')}</span></a>}
+    {brandProfile.enabled && <a href={`${prefix}/seo-intelligence`}><AdminIcon name="overview" /><span>{t('SEO Intelligence', 'تدقيق SEO')}</span></a>}
     {brandProfile.enabled && <a href={`${prefix}/branding`}><AdminIcon name="settings" /><span>{t('Brand identity & content', 'هوية الشركة والمحتوى')}</span></a>}
   </nav>;
   const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src={brandProfile.logo} width="48" height="48" alt="" /><span>{brandProfile.name}<small>{t('Administration', 'لوحة الإدارة')}</small></span></Link>;

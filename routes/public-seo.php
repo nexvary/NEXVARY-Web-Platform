@@ -80,6 +80,37 @@ Route::get('/our-work/{slug}', function (string $slug) {
     return view('public.our-work.show', ['app' => $app]);
 })->where('slug', '[a-z0-9-]+')->name('our-work.show');
 
+// Retired locale prefixes had public equivalents only for these pages.
+Route::get('/{legacyLocale}/{legacyPage?}', function (Request $request, string $legacyLocale, ?string $legacyPage = null): RedirectResponse {
+    $path = match ($legacyPage) {
+        null => '/',
+        'company' => '/about',
+        'contact' => '/contact',
+    };
+
+    abort_unless(in_array($legacyLocale, PublicLocales::forPath($path), true), 404);
+
+    $query = $request->query();
+    unset($query['lang']);
+    if ($legacyLocale !== 'en') {
+        $query['lang'] = $legacyLocale;
+    }
+    $suffix = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+
+    return redirect()->away('https://nexvary.com'.$path.($suffix === '' ? '' : '?'.$suffix), 301);
+})->whereIn('legacyLocale', array_keys(PublicLocales::labels()))
+    ->whereIn('legacyPage', ['company', 'contact']);
+
+Route::get('/scan', function (Request $request): RedirectResponse {
+    $query = $request->query();
+    if (($query['lang'] ?? null) === 'en') {
+        unset($query['lang']);
+    }
+    $suffix = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+
+    return redirect()->away('https://nexvary.com/safescan'.($suffix === '' ? '' : '?'.$suffix), 301);
+});
+
 Route::get('/sitemap.xml', function (): Response {
     if (! PublicIndexing::enabled()) {
         return response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>', 200, ['Content-Type' => 'application/xml; charset=UTF-8']);

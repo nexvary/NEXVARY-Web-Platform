@@ -29,6 +29,23 @@ for (const locale of ['en', 'ar']) {
     await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
     await page.screenshot({ path: `artifacts/white-label/editor-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.goto(`/secure-control/seo-intelligence?lang=${locale}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+    await page.locator('form button').click();
+    await expect(page.locator('.finding')).toHaveCount(14);
+    await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
+    expect(await page.locator('.intelligence-icon [fill]').evaluateAll(nodes => new Set(nodes.map(node => node.getAttribute('fill'))).size)).toBeGreaterThan(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    const seoAccessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(seoAccessibility.violations).toEqual([]);
+    await page.screenshot({ path: `artifacts/white-label/seo-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.goto(`/secure-control/security-center?lang=${locale}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+    await expect(page.locator('body')).toContainText('unconfigured');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    const securityAccessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(securityAccessibility.violations).toEqual([]);
+    await page.screenshot({ path: `artifacts/white-label/security-${locale}-${info.project.name}.png`, fullPage: true });
     expect((await request.get('/safescan')).status()).toBe(404);
   });
 }

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Services\WhiteLabel\FileIntegrity;
+use App\Services\WhiteLabel\LocalSeoAudit;
 use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -75,3 +77,40 @@ Artisan::command('white-label:owner {email} {--name=Owner}', function (): int {
 
     return 0;
 })->purpose('Create the first owner for a fresh independent installation');
+
+Artisan::command('white-label:seo-audit', function (LocalSeoAudit $auditor): int {
+    if (! Brand::enabled()) {
+        $this->error('Requires an independent installation.');
+
+        return 1;
+    }
+    $id = $auditor->run();
+    $this->info('Local SEO audit saved: '.$id);
+
+    return 0;
+})->purpose('Audit rendered local content without outbound requests');
+
+Artisan::command('white-label:integrity-baseline {release} {--accept}', function (FileIntegrity $integrity): int {
+    $release = (string) $this->argument('release');
+    if (! Brand::enabled() || ! $this->option('accept') || ! preg_match('/^[A-Za-z0-9._-]{1,100}$/D', $release)) {
+        $this->error('Requires independent mode, a release identifier and --accept after verifying trusted source.');
+
+        return 1;
+    }
+    $integrity->accept($release);
+    $this->info('Trusted source baseline accepted for '.$release);
+
+    return 0;
+})->purpose('Explicitly trust source hashes after a verified installation or deployment');
+
+Artisan::command('white-label:integrity-check', function (FileIntegrity $integrity): int {
+    if (! Brand::enabled()) {
+        $this->error('Requires an independent installation.');
+
+        return 1;
+    }
+    $result = $integrity->compare();
+    $this->line(json_encode($result, JSON_THROW_ON_ERROR));
+
+    return $result['status'] === 'unchanged' ? 0 : 1;
+})->purpose('Compare source hashes with the last explicitly trusted baseline');
