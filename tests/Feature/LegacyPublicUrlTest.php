@@ -34,7 +34,10 @@ final class LegacyPublicUrlTest extends TestCase
 
     public function test_unmapped_pages_and_disabled_locales_return_not_found(): void
     {
-        DB::table('language_settings')->where('locale', 'it')->update(['is_enabled' => false]);
+        DB::table('language_settings')->updateOrInsert(
+            ['locale' => 'it'],
+            ['label' => 'Italiano', 'is_rtl' => false, 'is_enabled' => false, 'completion_percent' => 100],
+        );
 
         foreach (['/ar/industries/', '/es/solutions/', '/de/intelligence/', '/news/', '/it/contact/', '/fr/'] as $path) {
             $this->get($path)->assertNotFound();
