@@ -67,6 +67,10 @@ with tempfile.TemporaryDirectory(prefix='white-label-') as temp:
     assert 'nexvary.com' not in (web / '.htaccess').read_text()
     assert not (web / 'assets/corporate').exists()
     with zipfile.ZipFile('WhiteLabel-cPanel-Ready.zip', 'w', zipfile.ZIP_DEFLATED) as bundle:
-        for file in files:
+        # ZIP must retain empty writable runtime directories on a fresh installation.
+        # Otherwise view compilation fails before the first HTML page can render.
+        for directory in sorted(x for x in root.rglob('*') if x.is_dir()):
+            bundle.write(directory, directory.relative_to(root))
+        for file in sorted(files):
             bundle.write(file, file.relative_to(root))
 print('Built WhiteLabel-cPanel-Ready.zip; neutral public assets, isolated installer configuration, no runtime data')
