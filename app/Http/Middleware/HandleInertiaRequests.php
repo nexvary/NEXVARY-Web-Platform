@@ -16,6 +16,7 @@ final class HandleInertiaRequests extends Middleware
             'locale' => app()->getLocale(),
             'adminPrefix' => '/'.trim((string) config('nexvary.admin_prefix'), '/'),
             'brand' => Brand::profile(),
+            'canManageBrand' => Brand::enabled() && $request->user()?->role === 'owner',
         ]);
     }
 }

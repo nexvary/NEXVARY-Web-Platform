@@ -20,8 +20,9 @@ export function AdminNav({ active = 'Overview' }: { active?: string }) {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const brandProfile = useBrand();
-  const page = usePage<{ locale?: string; adminPrefix?: string }>();
+  const page = usePage<{ locale?: string; adminPrefix?: string; canManageBrand?: boolean }>();
   const ar = page.props.locale === 'ar';
+  const canManageBrand = page.props.canManageBrand === true;
   const prefix = page.props.adminPrefix ?? '/secure-control';
   const current = page.url.split('?')[0].replace(/\/$/, '');
   const [open, setOpen] = useState(false);
@@ -59,9 +60,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>;
       })}
     </section>)}
-    {brandProfile.enabled && <a href={`${prefix}/security-center`}><AdminIcon name="security" /><span>{t('Security Center', 'مركز الأمان')}</span></a>}
-    {brandProfile.enabled && <a href={`${prefix}/seo-intelligence`}><AdminIcon name="overview" /><span>{t('SEO Intelligence', 'تدقيق SEO')}</span></a>}
-    {brandProfile.enabled && <a href={`${prefix}/branding`}><AdminIcon name="settings" /><span>{t('Brand identity & content', 'هوية الشركة والمحتوى')}</span></a>}
+    {brandProfile.enabled && canManageBrand && <a href={`${prefix}/system-health`}><AdminIcon name="settings" /><span>{t('System health & licensing', 'حالة النظام والترخيص')}</span></a>}
+    {brandProfile.enabled && canManageBrand && <a href={`${prefix}/site-assessment`}><AdminIcon name="safescan" /><span>{t('Site assessment', 'فحص الموقع')}</span></a>}
+    {brandProfile.enabled && canManageBrand && <a href={`${prefix}/integrations`}><AdminIcon name="settings" /><span>{t('Provider integrations', 'ربط الخدمات')}</span></a>}
+    {brandProfile.enabled && canManageBrand && <a href={`${prefix}/visitor-analytics`}><AdminIcon name="audit" /><span>{t('Analytics & alerts', 'الزيارات والتنبيهات')}</span></a>}
+    {brandProfile.enabled && canManageBrand && <a href={`${prefix}/security-center`}><AdminIcon name="security" /><span>{t('Security Center', 'مركز الأمان')}</span></a>}
+    {brandProfile.enabled && canManageBrand && <a href={`${prefix}/seo-intelligence`}><AdminIcon name="overview" /><span>{t('SEO Intelligence', 'تدقيق SEO')}</span></a>}
+    {brandProfile.enabled && canManageBrand && <a href={`${prefix}/branding`}><AdminIcon name="settings" /><span>{t('Brand identity & content', 'هوية الشركة والمحتوى')}</span></a>}
   </nav>;
   const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src={brandProfile.logo} width="48" height="48" alt="" /><span>{brandProfile.name}<small>{t('Administration', 'لوحة الإدارة')}</small></span></Link>;
   return <div className="nx-admin-shell" dir={ar ? 'rtl' : 'ltr'}>

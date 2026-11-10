@@ -19,7 +19,7 @@ for (const locale of ['en', 'ar']) {
     await page.screenshot({ path: `artifacts/white-label/public-${locale}-${info.project.name}.png`, fullPage: true });
     await page.goto(`/secure-access/login?lang=${locale}`);
     await expect(page.locator('h1')).toContainText('Atlas Systems');
-    await page.locator('input[name=email]').fill(`qa-${info.project.name}@example.test`);
+    await page.locator('input[name=email]').fill(`qa-${info.project.name}-${locale}@example.test`);
     await page.locator('input[name=password]').fill('disposable-white-label-password');
     await page.locator('button[type=submit]').click();
     await page.waitForURL(/secure-control/);
@@ -46,6 +46,26 @@ for (const locale of ['en', 'ar']) {
     const securityAccessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(securityAccessibility.violations).toEqual([]);
     await page.screenshot({ path: `artifacts/white-label/security-${locale}-${info.project.name}.png`, fullPage: true });
+    for (const workspace of ['visitor-analytics', 'integrations', 'site-assessment', 'system-health', 'structured-data']) {
+      await page.goto(`/secure-control/${workspace}?lang=${locale}`, { waitUntil: 'networkidle' });
+      await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+      const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      expect(accessibility.violations).toEqual([]);
+      await page.screenshot({ path: `artifacts/white-label/${workspace}-${locale}-${info.project.name}.png`, fullPage: true });
+    }
+    await page.goto(`/secure-control/visitor-analytics?lang=${locale}`, { waitUntil: 'networkidle' });
+    const policy = page.locator('form[action$="/visitor-analytics/policies"]');
+    const policyTarget = info.project.name === 'desktop' ? '198.51.100.24' : '198.51.100.25';
+    await policy.locator('[name=target]').fill(policyTarget);
+    await policy.locator('[name=reason]').fill('Disposable browser policy');
+    await policy.locator('button').click();
+    await expect(page.locator('body')).toContainText(policyTarget);
+    const revoke = page.locator('h3').filter({ hasText: policyTarget }).locator('..').locator('form[action$="/revoke"]');
+    await revoke.locator('button').click();
+    await expect(page.locator('h3').filter({ hasText: policyTarget })).toHaveCount(0);
     expect((await request.get('/safescan')).status()).toBe(404);
   });
 }

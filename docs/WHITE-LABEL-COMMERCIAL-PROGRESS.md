@@ -1,57 +1,109 @@
-# Commercial white label engineering checkpoint
+# Commercial white label — 0.2.0 development verification
 
-Status: development only, NOT v1.0.0 release candidate. No production deployment or main merge authorized by this checkpoint.
+This supersedes the initial checkpoint. Development on `feature/white-label-commercial-v1`, PR #63. Original corporate production channel remains disabled in independent mode; no main merge or live deployment is performed.
 
-## Baseline evidence (2026-11-10)
+## Implemented and locally tested
 
-- Company main: b584503f795498f3941a2a5a439c0f8681891c7c.
-- Independent white label: 3b6131d, one commit ahead and four behind main at inspection.
-- Isolated commercial baseline combines both histories; legacy URL recovery is preserved.
-- Open PRs reviewed: #48 includes separate audit/dependency work; #47 contains Google branding review. Neither is silently merged.
-- Main Release Gate succeeded; cPanel Ready Bundle and One-click Update Gate failed. Existing successful publishing does not establish commercial readiness.
-
-## Capability inventory
-
-| Capability | Source evidence | Current status |
+| Area | Actual behavior | Limits / external prerequisites |
 |---|---|---|
-| Branding, page text, per-page languages | Brand, BrandingController, white-label views | Existing implementation, feature tests passing |
-| Owner isolation, upload rejection, company update channel disabled | EnsureBrandOwner, WhiteLabelTest | Tested |
-| Neutral cPanel packaging | build-white-label.py | Package built; clean extracted migrations succeed locally |
-| SEO Intelligence | LocalSeoAudit, WhiteLabelSeoController | New local rendered-content audit, persisted results, owner-only UI, CLI, tests passing |
-| Configuration and source integrity | FileIntegrity, WhiteLabelSecurityController | New read-only security UI and explicit CLI trust baseline, tests passing |
-| Arabic/English admin pages, colored SVG | seo/security views | Implemented; browser verification pending CI |
-| Search Console, PageSpeed, full schema manager | No integration added | Missing |
-| External HTTP crawler, redirect/status checking | No integration added | Missing; local route validation is not HTTP link checking |
-| Geographic rules, IP blocking, alert delivery, visitor analytics | No implementation added | Missing |
-| Commercial updater, installer wizard, licensing | Existing manual first-owner CLI only | Incomplete |
-| Clean upgrade/data preservation, rollback of new schema | Not exercised end to end | Unverified |
+| Core identity/content | Existing owner branding, per-page translations, neutral public surface and package retained | Fixed public route set; not an arbitrary-page builder |
+| Local SEO | Rendered metadata, canonical/hreflang, headings, links, schema and explicit indexing findings, saved transparent scores | Technical/editorial checks, not ranking predictions; external performance is separate |
+| Structured data | Organization plus typed LocalBusiness, SoftwareApplication, Product, Article, BreadcrumbList and FAQPage; visible data and safe JSON-LD | Field validation; no rich-result eligibility guarantee or fabricated ratings |
+| Authorized network assessment | Ownership challenge, DNS/public-address validation and pinning, HTTPS/443, scoped redirects and paths, bounded durable cron queue | Up to 24 registered/discovery URLs and two separately authorized probes; not exploitation or a full TLS scanner |
+| Geographic/IP policies | Expiring allow/block/monitor rules, documented precedence, owner/auth/admin exemptions, revocation and CLI recovery | GeoIP requires a trusted deployment proxy; app-layer enforcement only, approximate and VPN-bypassable |
+| Analytics | Real requests, daily estimated visitors, country/device/referrer/page/status/bot/blocked distributions | Opt-in, DNT-aware; no raw IP/query/form secrets; shared-IP and midnight limitations |
+| Detection/alerts | Actual failed-login signals, authorization failures, request-rate limits, alert cooldown/acknowledgment and bounded SMTP delivery history | Signals are not confirmed attacks; SMTP requires customer setup; failed delivery needs investigation; no webhook sender |
+| Integrity | Explicit trusted baseline and scheduled change review | Local PHP source only; privileged local actors can tamper with local monitoring |
+| Search Console | Read-only OAuth with state, PKCE, expiry and encrypted refresh lifecycle; matching verified properties, metrics and indexed-homepage inspection | Contract tests use HTTP fixtures; real customer OAuth/API approval and credentials unverified |
+| Performance | PageSpeed mobile lab metrics, separate optional CrUX origin p75 LCP/INP/CLS snapshots | No fabricated field data; real key, API enablement, quota and samples required |
+| WAF | Provider abstraction and verified-zone Cloudflare rule visibility | Read-only; no edge-policy writes; plan/token permissions may restrict visibility |
+| Dependency advisories | Explicit-consent OSV query for exact production Composer versions; real advisory IDs and alerts | OSV coverage/pagination and skipped versions flagged; no invented severity; not all ecosystems in runtime |
+| Installer/system health | Preflight, fresh DB/owner creation, refusal to overwrite accounts, private password prompts, cron heartbeats and version | PHP 8.4+; hosting/database/SMTP configuration required |
+| Updates/rollback | Reuses protected installer with independent product/manifest/marker, detached Ed25519 verification, strict newer versions and unchanged migration fingerprint, staged code/vendor swap and new-code health | Publisher public key provisioned out-of-band; schema-changing releases require coordinated manual database backup/restore |
+| Licensing | Replaceable provider contract, explicit pending commercial grant, core remains available | Commercial terms and publisher signing operations are not approved/provisioned by the code |
 
-## Reuse and licensing decisions
+## Evidence before CI
 
-RankForge is actually `nexvary/NEXVARY-SEO-Autopilot.` (trailing dot); the name without the dot returns 404. Reviewed its README, Python project metadata and app/audit.py. It implements a Python/FastAPI/httpx/BeautifulSoup service, not a PHP library. Do not embed that server into the core cPanel package. Its source and credentials are not copied into this distribution. License clearance and a documented, authenticated optional adapter remain required before redistribution or service integration. The local audit uses existing Laravel-rendered pages and does not claim RankForge scoring compatibility.
+- Full PHP suite: 129 passing tests, 22,199 assertions.
+- Signed code upgrade/rollback exercised against an extracted production-only package; new code probe removed on rollback and users/settings/contacts/environment preserved.
+- TypeScript, ESLint and production frontend build pass. Existing ~957 kB admin bundle warning remains.
+- Composer/npm advisories: no known findings in the latest locked-dependency checks. This is not proof of absence of vulnerabilities.
+- Browser scenarios expanded across desktop/mobile EN/AR for all new workspaces, privacy/empty states, SVGs, responsive/accessibility checks and actual policy create/revoke. MySQL 8.4 compatibility and clean installer/update/browser package gates are required in Actions; their final results are recorded on the PR.
+- No real Google OAuth, PageSpeed/CrUX, Cloudflare account, SMTP destination or publisher signing key has been exercised. HTTP contract fixtures are explicitly distinguished from live-service evidence.
 
-Reviewed NEXVARY-VScan README (verified-target, capped, non-destructive assessments) and Digital Forensics Workbench README (Windows evidence/signing architecture). No source imported: no compatibility/license conclusion is inferred from a README. Existing platform SecurityAudit is reused for recorded administration activity. The dashboard intentionally does not misclassify all activity as attacks. External WAF/IDS selection and license research remain open; none is bundled or represented as working.
+## Safety and release status
 
-## SEO methodology and limits
+No public commercial release is declared. Main and nexvary.com remain untouched. No private RankForge source was copied. No GPL/AGPL security scanner was imported. OSV/Google/Cloudflare calls use documented external APIs; source modules are native to this Laravel installation. The country source and source-integrity trust limits, retention, manual migration/backup recovery and update signing trust requirements are documented in WHITE-LABEL-OPERATIONS.md, included in the customer ZIP.
 
-Each executed check has equal weight. Overall/category score is round(100 × passed / executed). Performance is null (not measured), never zero or a fabricated metric. Title/description length checks are editorial heuristics, not Google limits or ranking predictions. Duplicate metadata is flagged on later occurrences. Checks include canonical equality, declared translations, H1, viewport, alt attribute presence, Organization JSON syntax/origin, known local routes and explicit indexing preference. Empty alt is accepted for decorative images. Full structured-data semantic validation, HTTP availability, broken external links, robots/sitemap delivery, field/lab performance and actual Google index status are outside this audit.
+Final commercialization still requires customer-owned provider configuration and live checks, approved license/support/signing operations, and an independent release review. This code does not claim network-level IDS/IPS, comprehensive penetration testing, guaranteed Google indexing, automatic edge WAF enforcement or zero vulnerabilities.
 
-No caller URL is accepted, no HTML is downloaded, scripts are not executed and DOM parsing uses LIBXML_NONET. Results contain public page URLs and check outcomes only. HTTP runs require the independent owner and are limited to two per minute. A saved result represents its run time; it is not a live metric. CLI: `php artisan white-label:seo-audit`.
+## Changed source files in this continuation
 
-## File integrity operating procedure
-
-After verifying trusted source/deployment, run `php artisan white-label:integrity-baseline RELEASE --accept` from the installation CLI. The web UI cannot accept a baseline. Run `php artisan white-label:integrity-check` manually or from cron; exit 0 means no monitored change, exit 1 means unconfigured/changes. Compare reports added, changed and removed PHP files in app/routes/config, retaining the previous baseline. It does not hash .env, uploads, logs, dependencies, views or built assets. A local administrator with database/code access can tamper with the baseline; this is not external attestation or malware detection. Protect database access and retain independent backups. Authorized deployment changes must be reviewed before explicitly accepting a new release. No email or automatic blocking is implemented.
-
-## Validation
-
-- PHP 8.4.27: 92 tests passed, 21,638 assertions.
-- Composer strict validation passed; dependency advisory scan returned no advisories.
-- npm dependency audit returned zero known vulnerabilities.
-- TypeScript check and Vite production build passed; existing approximately 957 kB admin bundle warning remains.
-- Extracted production-only ZIP initialized a fresh SQLite database and migrated all tables successfully.
-- Playwright desktop/mobile EN/AR tests extended for SEO/security, SVG colors, actual results and accessibility. Local browser launch is blocked by host socket restrictions before page navigation; no local visual verification claimed. GitHub Actions remains required.
-- Supported tested PHP runtime is 8.4, matching existing package instructions; PHP 8.3 compatibility has not been established from root metadata alone.
-
-## Release blockers and next work
-
-This checkpoint is not a commercial release. Resolve browser/CI results, add retention and scheduled-job controls, complete authorized integrations, enforceable/recoverable access policies, real alert delivery, analytics/privacy controls, and installer/update/licensing design. Then exercise fresh install, upgrade, backup/rollback and identity/secret isolation across the final package. Do not publish until mandatory gates and the full acceptance criteria pass.
+- `.github/workflows/white-label.yml`
+- `.gitignore`
+- `app/Http/Controllers/WhiteLabelIntegrationsController.php`
+- `app/Http/Controllers/WhiteLabelMonitoringController.php`
+- `app/Http/Controllers/WhiteLabelScanController.php`
+- `app/Http/Controllers/WhiteLabelSchemaController.php`
+- `app/Http/Controllers/WhiteLabelSystemController.php`
+- `app/Http/Middleware/HandleInertiaRequests.php`
+- `app/Http/Middleware/WhiteLabelSurface.php`
+- `app/Http/Middleware/WhiteLabelTraffic.php`
+- `app/Providers/AppServiceProvider.php`
+- `app/Providers/FortifyServiceProvider.php`
+- `app/Services/WhiteLabel/AccessPolicy.php`
+- `app/Services/WhiteLabel/CloudflareWaf.php`
+- `app/Services/WhiteLabel/Contracts/DnsResolver.php`
+- `app/Services/WhiteLabel/Contracts/LicenseProvider.php`
+- `app/Services/WhiteLabel/Contracts/WafProvider.php`
+- `app/Services/WhiteLabel/DependencyAdvisories.php`
+- `app/Services/WhiteLabel/DevelopmentLicense.php`
+- `app/Services/WhiteLabel/GoogleSearchConsole.php`
+- `app/Services/WhiteLabel/IntegrationVault.php`
+- `app/Services/WhiteLabel/LocalSeoAudit.php`
+- `app/Services/WhiteLabel/MigrationFingerprint.php`
+- `app/Services/WhiteLabel/MonitoringSettings.php`
+- `app/Services/WhiteLabel/NativeDnsResolver.php`
+- `app/Services/WhiteLabel/PageSpeedMetrics.php`
+- `app/Services/WhiteLabel/ProviderUnavailable.php`
+- `app/Services/WhiteLabel/SafeSiteClient.php`
+- `app/Services/WhiteLabel/SecurityAlerts.php`
+- `app/Services/WhiteLabel/SignedCommercialRelease.php`
+- `app/Services/WhiteLabel/SiteOwnership.php`
+- `app/Services/WhiteLabel/SiteScanQueue.php`
+- `app/Services/WhiteLabel/StructuredData.php`
+- `app/Services/WhiteLabel/SystemHealth.php`
+- `app/Support/CpanelReleaseInstaller.php`
+- `bootstrap/app.php`
+- `config/white-label.php`
+- `database/migrations/2026_11_11_100000_create_white_label_monitoring_tables.php`
+- `database/migrations/2026_11_11_110000_create_white_label_integration_tables.php`
+- `database/migrations/2026_11_11_120000_create_white_label_site_scans_table.php`
+- `docs/WHITE-LABEL-COMMERCIAL-PROGRESS.md`
+- `docs/WHITE-LABEL-OPERATIONS.md`
+- `public/assets/white-label/intelligence.css`
+- `resources/js/components/admin/admin-nav.tsx`
+- `resources/views/white-label/integrations.blade.php`
+- `resources/views/white-label/monitoring.blade.php`
+- `resources/views/white-label/page.blade.php`
+- `resources/views/white-label/provider-snapshot.blade.php`
+- `resources/views/white-label/scans.blade.php`
+- `resources/views/white-label/schema.blade.php`
+- `resources/views/white-label/security.blade.php`
+- `resources/views/white-label/seo.blade.php`
+- `resources/views/white-label/system.blade.php`
+- `routes/console.php`
+- `routes/white-label.php`
+- `scripts/build-white-label-update.py`
+- `scripts/build-white-label.py`
+- `scripts/prepare-white-label-fixture.php`
+- `scripts/test-white-label-upgrade.php`
+- `tests/Feature/WhiteLabelAdvisoryTest.php`
+- `tests/Feature/WhiteLabelInstallationTest.php`
+- `tests/Feature/WhiteLabelIntegrationsTest.php`
+- `tests/Feature/WhiteLabelMonitoringTest.php`
+- `tests/Feature/WhiteLabelSchemaTest.php`
+- `tests/Feature/WhiteLabelSignedReleaseTest.php`
+- `tests/Feature/WhiteLabelSiteScanTest.php`
+- `tests/Unit/CpanelReleaseInstallerTest.php`
+- `tests/white-label/branding.spec.ts`

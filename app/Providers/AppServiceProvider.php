@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\WhiteLabel\Contracts\DnsResolver;
+use App\Services\WhiteLabel\Contracts\LicenseProvider;
+use App\Services\WhiteLabel\DevelopmentLicense;
+use App\Services\WhiteLabel\NativeDnsResolver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(DnsResolver::class, NativeDnsResolver::class);
+        $this->app->bind(LicenseProvider::class, DevelopmentLicense::class);
     }
 
     public function boot(): void

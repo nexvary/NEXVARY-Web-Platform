@@ -95,6 +95,30 @@ final class CpanelReleaseInstallerTest extends TestCase
         self::assertSame([], $installer->latest());
     }
 
+    public function test_independent_profile_updates_and_rolls_back_without_company_marker_or_data_changes(): void
+    {
+        $files = ['site_app/vendor/autoload.php' => 'new vendor', 'site_app/app/Example.php' => 'commercial app', 'site_app/app/NewCommercial.php' => 'new file'];
+        $manifest = ['format' => 'corporate-white-label-v1', 'project' => 'corporate-white-label', 'version' => '0.2.1', 'commit' => str_repeat('b', 40), 'migrations' => false, 'entries' => array_map(fn ($value) => hash('sha256', $value), $files)];
+        $path = $this->root.'/commercial.zip';
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::CREATE);
+        $zip->addFromString('PLATFORM-UPDATE.json', json_encode($manifest));
+        foreach ($files as $name => $data) {
+            $zip->addFromString($name, $data);
+        }
+        $zip->close();
+        $installer = new CpanelReleaseInstaller($this->app, $this->web, $this->app.'/storage/app/commercial', static function (): void {}, 'site_app', 'corporate-white-label', 'corporate-white-label-v1', 'PLATFORM-UPDATE.json', 'PLATFORM-RELEASE.json');
+        $installer->install($path, ['available_version' => '0.2.1', 'commit' => str_repeat('b', 40), 'sha256' => hash_file('sha256', $path)]);
+        self::assertSame('commercial app', file_get_contents($this->app.'/app/Example.php'));
+        self::assertFileExists($this->app.'/PLATFORM-RELEASE.json');
+        self::assertFileDoesNotExist($this->app.'/NEXVARY-RELEASE.json');
+        self::assertSame('PRIVATE', file_get_contents($this->app.'/.env'));
+        self::assertSame('DATABASE', file_get_contents($this->app.'/database/database.sqlite'));
+        $installer->rollback();
+        self::assertSame('old app', file_get_contents($this->app.'/app/Example.php'));
+        self::assertFileDoesNotExist($this->app.'/app/NewCommercial.php');
+    }
+
     public function test_failed_health_check_restores_previous_files(): void
     {
         $calls = 0;

@@ -26,7 +26,7 @@ final class LocalSeoAudit
             foreach (Brand::locales($path) as $locale) {
                 $page = Brand::page($path, $locale);
                 $url = $brand['origin'].$path.PublicLocales::suffix($locale);
-                $html = view('white-label.page', [...compact('brand', 'page', 'path', 'locale'), 'errors' => new ViewErrorBag])->render();
+                $html = $this->render($brand, $page, $path, $locale);
                 $checks = $this->inspect($html, $url, $brand['origin'], Brand::locales($path));
                 $title = mb_strtolower(trim($page['title']));
                 $description = mb_strtolower(trim($page['description']));
@@ -52,6 +52,18 @@ final class LocalSeoAudit
             'pages' => json_encode($pages, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             'created_at' => now(),
         ]);
+    }
+
+    private function render(array $brand, array $page, string $path, string $locale): string
+    {
+        $previous = app()->getLocale();
+        try {
+            app()->setLocale($locale);
+
+            return view('white-label.page', [...compact('brand', 'page', 'path', 'locale'), 'errors' => new ViewErrorBag])->render();
+        } finally {
+            app()->setLocale($previous);
+        }
     }
 
     public function inspect(string $html, string $url, string $origin, array $locales): array
@@ -80,6 +92,14 @@ final class LocalSeoAudit
         foreach ($locales as $locale) {
             $validAlternates = $validAlternates && ($alternates[$locale] ?? null) === $origin.$path.PublicLocales::suffix($locale);
         }
+        $previous = 0;
+        $hierarchy = true;
+        foreach ($xpath->query('//h1|//h2|//h3|//h4|//h5|//h6') as $heading) {
+            $level = (int) substr($heading->nodeName, 1);
+            $hierarchy = $hierarchy && $level <= $previous + 1;
+            $previous = $level;
+        }
+        $checks[] = $this->check('heading_hierarchy', $hierarchy, 'content', 'Avoid skipping heading levels.');
         $checks[] = $this->check('hreflang', $validAlternates, 'indexability', 'Advertise only saved translations with matching canonical URLs.');
         $validSchema = false;
         foreach ($xpath->query('//script[@type="application/ld+json"]') as $script) {

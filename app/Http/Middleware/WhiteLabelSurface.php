@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\WhiteLabel\SiteOwnership;
 use App\Support\Brand;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 final class WhiteLabelSurface
@@ -32,6 +34,12 @@ final class WhiteLabelSurface
             }
 
             return $next($request);
+        }
+        if ($path === SiteOwnership::PATH) {
+            $token = DB::table('site_settings')->where('key', 'white_label.ownership_token')->value('value');
+            abort_unless(is_string($token) && $token !== '', 404);
+
+            return response($token, 200, ['Content-Type' => 'text/plain', 'Cache-Control' => 'no-store']);
         }
         if ($path === '/robots.txt') {
             $body = PublicIndexing::enabled() ? "User-agent: *\nDisallow: {$admin}\nDisallow: {$auth}\nDisallow: /health\nSitemap: {$profile['origin']}/sitemap.xml\n" : "User-agent: *\nDisallow: /\n";
