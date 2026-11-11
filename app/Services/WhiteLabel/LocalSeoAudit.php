@@ -7,17 +7,21 @@ namespace App\Services\WhiteLabel;
 use App\Support\Brand;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
+use App\Support\SiteTools;
 use DOMDocument;
 use DOMXPath;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ViewErrorBag;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /** Audits rendered installation content only; never fetches a caller-supplied URL. */
 final class LocalSeoAudit
 {
     public function run(): int
     {
-        abort_unless(Brand::enabled(), 403);
+        abort_unless(SiteTools::ready(), 403);
         $brand = Brand::profile();
         $pages = [];
         $titles = [];
@@ -28,8 +32,11 @@ final class LocalSeoAudit
                 $url = $brand['origin'].$path.PublicLocales::suffix($locale);
                 $html = $this->render($brand, $page, $path, $locale);
                 $checks = $this->inspect($html, $url, $brand['origin'], Brand::locales($path));
-                $title = mb_strtolower(trim($page['title']));
-                $description = mb_strtolower(trim($page['description']));
+                $metadata = new DOMDocument;
+                $metadata->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                $query = new DOMXPath($metadata);
+                $title = mb_strtolower(trim($query->evaluate('string(//title)')));
+                $description = mb_strtolower(trim($query->evaluate('string(//meta[@name="description"]/@content)')));
                 $checks[] = $this->check('unique_title', ! isset($titles[$title]), 'content', 'Use a unique page title.');
                 $checks[] = $this->check('unique_description', ! isset($descriptions[$description]), 'content', 'Use a unique page description.');
                 $titles[$title] = true;
@@ -57,12 +64,25 @@ final class LocalSeoAudit
     private function render(array $brand, array $page, string $path, string $locale): string
     {
         $previous = app()->getLocale();
+        $previousRequest = app('request');
         try {
             app()->setLocale($locale);
+
+            if (! Brand::enabled()) {
+                $request = Request::create($brand['origin'].$path.PublicLocales::suffix($locale));
+                $route = app('router')->getRoutes()->match($request);
+                $request->setRouteResolver(fn () => $route);
+                app()->instance('request', $request);
+                // Fixed registered GET actions, rendered locally without middleware or network.
+                $result = $route->run();
+
+                return $result instanceof View ? $result->with('errors', new ViewErrorBag)->render() : app('router')->prepareResponse($request, $result)->getContent();
+            }
 
             return view('white-label.page', [...compact('brand', 'page', 'path', 'locale'), 'errors' => new ViewErrorBag])->render();
         } finally {
             app()->setLocale($previous);
+            app()->instance('request', $previousRequest);
         }
     }
 
@@ -104,7 +124,10 @@ final class LocalSeoAudit
         $validSchema = false;
         foreach ($xpath->query('//script[@type="application/ld+json"]') as $script) {
             $data = json_decode($script->textContent, true);
-            $validSchema = $validSchema || (is_array($data) && ($data['@type'] ?? null) === 'Organization' && ($data['url'] ?? null) === $origin.'/');
+            $items = is_array($data) ? (array_is_list($data) ? $data : ($data['@graph'] ?? [$data])) : [];
+            foreach ($items as $item) {
+                $validSchema = $validSchema || (is_array($item) && ($item['@type'] ?? null) === 'Organization' && ($item['url'] ?? null) === $origin.'/');
+            }
         }
         $checks[] = $this->check('organization_schema', $validSchema, 'technical', 'Provide valid Organization JSON-LD with this installation URL. This is not full schema.org validation.');
         $known = array_keys(Brand::paths());
@@ -113,7 +136,16 @@ final class LocalSeoAudit
             $href = $link->getAttribute('href');
             if (str_starts_with($href, '/') && ! str_starts_with($href, '//')) {
                 $target = parse_url($href, PHP_URL_PATH);
-                if (! in_array($target, $known, true)) {
+                $valid = in_array($target, $known, true);
+                if (! Brand::enabled() && ! $valid && is_string($target)) {
+                    try {
+                        $route = app('router')->getRoutes()->match(Request::create($origin.$target));
+                        $valid = $route->getName() !== 'platform.unmatched' && ! str_starts_with($target, '/'.trim((string) config('nexvary.admin_prefix'), '/'));
+                    } catch (HttpExceptionInterface) {
+                        $valid = false;
+                    }
+                }
+                if (! $valid) {
                     $broken[] = $target;
                 }
             }

@@ -68,7 +68,7 @@ final class WhiteLabelSeoTest extends TestCase
         $this->get('/secure-control/seo-intelligence')->assertRedirect();
         $this->actingAs($this->user('editor'))->post('/secure-control/seo-intelligence')->assertForbidden();
         $this->actingAs($this->user('owner'));
-        config(['white-label.enabled' => false]);
+        config(['white-label.enabled' => false, 'nexvary.site_tools' => false]);
         $this->get('/secure-control/seo-intelligence')->assertForbidden();
         $this->post('/secure-control/seo-intelligence')->assertForbidden();
         $this->assertDatabaseCount('white_label_seo_audits', 0);

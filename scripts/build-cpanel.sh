@@ -158,4 +158,5 @@ guide.write_text(f'''NEXVARY cPanel Ready — One-Click Setup
 ''')
 PY
 
-(cd "$ROOT" && zip -qr "${GITHUB_WORKSPACE:-$PWD}/NEXVARY-cPanel-Ready.zip" nexvary_app public_html INSTALL-NEXVARY.txt)
+cp docs/CORPORATE-SITE-TOOLS.md "$ROOT/CORPORATE-SITE-TOOLS.md"
+(cd "$ROOT" && zip -qr "${GITHUB_WORKSPACE:-$PWD}/NEXVARY-cPanel-Ready.zip" nexvary_app public_html INSTALL-NEXVARY.txt CORPORATE-SITE-TOOLS.md)

@@ -27,6 +27,7 @@ on:
   push:
     branches:
       - main
+      - feature/white-label-commercial-v1
     paths:
       - '.github/workflows/cpanel-package.yml'
       - 'scripts/**'

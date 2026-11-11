@@ -103,7 +103,7 @@ final class WhiteLabelSchedulingTest extends TestCase
         DB::table('white_label_scheduled_runs')->update(['status' => 'running', 'updated_at' => now()->subHour()]);
         app(ScheduledOperations::class)->tick();
         $this->assertDatabaseHas('white_label_scheduled_runs', ['status' => 'failed', 'result_code' => 'worker_interrupted']);
-        config(['white-label.enabled' => false]);
+        config(['white-label.enabled' => false, 'nexvary.site_tools' => false]);
         $this->assertSame(0, app(ScheduledOperations::class)->enqueueDaily());
         Http::assertNothingSent();
     }

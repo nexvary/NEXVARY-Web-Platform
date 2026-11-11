@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 // Uses normal authentication against a disposable, explicitly seeded QA database.
 test('admin sidebar, multicolor assets, mobile drawer and RTL work together', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/secure-access/login');
@@ -17,7 +17,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
     await expect(page.locator('h1')).toContainText('Command Center');
     const originalViewport = page.viewportSize()!;
     if (info.project.name === 'desktop') await page.setViewportSize({ width: 1600, height: 1500 });
-    await page.screenshot({ path: `artifacts/screenshots/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.screenshot({ path: `artifacts/screenshots/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: false });
     await page.setViewportSize(originalViewport);
     await page.goto(`/secure-control/updates?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
@@ -39,7 +39,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
       if (locale === 'ar') expect(box!.x).toBeGreaterThan(500);
     }
     const links = sidebar.locator('.nx-admin-nav-group a');
-    await expect(links).toHaveCount(14);
+    await expect(links).toHaveCount(20);
     await expect(sidebar.locator('[aria-current=page]')).toHaveAttribute('href', '/secure-control/updates');
     expect(await sidebar.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBeTruthy();
     for (const icon of await sidebar.locator('.nx-admin-icon').all()) {
@@ -54,6 +54,16 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
     await page.screenshot({ path: `artifacts/screenshots/admin-languages-${locale}-${info.project.name}.png`, fullPage: true });
+  }
+  for (const locale of ['en', 'ar']) {
+    for (const workspace of ['seo-intelligence', 'security-center', 'visitor-analytics', 'integrations', 'site-assessment', 'system-health', 'structured-data']) {
+      const response = await page.goto(`/secure-control/${workspace}?lang=${locale}`, { waitUntil: 'networkidle' });
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      await expect(page.locator('body')).toContainText('NEXVARY');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+      await page.screenshot({ path: `artifacts/screenshots/corporate-tools-${workspace}-${locale}-${info.project.name}.png`, fullPage: true });
+    }
   }
   for (const path of ['/', '/about', '/services', '/our-work', '/contact', '/apps', '/safescan', '/privacy', '/terms', '/research', '/cybersecurity', '/artificial-intelligence']) {
     const response = await page.goto(`${path}?lang=ar`, { waitUntil: 'networkidle' });

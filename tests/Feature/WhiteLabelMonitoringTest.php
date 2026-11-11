@@ -106,7 +106,7 @@ final class WhiteLabelMonitoringTest extends TestCase
         $this->actingAs($this->owner())->post('/secure-control/visitor-analytics/policies', ['kind' => 'ip', 'action' => 'block', 'target' => 'invalid', 'hours' => 1, 'reason' => 'test'])->assertSessionHasErrors('target');
         $this->post('/secure-control/visitor-analytics/policies', ['kind' => 'ip', 'action' => 'block', 'target' => '127.0.0.1', 'hours' => 9999, 'reason' => 'test'])->assertSessionHasErrors('hours');
         $this->assertDatabaseCount('white_label_access_policies', 0);
-        config(['white-label.enabled' => false]);
+        config(['white-label.enabled' => false, 'nexvary.site_tools' => false]);
         $this->post('/secure-control/visitor-analytics/settings', [])->assertForbidden();
     }
 

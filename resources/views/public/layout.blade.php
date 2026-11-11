@@ -1,4 +1,5 @@
 @php
+    $extraSchema = \App\Support\SiteTools::ready() ? app(\App\Services\WhiteLabel\StructuredData::class)->page(request()->getPathInfo(), app()->getLocale()) : null;
     $ar = $isRtl = app()->getLocale() === 'ar';
     $publicLocale = app()->getLocale();
     $publicLanguages = \App\Support\PublicLocales::forPath(request()->getPathInfo());
@@ -52,6 +53,7 @@
         : ['resources/css/public.css', 'resources/css/corporate.css', 'resources/js/public.ts'])
     <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode([$organization, $website], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
     @stack('head')
+@if($extraSchema)<script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode($extraSchema, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) !!}</script>@endif
 </head>
 <body class="nc-site">
 <a href="#main-content" class="nc-skip">{{ __($ar ? 'انتقل إلى المحتوى' : 'Skip to content') }}</a>
@@ -64,6 +66,7 @@
 </header>
 @unless(request()->routeIs('home'))<div class="nx-back-row"><a class="nx-back-button" data-testid="back-button" href="/{{ \App\Support\PublicLocales::suffix() }}">@include('public.icon', ['icon'=>'arrow']) {{ __($ar ? 'الرئيسية' : 'Home') }}</a></div>@endunless
 @yield('content')
+@if($extraSchema)<div class="nc-container">@include('white-label.schema-content')</div>@endif
 <footer class="nc-footer">
     @php
         $footerLinks = [
@@ -97,6 +100,7 @@
         </div>
     </div>
     <div class="nc-copyright">© {{ date('Y') }} Nexvary Inc. {{ __($ar ? 'جميع الحقوق محفوظة.' : 'All rights reserved.') }}</div>
+@if(\App\Support\SiteTools::ready() && app(\App\Services\WhiteLabel\MonitoringSettings::class)->read()['analytics'])<p class="nc-container">{{ $ar ? 'يسجل هذا الموقع بيانات زيارات مختزلة لمدة 30 يومًا، مع بصمات IP تتغير يوميًا واحترام إشارة عدم التتبع DNT.' : 'This website records minimized traffic data for 30 days, with daily rotating IP hashes and respect for Do Not Track (DNT).' }}</p>@endif
 </footer>
 </div>
 </body></html>

@@ -38,7 +38,7 @@ jobs:
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: cp .env.example .env && php artisan key:generate --quiet
-      - run: php artisan test --filter=WhiteLabel
+      - run: php artisan test --filter='WhiteLabel|CorporateSiteTools'
   independent-package:
     needs: mysql-compatibility
     runs-on: ubuntu-24.04

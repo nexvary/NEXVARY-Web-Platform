@@ -11,11 +11,20 @@ use App\Http\Controllers\WhiteLabelSecurityController;
 use App\Http\Controllers\WhiteLabelSeoController;
 use App\Http\Controllers\WhiteLabelSystemController;
 use App\Http\Middleware\EnsureBrandOwner;
+use App\Http\Middleware\EnsureIndependentBrand;
 use App\Services\WhiteLabel\SiteOwnership;
+use App\Support\SiteTools;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 // The independent public surface answers this route only after a challenge is created.
-Route::get(SiteOwnership::PATH, fn () => abort(404));
+Route::get(SiteOwnership::PATH, function () {
+    abort_unless(SiteTools::ready(), 404);
+    $token = DB::table('site_settings')->where('key', 'white_label.ownership_token')->value('value');
+    abort_unless(is_string($token) && $token !== '', 404);
+
+    return response($token, 200, ['Content-Type' => 'text/plain', 'Cache-Control' => 'no-store']);
+});
 Route::get('/brand-assets/{file}', [BrandingController::class, 'asset'])->where('file', '[A-Za-z0-9.]+');
 Route::prefix(config('nexvary.admin_prefix'))->middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin', EnsureBrandOwner::class])->group(function (): void {
     Route::get('/structured-data', [WhiteLabelSchemaController::class, 'index'])->name('admin.white-label.schema');
@@ -42,9 +51,9 @@ Route::prefix(config('nexvary.admin_prefix'))->middleware(['auth', 'verified', '
     Route::get('/security-center', [WhiteLabelSecurityController::class, 'index'])->name('admin.white-label.security');
     Route::get('/seo-intelligence', [WhiteLabelSeoController::class, 'index'])->name('admin.white-label.seo');
     Route::post('/seo-intelligence', [WhiteLabelSeoController::class, 'store'])->middleware('throttle:2,1')->name('admin.white-label.seo.run');
-    Route::get('/branding', [BrandingController::class, 'edit'])->name('admin.branding');
-    Route::post('/branding', [BrandingController::class, 'update'])->name('admin.branding.save');
-    Route::post('/branding/page', [BrandingController::class, 'page'])->name('admin.branding.page');
+    Route::get('/branding', [BrandingController::class, 'edit'])->middleware(EnsureIndependentBrand::class)->name('admin.branding');
+    Route::post('/branding', [BrandingController::class, 'update'])->middleware(EnsureIndependentBrand::class)->name('admin.branding.save');
+    Route::post('/branding/page', [BrandingController::class, 'page'])->middleware(EnsureIndependentBrand::class)->name('admin.branding.page');
 });
 
 // Explicit fallback keeps unknown GET requests observable without recording their raw paths.

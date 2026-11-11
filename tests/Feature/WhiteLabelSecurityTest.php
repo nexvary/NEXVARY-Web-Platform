@@ -32,7 +32,7 @@ final class WhiteLabelSecurityTest extends TestCase
         $this->actingAs($this->user('editor'))->get('/secure-control/security-center')->assertForbidden();
         $this->actingAs($this->user('owner'))->get('/secure-control/security-center?lang=ar')
             ->assertOk()->assertSee('dir="rtl"', false)->assertSee('unconfigured')->assertDontSee(config('app.key'));
-        config(['white-label.enabled' => false]);
+        config(['white-label.enabled' => false, 'nexvary.site_tools' => false]);
         $this->get('/secure-control/security-center')->assertForbidden();
     }
 

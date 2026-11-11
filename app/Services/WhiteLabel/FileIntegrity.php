@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\WhiteLabel;
 
-use App\Support\Brand;
+use App\Support\SiteTools;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -44,7 +44,7 @@ final class FileIntegrity
     /** CLI-only baseline acceptance; no web action can silently trust changed code. */
     public function accept(string $release): void
     {
-        abort_unless(Brand::enabled(), 403);
+        abort_unless(SiteTools::ready(), 403);
         $hashes = $this->snapshot();
         DB::table('white_label_integrity_baselines')->insert([
             'release' => $release, 'hashes' => json_encode($hashes, JSON_THROW_ON_ERROR), 'created_at' => now(),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\WhiteLabel;
 
 use App\Support\Brand;
+use App\Support\SiteTools;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ final class ScheduledOperations
 
     public function enqueueDaily(): int
     {
-        if (! Brand::enabled()) {
+        if (! SiteTools::ready()) {
             return 0;
         }
         $settings = app(MonitoringSettings::class)->read();
@@ -40,7 +41,7 @@ final class ScheduledOperations
 
     public function tick(): void
     {
-        if (! Brand::enabled()) {
+        if (! SiteTools::ready()) {
             return;
         }
         DB::table('white_label_scheduled_runs')->where('status', 'running')->where('updated_at', '<', now()->subMinutes(15))

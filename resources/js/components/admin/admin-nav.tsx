@@ -20,9 +20,9 @@ export function AdminNav({ active = 'Overview' }: { active?: string }) {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const brandProfile = useBrand();
-  const page = usePage<{ locale?: string; adminPrefix?: string; canManageBrand?: boolean }>();
+  const page = usePage<{ locale?: string; adminPrefix?: string; canManageBrand?: boolean; canManageSiteTools?: boolean }>();
   const ar = page.props.locale === 'ar';
-  const canManageBrand = page.props.canManageBrand === true;
+  const canManageSiteTools = page.props.canManageSiteTools === true;
   const prefix = page.props.adminPrefix ?? '/secure-control';
   const current = page.url.split('?')[0].replace(/\/$/, '');
   const [open, setOpen] = useState(false);
@@ -60,7 +60,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>;
       })}
     </section>)}
-    {brandProfile.enabled && canManageBrand && <section className="nx-admin-nav-group">
+    {canManageSiteTools && <section className="nx-admin-nav-group">
       <h2>{t('Site management', 'إدارة الموقع')}</h2>
       {[
         ['System health & licensing', 'حالة النظام والترخيص', 'system-health', 'settings'],
@@ -70,7 +70,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ['Security Center', 'مركز الأمان', 'security-center', 'security'],
         ['SEO Intelligence', 'تدقيق SEO', 'seo-intelligence', 'overview'],
         ['Brand identity & content', 'هوية الشركة والمحتوى', 'branding', 'settings'],
-      ].map(([en, arabic, path, icon]) => <a key={path} href={`${prefix}/${path}`} onClick={close} aria-current={current === `${prefix}/${path}` ? 'page' : undefined}>
+      ].filter(item => brandProfile.enabled || item[2] !== 'branding').map(([en, arabic, path, icon]) => <a key={path} href={`${prefix}/${path}`} onClick={close} aria-current={current === `${prefix}/${path}` ? 'page' : undefined}>
         <AdminIcon name={icon} /><span>{t(en, arabic)}</span>
       </a>)}
     </section>}

@@ -8,6 +8,7 @@ use App\Services\WhiteLabel\AccessPolicy;
 use App\Services\WhiteLabel\MonitoringSettings;
 use App\Services\WhiteLabel\SecurityAlerts;
 use App\Support\Brand;
+use App\Support\SiteTools;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ final class WhiteLabelTraffic
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! Brand::enabled() || ! Schema::hasTable('white_label_access_policies')) {
+        if (! SiteTools::enabled() || ! Schema::hasTable('white_label_access_policies')) {
             return $next($request);
         }
         $policy = app(AccessPolicy::class);
@@ -49,7 +50,7 @@ final class WhiteLabelTraffic
 
     public function terminate(Request $request, Response $response): void
     {
-        if (! Brand::enabled() || ! Schema::hasTable('white_label_request_metrics')) {
+        if (! SiteTools::enabled() || ! Schema::hasTable('white_label_request_metrics')) {
             return;
         }
         $settings = app(MonitoringSettings::class)->read();

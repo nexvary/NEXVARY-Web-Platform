@@ -14,6 +14,7 @@ use App\Services\WhiteLabel\SiteScanQueue;
 use App\Services\WhiteLabel\SystemHealth;
 use App\Support\Brand;
 use App\Support\CpanelReleaseInstaller;
+use App\Support\SiteTools;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -90,8 +91,8 @@ Artisan::command('white-label:owner {email} {--name=Owner}', function (): int {
 })->purpose('Create the first owner for a fresh independent installation');
 
 Artisan::command('white-label:seo-audit', function (LocalSeoAudit $auditor): int {
-    if (! Brand::enabled()) {
-        $this->error('Requires an independent installation.');
+    if (! SiteTools::ready()) {
+        $this->error('Site tools must be enabled and database migrations complete.');
 
         return 1;
     }
@@ -103,8 +104,8 @@ Artisan::command('white-label:seo-audit', function (LocalSeoAudit $auditor): int
 
 Artisan::command('white-label:integrity-baseline {release} {--accept}', function (FileIntegrity $integrity): int {
     $release = (string) $this->argument('release');
-    if (! Brand::enabled() || ! $this->option('accept') || ! preg_match('/^[A-Za-z0-9._-]{1,100}$/D', $release)) {
-        $this->error('Requires independent mode, a release identifier and --accept after verifying trusted source.');
+    if (! SiteTools::ready() || ! $this->option('accept') || ! preg_match('/^[A-Za-z0-9._-]{1,100}$/D', $release)) {
+        $this->error('Requires enabled site tools, a release identifier and --accept after verifying trusted source.');
 
         return 1;
     }
@@ -115,8 +116,8 @@ Artisan::command('white-label:integrity-baseline {release} {--accept}', function
 })->purpose('Explicitly trust source hashes after a verified installation or deployment');
 
 Artisan::command('white-label:integrity-check', function (FileIntegrity $integrity): int {
-    if (! Brand::enabled()) {
-        $this->error('Requires an independent installation.');
+    if (! SiteTools::ready()) {
+        $this->error('Site tools must be enabled and database migrations complete.');
 
         return 1;
     }
@@ -127,8 +128,8 @@ Artisan::command('white-label:integrity-check', function (FileIntegrity $integri
 })->purpose('Compare source hashes with the last explicitly trusted baseline');
 
 Artisan::command('white-label:access-recover', function (): int {
-    if (! Brand::enabled()) {
-        $this->error('Requires independent mode.');
+    if (! SiteTools::ready()) {
+        $this->error('Site tools must be enabled and database migrations complete.');
 
         return 1;
     }
@@ -139,7 +140,7 @@ Artisan::command('white-label:access-recover', function (): int {
 })->purpose('Emergency access-policy recovery from the deployment CLI');
 
 Artisan::command('white-label:maintenance', function (SecurityAlerts $alerts, FileIntegrity $integrity): int {
-    if (! Brand::enabled()) {
+    if (! SiteTools::ready()) {
         return 0;
     }
     if ($integrity->compare()['status'] === 'review') {
@@ -160,10 +161,10 @@ Artisan::command('white-label:maintenance', function (SecurityAlerts $alerts, Fi
 })->purpose('Bounded alert delivery, integrity review and data retention');
 
 Schedule::command('white-label:maintenance')->everyFiveMinutes()->withoutOverlapping(10);
-Schedule::command('white-label:seo-audit')->daily()->withoutOverlapping()->when(fn (): bool => Brand::enabled() && app(MonitoringSettings::class)->read()['scheduled_seo']);
+Schedule::command('white-label:seo-audit')->daily()->withoutOverlapping()->when(fn (): bool => SiteTools::ready() && app(MonitoringSettings::class)->read()['scheduled_seo']);
 
 Artisan::command('white-label:scan-tick', function (SiteScanQueue $queue): int {
-    if (Brand::enabled()) {
+    if (SiteTools::ready()) {
         $queue->tick();
         DB::table('site_settings')->updateOrInsert(['key' => 'white_label.scan_worker_at'], ['value' => now()->toIso8601String(), 'created_at' => now(), 'updated_at' => now()]);
     }
@@ -173,6 +174,11 @@ Artisan::command('white-label:scan-tick', function (SiteScanQueue $queue): int {
 Schedule::command('white-label:scan-tick')->everyMinute()->withoutOverlapping(5);
 
 Artisan::command('white-label:preflight', function (SystemHealth $health): int {
+    if (! Brand::enabled()) {
+        $this->error('Requires an independent installation.');
+
+        return 1;
+    }
     $checks = $health->checks();
     foreach ($checks as $name => $passed) {
         $this->line(($passed ? 'PASS ' : 'FAIL ').$name);
@@ -182,6 +188,11 @@ Artisan::command('white-label:preflight', function (SystemHealth $health): int {
 })->purpose('Check independent hosting compatibility without displaying configuration values');
 
 Artisan::command('white-label:install {email} {--name=Owner}', function (SystemHealth $health): int {
+    if (! Brand::enabled()) {
+        $this->error('Requires an independent installation.');
+
+        return 1;
+    }
     if (in_array(false, $health->checks(), true)) {
         $this->error('Preflight failed. Run white-label:preflight and correct configuration.');
 
@@ -288,7 +299,7 @@ Artisan::command('white-label:update {archive?} {descriptor?} {signature?} {--ro
 Artisan::command('white-label:scheduled-checks', function (ScheduledOperations $operations): int {
     $queued = $operations->enqueueDaily();
     $operations->tick();
-    if (Brand::enabled()) {
+    if (SiteTools::ready()) {
         DB::table('site_settings')->updateOrInsert(['key' => 'white_label.scheduled_worker_at'], ['value' => now()->toIso8601String(), 'created_at' => now(), 'updated_at' => now()]);
     }
     $this->info('Daily tasks newly queued: '.$queued);
