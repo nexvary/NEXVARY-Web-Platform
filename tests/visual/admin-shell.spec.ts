@@ -17,7 +17,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
   await page.getByLabel('Email', { exact: true }).fill(`second-owner-${info.project.name}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('independent-fixture-password');
   await page.getByLabel('Confirm password', { exact: true }).fill('independent-fixture-password');
-  await page.getByLabel('Role', { exact: true }).selectOption('owner');
+  await page.locator('form select').selectOption('owner');
   await page.getByLabel('Your current password', { exact: true }).fill('visual-fixture-only-password');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
