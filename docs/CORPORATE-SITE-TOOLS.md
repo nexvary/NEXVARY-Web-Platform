@@ -14,7 +14,7 @@ The corporate site now shares the tested SEO, structured data, source integrity,
 
 Corporate origin is fixed to `https://nexvary.com`; saved independent brand settings cannot change it. SEO audits render the registered corporate pages and enabled translations locally, preserving request/locale state. Network scans still require a successfully verified domain challenge and explicit consent. The challenge is not a bypass for DNS/public-address validation.
 
-Analytics, traffic detection, network/provider/dependency schedules are off until explicitly enabled. Enabling analytics adds the minimized-data/DNT notice to the corporate footer. Country headers are trusted only from configured verified proxies. Configure `WHITE_LABEL_TRUSTED_COUNTRY_PROXIES` according to the actual deployment; untrusted country headers do not become evidence.
+Analytics, traffic detection, network/provider/dependency schedules are off until explicitly enabled. Enabling analytics adds the minimized-data/DNT notice to the corporate footer. Country headers are trusted only from configured verified proxies. Configure `WHITE_LABEL_COUNTRY_PROXIES` according to the actual deployment; untrusted country headers do not become evidence.
 
 Keep Laravel's scheduler running once per minute. The existing `white-label:maintenance`, `white-label:seo-audit`, `white-label:scan-tick` and `white-label:scheduled-checks` command names are retained for compatibility and now support the corporate deployment. `white-label:access-recover` revokes access policies from the deployment CLI. Source baseline acceptance remains an explicit CLI action: `php artisan white-label:integrity-baseline CORPORATE-RELEASE-ID --accept` after verifying the deployed code.
 
