@@ -22,7 +22,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.locator('tbody')).toContainText(`second-owner-${info.project.name}@example.test`);
-  const secondContext = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin });
+  const secondContext = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin, ignoreHTTPSErrors: process.env.PLAYWRIGHT_BASE_URL === 'https://localhost:8443' });
   const secondPage = await secondContext.newPage();
   try {
     await secondPage.goto('/secure-access/login');
