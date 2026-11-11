@@ -63,6 +63,8 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
       await expect(page).toHaveTitle(/NEXVARY/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+      const toolAccessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      expect(toolAccessibility.violations).toEqual([]);
       await page.screenshot({ path: `artifacts/screenshots/corporate-tools-${workspace}-${locale}-${info.project.name}.png`, fullPage: true });
     }
   }

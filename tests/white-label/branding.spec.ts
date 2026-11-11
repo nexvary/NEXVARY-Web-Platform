@@ -79,6 +79,15 @@ for (const locale of ['en', 'ar']) {
       await page.screenshot({ path: `artifacts/white-label/${workspace}-${locale}-${info.project.name}.png`, fullPage: true });
     }
     await page.goto(`/secure-control/visitor-analytics?lang=${locale}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.setting-card')).toHaveCount(6);
+    for (const card of await page.locator('.setting-card').all()) {
+      const checkbox = card.locator('input[type=checkbox]');
+      await expect(checkbox).toBeVisible();
+      const box = await checkbox.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(20);
+      expect(box?.height).toBeGreaterThanOrEqual(20);
+      expect(await card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBeTruthy();
+    }
     const policy = page.locator('form[action$="/visitor-analytics/policies"]');
     const policyTarget = info.project.name === 'desktop' ? '198.51.100.24' : '198.51.100.25';
     await policy.locator('[name=target]').fill(policyTarget);

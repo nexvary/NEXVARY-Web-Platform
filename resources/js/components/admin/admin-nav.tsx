@@ -65,7 +65,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {[
         ['System health & licensing', 'حالة النظام والترخيص', 'system-health', 'settings'],
         ['Site assessment', 'فحص الموقع', 'site-assessment', 'safescan'],
-        ['Provider integrations', 'ربط الخدمات', 'integrations', 'settings'],
+        ['Provider integrations', 'ربط الخدمات', 'integrations', 'connections'],
         ['Analytics & alerts', 'الزيارات والتنبيهات', 'visitor-analytics', 'audit'],
         ['Security Center', 'مركز الأمان', 'security-center', 'security'],
         ['SEO Intelligence', 'تدقيق SEO', 'seo-intelligence', 'overview'],
