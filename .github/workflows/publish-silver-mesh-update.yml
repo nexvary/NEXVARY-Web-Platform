@@ -1,0 +1,127 @@
+name: Verified Silver Mesh Update
+on:
+  push:
+    branches: [release/silver-mesh-1.0.707]
+    paths:
+      - '.github/workflows/publish-silver-mesh-update.yml'
+      - 'app/**'
+      - 'routes/**'
+      - 'resources/**'
+      - 'scripts/**'
+      - 'tests/**'
+env:
+  SOURCE_COMMIT: f7c3964aca4183955425e6e466baf9cb8021c57f
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: publish-verified-update
+  cancel-in-progress: false
+jobs:
+  verify-legacy-upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: corporate-ci-only
+          MYSQL_DATABASE: corporate_update_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pcorporate-ci-only"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: corporate-ci-only
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, mbstring, pdo_mysql, pdo_sqlite, zip
+          coverage: none
+      - name: Require current stable baseline
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/update-manifest.json?ref=update-channel" > baseline-channel.json
+          jq -e '.version == "1.0.706" and .commit == "6bb9cac005a886c477470c08e42ec1ef47c26981"' baseline-channel.json
+      - name: Wait for all exact-commit acceptance gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..60}; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SOURCE_COMMIT&per_page=100" > gates.json
+            if python3 - <<'PY'
+          import json, os
+          runs = json.load(open('gates.json'))['workflow_runs']
+          names = ['Release Gate', 'White Label Package Gate', 'cPanel Ready Bundle']
+          found = {name: [run for run in runs if run['name'] == name and run['head_sha'] == os.environ['SOURCE_COMMIT']] for name in names}
+          print({name: [(run['status'], run['conclusion']) for run in group] for name, group in found.items()})
+          if not all(any(run['conclusion'] == 'success' for run in group) for group in found.values()):
+              raise SystemExit(1)
+          package = next(run for run in found['cPanel Ready Bundle'] if run['conclusion'] == 'success')
+          open('package-run.txt', 'w').write(str(package['id']))
+          PY
+            then break; fi
+            if [ "$attempt" = 60 ]; then exit 1; fi
+            sleep 15
+          done
+      - name: Use the exact tested corporate bundle and historical stable bundle
+        run: |
+          gh run download "$(cat package-run.txt)" --repo "$GITHUB_REPOSITORY" --name NEXVARY-cPanel-Ready --dir release-input
+          gh release download v1.0.704 --repo "$GITHUB_REPOSITORY" --pattern NEXVARY-cPanel-Ready.zip --dir baseline
+      - run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+      - name: Ensure database backup client
+        run: |
+          if ! command -v mariadb-dump && ! command -v mysqldump; then
+            for source in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+              if [ -f "$source" ]; then sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' "$source"; fi
+            done
+            sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get install -y -qq mariadb-client
+          fi
+      - name: Build legacy-compatible v2 code update
+        run: python3 scripts/build-update.py release-input/NEXVARY-cPanel-Ready.zip NEXVARY-update.zip --version 1.0.707 --commit "$SOURCE_COMMIT"
+      - name: Historical installer, SQLite backup, initialization and rollback
+        env:
+          DB_CONNECTION: sqlite
+        run: php scripts/test-update-from-stable.php NEXVARY-update.zip baseline/NEXVARY-cPanel-Ready.zip
+      - name: Historical installer, MySQL backup, initialization and rollback
+        env:
+          DB_CONNECTION: mysql
+          DB_DATABASE: corporate_update_ci
+        run: php scripts/test-update-from-stable.php NEXVARY-update.zip baseline/NEXVARY-cPanel-Ready.zip
+      - run: sha256sum NEXVARY-update.zip | awk '{print $1}' > NEXVARY-update.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-corporate-panel-update
+          path: |
+            NEXVARY-update.zip
+            NEXVARY-update.sha256
+            release-input/NEXVARY-cPanel-Ready.zip
+  publish:
+    needs: verify-legacy-upgrade
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name verified-corporate-panel-update
+      - name: Publish only while the approved stable baseline is unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/update-manifest.json?ref=update-channel" > previous-channel.json
+          jq -e '.version == "1.0.706" and .commit == "6bb9cac005a886c477470c08e42ec1ef47c26981"' previous-channel.json
+          gh release create v1.0.707 NEXVARY-update.zip NEXVARY-update.sha256 release-input/NEXVARY-cPanel-Ready.zip --repo "$GITHUB_REPOSITORY" --target "$SOURCE_COMMIT" --title 'NEXVARY 1.0.707 — Owner accounts and silver mesh' --notes 'Additional trusted owner/admin accounts, static silver-cyan mesh and silver frames on internal pages and administration; public homepage fully excluded. This is a code-only update; existing settings and customer data are preserved. Historical SQLite/MySQL upgrade and rollback tests passed.' --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v1.0.707" > release.json
+          ASSET_URL="$(jq -r '.assets[] | select(.name=="NEXVARY-update.zip") | .url' release.json)"
+          PUBLISHED_AT="$(jq -r '.published_at' release.json)"
+          jq -n --arg commit "$SOURCE_COMMIT" --arg download_url "$ASSET_URL" --arg sha256 "$(cat NEXVARY-update.sha256)" --arg published_at "$PUBLISHED_AT" '{format:"nexvary-cpanel-v2",project:"nexvary/NEXVARY-Web-Platform",version:"1.0.707",commit:$commit,download_url:$download_url,sha256:$sha256,published_at:$published_at,notes:"Owner accounts and silver mesh on internal pages only. Homepage unchanged. Update from this panel; existing configured features remain available without reinitialization."}' > update-manifest.json
+          FILE_SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/update-manifest.json?ref=update-channel" --jq '.sha')"
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/update-manifest.json" -f message='Publish verified owner UI update 1.0.707' -f branch=update-channel -f sha="$FILE_SHA" -f content="$(base64 -w0 update-manifest.json)" > /dev/null
