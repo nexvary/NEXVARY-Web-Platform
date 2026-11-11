@@ -15,7 +15,10 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
   for (const locale of ['en', 'ar']) {
     await page.goto(`/secure-control?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toContainText('Command Center');
+    const originalViewport = page.viewportSize()!;
+    if (info.project.name === 'desktop') await page.setViewportSize({ width: 1600, height: 1500 });
     await page.screenshot({ path: `artifacts/screenshots/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.setViewportSize(originalViewport);
     await page.goto(`/secure-control/updates?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
     const mobile = (page.viewportSize()?.width ?? 1440) < 1024;
