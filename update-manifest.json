@@ -1,10 +1,10 @@
 {
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "version": "1.0.705",
-  "commit": "57cfc60619c89d624a5d35dea2ad523c9741c3f4",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/734279472",
-  "sha256": "6a487f84e388140368a3abb9123e3d6fd55589ad708b57c66b7cd7cf5baa100a",
-  "published_at": "2026-11-11T05:33:56Z",
-  "notes": "Corporate SEO/security tools. After code installation, use Back up and initialize features in the Updates panel. No manual file upload required."
+  "version": "1.0.706",
+  "commit": "6bb9cac005a886c477470c08e42ec1ef47c26981",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/735034420",
+  "sha256": "299222d51f87f7414244ce3d47fb6918d82cd5f4ec113267cf0657b6b5f65d02",
+  "published_at": "2026-11-11T10:07:45Z",
+  "notes": "Organized owner cards and colored SVG icons. Update from this panel; existing configured features remain available without reinitialization."
 }
