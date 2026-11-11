@@ -60,7 +60,7 @@ jobs:
       - run: npm ci && npm run types:check && npm run lint:check && npm audit --audit-level=high && npm run security:gate && npm run build
       - run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
       - run: python3 scripts/build-white-label.py https://atlas.example
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq apache2
+      - run: bash scripts/prepare-ci-system.sh apache
       - name: Boot extracted independent ZIP
         shell: bash
         run: |
@@ -81,7 +81,7 @@ jobs:
           python3 scripts/serve-audit-https.py > "$RUNNER_TEMP/white-label-tls.log" 2>&1 &
           for i in {1..30}; do if curl -kfsS https://localhost:8443/ > /dev/null; then break; fi; sleep 1; done
           curl -kfsS https://localhost:8443/ | grep -q 'Atlas Systems'
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/prepare-ci-system.sh browser
       - run: npx playwright test --config=playwright.white-label.config.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: success()

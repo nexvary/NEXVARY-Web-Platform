@@ -75,7 +75,7 @@ jobs:
           cache: npm
 
       - name: Install TLS test fixture
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq apache2
+        run: bash scripts/prepare-ci-system.sh apache
 
       - name: Install production PHP dependencies
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
@@ -172,7 +172,7 @@ jobs:
             if curl -kfsS https://localhost:8443/ -o /dev/null; then break; fi
             sleep 1
           done
-          npx playwright install --with-deps chromium
+          bash scripts/prepare-ci-system.sh browser
           NEXVARY_VISUAL_TESTS=1 npx playwright test --config=playwright.audit.config.ts --project=desktop --project=android15
 
       - name: Upload package QA evidence
