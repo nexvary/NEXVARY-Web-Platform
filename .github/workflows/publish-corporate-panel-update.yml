@@ -17,6 +17,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify-legacy-upgrade:
+    # One approved release snapshot; future development must not republish it.
+    if: github.sha == '57cfc60619c89d624a5d35dea2ad523c9741c3f4'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
