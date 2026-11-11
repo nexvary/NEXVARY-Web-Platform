@@ -17,7 +17,7 @@ final class SystemHealth
         $checks = [
             'site_operations_available' => SiteTools::enabled(), 'php_84_or_newer' => version_compare(PHP_VERSION, '8.4.0', '>='),
             'debug_disabled' => ! config('app.debug'), 'application_key_format' => $this->validKey(),
-            'https_origin' => str_starts_with((string) Brand::profile()['origin'], 'https://'),
+            'https_origin' => str_starts_with((string) (Brand::enabled() ? config('white-label.origin') : Brand::profile()['origin']), 'https://'),
             'supported_database' => in_array($driver, ['sqlite', 'mysql', 'mariadb'], true),
             'database_extension' => extension_loaded($driver === 'sqlite' ? 'pdo_sqlite' : 'pdo_mysql'),
         ];

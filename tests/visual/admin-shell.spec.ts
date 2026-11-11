@@ -51,6 +51,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
     await expect(page.locator('input[type=range]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Deutsch/ })).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    await expect(page.locator('article').first()).toHaveCSS('opacity', '1');
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
     await page.screenshot({ path: `artifacts/screenshots/admin-languages-${locale}-${info.project.name}.png`, fullPage: true });
@@ -60,7 +61,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
       const response = await page.goto(`/secure-control/${workspace}?lang=${locale}`, { waitUntil: 'networkidle' });
       expect(response?.status()).toBe(200);
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
-      await expect(page.locator('body')).toContainText('NEXVARY');
+      await expect(page).toHaveTitle(/NEXVARY/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
       await page.screenshot({ path: `artifacts/screenshots/corporate-tools-${workspace}-${locale}-${info.project.name}.png`, fullPage: true });
     }
