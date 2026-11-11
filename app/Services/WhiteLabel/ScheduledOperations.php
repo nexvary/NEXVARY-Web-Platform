@@ -65,7 +65,7 @@ final class ScheduledOperations
             match ($run->task) {
                 'network' => app(SiteScanQueue::class)->enqueue(false),
                 'dependencies' => app(DependencyAdvisories::class)->run(),
-                'search_console' => app(GoogleSearchConsole::class)->sync(app(IntegrationVault::class)->read('search_console')['selected_property']),
+                'search_console' => app(GoogleSearchConsole::class)->sync((string) (app(IntegrationVault::class)->read('search_console')['selected_property'] ?? '')),
                 'pagespeed' => app(PageSpeedMetrics::class)->measure(),
                 'cloudflare' => app(CloudflareWaf::class)->inspect(),
             };
