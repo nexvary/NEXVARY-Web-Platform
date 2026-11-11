@@ -13,6 +13,9 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
   await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
   await page.waitForURL(/secure-control/);
   for (const locale of ['en', 'ar']) {
+    await page.goto(`/secure-control?lang=${locale}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('h1')).toContainText('Command Center');
+    await page.screenshot({ path: `artifacts/screenshots/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: true });
     await page.goto(`/secure-control/updates?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
     const mobile = (page.viewportSize()?.width ?? 1440) < 1024;
@@ -48,6 +51,17 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
     await page.screenshot({ path: `artifacts/screenshots/admin-languages-${locale}-${info.project.name}.png`, fullPage: true });
+  }
+  for (const path of ['/', '/about', '/services', '/our-work', '/contact', '/apps', '/safescan', '/privacy', '/terms']) {
+    const response = await page.goto(`${path}?lang=ar`, { waitUntil: 'networkidle' });
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await page.evaluate(async () => {
+      for (const image of Array.from(document.images)) image.loading = 'eager';
+      await Promise.all(Array.from(document.images).map(image => image.decode().catch(() => {})));
+      await document.fonts.ready;
+    });
+    await page.screenshot({ path: `artifacts/screenshots/review-${path === '/' ? 'home' : path.slice(1)}-ar-${info.project.name}.png`, fullPage: true });
   }
   expect(errors).toEqual([]);
 });
