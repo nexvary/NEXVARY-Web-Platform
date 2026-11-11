@@ -10,3 +10,5 @@
 @media(max-width:1023px){.nx-admin-sidebar{display:none}.nx-admin-workspace{margin-inline-start:0}.nx-admin-menu-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:7px 12px;border:1px solid #8293a860;border-radius:9px;font-size:13px}.nx-admin-toolbar{padding:10px 16px;gap:10px}.nx-admin-toolbar-title{font-size:12px}.nx-admin-content>main{padding-inline:16px}}
 @media(max-width:480px){.nx-admin-toolbar-title{display:none}.nx-admin-content .nx-admin-icon{width:30px;height:30px}.nx-admin-content h1{font-size:27px}.nx-admin-locale .nx-admin-icon{width:23px;height:23px}}
 @media(prefers-reduced-motion:reduce){.nx-admin-shell *{scroll-behavior:auto;transition:none}}
+
+.nx-admin-nav-group a>span{min-width:0;overflow-wrap:anywhere}

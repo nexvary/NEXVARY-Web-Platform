@@ -27,7 +27,23 @@ for (const locale of ['en', 'ar']) {
     await page.goto(`/secure-control?lang=${locale}`, { waitUntil: 'networkidle' });
     const originalViewport = page.viewportSize()!;
     if (info.project.name === 'desktop') await page.setViewportSize({ width: 1600, height: 1500 });
+    const mobileMenu = info.project.name !== 'desktop';
+    if (mobileMenu) await page.locator('.nx-admin-menu-toggle').click();
+    const ownerMenu = page.locator(mobileMenu ? '.nx-admin-drawer' : '.nx-admin-sidebar');
+    const ownerLinks = ownerMenu.locator('.nx-admin-nav-group a');
+    await expect(ownerLinks).toHaveCount(14);
+    const rows = await ownerLinks.evaluateAll(nodes => nodes.map(node => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, display: getComputedStyle(node).display };
+    }));
+    for (let index = 0; index < rows.length; index++) {
+      expect(rows[index].display).toBe('flex');
+      expect(rows[index].height).toBeGreaterThanOrEqual(44);
+      if (index > 0) expect(rows[index].top).toBeGreaterThanOrEqual(rows[index - 1].bottom);
+    }
+    expect(await ownerMenu.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBeTruthy();
     await page.screenshot({ path: `artifacts/white-label/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: true });
+    if (mobileMenu) await page.keyboard.press('Escape');
     await page.setViewportSize(originalViewport);
     await page.goto(`/secure-control/branding?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('input[name=name]')).toHaveValue('Atlas Systems');
