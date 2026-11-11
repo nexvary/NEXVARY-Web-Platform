@@ -13,6 +13,7 @@ use App\Services\WhiteLabel\SignedCommercialRelease;
 use App\Services\WhiteLabel\SiteScanQueue;
 use App\Services\WhiteLabel\SystemHealth;
 use App\Support\Brand;
+use App\Support\CorporateToolsBootstrap;
 use App\Support\CpanelReleaseInstaller;
 use App\Support\SiteTools;
 use Illuminate\Support\Carbon;
@@ -307,3 +308,16 @@ Artisan::command('white-label:scheduled-checks', function (ScheduledOperations $
     return 0;
 })->purpose('Queue consented daily checks once and process one bounded scheduled task');
 Schedule::command('white-label:scheduled-checks')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('site-tools:initialize', function (CorporateToolsBootstrap $bootstrap): int {
+    try {
+        $result = $bootstrap->initialize();
+        $this->line(json_encode($result, JSON_THROW_ON_ERROR));
+
+        return 0;
+    } catch (Throwable $failure) {
+        $this->error($failure->getMessage());
+
+        return 1;
+    }
+})->purpose('Back up the corporate database and initialize only the additive site tools module');

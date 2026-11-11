@@ -16,6 +16,6 @@ final class SiteTools
 
     public static function ready(): bool
     {
-        return self::enabled() && Schema::hasTable('white_label_scheduled_runs');
+        return self::enabled() && (Brand::enabled() ? Schema::hasTable('white_label_scheduled_runs') : app(CorporateToolsBootstrap::class)->state() === 'ready');
     }
 }

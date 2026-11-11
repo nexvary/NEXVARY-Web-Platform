@@ -6,12 +6,12 @@ import { usePage } from '@inertiajs/react';
 import { AdminIcon, AdminNav } from '../../components/admin/admin-nav';
 import { NxCard } from '../../components/ui/nx-card';
 
-type Status = { current_version: string; channel: string; configured: boolean; manifest_url: string; can_install: boolean; can_rollback: boolean; admin_prefix: string; locale: string };
+type Status = { current_version: string; channel: string; configured: boolean; manifest_url: string; can_install: boolean; can_rollback: boolean; admin_prefix: string; locale: string; tools_schema_state?: string };
 type Checked = { available_version: string; update_available: boolean; notes: string | null } | null;
 type Result = { installed_version: string; rolled_back?: boolean; backup_id?: string } | null;
-type Props = { status: Status; checked: Checked; result: Result; error: string | null };
+type Props = { status: Status; checked: Checked; result: Result; error: string | null; toolsInitialized?: boolean };
 
-export default function Updates({ status, checked, result, error }: Props) {
+export default function Updates({ status, checked, result, error, toolsInitialized }: Props) {
   const brand = useBrand();
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const [busy, setBusy] = useState<string | null>(null);
@@ -28,6 +28,9 @@ export default function Updates({ status, checked, result, error }: Props) {
     <div className="grid gap-5 sm:grid-cols-2"><NxCard><h2 className="font-bold">{t('الإصدار المثبّت', 'Installed version')}</h2><p className="mt-3 text-2xl" dir="ltr">{status.current_version}</p><p className="mt-2 text-sm text-slate-400">{status.manifest_url}</p></NxCard><NxCard><h2 className="flex items-center gap-2 font-bold"><AdminIcon name="verified" />{t('حماية التحديث', 'Update protection')}</h2><p className="mt-3 text-sm leading-7 text-slate-300">{t('فحص الملفات، نسخة احتياطية، ثم اختبار التشغيل. تُستعاد النسخة السابقة عند فشل الاختبار. تبقى بيانات الموقع وملفاتك محفوظة.', 'File verification, backup and application health check. A failed health check restores the previous release. Site data and uploads are preserved.')}</p></NxCard></div>
     <NxCard className="mt-5"><div className="flex flex-wrap gap-3"><button className={button} disabled={!!busy || !status.configured} onClick={() => run('check')}><AdminIcon name="updates" /> {busy === 'check' ? t('جارٍ الفحص…', 'Checking…') : t('البحث عن تحديث', 'Check for updates')}</button><button className={button} disabled={!!busy || !status.can_install || !status.can_rollback} onClick={() => run('rollback')}><AdminIcon name="updates" /> {t('الرجوع للإصدار السابق', 'Restore previous release')}</button></div>
       {!status.can_install && <p className="mt-4 text-amber-200">{t('يلزم إعداد PHP CLI في الاستضافة مرة واحدة قبل التثبيت.', 'One-time hosting setup must enable PHP CLI before installation.')}</p>}
+      {status.tools_schema_state === 'pending' && <div className="mt-5 rounded-xl border border-amber-300/40 p-5"><h2 className="text-xl font-bold">{t('خطوة ثانية: تهيئة المميزات الجديدة', 'Step two: initialize new features')}</h2><p className="mt-3 text-sm leading-7 text-slate-300">{t('تم تحديث الكود. هذا الزر ينشئ نسخة احتياطية لقاعدة البيانات ثم يضيف جداول SEO والأمان الجديدة فقط، دون تغيير جداول العملاء. قد تحتاج الاستضافة إلى أداة النسخ الاحتياطي لقاعدة MySQL.', 'Code is updated. This creates a protected database backup, then adds only the SEO/security module tables. Customer tables are not altered. MySQL hosting needs an available database backup utility.')}</p><button className={`${button} mt-4`} disabled={!!busy || !status.can_install} onClick={() => run('initialize-tools')}>{t('نسخ احتياطي وتهيئة المميزات', 'Back up and initialize features')}</button></div>}
+      {status.tools_schema_state === 'partial' && <p role="alert" className="mt-5 text-amber-200">{t('تهيئة الجداول غير مكتملة؛ يلزم فحص الاستعادة قبل المحاولة مجددًا.', 'Module schema is partial; recovery review is required before retrying.')}</p>}
+      {toolsInitialized && <p role="status" className="mt-5 text-emerald-200">{t('تمت تهيئة المميزات. افتح أقسام إدارة الموقع من القائمة الجانبية.', 'Features initialized. Open the new site management sections from the sidebar.')}</p>}
       <div aria-live="polite" role="status">
         {busy && <p className="mt-4 text-cyan-200">{t('جارٍ التنفيذ. اترك هذه الصفحة مفتوحة حتى ظهور النتيجة.', 'Working. Keep this page open until the result appears.')}</p>}
         {error && <div role="alert" className="mt-5 rounded-xl bg-rose-950 p-4"><p>{t('لم تكتمل العملية.', 'The operation did not complete.')}</p><p className="mt-2 text-sm" dir="ltr">{error}</p></div>}

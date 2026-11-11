@@ -26,6 +26,15 @@ with zipfile.ZipFile(args.cpanel_zip) as source, zipfile.ZipFile(args.output_zip
         data = source.read(item)
         entries[name] = hashlib.sha256(data).hexdigest()
         output.writestr(name, data)
+    # Legacy v2 installers allow app/ code, but never database/ payloads.
+    # Ship only this additive module's migrations as protected application resources.
+    migrations = [item for item in source.infolist() if item.filename.startswith('nexvary_app/database/migrations/2026_11_1') and item.filename.endswith('.php')]
+    assert len(migrations) == 6, 'Incomplete corporate module migration resources'
+    for item in migrations:
+        name = 'nexvary_app/app/Support/SiteToolsMigrations/' + item.filename.rsplit('/', 1)[1]
+        data = source.read(item)
+        entries[name] = hashlib.sha256(data).hexdigest()
+        output.writestr(name, data)
     assert 'nexvary_app/vendor/autoload.php' in entries, 'Missing complete vendor'
     assert 'nexvary_app/public/build/manifest.json' in entries, 'Missing app Vite manifest'
     assert 'public_html/build/manifest.json' in entries, 'Missing public Vite manifest'

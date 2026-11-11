@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Brand;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Process\Process;
 
 Route::post('/locale/{locale}', function (Request $request, string $locale): RedirectResponse {
     abort_unless(in_array($locale, config('nexvary.languages', ['en']), true), 404);
@@ -230,6 +232,7 @@ Route::prefix(config('nexvary.admin_prefix'))
                 'checked' => $request->session()->get('update.checked'),
                 'result' => $request->session()->get('update.result'),
                 'error' => $request->session()->get('update.error'),
+                'toolsInitialized' => (bool) $request->session()->get('update.tools_initialized'),
             ]);
         })->name('admin.updates');
 
@@ -265,6 +268,25 @@ Route::prefix(config('nexvary.admin_prefix'))
                 return back()->with('update.error', 'Update did not complete. Inspect the site and protected recovery log before retrying; maintenance may remain enabled.');
             }
         })->middleware('password.confirm')->name('admin.updates.install');
+
+        Route::post('/updates/initialize-tools', function (Request $request): RedirectResponse {
+            abort_unless($request->user()?->role === 'owner' && ! Brand::enabled(), 403);
+            try {
+                $binary = (string) (config('updates.php_binary') ?: (PHP_SAPI === 'cli' ? PHP_BINARY : dirname(PHP_BINARY).'/php'));
+                $worker = new Process([$binary, base_path('artisan'), 'site-tools:initialize'], base_path());
+                $worker->setTimeout(180);
+                @set_time_limit(200);
+                if ($worker->run() !== 0) {
+                    throw new RuntimeException('Module initialization worker failed. Inspect protected update storage before retrying.');
+                }
+
+                return back()->with('update.tools_initialized', true);
+            } catch (Throwable $failure) {
+                report($failure);
+
+                return back()->with('update.error', 'Initialization did not complete. No customer tables are migrated by this operation; inspect the protected backup and maintenance state before retrying.');
+            }
+        })->middleware('password.confirm')->name('admin.updates.initialize-tools');
 
         Route::post('/updates/rollback', function (ReleaseUpdater $updater): RedirectResponse {
             abort_unless(request()->user()?->role === 'owner', 403);

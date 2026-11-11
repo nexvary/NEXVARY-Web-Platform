@@ -2,6 +2,10 @@
 
 The corporate site now shares the tested SEO, structured data, source integrity, access policy, minimized traffic analytics, alert delivery, provider integrations and consented scheduled checks used by independent installations. Public branding remains corporate. `WHITE_LABEL_ENABLED` must remain false; never enable it to access these tools.
 
+## Update from the owner dashboard
+
+Release 1.0.705 supports the historical v2 updater. Open Updates, check for updates and install the code release. Reload Updates and select **Back up and initialize features**; confirm the owner password when requested. This second, explicit action enters maintenance, creates a protected database backup and creates only the six additive module migrations. It never changes pre-existing customer tables. SQLite backup uses VACUUM INTO; MySQL/MariaDB requires mysqldump or mariadb-dump and transactional InnoDB tables. If backup cannot be created, initialization stops before changing the schema. Partial module schemas are refused for recovery review. Backups remain in protected storage, never under public_html. Code rollback does not drop the added module tables or roll back customer data.
+
 ## Existing cPanel deployment
 
 1. Back up the full deployment, database and customer uploads. Keep the existing `.env`, APP_KEY, database credentials, uploads and account records.
