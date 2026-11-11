@@ -55,7 +55,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
     expect(result.violations).toEqual([]);
     await page.screenshot({ path: `artifacts/screenshots/admin-languages-${locale}-${info.project.name}.png`, fullPage: true });
   }
-  for (const path of ['/', '/about', '/services', '/our-work', '/contact', '/apps', '/safescan', '/privacy', '/terms']) {
+  for (const path of ['/', '/about', '/services', '/our-work', '/contact', '/apps', '/safescan', '/privacy', '/terms', '/research', '/cybersecurity', '/artificial-intelligence']) {
     const response = await page.goto(`${path}?lang=ar`, { waitUntil: 'networkidle' });
     expect(response?.status()).toBe(200);
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
