@@ -38,7 +38,7 @@
 <div class="owner-workspace">
 <header class="owner-toolbar"><a href="{{ $back }}">{{ $ar ? 'لوحة الإدارة' : 'Dashboard' }}</a><span aria-hidden="true">/</span><span>{{ $heading }}</span><a class="owner-language" href="{{ route($tool[0], ['lang' => $ar ? 'en' : 'ar']) }}"><img src="/assets/admin/icons/languages.svg" width="23" height="23" alt="">{{ $ar ? 'English' : 'العربية' }}</a></header>
 <main id="content" class="owner-main">
-<div class="owner-page-heading"><span class="owner-heading-icon intelligence-icon" aria-hidden="true">{!! file_get_contents(public_path('assets/admin/icons/'.$tool[1].'.svg')) !!}</span><div><p class="owner-eyebrow">{{ $ar ? 'أدوات المالك' : 'OWNER TOOLS' }}</p><h1>{{ $heading }}</h1><p>{{ $tool[$ar ? 4 : 5] }}</p></div><span class="owner-private"><img src="/assets/admin/icons/shield.svg" width="20" height="20" alt="">{{ $ar ? 'وصول خاص' : 'Private access' }}</span></div>
+<div class="owner-page-heading"><span class="owner-heading-icon intelligence-icon" aria-hidden="true"><img src="/assets/admin/icons/{{ $tool[1] }}.svg" width="44" height="44" alt=""></span><div><p class="owner-eyebrow">{{ $ar ? 'أدوات المالك' : 'OWNER TOOLS' }}</p><h1>{{ $heading }}</h1><p>{{ $tool[$ar ? 4 : 5] }}</p></div><span class="owner-private"><img src="/assets/admin/icons/shield.svg" width="20" height="20" alt="">{{ $ar ? 'وصول خاص' : 'Private access' }}</span></div>
 <div class="owner-content">@yield('owner-content')</div>
 <footer class="owner-footer"><span>{{ $brand['name'] }}</span><a href="{{ $back }}">{{ $ar ? 'العودة إلى لوحة الإدارة' : 'Back to dashboard' }}</a></footer>
 </main></div></body></html>

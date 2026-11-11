@@ -56,7 +56,8 @@ for (const locale of ['en', 'ar']) {
     await page.locator('form button').click();
     await expect(page.locator('.finding')).toHaveCount(14);
     await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
-    expect(await page.locator('.intelligence-icon [fill]').evaluateAll(nodes => new Set(nodes.map(node => node.getAttribute('fill'))).size)).toBeGreaterThan(2);
+    await expect(page.locator('.intelligence-icon img')).toBeVisible();
+    expect(await page.locator('.intelligence-icon img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBeTruthy();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
     const seoAccessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(seoAccessibility.violations).toEqual([]);
