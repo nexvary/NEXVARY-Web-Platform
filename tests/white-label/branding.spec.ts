@@ -24,6 +24,11 @@ for (const locale of ['en', 'ar']) {
     await page.locator('button[type=submit]').click();
     await page.waitForURL(/secure-control/);
     await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
+    await page.goto(`/secure-control?lang=${locale}`, { waitUntil: 'networkidle' });
+    const originalViewport = page.viewportSize()!;
+    if (info.project.name === 'desktop') await page.setViewportSize({ width: 1600, height: 1500 });
+    await page.screenshot({ path: `artifacts/white-label/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.setViewportSize(originalViewport);
     await page.goto(`/secure-control/branding?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('input[name=name]')).toHaveValue('Atlas Systems');
     await expect(page.locator('body')).not.toContainText(/NEXVARY|نيكسفاري/i);
