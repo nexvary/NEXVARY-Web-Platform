@@ -1,10 +1,10 @@
 {
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "version": "1.0.706",
-  "commit": "6bb9cac005a886c477470c08e42ec1ef47c26981",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/735034420",
-  "sha256": "299222d51f87f7414244ce3d47fb6918d82cd5f4ec113267cf0657b6b5f65d02",
-  "published_at": "2026-11-11T10:07:45Z",
-  "notes": "Organized owner cards and colored SVG icons. Update from this panel; existing configured features remain available without reinitialization."
+  "version": "1.0.707",
+  "commit": "f7c3964aca4183955425e6e466baf9cb8021c57f",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/736082001",
+  "sha256": "605611139575fa8c257b272e9a52f9955453da51b01ac4b57c9965e48521cd27",
+  "published_at": "2026-11-11T16:09:41Z",
+  "notes": "Owner accounts and silver mesh on internal pages only. Homepage unchanged. Update from this panel; existing configured features remain available without reinitialization."
 }
