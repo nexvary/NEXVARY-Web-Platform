@@ -12,6 +12,28 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
   await page.locator('input[name=password]').fill('visual-fixture-only-password');
   await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
   await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/users?lang=en', { waitUntil: 'networkidle' });
+  await page.getByLabel('Name', { exact: true }).fill('Second QA Owner');
+  await page.getByLabel('Email', { exact: true }).fill(`second-owner-${info.project.name}@example.test`);
+  await page.getByLabel('Password', { exact: true }).fill('independent-fixture-password');
+  await page.getByLabel('Confirm password', { exact: true }).fill('independent-fixture-password');
+  await page.getByLabel('Role', { exact: true }).selectOption('owner');
+  await page.getByLabel('Your current password', { exact: true }).fill('visual-fixture-only-password');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.locator('tbody')).toContainText(`second-owner-${info.project.name}@example.test`);
+  const secondContext = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin });
+  const secondPage = await secondContext.newPage();
+  try {
+    await secondPage.goto('/secure-access/login');
+    await secondPage.locator('input[name=email]').fill(`second-owner-${info.project.name}@example.test`);
+    await secondPage.locator('input[name=password]').fill('independent-fixture-password');
+    await secondPage.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+    await secondPage.waitForURL(/secure-control/);
+    await expect(secondPage.locator('h1')).toContainText('Command Center');
+  } finally { await secondContext.close(); }
+  await page.goto('/secure-control/users?lang=ar', { waitUntil: 'networkidle' });
+  await page.screenshot({ path: `artifacts/screenshots/owner-accounts-ar-${info.project.name}.png`, fullPage: true });
   for (const locale of ['en', 'ar']) {
     await page.goto(`/secure-control?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toContainText('Command Center');
@@ -77,6 +99,12 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
       await Promise.all(Array.from(document.images).map(image => image.decode().catch(() => {})));
       await document.fonts.ready;
     });
+    if (path === '/') {
+      await expect(page.locator('link[href="/assets/silver-mesh.css"]')).toHaveCount(0);
+      await expect(page.locator('body')).not.toHaveClass(/nx-silver-mesh/);
+    } else {
+      await expect(page.locator('body')).toHaveClass(/nx-silver-mesh/);
+    }
     await page.screenshot({ path: `artifacts/screenshots/review-${path === '/' ? 'home' : path.slice(1)}-ar-${info.project.name}.png`, fullPage: true });
   }
   expect(errors).toEqual([]);

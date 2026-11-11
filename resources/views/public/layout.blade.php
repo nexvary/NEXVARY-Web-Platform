@@ -52,10 +52,11 @@
         ? ['resources/css/corporate.css', 'resources/js/public.ts']
         : ['resources/css/public.css', 'resources/css/corporate.css', 'resources/js/public.ts'])
     <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode([$organization, $website], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
+    @unless(request()->routeIs('home'))<link rel="stylesheet" href="/assets/silver-mesh.css">@endunless
     @stack('head')
 @if($extraSchema)<script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode($extraSchema, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) !!}</script>@endif
 </head>
-<body class="nc-site">
+<body class="nc-site{{ request()->routeIs('home') ? '' : ' nx-silver-mesh' }}">
 <a href="#main-content" class="nc-skip">{{ __($ar ? 'انتقل إلى المحتوى' : 'Skip to content') }}</a>
 <div class="nc-shell">
 <header class="nc-header" data-testid="site-header">

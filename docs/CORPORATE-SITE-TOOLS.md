@@ -29,3 +29,10 @@ Structured data saves additional truthful page content and safely encoded JSON-L
 ## Verification
 
 `CorporateSiteToolsTest` covers native identity and origin, all seven panels, role restrictions/disabled mode, real corporate SEO pages/translations with no network, visible escaped schema, domain challenge, consented scheduling, minimized/DNT-aware analytics, blocking and CLI recovery. Browser tests verify both corporate and independent modes in English/Arabic, desktop/mobile, including the expanded corporate owner menu and all operational panels.
+
+
+## Additional owners and silver mesh presentation
+
+In **Users / Owners & administrators**, an existing owner may create another owner or administrator with a unique email and a separate password (12–128 characters). Creation requires the acting owner's current password and an explicit attestation that the supplied email belongs to the trusted person. The new account is marked verified by that attestation; no email delivery is implied. Full owners can manage accounts and updates. Creation is rate limited and audited without passwords. Existing self-demotion and last-owner protections remain. No database migration is needed.
+
+Internal corporate pages and administration use a static, decorative silver/cyan SVG mesh and silver card frames. The public homepage does **not** load the mesh stylesheet or receive the opt-in class, in every locale. Its images, sections, existing CSS and content are unchanged. The texture has no scripts, motion or pointer-capturing overlays.

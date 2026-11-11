@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Support\Brand;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
+use App\Support\SecurityAudit;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -158,6 +160,31 @@ Route::prefix(config('nexvary.admin_prefix'))
 
             return Inertia::render('admin/users', ['users' => $users, 'currentUserId' => (int) $request->user()->id]);
         })->name('admin.users');
+
+        Route::post('/users', function (Request $request): RedirectResponse {
+            abort_unless($request->user()?->role === 'owner', 403);
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+            $validated = $request->validate([
+                'name' => ['required', 'string', 'max:120'],
+                'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+                'password' => ['required', 'string', 'min:12', 'max:128', 'confirmed'],
+                'role' => ['required', Rule::in(['viewer', 'editor', 'security', 'admin', 'owner'])],
+                'current_password' => ['required', 'current_password:web'],
+                'identity_confirmed' => ['accepted'],
+            ]);
+            DB::transaction(function () use ($request, $validated): void {
+                $account = User::query()->create([
+                    'name' => $validated['name'], 'email' => $validated['email'],
+                    'password' => $validated['password'], 'role' => $validated['role'],
+                    'is_admin' => in_array($validated['role'], ['security', 'admin', 'owner'], true),
+                    // Owner explicitly attests that the supplied identity is trusted.
+                    'email_verified_at' => now(),
+                ]);
+                SecurityAudit::record($request, 'admin.account.created', ['target_user_id' => $account->id, 'role' => $account->role]);
+            });
+
+            return back();
+        })->middleware('throttle:10,1')->name('admin.users.store');
 
         Route::post('/users/{user}/role', function (Request $request, int $user): RedirectResponse {
             abort_unless($request->user()?->role === 'owner', 403);
