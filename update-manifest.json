@@ -1,10 +1,10 @@
 {
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "commit": "b584503f795498f3941a2a5a439c0f8681891c7c",
-  "version": "1.0.704",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/730168570",
-  "sha256": "3d124d80152e743905ad66f5e851e3bf20457e91dda5659dcc4142a9208976e4",
-  "published_at": "2026-11-10T05:00:20Z",
-  "notes": "Verified stable release from commit b584503f795498f3941a2a5a439c0f8681891c7c"
+  "version": "1.0.705",
+  "commit": "57cfc60619c89d624a5d35dea2ad523c9741c3f4",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/734279472",
+  "sha256": "6a487f84e388140368a3abb9123e3d6fd55589ad708b57c66b7cd7cf5baa100a",
+  "published_at": "2026-11-11T05:33:56Z",
+  "notes": "Corporate SEO/security tools. After code installation, use Back up and initialize features in the Updates panel. No manual file upload required."
 }
