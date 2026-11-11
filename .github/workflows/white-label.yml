@@ -73,7 +73,7 @@ jobs:
           php "$runtime/site_app/artisan" key:generate --quiet
           printf '%s\n' 'disposable-installer-password' 'disposable-installer-password' | php "$runtime/site_app/artisan" white-label:install installer@example.test
           WHITE_LABEL_QA=1 php scripts/prepare-white-label-fixture.php "$runtime/site_app"
-          python3 scripts/build-white-label-update.py WhiteLabel-cPanel-Ready.zip 0.2.1-qa "${{ github.sha }}"
+          python3 scripts/build-white-label-update.py WhiteLabel-cPanel-Ready.zip 0.3.1-qa "${{ github.sha }}"
           WHITE_LABEL_QA=1 php scripts/test-white-label-upgrade.php "$runtime/site_app"
           NEXVARY_AUDIT_WEB_ROOT="$runtime/public_html" php -S 127.0.0.1:8000 -t "$runtime/public_html" scripts/audit-router.php > "$RUNNER_TEMP/white-label-server.log" 2>&1 &
           for i in {1..30}; do if curl -fsS http://127.0.0.1:8000/ > /dev/null; then break; fi; sleep 1; done

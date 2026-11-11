@@ -1,5 +1,7 @@
 # Commercial white label — 0.2.0 development verification
 
+Latest reliability extension: see [0.3 verification](WHITE-LABEL-0.3-VERIFICATION.md). This file retains the preceding baseline evidence.
+
 This supersedes the initial checkpoint. Development on `feature/white-label-commercial-v1`, PR #63. Original corporate production channel remains disabled in independent mode; no main merge or live deployment is performed.
 
 ## Implemented and locally tested

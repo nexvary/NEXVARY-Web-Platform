@@ -142,6 +142,9 @@ final class GoogleSearchConsole
                 'ctr' => (float) ($row['ctr'] ?? 0), 'position' => (float) ($row['position'] ?? 0),
             ])->all();
         }
+        $tokens = $this->vault->read('search_console');
+        $tokens['selected_property'] = $property;
+        $this->vault->save('search_console', $tokens);
         $this->vault->snapshot('search_console', $data);
 
         return $data;

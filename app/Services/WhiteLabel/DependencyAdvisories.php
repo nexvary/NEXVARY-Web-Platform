@@ -50,7 +50,7 @@ final class DependencyAdvisories
                 app(SecurityAlerts::class)->raise('dependency_advisory', 'warning', $id.'|'.$packages[$index]['package']['name']);
             }
         }
-        $data = ['source' => 'osv', 'ecosystem' => 'Packagist', 'package_count' => count($packages), 'skipped_packages' => $skipped, 'incomplete' => $incomplete, 'findings' => $findings];
+        $data = ['lock_fingerprint' => hash_file('sha256', $path), 'source' => 'osv', 'ecosystem' => 'Packagist', 'package_count' => count($packages), 'skipped_packages' => $skipped, 'incomplete' => $incomplete, 'findings' => $findings];
         app(IntegrationVault::class)->snapshot('dependencies_osv', $data);
 
         return $data;

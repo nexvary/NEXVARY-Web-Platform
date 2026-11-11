@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class BrandingController
 {
@@ -46,7 +47,14 @@ final class BrandingController
             $fields[$file] = ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=6000,max_height=6000'];
         }
         $fields['index_public_pages'] = ['required', 'boolean'];
-        $validated = $request->validate($fields);
+        try {
+            $validated = $request->validate($fields);
+        } catch (ValidationException $error) {
+            if (array_intersect(['logo_file', 'hero_file'], array_keys($error->errors())) !== [] && $request->allFiles() !== []) {
+                request()->attributes->set('white_label_upload_rejected', true);
+            }
+            throw $error;
+        }
         $profile = collect($validated)->except(['logo_file', 'hero_file', 'index_public_pages'])->map(fn ($value) => $value ?? '')->all();
         $profile['origin'] = rtrim($profile['origin'], '/');
         foreach (['logo', 'hero'] as $asset) {

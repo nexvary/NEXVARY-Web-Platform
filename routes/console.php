@@ -7,6 +7,7 @@ use App\Services\WhiteLabel\FileIntegrity;
 use App\Services\WhiteLabel\LocalSeoAudit;
 use App\Services\WhiteLabel\MigrationFingerprint;
 use App\Services\WhiteLabel\MonitoringSettings;
+use App\Services\WhiteLabel\ScheduledOperations;
 use App\Services\WhiteLabel\SecurityAlerts;
 use App\Services\WhiteLabel\SignedCommercialRelease;
 use App\Services\WhiteLabel\SiteScanQueue;
@@ -150,6 +151,7 @@ Artisan::command('white-label:maintenance', function (SecurityAlerts $alerts, Fi
     DB::table('white_label_alerts')->where('created_at', '<', now()->subDays(90))->delete();
     DB::table('white_label_seo_audits')->where('created_at', '<', now()->subDays(90))->delete();
     DB::table('white_label_provider_snapshots')->where('created_at', '<', now()->subDays(90))->delete();
+    DB::table('white_label_scheduled_runs')->where('created_at', '<', now()->subDays(90))->whereIn('status', ['completed', 'cancelled', 'failed'])->delete();
     DB::table('white_label_site_scans')->where('created_at', '<', now()->subDays(90))->whereIn('status', ['failed', 'completed'])->delete();
     DB::table('site_settings')->updateOrInsert(['key' => 'white_label.maintenance_at'], ['value' => now()->toIso8601String(), 'created_at' => now(), 'updated_at' => now()]);
     $this->info('Retention applied; alert emails sent: '.$sent);
@@ -157,7 +159,7 @@ Artisan::command('white-label:maintenance', function (SecurityAlerts $alerts, Fi
     return 0;
 })->purpose('Bounded alert delivery, integrity review and data retention');
 
-Schedule::command('white-label:maintenance')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('white-label:maintenance')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('white-label:seo-audit')->daily()->withoutOverlapping()->when(fn (): bool => Brand::enabled() && app(MonitoringSettings::class)->read()['scheduled_seo']);
 
 Artisan::command('white-label:scan-tick', function (SiteScanQueue $queue): int {
@@ -168,7 +170,7 @@ Artisan::command('white-label:scan-tick', function (SiteScanQueue $queue): int {
 
     return 0;
 })->purpose('Process one bounded authorized network check from the durable scan queue');
-Schedule::command('white-label:scan-tick')->everyMinute()->withoutOverlapping();
+Schedule::command('white-label:scan-tick')->everyMinute()->withoutOverlapping(5);
 
 Artisan::command('white-label:preflight', function (SystemHealth $health): int {
     $checks = $health->checks();
@@ -282,3 +284,15 @@ Artisan::command('white-label:update {archive?} {descriptor?} {signature?} {--ro
 
     return 0;
 })->purpose('Apply a signed code-only independent update, or restore the protected previous code backup');
+
+Artisan::command('white-label:scheduled-checks', function (ScheduledOperations $operations): int {
+    $queued = $operations->enqueueDaily();
+    $operations->tick();
+    if (Brand::enabled()) {
+        DB::table('site_settings')->updateOrInsert(['key' => 'white_label.scheduled_worker_at'], ['value' => now()->toIso8601String(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $this->info('Daily tasks newly queued: '.$queued);
+
+    return 0;
+})->purpose('Queue consented daily checks once and process one bounded scheduled task');
+Schedule::command('white-label:scheduled-checks')->everyMinute()->withoutOverlapping(5);

@@ -23,7 +23,7 @@ final class WhiteLabelMonitoringTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        config(['white-label.enabled' => true, 'white-label.name' => 'Atlas Systems', 'white-label.origin' => 'https://atlas.example']);
+        config(['mail.default' => 'smtp', 'white-label.enabled' => true, 'white-label.name' => 'Atlas Systems', 'white-label.origin' => 'https://atlas.example']);
     }
 
     private function owner(): User
@@ -124,6 +124,16 @@ final class WhiteLabelMonitoringTest extends TestCase
         $id = DB::table('white_label_alerts')->latest('id')->value('id');
         $this->actingAs($this->owner())->post('/secure-control/visitor-analytics/alerts/'.$id.'/acknowledge')->assertRedirect();
         $this->assertSame(0, $alerts->deliver());
+    }
+
+    public function test_scheduled_history_is_paginated_without_hiding_older_records(): void
+    {
+        for ($index = 0; $index < 31; $index++) {
+            DB::table('white_label_scheduled_runs')->insert(['task' => 'dependencies', 'origin' => 'https://atlas.example', 'scheduled_day' => now()->toDateString(), 'deduplication_key' => hash('sha256', 'fixture-'.$index), 'status' => 'completed', 'result_code' => 'snapshot_saved', 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $this->actingAs($this->owner())->get('/secure-control/visitor-analytics?lang=ar&schedule_page=2')->assertOk()
+            ->assertViewHas('scheduledRuns', fn ($paginator): bool => $paginator->currentPage() === 2 && $paginator->count() === 15 && $paginator->total() === 31)
+            ->assertSee('الصفحة 2 / 3')->assertSee('صفحات الفحوص المجدولة');
     }
 
     public function test_retention_removes_old_monitoring_data_but_keeps_current_data(): void

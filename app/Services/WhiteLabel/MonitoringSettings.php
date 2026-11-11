@@ -12,7 +12,7 @@ final class MonitoringSettings
     {
         $stored = DB::table('site_settings')->where('key', 'white_label.monitoring')->value('value');
 
-        return array_replace(['analytics' => false, 'detection' => false, 'request_limit' => 120, 'alert_email' => '', 'scheduled_seo' => false], $stored ? json_decode($stored, true, flags: JSON_THROW_ON_ERROR) : []);
+        return array_replace(['analytics' => false, 'detection' => false, 'request_limit' => 120, 'alert_email' => '', 'scheduled_seo' => false, 'scheduled_network' => false, 'scheduled_providers' => false, 'scheduled_dependencies' => false], $stored ? json_decode($stored, true, flags: JSON_THROW_ON_ERROR) : []);
     }
 
     public function save(array $settings): void

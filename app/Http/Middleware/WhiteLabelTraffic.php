@@ -63,16 +63,18 @@ final class WhiteLabelTraffic
             $decision === 'block' => 'policy_block',
             $decision === 'rate_limit' => 'request_rate',
             $failedLogin => 'login_failure',
+            $request->attributes->get('white_label_upload_rejected') === true => 'upload_rejected',
+            $status === 404 => 'endpoint_not_found',
             $status === 403 => 'authorization_denied',
             $decision === 'monitor' => 'policy_monitor',
             default => null,
         };
         if ($settings['detection'] && $kind) {
             DB::table('white_label_security_events')->insert(['kind' => $kind, 'actor_hash' => $hash, 'status' => $status, 'created_at' => now()]);
-            if (in_array($kind, ['login_failure', 'request_rate', 'authorization_denied'], true)) {
+            if (in_array($kind, ['login_failure', 'request_rate', 'authorization_denied', 'upload_rejected', 'endpoint_not_found'], true)) {
                 $key = 'white-label-signal:'.$kind.':'.$hash;
                 $attempts = RateLimiter::hit($key, 300);
-                if ($attempts >= 5) {
+                if ($attempts >= ($kind === 'endpoint_not_found' ? 10 : 5)) {
                     app(SecurityAlerts::class)->raise($kind, 'warning', $hash);
                 }
             }

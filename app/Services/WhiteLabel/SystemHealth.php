@@ -8,7 +8,7 @@ use App\Support\Brand;
 
 final class SystemHealth
 {
-    public const VERSION = '0.2.0-dev';
+    public const VERSION = '0.3.0-dev';
 
     public function checks(): array
     {

@@ -17,7 +17,7 @@ final class WhiteLabelSystemController
         return view('white-label.system', [
             'brand' => Brand::profile(), 'locale' => $request->query('lang') === 'ar' ? 'ar' : 'en', 'checks' => $health->checks(),
             'version' => SystemHealth::VERSION, 'license' => $license->status(),
-            'heartbeats' => DB::table('site_settings')->whereIn('key', ['white_label.maintenance_at', 'white_label.scan_worker_at'])->pluck('value', 'key'),
+            'heartbeats' => DB::table('site_settings')->whereIn('key', ['white_label.maintenance_at', 'white_label.scan_worker_at', 'white_label.scheduled_worker_at'])->pluck('value', 'key'),
             'pending' => DB::table('white_label_site_scans')->whereIn('status', ['queued', 'running'])->count(),
         ]);
     }

@@ -66,6 +66,14 @@ for (const locale of ['en', 'ar']) {
     const revoke = page.locator('h3').filter({ hasText: policyTarget }).locator('..').locator('form[action$="/revoke"]');
     await revoke.locator('button').click();
     await expect(page.locator('h3').filter({ hasText: policyTarget })).toHaveCount(0);
+    const settings = page.locator('form[action$="/visitor-analytics/settings"]');
+    for (const flag of ['scheduled_network', 'scheduled_providers', 'scheduled_dependencies']) await settings.locator(`input[type=checkbox][name=${flag}]`).check();
+    await settings.locator('button').click();
+    for (const flag of ['scheduled_network', 'scheduled_providers', 'scheduled_dependencies']) {
+      await expect(settings.locator(`input[type=checkbox][name=${flag}]`)).toBeChecked();
+      await settings.locator(`input[type=checkbox][name=${flag}]`).uncheck();
+    }
+    await settings.locator('button').click();
     expect((await request.get('/safescan')).status()).toBe(404);
   });
 }

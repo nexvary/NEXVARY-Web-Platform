@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\WhiteLabel\FileIntegrity;
+use App\Services\WhiteLabel\SecurityHealthAssessment;
 use App\Support\Brand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +25,12 @@ final class WhiteLabelSecurityController
             'mfa_available' => in_array(Features::twoFactorAuthentication(), config('fortify.features', []), true),
         ];
 
+        $state = $integrity->compare();
+        $assessment = app(SecurityHealthAssessment::class)->evaluate($checks, $state);
+
         return view('white-label.security', [
             'brand' => Brand::profile(), 'locale' => $request->query('lang') === 'ar' ? 'ar' : 'en',
-            'checks' => $checks, 'integrity' => $integrity->compare(),
+            'checks' => $checks, 'integrity' => $state, 'assessment' => $assessment,
             // Read only explicit safe columns, never arbitrary event metadata.
             'events' => DB::table('security_audit_events')->latest('created_at')->paginate(30, ['event', 'method', 'created_at']),
         ]);

@@ -37,6 +37,7 @@ Route::prefix(config('nexvary.admin_prefix'))->middleware(['auth', 'verified', '
     Route::post('/visitor-analytics/settings', [WhiteLabelMonitoringController::class, 'settings'])->name('admin.white-label.monitoring.settings');
     Route::post('/visitor-analytics/policies', [WhiteLabelMonitoringController::class, 'policy'])->name('admin.white-label.policy');
     Route::post('/visitor-analytics/policies/{id}/revoke', [WhiteLabelMonitoringController::class, 'revoke'])->whereNumber('id')->name('admin.white-label.policy.revoke');
+    Route::post('/visitor-analytics/deliveries/{id}/retry', [WhiteLabelMonitoringController::class, 'retry'])->whereNumber('id')->name('admin.white-label.delivery.retry');
     Route::post('/visitor-analytics/alerts/{id}/acknowledge', [WhiteLabelMonitoringController::class, 'acknowledge'])->whereNumber('id')->name('admin.white-label.alert.acknowledge');
     Route::get('/security-center', [WhiteLabelSecurityController::class, 'index'])->name('admin.white-label.security');
     Route::get('/seo-intelligence', [WhiteLabelSeoController::class, 'index'])->name('admin.white-label.seo');
@@ -45,3 +46,6 @@ Route::prefix(config('nexvary.admin_prefix'))->middleware(['auth', 'verified', '
     Route::post('/branding', [BrandingController::class, 'update'])->name('admin.branding.save');
     Route::post('/branding/page', [BrandingController::class, 'page'])->name('admin.branding.page');
 });
+
+// Explicit fallback keeps unknown GET requests observable without recording their raw paths.
+Route::fallback(fn () => abort(404))->name('platform.unmatched');
