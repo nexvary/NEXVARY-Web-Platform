@@ -42,7 +42,8 @@ for (const locale of ['en', 'ar']) {
       if (index > 0) expect(rows[index].top).toBeGreaterThanOrEqual(rows[index - 1].bottom);
     }
     expect(await ownerMenu.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBeTruthy();
-    await page.screenshot({ path: `artifacts/white-label/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: true });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.screenshot({ path: `artifacts/white-label/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: false });
     if (mobileMenu) await page.keyboard.press('Escape');
     await page.setViewportSize(originalViewport);
     await page.goto(`/secure-control/branding?lang=${locale}`, { waitUntil: 'networkidle' });
