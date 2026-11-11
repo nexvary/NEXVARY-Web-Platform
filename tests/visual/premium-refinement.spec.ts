@@ -37,6 +37,20 @@ for (const locale of ['en', 'ar']) {
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
       await expect(page.locator('main#main-content')).toHaveCount(1);
       await expect(page.locator('h1')).toHaveCount(1);
+      if (path === '/') {
+        await expect(page.locator('link[href="/assets/arabic-typography.css"]')).toHaveCount(0);
+      } else if (locale === 'ar') {
+        const loaded = await page.evaluate(async () => {
+          const body = await document.fonts.load('400 18px NexvaryKufi', 'نص عربي واضح');
+          const heading = await document.fonts.load('400 32px NexvaryDiwani', 'عن الشركة');
+          await document.fonts.ready;
+          return [body, heading].map(fonts => fonts.length > 0 && fonts.every(font => font.status === 'loaded'));
+        });
+        expect(loaded).toEqual([true, true]);
+        await expect(page.locator('body')).toHaveCSS('font-family', /NexvaryKufi/);
+        await expect(page.locator('h1')).toHaveCSS('font-family', /NexvaryDiwani/);
+      }
+
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), path).toBeTruthy();
       await expect(page.locator('.nc-footer a[href*="github.com"]')).toHaveCount(0);
       await expect(page.locator('.nc-footer-card')).toHaveCount(14);

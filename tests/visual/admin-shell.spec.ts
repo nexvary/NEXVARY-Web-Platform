@@ -82,6 +82,14 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
     for (const workspace of ['seo-intelligence', 'security-center', 'visitor-analytics', 'integrations', 'site-assessment', 'system-health', 'structured-data']) {
       const response = await page.goto(`/secure-control/${workspace}?lang=${locale}`, { waitUntil: 'networkidle' });
       expect(response?.status()).toBe(200);
+      if (locale === 'ar') {
+        await page.evaluate(async () => {
+          await Promise.all([document.fonts.load('400 18px NexvaryKufi', 'نص عربي'), document.fonts.load('400 32px NexvaryDiwani', 'عنوان عربي')]);
+          await document.fonts.ready;
+        });
+        await expect(page.locator('h1')).toHaveCSS('font-family', /NexvaryDiwani/);
+      }
+
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
       await expect(page).toHaveTitle(/NEXVARY/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();

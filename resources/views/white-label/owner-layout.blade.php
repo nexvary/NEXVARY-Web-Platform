@@ -20,9 +20,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark">
 <title>{{ $brand['name'] }} — {{ $heading }}</title>
 <link rel="stylesheet" href="/assets/white-label/theme.css"><link rel="stylesheet" href="/assets/white-label/intelligence.css"><link rel="stylesheet" href="/assets/white-label/owner.css">
-<link rel="stylesheet" href="/assets/silver-mesh.css">
+<link rel="stylesheet" href="/assets/silver-mesh.css"><link rel="stylesheet" href="/assets/arabic-typography.css">
 </head>
-<body class="owner-tools" data-module="{{ $module }}">
+<body class="owner-tools nx-arabic-type" data-module="{{ $module }}">
 <a class="skip" href="#content">{{ $ar ? 'انتقل إلى المحتوى' : 'Skip to content' }}</a>
 <aside class="owner-sidebar">
 <a class="owner-brand" href="{{ $back }}"><img src="{{ $brand['logo'] }}" width="46" height="46" alt=""><span>{{ $brand['name'] }}<small>{{ $ar ? 'لوحة المالك' : 'Owner workspace' }}</small></span></a>

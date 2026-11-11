@@ -65,8 +65,8 @@ final class OwnerAccountsTest extends TestCase
     {
         $this->withoutVite();
         foreach (['en', 'ar'] as $locale) {
-            $this->followingRedirects()->get('/?lang='.$locale)->assertOk()->assertDontSee('/assets/silver-mesh')->assertSee('<body class="nc-site">', false);
-            $this->followingRedirects()->get('/about?lang='.$locale)->assertOk()->assertSee('/assets/silver-mesh.css')->assertSee('nc-site nx-silver-mesh');
+            $this->followingRedirects()->get('/?lang='.$locale)->assertOk()->assertDontSee('/assets/silver-mesh')->assertDontSee('/assets/arabic-typography')->assertSee('<body class="nc-site">', false);
+            $this->followingRedirects()->get('/about?lang='.$locale)->assertOk()->assertSee('/assets/silver-mesh.css')->assertSee('/assets/arabic-typography.css')->assertSee('nc-site nx-silver-mesh');
         }
     }
 }

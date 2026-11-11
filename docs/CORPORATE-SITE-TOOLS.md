@@ -36,3 +36,8 @@ Structured data saves additional truthful page content and safely encoded JSON-L
 In **Users / Owners & administrators**, an existing owner may create another owner or administrator with a unique email and a separate password (12–128 characters). Creation requires the acting owner's current password and an explicit attestation that the supplied email belongs to the trusted person. The new account is marked verified by that attestation; no email delivery is implied. Full owners can manage accounts and updates. Creation is rate limited and audited without passwords. Existing self-demotion and last-owner protections remain. No database migration is needed.
 
 Internal corporate pages and administration use a static, decorative silver/cyan SVG mesh and silver card frames. The public homepage does **not** load the mesh stylesheet or receive the opt-in class, in every locale. Its images, sections, existing CSS and content are unchanged. The texture has no scripts, motion or pointer-capturing overlays.
+
+
+## Arabic typography
+
+Internal Arabic pages and owner administration use self-hosted Noto Kufi Arabic for body/UI text and Layla Diwani for semantic headings h1–h6. Diwani is a single regular weight; no synthetic bold is applied. Heading line height allows the calligraphic strokes to fit. Latin glyphs use fallback fonts through Arabic-only unicode ranges. Font sources and original OFL notices are retained in public/assets/fonts. There are no external font CDN requests. The homepage does not load the typography stylesheet, in either language.
