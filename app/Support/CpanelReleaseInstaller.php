@@ -19,6 +19,12 @@ final class CpanelReleaseInstaller
         private readonly string $webRoot,
         private readonly string $workRoot,
         private readonly Closure $healthCheck,
+        private readonly string $packageApp = 'nexvary_app',
+        private readonly string $project = 'nexvary/NEXVARY-Web-Platform',
+        private readonly string $format = self::FORMAT,
+        private readonly string $manifestName = 'NEXVARY-UPDATE.json',
+        private readonly string $markerName = 'NEXVARY-RELEASE.json',
+        private readonly string $fallbackVersion = '0.1.0-dev',
     ) {}
 
     public function install(string $archive, array $release): array
@@ -36,11 +42,11 @@ final class CpanelReleaseInstaller
                 }
                 $targets[$target] = ['source' => $job.'/stage/'.$name, 'hash' => $hash];
             }
-            if (! is_file($job.'/stage/nexvary_app/vendor/autoload.php')) {
+            if (! is_file($job.'/stage/'.$this->packageApp.'/vendor/autoload.php')) {
                 throw new RuntimeException('Complete production vendor is required.');
             }
-            $marker = $this->appRoot.'/NEXVARY-RELEASE.json';
-            $this->json($job.'/new-marker.json', ['version' => $manifest['version'], 'commit' => $manifest['commit'], 'format' => self::FORMAT]);
+            $marker = $this->appRoot.'/'.$this->markerName;
+            $this->json($job.'/new-marker.json', ['version' => $manifest['version'], 'commit' => $manifest['commit'], 'format' => $this->format]);
             $targets[$marker] = ['source' => $job.'/new-marker.json', 'hash' => hash_file('sha256', $job.'/new-marker.json')];
             $required = array_sum(array_map(static fn ($item) => filesize($item['source']), $targets));
             $free = disk_free_space($this->workRoot);
@@ -69,7 +75,7 @@ final class CpanelReleaseInstaller
                     throw new RuntimeException('Cannot back up vendor.');
                 }
                 $moved = true;
-                if (! rename($job.'/stage/nexvary_app/vendor', $this->appRoot.'/vendor')) {
+                if (! rename($job.'/stage/'.$this->packageApp.'/vendor', $this->appRoot.'/vendor')) {
                     throw new RuntimeException('Cannot install complete vendor.');
                 }
                 foreach ($targets as $target => $item) {
@@ -145,9 +151,9 @@ final class CpanelReleaseInstaller
 
     public function version(): string
     {
-        $path = $this->appRoot.'/NEXVARY-RELEASE.json';
+        $path = $this->appRoot.'/'.$this->markerName;
 
-        return is_file($path) ? (json_decode((string) file_get_contents($path), true)['version'] ?? '0.1.0-dev') : '0.1.0-dev';
+        return is_file($path) ? (json_decode((string) file_get_contents($path), true)['version'] ?? $this->fallbackVersion) : $this->fallbackVersion;
     }
 
     private function locked(Closure $operation): array
@@ -182,12 +188,12 @@ final class CpanelReleaseInstaller
             throw new RuntimeException('Invalid ZIP.');
         }
         try {
-            $raw = $zip->getFromName('NEXVARY-UPDATE.json');
+            $raw = $zip->getFromName($this->manifestName);
             if (! is_string($raw) || strlen($raw) > 4 * 1024 * 1024) {
                 throw new RuntimeException('Missing v2 package manifest.');
             }
             $m = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
-            if (($m['format'] ?? '') !== self::FORMAT || ($m['project'] ?? '') !== 'nexvary/NEXVARY-Web-Platform'
+            if (($m['format'] ?? '') !== $this->format || ($m['project'] ?? '') !== $this->project
                 || ($m['version'] ?? '') !== $release['available_version'] || ($m['commit'] ?? '') !== $release['commit']
                 || ($m['migrations'] ?? true) !== false || ! is_array($m['entries'] ?? null) || count($m['entries']) > 20000) {
                 throw new RuntimeException('Incompatible release manifest.');
@@ -197,7 +203,7 @@ final class CpanelReleaseInstaller
             $markers = 0;
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $name = $zip->getNameIndex($i);
-                if ($name === 'NEXVARY-UPDATE.json') {
+                if ($name === $this->manifestName) {
                     if (++$markers !== 1) {
                         throw new RuntimeException('Duplicate package manifest.');
                     }
@@ -246,13 +252,17 @@ final class CpanelReleaseInstaller
 
     private function target(string $name): string
     {
+        $prefix = preg_quote($this->packageApp, '~');
+        if ($this->packageApp !== 'nexvary_app' && $name === 'public_html/.htaccess') {
+            throw new RuntimeException('Installation-specific redirect configuration is preserved.');
+        }
         if (str_contains($name, '\\') || str_contains($name, "\0") || in_array('..', explode('/', $name), true)
             || in_array('.', explode('/', $name), true)
-            || ! preg_match('~^(nexvary_app/(app|bootstrap|config|lang|resources|routes|vendor)/[A-Za-z0-9_./-]+|nexvary_app/(artisan|composer.json|composer.lock)|nexvary_app/public/build/[A-Za-z0-9_./-]+|public_html/(assets/|build/)[A-Za-z0-9_./-]+|public_html/(favicon.ico|apple-touch-icon.png|site.webmanifest|\.htaccess))$~D', $name)
-            || str_starts_with($name, 'nexvary_app/bootstrap/cache/')) {
+            || ! preg_match('~^('.$prefix.'/(app|bootstrap|config|lang|resources|routes|vendor)/[A-Za-z0-9_./-]+|'.$prefix.'/(artisan|composer.json|composer.lock)|'.$prefix.'/public/build/[A-Za-z0-9_./-]+|public_html/(assets/|build/)[A-Za-z0-9_./-]+|public_html/(favicon.ico|apple-touch-icon.png|site.webmanifest|\.htaccess))$~D', $name)
+            || str_starts_with($name, $this->packageApp.'/bootstrap/cache/')) {
             throw new RuntimeException('Protected or unsafe update path.');
         }
-        $target = str_starts_with($name, 'nexvary_app/') ? $this->appRoot.'/'.substr($name, 12) : $this->webRoot.'/'.substr($name, 12);
+        $target = str_starts_with($name, $this->packageApp.'/') ? $this->appRoot.'/'.substr($name, strlen($this->packageApp) + 1) : $this->webRoot.'/'.substr($name, 12);
         $this->assertInsideRoots($target);
 
         return $target;

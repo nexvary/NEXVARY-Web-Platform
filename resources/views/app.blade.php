@@ -10,9 +10,10 @@
     <title inertia>{{ config('app.name', 'NEXVARY') }}</title>
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/css/corporate.css', 'resources/js/app.tsx'])
+    @if(request()->getPathInfo() !== '/')<link rel="stylesheet" href="/assets/silver-mesh.css"><link rel="stylesheet" href="/assets/arabic-typography.css">@endif
     @inertiaHead
 </head>
-<body class="antialiased">
+<body class="antialiased{{ request()->getPathInfo() === '/' ? '' : ' nx-silver-mesh nx-arabic-type' }}">
     @inertia
 </body>
 </html>

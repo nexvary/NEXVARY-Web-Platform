@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\WhiteLabel\AccessPolicy;
+use App\Support\Brand;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -30,12 +32,14 @@ final class FortifyServiceProvider extends ServiceProvider
             $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
             if ($user === null || ! Hash::check($password, (string) $user->password)) {
+                request()->attributes->set('white_label_login_failed', true);
                 throw ValidationException::withMessages([
                     'email' => 'The email address or password is incorrect.',
                 ]);
             }
 
             if (! $user->is_admin) {
+                request()->attributes->set('white_label_login_failed', true);
                 throw ValidationException::withMessages([
                     'email' => 'This account does not have administrative access.',
                 ]);
@@ -44,8 +48,17 @@ final class FortifyServiceProvider extends ServiceProvider
             return $user;
         });
 
-        RateLimiter::for('login', function (Request $request): Limit {
+        RateLimiter::for('login', function (Request $request): Limit|array {
             $key = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
+
+            if (Brand::enabled()) {
+                $ip = app(AccessPolicy::class)->ip($request);
+
+                return [
+                    Limit::perMinute(5)->by(hash_hmac('sha256', $key, (string) config('app.key'))),
+                    Limit::perMinute(20)->by('independent-login-ip:'.hash_hmac('sha256', $ip, (string) config('app.key'))),
+                ];
+            }
 
             return Limit::perMinute(5)->by($key);
         });

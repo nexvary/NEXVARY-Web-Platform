@@ -17,7 +17,7 @@ final class Brand
     public static function profile(): array
     {
         if (! self::enabled()) {
-            return ['enabled' => false, 'name' => 'NEXVARY', 'logo' => '/assets/corporate/seal-nav.webp'];
+            return ['enabled' => false, 'name' => 'NEXVARY', 'legal_name' => 'Nexvary Inc', 'origin' => 'https://nexvary.com', 'logo' => '/assets/corporate/seal-nav.webp', 'email' => config('nexvary.social.email'), 'phone' => '', 'fax' => '', 'tagline' => '', 'hero' => '', 'accent' => '#d6b66b', 'background' => '#0a0a0a'];
         }
 
         $defaults = [
@@ -42,16 +42,21 @@ final class Brand
 
     public static function paths(): array
     {
-        return ['/' => ['Home', 'الرئيسية'], '/about' => ['Company', 'الشركة'],
+        $paths = ['/' => ['Home', 'الرئيسية'], '/about' => ['Company', 'الشركة'],
             '/services' => ['Services', 'الخدمات'], '/research' => ['Research', 'الأبحاث'],
             '/contact' => ['Contact', 'تواصل معنا'], '/privacy' => ['Privacy Policy', 'سياسة الخصوصية'],
             '/terms' => ['Terms of Use', 'شروط الاستخدام']];
+        if (! self::enabled()) {
+            $paths += ['/our-work' => ['Our Work', 'أعمالنا'], '/apps' => ['Apps', 'التطبيقات'], '/safescan' => ['SafeScan', 'SafeScan'], '/cybersecurity' => ['Cybersecurity', 'الأمن السيبراني'], '/artificial-intelligence' => ['Artificial Intelligence', 'الذكاء الاصطناعي']];
+        }
+
+        return $paths;
     }
 
     public static function page(string $path, string $locale): array
     {
         $key = self::pageKey($path, $locale);
-        $stored = Schema::hasTable('site_settings') ? DB::table('site_settings')->where('key', $key)->value('value') : null;
+        $stored = self::enabled() && Schema::hasTable('site_settings') ? DB::table('site_settings')->where('key', $key)->value('value') : null;
         if (is_string($stored)) {
             return json_decode($stored, true, flags: JSON_THROW_ON_ERROR);
         }
@@ -70,6 +75,9 @@ final class Brand
 
     public static function locales(string $path): array
     {
+        if (! self::enabled()) {
+            return PublicLocales::forPath($path);
+        }
         $locales = ['en', 'ar'];
         foreach (['tr', 'ru', 'de', 'it', 'es'] as $locale) {
             if (Schema::hasTable('site_settings') && DB::table('site_settings')->where('key', self::pageKey($path, $locale))->exists()) {

@@ -16,7 +16,9 @@ require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 foreach (['desktop', 'mobile'] as $device) {
-    User::query()->create(['name' => 'Atlas Owner', 'email' => 'qa-'.$device.'@example.test', 'password' => Hash::make('disposable-white-label-password'), 'role' => 'owner', 'is_admin' => true, 'email_verified_at' => now()]);
+    foreach (['en', 'ar'] as $language) {
+        User::query()->create(['name' => 'Atlas Owner', 'email' => 'qa-'.$device.'-'.$language.'@example.test', 'password' => Hash::make('disposable-white-label-password'), 'role' => 'owner', 'is_admin' => true, 'email_verified_at' => now()]);
+    }
 }
 foreach (['name' => 'Atlas Systems', 'legal_name' => 'Atlas Systems Limited', 'email' => 'hello@atlas.example', 'origin' => 'https://atlas.example', 'tagline' => 'Research with purpose'] as $key => $value) {
     DB::table('site_settings')->updateOrInsert(['key' => 'brand.'.$key], ['value' => $value, 'created_at' => now(), 'updated_at' => now()]);

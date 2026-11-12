@@ -20,8 +20,9 @@ export function AdminNav({ active = 'Overview' }: { active?: string }) {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const brandProfile = useBrand();
-  const page = usePage<{ locale?: string; adminPrefix?: string }>();
+  const page = usePage<{ locale?: string; adminPrefix?: string; canManageBrand?: boolean; canManageSiteTools?: boolean }>();
   const ar = page.props.locale === 'ar';
+  const canManageSiteTools = page.props.canManageSiteTools === true;
   const prefix = page.props.adminPrefix ?? '/secure-control';
   const current = page.url.split('?')[0].replace(/\/$/, '');
   const [open, setOpen] = useState(false);
@@ -50,7 +51,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, []);
   const close = () => { setOpen(false); trigger.current?.focus(); };
   const navigation = <nav aria-label={t('Administration', 'إدارة الموقع')}>
-    {groups.map(group => <section className="nx-admin-nav-group" key={group.en}>
+    {groups.filter(group => group.items.some(item => !brandProfile.enabled || !['safescan','updates','deployments','our-work','settings','languages','content'].includes(item[2]))).map(group => <section className="nx-admin-nav-group" key={group.en}>
       <h2>{t(group.en, group.ar)}</h2>
       {group.items.filter(item => !brandProfile.enabled || !['safescan','updates','deployments','our-work','settings','languages','content'].includes(item[2])).map(([en, arabic, path, icon]) => {
         const href = `${prefix}/${path}`;
@@ -59,7 +60,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>;
       })}
     </section>)}
-    {brandProfile.enabled && <a href={`${prefix}/branding`}><AdminIcon name="settings" /><span>{t('Brand identity & content', 'هوية الشركة والمحتوى')}</span></a>}
+    {canManageSiteTools && <section className="nx-admin-nav-group">
+      <h2>{t('Site management', 'إدارة الموقع')}</h2>
+      {[
+        ['System health & licensing', 'حالة النظام والترخيص', 'system-health', 'settings'],
+        ['Site assessment', 'فحص الموقع', 'site-assessment', 'safescan'],
+        ['Provider integrations', 'ربط الخدمات', 'integrations', 'connections'],
+        ['Analytics & alerts', 'الزيارات والتنبيهات', 'visitor-analytics', 'audit'],
+        ['Security Center', 'مركز الأمان', 'security-center', 'security'],
+        ['SEO Intelligence', 'تدقيق SEO', 'seo-intelligence', 'overview'],
+        ['Brand identity & content', 'هوية الشركة والمحتوى', 'branding', 'settings'],
+      ].filter(item => brandProfile.enabled || item[2] !== 'branding').map(([en, arabic, path, icon]) => <a key={path} href={`${prefix}/${path}`} onClick={close} aria-current={current === `${prefix}/${path}` ? 'page' : undefined}>
+        <AdminIcon name={icon} /><span>{t(en, arabic)}</span>
+      </a>)}
+    </section>}
   </nav>;
   const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src={brandProfile.logo} width="48" height="48" alt="" /><span>{brandProfile.name}<small>{t('Administration', 'لوحة الإدارة')}</small></span></Link>;
   return <div className="nx-admin-shell" dir={ar ? 'rtl' : 'ltr'}>

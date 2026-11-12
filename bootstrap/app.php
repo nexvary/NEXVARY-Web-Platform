@@ -8,6 +8,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseCspNonce;
 use App\Http\Middleware\WhiteLabelSurface;
+use App\Http\Middleware\WhiteLabelTraffic;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -41,9 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
             UseCspNonce::class,
             SecurityHeaders::class,
             HandleInertiaRequests::class,
+            WhiteLabelTraffic::class,
             WhiteLabelSurface::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Central exception reporting hooks are added in the observability phase.
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'token', 'api_key', 'code']);
     })->create();

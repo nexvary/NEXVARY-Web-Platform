@@ -27,6 +27,7 @@ final class ReleaseUpdater
             'can_rollback' => $this->installer()->latest() !== [],
             'admin_prefix' => '/'.trim((string) config('nexvary.admin_prefix'), '/'),
             'locale' => app()->getLocale(),
+            'tools_schema_state' => app(CorporateToolsBootstrap::class)->state(),
         ];
     }
 

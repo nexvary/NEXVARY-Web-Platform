@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use App\Support\Brand;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
+use App\Support\SecurityAudit;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +18,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Process\Process;
 
 Route::post('/locale/{locale}', function (Request $request, string $locale): RedirectResponse {
     abort_unless(in_array($locale, config('nexvary.languages', ['en']), true), 404);
@@ -157,6 +161,31 @@ Route::prefix(config('nexvary.admin_prefix'))
             return Inertia::render('admin/users', ['users' => $users, 'currentUserId' => (int) $request->user()->id]);
         })->name('admin.users');
 
+        Route::post('/users', function (Request $request): RedirectResponse {
+            abort_unless($request->user()?->role === 'owner', 403);
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+            $validated = $request->validate([
+                'name' => ['required', 'string', 'max:120'],
+                'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+                'password' => ['required', 'string', 'min:12', 'max:128', 'confirmed'],
+                'role' => ['required', Rule::in(['viewer', 'editor', 'security', 'admin', 'owner'])],
+                'current_password' => ['required', 'current_password:web'],
+                'identity_confirmed' => ['accepted'],
+            ]);
+            DB::transaction(function () use ($request, $validated): void {
+                $account = User::query()->create([
+                    'name' => $validated['name'], 'email' => $validated['email'],
+                    'password' => $validated['password'], 'role' => $validated['role'],
+                    'is_admin' => in_array($validated['role'], ['security', 'admin', 'owner'], true),
+                    // Owner explicitly attests that the supplied identity is trusted.
+                    'email_verified_at' => now(),
+                ]);
+                SecurityAudit::record($request, 'admin.account.created', ['target_user_id' => $account->id, 'role' => $account->role]);
+            });
+
+            return back();
+        })->middleware('throttle:10,1')->name('admin.users.store');
+
         Route::post('/users/{user}/role', function (Request $request, int $user): RedirectResponse {
             abort_unless($request->user()?->role === 'owner', 403);
             $validated = $request->validate(['role' => ['required', Rule::in(['viewer', 'editor', 'security', 'admin', 'owner'])]]);
@@ -230,6 +259,7 @@ Route::prefix(config('nexvary.admin_prefix'))
                 'checked' => $request->session()->get('update.checked'),
                 'result' => $request->session()->get('update.result'),
                 'error' => $request->session()->get('update.error'),
+                'toolsInitialized' => (bool) $request->session()->get('update.tools_initialized'),
             ]);
         })->name('admin.updates');
 
@@ -265,6 +295,25 @@ Route::prefix(config('nexvary.admin_prefix'))
                 return back()->with('update.error', 'Update did not complete. Inspect the site and protected recovery log before retrying; maintenance may remain enabled.');
             }
         })->middleware('password.confirm')->name('admin.updates.install');
+
+        Route::post('/updates/initialize-tools', function (Request $request): RedirectResponse {
+            abort_unless($request->user()?->role === 'owner' && ! Brand::enabled(), 403);
+            try {
+                $binary = (string) (config('updates.php_binary') ?: (PHP_SAPI === 'cli' ? PHP_BINARY : dirname(PHP_BINARY).'/php'));
+                $worker = new Process([$binary, base_path('artisan'), 'site-tools:initialize'], base_path());
+                $worker->setTimeout(180);
+                @set_time_limit(200);
+                if ($worker->run() !== 0) {
+                    throw new RuntimeException('Module initialization worker failed. Inspect protected update storage before retrying.');
+                }
+
+                return back()->with('update.tools_initialized', true);
+            } catch (Throwable $failure) {
+                report($failure);
+
+                return back()->with('update.error', 'Initialization did not complete. No customer tables are migrated by this operation; inspect the protected backup and maintenance state before retrying.');
+            }
+        })->middleware('password.confirm')->name('admin.updates.initialize-tools');
 
         Route::post('/updates/rollback', function (ReleaseUpdater $updater): RedirectResponse {
             abort_unless(request()->user()?->role === 'owner', 403);

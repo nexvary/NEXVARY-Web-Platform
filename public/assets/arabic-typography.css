@@ -1,0 +1,10 @@
+/* Self-hosted original fonts, Arabic glyphs only; this stylesheet is never loaded by the homepage. */
+@font-face{font-family:NexvaryKufi;src:url('/assets/fonts/nexvary-kufi.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-089F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:NexvaryDiwani;size-adjust:160%;src:url('/assets/fonts/layla-diwani.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-089F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+html:lang(ar) body.nx-arabic-type,html:lang(ar) body.nx-arabic-type .nx-admin-shell{font-family:NexvaryKufi,Tahoma,Arial,sans-serif}
+html:lang(ar) .nx-arabic-type :is(input,select,textarea,button){font-family:inherit}
+:lang(ar) .nx-arabic-type :is(h1,h2,h3,h4,h5,h6,.nx-arabic-heading,.nx-tool-card strong,.setting-copy>strong),.nx-arabic-type:lang(ar) :is(h1,h2,h3,h4,h5,h6,.nx-arabic-heading,.nx-tool-card strong,.setting-copy>strong){font-family:NexvaryDiwani,NexvaryKufi,Tahoma,Arial,sans-serif;font-synthesis:none;letter-spacing:normal;line-height:1.8;overflow:visible}
+:lang(ar) .nx-arabic-type :is(h1,h2,h3,h4,h5,h6,.nx-arabic-heading,.nx-tool-card strong,.setting-copy>strong) :is(span,a){font-family:inherit;font-weight:inherit}
+:lang(ar) .nx-arabic-type .nx-admin-nav-group h2{font-size:20px;line-height:1.65;letter-spacing:0}
+:lang(ar) .nx-arabic-type :is(p,label,td,th){line-height:1.9}
+:lang(ar) .nx-arabic-type :is(input,textarea,select,button){line-height:1.65}

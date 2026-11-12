@@ -26,7 +26,7 @@ export default function SiteShell({ children }: PropsWithChildren) {
   };
 
   return (
-    <div className="nx-page">
+    <div className={isHome ? "nx-page" : "nx-page nx-silver-mesh"}>
       <header className="nx-topbar" data-testid="site-header">
         <Link className="nx-brand" href="/" aria-label="NEXVARY home">
           <img src="/assets/corporate/seal-nav.webp" width="56" height="56" alt="" />
