@@ -1,10 +1,10 @@
 {
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "version": "1.0.707",
-  "commit": "f7c3964aca4183955425e6e466baf9cb8021c57f",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/736082001",
-  "sha256": "605611139575fa8c257b272e9a52f9955453da51b01ac4b57c9965e48521cd27",
-  "published_at": "2026-11-11T16:09:41Z",
-  "notes": "Owner accounts and silver mesh on internal pages only. Homepage unchanged. Update from this panel; existing configured features remain available without reinitialization."
+  "version": "1.0.708",
+  "commit": "f3deabfbc8fbfec7106bc8c9c7bdd1bbeef1499d",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/738147573",
+  "sha256": "cf9fa461d1e5ecfd412b0dc6b21b55ea5398d338a8b5b690c0f3011dc88fc5e9",
+  "published_at": "2026-11-12T05:04:42Z",
+  "notes": "Arabic Kufi and Diwani typography on internal pages only. Homepage unchanged. Update from this panel; existing configured features remain available without reinitialization."
 }
