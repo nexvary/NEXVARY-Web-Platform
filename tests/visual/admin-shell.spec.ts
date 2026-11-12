@@ -37,6 +37,10 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
   for (const locale of ['en', 'ar']) {
     await page.goto(`/secure-control?lang=${locale}`, { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toContainText('Command Center');
+    if (locale === 'ar') {
+      await expect(page.locator('.nx-tool-card strong').first()).toHaveCSS('font-family', /NexvaryDiwani/);
+      await page.evaluate(() => document.fonts.ready);
+    }
     const originalViewport = page.viewportSize()!;
     if (info.project.name === 'desktop') await page.setViewportSize({ width: 1600, height: 1500 });
     await page.screenshot({ path: `artifacts/screenshots/owner-dashboard-${locale}-${info.project.name}.png`, fullPage: false });
