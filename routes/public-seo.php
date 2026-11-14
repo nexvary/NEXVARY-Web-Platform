@@ -59,7 +59,7 @@ Route::post('/contact', function (Request $request): RedirectResponse {
 Route::get('/our-work', function () {
     $development = DevelopmentShowcase::projects();
     $apps = Schema::hasTable('portfolio_apps')
-        ? DB::table('portfolio_apps')->where('is_published', true)->whereNotIn('slug', $development->keys())->orderByDesc('published_at')->orderByDesc('id')->get()
+        ? DB::table('portfolio_apps')->where('is_published', true)->where('visibility', 'public')->whereNotIn('slug', $development->keys())->orderByDesc('published_at')->orderByDesc('id')->get()
         : collect();
 
     return view('public.our-work.index', ['apps' => $development->values()->concat($apps)]);
@@ -70,7 +70,7 @@ Route::get('/our-work/{slug}', function (string $slug) {
         return view('public.our-work.show', ['app' => $project]);
     }
     abort_unless(Schema::hasTable('portfolio_apps'), 404);
-    $app = DB::table('portfolio_apps')->where('slug', $slug)->where('is_published', true)->first();
+    $app = DB::table('portfolio_apps')->where('slug', $slug)->where('is_published', true)->where('visibility', 'public')->first();
     abort_if($app === null, 404);
 
     $app->screenshots = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($app->screenshots ?? '')) ?: [])));
@@ -122,7 +122,7 @@ Route::get('/sitemap.xml', function (): Response {
     }
 
     if (Schema::hasTable('portfolio_apps')) {
-        foreach (DB::table('portfolio_apps')->where('is_published', true)->orderBy('id')->pluck('slug') as $slug) {
+        foreach (DB::table('portfolio_apps')->where('is_published', true)->where('visibility', 'public')->orderBy('id')->pluck('slug') as $slug) {
             $urls[] = '/our-work/'.$slug;
         }
     }

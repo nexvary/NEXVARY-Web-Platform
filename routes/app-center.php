@@ -15,8 +15,10 @@ $canApprove = static fn (Request $request): bool => (string) ($request->user()?-
 Route::get('/apps/{slug}/update.json', function (string $slug) {
     $app = DB::table('portfolio_apps')
         ->where('slug', $slug)
-        ->where('is_published', true)
+        ->where('is_published', true)->where('visibility', 'public')
         ->where('review_status', 'approved')
+        ->where('distribution_mode', 'download')
+        ->where('download_enabled', true)
         ->first(['id', 'slug', 'name', 'platform']);
 
     abort_if($app === null, 404);
@@ -52,7 +54,7 @@ Route::get('/apps/{slug}/update.json', function (string $slug) {
 Route::prefix('app-center')
     ->middleware(['auth', 'verified', 'app.center', 'throttle:admin'])
     ->group(function () use ($canApprove): void {
-        Route::get('/', function (Request $request) {
+        Route::get('/', function (Request $request) use ($canApprove) {
             $apps = DB::table('portfolio_apps')->latest('updated_at')->get();
             $releases = DB::table('app_releases')
                 ->join('portfolio_apps', 'portfolio_apps.id', '=', 'app_releases.portfolio_app_id')
@@ -112,7 +114,11 @@ Route::prefix('app-center')
             return back();
         })->name('app-center.apps.store');
 
-        Route::post('/apps/{app}/submit', function (Request $request, int $app): RedirectResponse {
+        Route::post('/apps/{app}/submit', function (Request $request, int $app) use ($canApprove): RedirectResponse {
+            $row = DB::table('portfolio_apps')->where('id', $app)->first(['id', 'created_by', 'review_status']);
+            abort_if($row === null, 404);
+            abort_unless($canApprove($request) || (int) $row->created_by === (int) $request->user()->id, 403);
+            abort_unless($row->review_status === 'draft', 422);
             DB::table('portfolio_apps')->where('id', $app)->update(['review_status' => 'pending', 'is_published' => false, 'updated_at' => now()]);
             $slug = DB::table('portfolio_apps')->where('id', $app)->value('slug');
             DB::table('app_center_audit_events')->insert(['user_id' => $request->user()?->id, 'action' => 'app.submitted', 'app_slug' => $slug, 'created_at' => now()]);
@@ -122,6 +128,9 @@ Route::prefix('app-center')
 
         Route::post('/apps/{app}/approve', function (Request $request, int $app) use ($canApprove): RedirectResponse {
             abort_unless($canApprove($request), 403);
+            $row = DB::table('portfolio_apps')->where('id', $app)->first(['id', 'visibility', 'review_status']);
+            abort_if($row === null, 404);
+            abort_unless($row->visibility === 'public' && $row->review_status === 'pending', 422);
             DB::table('portfolio_apps')->where('id', $app)->update([
                 'review_status' => 'approved',
                 'is_published' => true,
@@ -138,6 +147,8 @@ Route::prefix('app-center')
 
         Route::post('/apps/{app}/unpublish', function (Request $request, int $app) use ($canApprove): RedirectResponse {
             abort_unless($canApprove($request), 403);
+            $row = DB::table('portfolio_apps')->where('id', $app)->first(['id', 'visibility', 'review_status']);
+            abort_if($row === null, 404);
             DB::table('portfolio_apps')->where('id', $app)->update(['is_published' => false, 'review_status' => 'draft', 'updated_at' => now()]);
             $slug = DB::table('portfolio_apps')->where('id', $app)->value('slug');
             DB::table('app_center_audit_events')->insert(['user_id' => $request->user()?->id, 'action' => 'app.unpublished', 'app_slug' => $slug, 'created_at' => now()]);
@@ -145,7 +156,7 @@ Route::prefix('app-center')
             return back();
         })->name('app-center.apps.unpublish');
 
-        Route::post('/releases', function (Request $request): RedirectResponse {
+        Route::post('/releases', function (Request $request) use ($canApprove): RedirectResponse {
             $data = $request->validate([
                 'portfolio_app_id' => ['required', 'integer', 'exists:portfolio_apps,id'],
                 'version' => ['required', 'string', 'max:50', 'regex:/^[0-9A-Za-z][0-9A-Za-z._+-]*$/'],
@@ -156,6 +167,9 @@ Route::prefix('app-center')
                 'changelog' => ['nullable', 'string', 'max:20000'],
                 'is_mandatory' => ['required', 'boolean'],
             ]);
+
+            $projectOwner = DB::table('portfolio_apps')->where('id', $data['portfolio_app_id'])->value('created_by');
+            abort_unless($canApprove($request) || (int) $projectOwner === (int) $request->user()->id, 403);
 
             $exists = DB::table('app_releases')
                 ->where('portfolio_app_id', $data['portfolio_app_id'])
@@ -183,9 +197,11 @@ Route::prefix('app-center')
             return back();
         })->name('app-center.releases.store');
 
-        Route::post('/releases/{release}/submit', function (Request $request, int $release): RedirectResponse {
-            $row = DB::table('app_releases')->where('id', $release)->first(['id', 'portfolio_app_id', 'version', 'status']);
+        Route::post('/releases/{release}/submit', function (Request $request, int $release) use ($canApprove): RedirectResponse {
+            $row = DB::table('app_releases')->where('id', $release)->first(['id', 'portfolio_app_id', 'version', 'status', 'created_by']);
             abort_if($row === null, 404);
+            $projectOwner = DB::table('portfolio_apps')->where('id', $row->portfolio_app_id)->value('created_by');
+            abort_unless($canApprove($request) || ((int) $row->created_by === (int) $request->user()->id && (int) $projectOwner === (int) $request->user()->id), 403);
             abort_unless($row->status === 'draft', 422);
             DB::table('app_releases')->where('id', $release)->update(['status' => 'pending', 'updated_at' => now()]);
             $slug = DB::table('portfolio_apps')->where('id', $row->portfolio_app_id)->value('slug');

@@ -327,7 +327,7 @@ Route::prefix(config('nexvary.admin_prefix'))
         })->middleware('password.confirm')->name('admin.updates.rollback');
 
         Route::get('/settings', function () {
-            $settings = DB::table('site_settings')->pluck('value', 'key');
+            $settings = DB::table('site_settings')->where('is_secret', false)->pluck('value', 'key');
 
             return Inertia::render('admin/settings', ['settings' => $settings]);
         })->name('admin.settings');

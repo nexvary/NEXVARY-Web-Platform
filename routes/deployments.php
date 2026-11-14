@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Services\Deployment\CoolifyClient;
+use App\Services\Deployment\ProjectHealthCheck;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -103,7 +103,7 @@ Route::prefix(config('nexvary.admin_prefix'))
                 ->where('deployment_runs.id', $run)
                 ->first([
                     'deployment_runs.*', 'portfolio_apps.health_url', 'portfolio_apps.website_url',
-                    'portfolio_apps.publish_to_website', 'portfolio_apps.coolify_resource_uuid',
+                    'portfolio_apps.publish_to_website', 'portfolio_apps.coolify_resource_uuid', 'portfolio_apps.visibility',
                 ]);
             abort_if($row === null, 404);
             abort_if(blank($row->remote_deployment_id), 422, 'This deployment has no remote deployment ID.');
@@ -124,22 +124,14 @@ Route::prefix(config('nexvary.admin_prefix'))
                         throw new RuntimeException('No health URL is configured for this project.');
                     }
 
-                    $parts = parse_url($healthUrl);
-                    $host = strtolower((string) ($parts['host'] ?? ''));
-                    $suffix = strtolower((string) config('deployments.allowed_host_suffix', 'nexvary.com'));
-                    $allowed = $host === $suffix || str_ends_with($host, '.'.$suffix);
-                    if (($parts['scheme'] ?? null) !== 'https' || ! $allowed) {
-                        throw new RuntimeException('Health URL must be HTTPS on the configured NEXVARY domain suffix.');
-                    }
-
-                    $health = Http::timeout(10)->get($healthUrl);
+                    $health = app(ProjectHealthCheck::class)->get($healthUrl);
                     if ($health->status() !== 200) {
                         $status = 'Failed';
                         $healthStatus = 'HTTP '.$health->status();
                     } else {
                         $status = 'Healthy';
                         $healthStatus = 'HTTP 200';
-                        if ($row->deployment_mode === 'deploy_publish' && (bool) $row->publish_to_website) {
+                        if ($row->deployment_mode === 'deploy_publish' && (bool) $row->publish_to_website && $row->visibility === 'public') {
                             DB::table('portfolio_apps')->where('id', $row->portfolio_app_id)->update([
                                 'is_published' => true,
                                 'review_status' => 'approved',
@@ -249,6 +241,9 @@ Route::prefix(config('nexvary.admin_prefix'))
         Route::post('/deployments/projects/{project}/publication', function (Request $request, int $project): RedirectResponse {
             abort_unless(in_array($request->user()?->role, ['admin', 'owner'], true), 403);
             $validated = $request->validate(['published' => ['required', 'boolean']]);
+            $app = DB::table('portfolio_apps')->where('id', $project)->first(['id', 'visibility']);
+            abort_if($app === null, 404);
+            abort_if($validated['published'] && $app->visibility !== 'public', 422, 'Private projects cannot be published.');
 
             DB::table('portfolio_apps')->where('id', $project)->update([
                 'is_published' => $validated['published'],

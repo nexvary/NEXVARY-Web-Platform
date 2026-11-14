@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Services\Deployment\DeploymentPublisher;
+use App\Services\WhiteLabel\Contracts\DnsResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -14,6 +15,25 @@ use Tests\TestCase;
 final class DeploymentPublisherTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->dns(['8.8.8.8']);
+    }
+
+    private function dns(array $addresses): void
+    {
+        $this->app->instance(DnsResolver::class, new class($addresses) implements DnsResolver
+        {
+            public function __construct(private array $values) {}
+
+            public function addresses(string $host): array
+            {
+                return $this->values;
+            }
+        });
+    }
 
     public function test_healthy_public_deploy_publish_updates_project_and_records_run(): void
     {

@@ -16,7 +16,8 @@ final class SecurityAudit
     public static function record(Request $request, string $event, array $metadata = []): void
     {
         $key = (string) config('app.key');
-        $now = now();
+        // Persist exactly the timestamp precision included in the integrity hash.
+        $now = now()->startOfSecond();
 
         DB::transaction(function () use ($request, $event, $metadata, $key, $now): void {
             $previousHash = DB::table('security_audit_events')

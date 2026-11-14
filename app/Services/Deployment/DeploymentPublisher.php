@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Deployment;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 final class DeploymentPublisher
 {
-    public function __construct(private readonly ProjectManifest $manifest) {}
+    public function __construct(
+        private readonly ProjectManifest $manifest,
+        private readonly ProjectHealthCheck $healthCheck,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $rawManifest
@@ -27,14 +29,12 @@ final class DeploymentPublisher
             throw new RuntimeException('A HTTPS healthCheck or website URL is required before a project can be published.');
         }
 
-        $this->assertAllowedHttpsUrl($healthUrl);
-        $response = Http::acceptJson()->timeout(10)->get($healthUrl);
+        if (is_string($website) && $website !== '') {
+            $this->healthCheck->assertAllowedUrl($website);
+        }
+        $response = $this->healthCheck->get($healthUrl);
         if ($response->status() !== 200) {
             throw new RuntimeException('Health check did not return HTTP 200.');
-        }
-
-        if (is_string($website) && $website !== '') {
-            $this->assertAllowedHttpsUrl($website);
         }
 
         return DB::transaction(function () use ($manifest, $deployment, $healthUrl): array {
@@ -102,18 +102,5 @@ final class DeploymentPublisher
 
             return ['project' => $manifest['slug'], 'deployment_run_id' => $runId, 'published' => $publish];
         });
-    }
-
-    private function assertAllowedHttpsUrl(string $url): void
-    {
-        $parts = parse_url($url);
-        $host = strtolower((string) ($parts['host'] ?? ''));
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-        $suffix = strtolower((string) config('deployments.allowed_host_suffix', 'nexvary.com'));
-
-        $allowed = $host === $suffix || str_ends_with($host, '.'.$suffix);
-        if ($scheme !== 'https' || ! $allowed) {
-            throw new RuntimeException('Project health and website URLs must use HTTPS on the configured NEXVARY domain suffix.');
-        }
     }
 }

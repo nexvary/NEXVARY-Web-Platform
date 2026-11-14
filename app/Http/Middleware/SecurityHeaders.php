@@ -44,7 +44,7 @@ final class SecurityHeaders
 
         $adminPrefix = trim((string) config('nexvary.admin_prefix'), '/');
         $authPrefix = trim((string) config('fortify.prefix', 'secure-access'), '/');
-        $isPrivateSurface = $request->is($adminPrefix, $adminPrefix.'/*', $authPrefix, $authPrefix.'/*');
+        $isPrivateSurface = $request->is($adminPrefix, $adminPrefix.'/*', $authPrefix, $authPrefix.'/*', 'app-center', 'app-center/*');
 
         if ($isPrivateSurface) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
