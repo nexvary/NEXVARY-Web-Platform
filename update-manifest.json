@@ -1,10 +1,10 @@
 {
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "version": "1.0.708",
-  "commit": "f3deabfbc8fbfec7106bc8c9c7bdd1bbeef1499d",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/738147573",
-  "sha256": "cf9fa461d1e5ecfd412b0dc6b21b55ea5398d338a8b5b690c0f3011dc88fc5e9",
-  "published_at": "2026-11-12T05:04:42Z",
-  "notes": "Arabic Kufi and Diwani typography on internal pages only. Homepage unchanged. Update from this panel; existing configured features remain available without reinitialization."
+  "version": "1.0.709",
+  "commit": "5514ff5386da7505431c565ba9852bed40d93e05",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/749903570",
+  "sha256": "6a1fa3880934855293cd718b8aad8b555133deaa42e4474c0583408b19c4be3a",
+  "published_at": "2026-11-15T05:07:56Z",
+  "notes": "Preventive security fixes for project privacy, permissions, secret settings, health checks and audit integrity; Laravel security update. Preserves Arabic fonts and owner tools. Verified upgrade and rollback on SQLite/MySQL."
 }
