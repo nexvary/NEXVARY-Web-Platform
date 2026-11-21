@@ -1,0 +1,162 @@
+/* NEXVARY Business Launch — Premium commercial services design */
+@import './corporate.css';
+
+/* ── Business Launch hero ── */
+.nb-hero{position:relative;isolation:isolate;min-height:680px;display:flex;align-items:center;padding:160px 5% 100px;background:radial-gradient(ellipse at 60% -20%,#1b3a5c66,transparent 55%),radial-gradient(ellipse at 10% 80%,#0f2a1a44,transparent 50%),#0a0a0a;overflow:hidden}
+.nb-hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff08' stroke-width='1'%3E%3Crect x='0.5' y='0.5' width='59' height='59'/%3E%3C/g%3E%3C/svg%3E");z-index:-1}
+.nb-hero-copy{max-width:600px;position:relative;z-index:1}
+.nb-hero h1{font-size:clamp(38px,4.5vw,66px);line-height:1.12;color:#f4ede0;margin:0 0 24px;font-weight:500}
+.nb-hero h1 span{display:block;background:linear-gradient(135deg,#4adeaa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nb-hero .nb-lead{font-size:19px;line-height:1.65;color:#b8c8d8;max-width:520px;margin-bottom:36px}
+.nb-hero-actions{display:flex;flex-wrap:wrap;gap:14px}
+.nb-btn-primary{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:12px 28px;background:linear-gradient(135deg,#2a6e4a,#1a5c3c);border:1px solid #4adeaa66;border-radius:8px;color:#a7f3d0;font-weight:700;font-size:16px;text-decoration:none;transition:filter .18s}
+.nb-btn-primary:hover{filter:brightness(1.15)}
+.nb-btn-secondary{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:12px 26px;background:transparent;border:1px solid #aeb8c4;border-radius:8px;color:#e8edf5;font-weight:600;font-size:16px;text-decoration:none;transition:border-color .18s,color .18s}
+.nb-btn-secondary:hover{border-color:#4adeaa;color:#a7f3d0}
+
+/* ── Trust band ── */
+.nb-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:60px 5%;background:linear-gradient(90deg,#0f1a0f,#0a0f1a 50%,#0f1a0f);border-block:1px solid #2a3a2a}
+.nb-trust-item{display:flex;gap:16px;align-items:flex-start}
+.nb-trust-icon{flex:none;width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#163322,#0f2219);border:1px solid #2d6a40}
+.nb-trust-item h3{font-size:16px;line-height:1.4;color:#e8edf5;margin:0 0 6px}
+.nb-trust-item p{font-size:14px;color:#8fa0b0;margin:0;line-height:1.6}
+
+/* ── Service cards grid ── */
+.nb-services{padding:76px 5%}
+.nb-services-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px}
+.nb-service-card{display:flex;flex-direction:column;padding:28px;border:1px solid #2a3a4a;border-radius:16px;background:linear-gradient(145deg,#161c24,#0d1118);transition:border-color .2s,box-shadow .2s;text-decoration:none;color:inherit}
+.nb-service-card:hover{border-color:#4adeaa55;box-shadow:0 0 32px #4adeaa0a}
+.nb-service-price{margin-top:auto;padding-top:20px;font-size:28px;font-weight:700;color:#4adeaa;font-family:Georgia,serif}
+.nb-service-price small{display:block;font-size:12px;font-weight:400;color:#6a8599;font-family:Arial,sans-serif;margin-top:2px}
+.nb-service-price .nb-quote-badge{display:inline-block;padding:4px 10px;background:#1a2a3a;border:1px solid #4adeaa44;border-radius:6px;font-size:13px;color:#78b8dc;font-family:Arial,sans-serif;font-weight:600}
+
+/* ── Bundle card ── */
+.nb-bundle-card{padding:40px;border:1px solid #4adeaa44;border-radius:20px;background:linear-gradient(145deg,#111c16,#0d1611);box-shadow:0 0 60px #4adeaa08,inset 0 1px 0 #4adeaa14;margin:40px 0}
+.nb-bundle-badge{display:inline-block;padding:4px 14px;background:#163322;border:1px solid #4adeaa;border-radius:999px;font-size:12px;color:#4adeaa;font-family:Arial,sans-serif;font-weight:700;letter-spacing:.08em;margin-bottom:20px}
+.nb-bundle-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:24px 0}
+.nb-bundle-services li{display:flex;align-items:center;gap:10px;font-size:14px;color:#b8c8d8;list-style:none;padding:0}
+.nb-bundle-services li::before{content:'';display:inline-block;width:16px;height:16px;border-radius:50%;background:#163322;border:1px solid #4adeaa;flex:none}
+.nb-bundle-price-row{display:flex;align-items:baseline;gap:16px;margin:28px 0 20px}
+.nb-bundle-price{font-size:42px;font-weight:700;color:#4adeaa;font-family:Georgia,serif}
+.nb-bundle-savings{padding:6px 14px;background:#163322;border:1px solid #4adeaa44;border-radius:8px;font-size:13px;color:#78b8dc}
+
+/* ── Process timeline ── */
+.nb-process{padding:76px 5%;background:linear-gradient(135deg,#0d1611,#0a0f1a 50%,#0d1611);border-block:1px solid #1a2a2a}
+.nb-timeline{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-top:48px;position:relative}
+.nb-timeline::before{content:'';position:absolute;top:28px;inset-inline:7%;height:1px;background:linear-gradient(90deg,transparent,#2a4a3a 10%,#2a4a3a 90%,transparent);z-index:0}
+.nb-step{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;position:relative;z-index:1;padding:0 8px}
+.nb-step-num{width:56px;height:56px;border-radius:50%;border:2px solid #2d6a40;background:#111c16;display:grid;place-items:center;font-size:20px;font-weight:700;color:#4adeaa;font-family:Georgia,serif;flex:none}
+.nb-step h4{font-size:13px;line-height:1.5;color:#a0b8c8;margin:0;font-family:Arial,sans-serif;font-weight:600}
+.nb-step p{font-size:12px;color:#607888;margin:0;line-height:1.5}
+
+/* ── Page layout ── */
+.nb-page{padding-top:120px}
+.nb-page-header{padding:60px 5% 40px;border-bottom:1px solid #1a2a2a}
+.nb-page-body{max-width:1200px;margin:auto;padding:48px 5%}
+.nb-section{padding:48px 0}
+.nb-section-title{margin-bottom:32px}
+.nb-section-title .nc-eyebrow{color:#4adeaa}
+.nb-scope-list{list-style:none;padding:0;margin:20px 0;display:grid;gap:10px}
+.nb-scope-list li{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:#b8c8d8;line-height:1.6}
+.nb-scope-list li::before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:#163322;border:1px solid #4adeaa66;flex:none;margin-top:3px}
+.nb-exclusion-list li::before{background:#1a1612;border-color:#e8c68144}
+.nb-exclusion-list li{color:#8a9aaa}
+.nb-fee-note{padding:16px 20px;border:1px solid #4adeaa2a;border-radius:12px;background:#111c16;font-size:14px;color:#78b8dc;line-height:1.7;margin:20px 0}
+.nb-important-note{padding:16px 20px;border:1px solid #e8c68144;border-radius:12px;background:#1a1612;font-size:14px;color:#d4a860;line-height:1.7;margin:20px 0}
+
+/* ── Pricing table ── */
+.nb-pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:32px}
+.nb-price-card{padding:28px;border:1px solid #2a3a4a;border-radius:16px;background:#0d1118;display:flex;flex-direction:column;gap:16px}
+.nb-price-card.nb-featured{border-color:#4adeaa44;background:linear-gradient(145deg,#111c16,#0d1611)}
+.nb-price-card h3{font-size:20px;color:#f4ede0;margin:0}
+.nb-price-amount{font-size:36px;font-weight:700;color:#4adeaa;font-family:Georgia,serif}
+.nb-price-amount span{font-size:14px;color:#607888;font-family:Arial,sans-serif;font-weight:400}
+.nb-price-features{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:14px;color:#8a9aaa}
+.nb-price-features li::before{content:'✓ ';color:#4adeaa}
+
+/* ── Application wizard ── */
+.nb-wizard{max-width:760px;margin:auto}
+.nb-wizard-steps{display:flex;gap:0;margin-bottom:40px;border-bottom:1px solid #1a2a2a}
+.nb-wizard-step{padding:14px 20px;font-size:13px;color:#607888;border-bottom:2px solid transparent;white-space:nowrap}
+.nb-wizard-step.active{color:#4adeaa;border-bottom-color:#4adeaa}
+.nb-wizard-step.done{color:#2d6a40}
+.nb-form-group{display:grid;gap:7px;margin-bottom:20px}
+.nb-form-group label{font-size:14px;color:#b8c8d8}
+.nb-form-group input,.nb-form-group select,.nb-form-group textarea{width:100%;min-height:48px;border:1px solid #2a3a4a;border-radius:10px;background:#0d1118;color:#e8edf5;padding:11px 14px;font-size:15px}
+.nb-form-group textarea{min-height:120px;resize:vertical}
+.nb-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.nb-service-selector{display:grid;gap:12px;margin-top:16px}
+.nb-service-option{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #2a3a4a;border-radius:12px;cursor:pointer;transition:border-color .15s}
+.nb-service-option:has(input:checked){border-color:#4adeaa44;background:#111c16}
+.nb-service-option input[type=checkbox]{width:18px;height:18px;accent-color:#4adeaa;flex:none}
+.nb-service-option-info{flex:1}
+.nb-service-option-name{font-size:15px;color:#e8edf5;font-weight:600}
+.nb-service-option-desc{font-size:13px;color:#607888;margin-top:3px}
+.nb-service-option-price{font-weight:700;color:#4adeaa;white-space:nowrap}
+.nb-total-row{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border:1px solid #2a3a4a;border-radius:10px;background:#0d1118;margin-top:20px;font-size:16px}
+.nb-total-amount{font-size:24px;font-weight:700;color:#4adeaa;font-family:Georgia,serif}
+.nb-third-party-note{font-size:12px;color:#607888;margin-top:4px}
+
+/* ── Customer portal ── */
+.nb-portal-header{padding:40px 5%;border-bottom:1px solid #1a2a2a}
+.nb-status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:.06em}
+.nb-status-draft{background:#1a1a1a;border:1px solid #3a3a3a;color:#888}
+.nb-status-awaiting{background:#1a1a0a;border:1px solid #6a6a2a;color:#d4a860}
+.nb-status-progress{background:#0a1a1a;border:1px solid #2a4a6a;color:#78b8dc}
+.nb-status-action{background:#1a0a0a;border:1px solid #6a2a2a;color:#f87171}
+.nb-status-complete{background:#0a1a0a;border:1px solid #2a6a2a;color:#4adeaa}
+.nb-timeline-history{display:grid;gap:14px;margin-top:20px}
+.nb-timeline-event{display:flex;gap:16px}
+.nb-timeline-dot{width:12px;height:12px;border-radius:50%;background:#2d6a40;border:2px solid #4adeaa;flex:none;margin-top:5px}
+.nb-timeline-event-body{flex:1}
+.nb-timeline-event-body .nb-status-badge{margin-bottom:6px}
+.nb-timeline-note{font-size:14px;color:#8a9aaa;line-height:1.6}
+.nb-timeline-time{font-size:12px;color:#506070;margin-top:4px;font-family:Arial,sans-serif}
+.nb-document-list{display:grid;gap:10px;margin-top:16px}
+.nb-document-item{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid #2a3a4a;border-radius:10px;background:#0d1118}
+.nb-document-icon{width:36px;height:36px;border-radius:8px;background:#163322;border:1px solid #2d6a4066;display:grid;place-items:center;flex:none}
+.nb-document-name{flex:1;font-size:14px;color:#b8c8d8}
+.nb-document-size{font-size:12px;color:#506070}
+.nb-message-thread{display:grid;gap:14px;margin-top:16px}
+.nb-message{padding:16px;border-radius:12px}
+.nb-message.nb-from-nexvary{background:#111c16;border:1px solid #2d6a4044;border-radius:12px 12px 12px 4px}
+.nb-message.nb-from-customer{background:#111522;border:1px solid #2a3a6a44;border-radius:12px 12px 4px 12px;text-align:end}
+[dir=rtl] .nb-message.nb-from-nexvary{border-radius:12px 12px 4px 12px}
+[dir=rtl] .nb-message.nb-from-customer{border-radius:12px 12px 12px 4px;text-align:start}
+.nb-message-author{font-size:12px;color:#607888;margin-bottom:6px;font-family:Arial,sans-serif;font-weight:700;letter-spacing:.06em}
+.nb-message-body{font-size:14px;color:#b8c8d8;line-height:1.7;white-space:pre-wrap}
+
+/* ── Admin panels ── */
+.nb-admin-section{padding:28px;border:1px solid #2a3a4a;border-radius:16px;background:#0d1118;margin-bottom:24px}
+.nb-admin-section h3{font-size:17px;color:#f4ede0;margin:0 0 20px}
+.nb-orders-table{width:100%;border-collapse:collapse;font-size:14px}
+.nb-orders-table th{padding:12px 14px;text-align:start;color:#607888;font-family:Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;border-bottom:1px solid #2a3a4a}
+.nb-orders-table td{padding:12px 14px;border-bottom:1px solid #1a2a3a;color:#b8c8d8;vertical-align:top}
+.nb-orders-table tr:hover td{background:#111520}
+.nb-ref-link{color:#78b8dc;text-decoration:none;font-family:monospace;font-size:13px}
+.nb-ref-link:hover{color:#4adeaa}
+
+/* ── RTL adjustments ── */
+[dir=rtl] .nb-timeline::before{background:linear-gradient(270deg,transparent,#2a4a3a 10%,#2a4a3a 90%,transparent)}
+[dir=rtl] .nb-wizard-steps{direction:rtl}
+[dir=rtl] .nb-orders-table th,[dir=rtl] .nb-orders-table td{text-align:end}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  .nb-services-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nb-timeline{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+  .nb-timeline::before{display:none}
+  .nb-step{flex-direction:row;text-align:start;align-items:center;gap:12px}
+  .nb-trust{grid-template-columns:1fr}
+  .nb-bundle-services{grid-template-columns:1fr}
+  .nb-pricing-grid{grid-template-columns:1fr}
+  .nb-form-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .nb-services-grid{grid-template-columns:1fr}
+  .nb-timeline{grid-template-columns:1fr}
+  .nb-hero{min-height:auto;padding:140px 22px 80px}
+  .nb-hero h1{font-size:36px}
+  .nb-wizard-steps{overflow-x:auto;gap:0}
+  .nb-wizard-step{padding:12px 14px;font-size:12px}
+}

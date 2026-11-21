@@ -6,7 +6,7 @@
     $pageDescription = __(html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES, 'UTF-8'));
     $baseCanonical = trim($__env->yieldContent('canonical'));
     $pageCanonical = $baseCanonical.\App\Support\PublicLocales::suffix();
-    $nav = [['/', 'Home', 'الرئيسية'], ['/about', 'Company', 'الشركة'], ['/services', 'Technology', 'التقنية'], ['/research', 'Research', 'الأبحاث'], ['/contact', 'Contact', 'تواصل معنا']];
+    $nav = [['/', 'Home', 'الرئيسية'], ['/about', 'Company', 'الشركة'], ['/services', 'Technology', 'التقنية'], ['/services/business-launch', 'Business Services', 'خدمات الأعمال'], ['/research', 'Research', 'الأبحاث'], ['/contact', 'Contact', 'تواصل معنا']];
     $organization = ['@context'=>'https://schema.org','@type'=>'Organization','@id'=>'https://nexvary.com/#organization','name'=>'Nexvary Inc','legalName'=>'Nexvary Inc','url'=>'https://nexvary.com/','email'=>'info@nexvary.com','logo'=>'https://nexvary.com/assets/corporate/seal-512.png'];
     $website = ['@context'=>'https://schema.org','@type'=>'WebSite','@id'=>'https://nexvary.com/#website','name'=>'Nexvary Inc','url'=>'https://nexvary.com/','inLanguage'=>$publicLanguages,'publisher'=>['@id'=>'https://nexvary.com/#organization']];
     if (config('corporate-identity.registry_verified')) {
@@ -70,6 +70,7 @@
             ['/', 'Home', 'الرئيسية', 'building'],
             ['/about', 'Company', 'الشركة', 'building'],
             ['/services', 'Technology', 'التقنية', 'code'],
+            ['/services/business-launch', 'Business Services', 'خدمات الأعمال', 'light'],
             ['/research', 'Research', 'الأبحاث', 'research'],
             ['/contact', 'Contact', 'تواصل معنا', 'mail'],
             ['/privacy', 'Privacy Policy', 'سياسة الخصوصية', 'privacy'],
