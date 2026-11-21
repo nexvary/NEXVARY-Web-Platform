@@ -24,7 +24,7 @@ Route::get('/contact', fn () => view('public.contact'))->name('contact');
 Route::get('/privacy', fn () => view('public.privacy'))->name('privacy');
 Route::get('/terms', fn () => view('public.terms'))->name('terms');
 
-Route::get('/research', fn (Request $request) => ResearchPublication::corporate()
+Route::get('/research', fn (Request $request) => ResearchPublication::corporate() && in_array(app()->getLocale(), ['en', 'ar'], true)
     ? app(ResearchController::class)->index($request)
     : view('public.discipline', ['discipline' => 'research']))->name('corporate.research');
 Route::get('/research/{slug}', [ResearchController::class, 'show'])

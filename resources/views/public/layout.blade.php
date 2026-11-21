@@ -6,7 +6,9 @@
     $pageDescription = __(html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES, 'UTF-8'));
     $baseCanonical = trim($__env->yieldContent('canonical'));
     $pageCanonical = $baseCanonical.\App\Support\PublicLocales::suffix();
-    $researchLabel = [\App\Models\ResearchPublication::corporate() ? 'Research & Intelligence' : 'Research', \App\Models\ResearchPublication::corporate() ? 'الأبحاث والاستخبارات التقنية' : 'الأبحاث'];
+    $researchLabel = \App\Models\ResearchPublication::corporate() && in_array($publicLocale, ['en', 'ar'], true)
+        ? ['Research & Intelligence', 'الأبحاث والاستخبارات التقنية']
+        : ['Research', 'الأبحاث'];
     $nav = [['/', 'Home', 'الرئيسية'], ['/about', 'Company', 'الشركة'], ['/services', 'Technology', 'التقنية'], ['/research', ...$researchLabel], ['/contact', 'Contact', 'تواصل معنا']];
     $organization = ['@context'=>'https://schema.org','@type'=>'Organization','@id'=>'https://nexvary.com/#organization','name'=>'Nexvary Inc','legalName'=>'Nexvary Inc','url'=>'https://nexvary.com/','email'=>'info@nexvary.com','logo'=>'https://nexvary.com/assets/corporate/seal-512.png'];
     $website = ['@context'=>'https://schema.org','@type'=>'WebSite','@id'=>'https://nexvary.com/#website','name'=>'Nexvary Inc','url'=>'https://nexvary.com/','inLanguage'=>$publicLanguages,'publisher'=>['@id'=>'https://nexvary.com/#organization']];
@@ -51,7 +53,7 @@
     @vite(request()->routeIs('home')
         ? ['resources/css/corporate.css', 'resources/js/public.ts']
         : ['resources/css/public.css', 'resources/css/corporate.css', 'resources/js/public.ts'])
-    <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode([$organization, $website], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
+    <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode([$organization, $website, ...($researchSchema ?? [])], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
     @stack('head')
 </head>
 <body class="nc-site">

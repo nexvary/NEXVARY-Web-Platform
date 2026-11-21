@@ -2,6 +2,16 @@
 @php
     $ar = app()->isLocale('ar');
     $details = $publication->details;
+    $researchSchema = [[
+        '@context' => 'https://schema.org',
+        '@type' => 'Article',
+        'headline' => $publication->title,
+        'description' => $publication->summary,
+        'inLanguage' => $publication->locale,
+        'datePublished' => $publication->published_at->toAtomString(),
+        'dateModified' => $publication->updated_at->toAtomString(),
+        'publisher' => ['@id' => 'https://nexvary.com/#organization'],
+    ]];
 @endphp
 @section('og-type', 'article')
 @section('title', $publication->title.' | Nexvary Research')
