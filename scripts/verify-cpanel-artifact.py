@@ -29,7 +29,7 @@ with zipfile.ZipFile(archive) as bundle:
             assert 'public_html/build/' + asset in names, asset
     assert bundle.read('public_html/build/manifest.json') == bundle.read('nexvary_app/public/build/manifest.json')
     # CSS and approved building images must retain their reviewed source bytes.
-    for path in [Path('resources/css/corporate.css'), *Path('public/assets/corporate').glob('*')]:
+    for path in [Path('resources/css/corporate.css'), *(path for path in Path('public/assets/corporate').rglob('*') if path.is_file())]:
         name = ('nexvary_app/' + str(path)) if path.parts[0] != 'public' else 'public_html/' + str(path.relative_to('public'))
         assert bundle.read(name) == path.read_bytes(), 'Design bytes differ: ' + name
     hashes = {name: hashlib.sha256(bundle.read(name)).hexdigest() for name in sorted(names) if not name.endswith('/')}

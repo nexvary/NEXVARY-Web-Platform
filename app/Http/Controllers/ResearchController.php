@@ -30,8 +30,7 @@ final class ResearchController
         $publications = null;
         if (Schema::hasTable('content_blocks')) {
             $matches = ResearchPublication::visible()->where('locale', app()->getLocale())->get()
-                ->filter(fn (ResearchPublication $publication): bool =>
-                    (blank($filters['q'] ?? null) || mb_stripos($publication->title.' '.$publication->summary, $filters['q']) !== false)
+                ->filter(fn (ResearchPublication $publication): bool => (blank($filters['q'] ?? null) || mb_stripos($publication->title.' '.$publication->summary, $filters['q']) !== false)
                     && (blank($filters['category'] ?? null) || $publication->category === $filters['category'])
                     && (blank($filters['year'] ?? null) || $publication->published_at?->year === (int) $filters['year'])
                     && (blank($filters['tag'] ?? null) || in_array($filters['tag'], $publication->details['tags'] ?? [], true))
