@@ -55,6 +55,7 @@ jobs:
           cache: npm
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: cp .env.example .env && php artisan key:generate --quiet
+      - run: composer update --lock --no-scripts
       - run: composer validate --strict && composer audit && vendor/bin/pint --test
       - run: php artisan test
       - run: npm ci && npm run types:check && npm run lint:check && npm audit --audit-level=high && npm run security:gate && npm run build
