@@ -1,10 +1,10 @@
 {
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "version": "1.0.709",
-  "commit": "5514ff5386da7505431c565ba9852bed40d93e05",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/749903570",
-  "sha256": "6a1fa3880934855293cd718b8aad8b555133deaa42e4474c0583408b19c4be3a",
-  "published_at": "2026-11-15T05:07:56Z",
-  "notes": "Preventive security fixes for project privacy, permissions, secret settings, health checks and audit integrity; Laravel security update. Preserves Arabic fonts and owner tools. Verified upgrade and rollback on SQLite/MySQL."
+  "commit": "a02f711700047750a164c63ae8949e1d5e770fcd",
+  "version": "1.0.770",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/776885322",
+  "sha256": "171cf66b257768bd71db9f5f1b0f94a8508418f2fc760c9e67040a8ad9b6230e",
+  "published_at": "2026-11-21T21:11:39Z",
+  "notes": "Verified stable release from commit a02f711700047750a164c63ae8949e1d5e770fcd"
 }
