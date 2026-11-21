@@ -16,7 +16,7 @@ final class WhiteLabelLicenseController
         abort_unless(Brand::enabled(), 404);
 
         $locale = app()->getLocale();
-        $brand  = ['name' => config('white-label.name', 'SiteOS'), 'logo' => config('white-label.logo', '/assets/white-label/mark.svg')];
+        $brand = ['name' => config('white-label.name', 'SiteOS'), 'logo' => config('white-label.logo', '/assets/white-label/mark.svg')];
         $status = $license->status();
 
         return view('white-label.license', compact('locale', 'brand', 'status'));

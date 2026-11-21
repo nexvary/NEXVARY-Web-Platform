@@ -13,7 +13,9 @@ use RuntimeException;
 
 final class WhiteLabelUpdatesController
 {
-    public function __construct(private readonly CommercialSiteOsUpdater $updater) {}
+    public function __construct(private readonly CommercialSiteOsUpdater $updater)
+    {
+    }
 
     public function index(Request $request): View
     {
@@ -21,16 +23,16 @@ final class WhiteLabelUpdatesController
         abort_unless(in_array($request->user()?->role, ['admin', 'owner'], true), 403);
 
         $locale = app()->getLocale();
-        $brand  = ['name' => config('white-label.name', 'SiteOS'), 'logo' => config('white-label.logo', '/assets/white-label/mark.svg')];
+        $brand = ['name' => config('white-label.name', 'SiteOS'), 'logo' => config('white-label.logo', '/assets/white-label/mark.svg')];
         $status = $this->updater->status();
 
         return view('white-label.updates', [
-            'locale'  => $locale,
-            'brand'   => $brand,
-            'status'  => $status,
+            'locale' => $locale,
+            'brand' => $brand,
+            'status' => $status,
             'checked' => session('siteos_update_checked'),
-            'result'  => session('siteos_update_result'),
-            'error'   => session('siteos_update_error'),
+            'result' => session('siteos_update_result'),
+            'error' => session('siteos_update_error'),
         ]);
     }
 
@@ -52,10 +54,10 @@ final class WhiteLabelUpdatesController
         abort_unless($request->user()?->role === 'owner', 403);
 
         $request->validate([
-            'version'    => ['required', 'string', 'max:40'],
-            'sha256'     => ['required', 'regex:/^[a-f0-9]{64}$/i'],
+            'version' => ['required', 'string', 'max:40'],
+            'sha256' => ['required', 'regex:/^[a-f0-9]{64}$/i'],
             'descriptor' => ['required', 'string', 'max:8192'],
-            'signature'  => ['required', 'string', 'max:512'],
+            'signature' => ['required', 'string', 'max:512'],
         ]);
 
         try {

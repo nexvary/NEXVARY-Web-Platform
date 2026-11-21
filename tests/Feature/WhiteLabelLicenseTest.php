@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Services\WhiteLabel\SignedLicense;
 use App\Services\WhiteLabel\CommercialSiteOsUpdater;
+use App\Services\WhiteLabel\ProviderUnavailable;
 use App\Services\WhiteLabel\SignedCommercialRelease;
+use App\Services\WhiteLabel\SignedLicense;
 use Illuminate\Support\Facades\Config;
+use RuntimeException;
 use Tests\TestCase;
 
-class WhiteLabelLicenseTest extends TestCase
+final class WhiteLabelLicenseTest extends TestCase
 {
     public function test_license_unavailable_when_no_file(): void
     {
@@ -45,7 +47,7 @@ class WhiteLabelLicenseTest extends TestCase
 
     public function test_signed_commercial_release_rejects_siteos_via_legacy_verify(): void
     {
-        $this->expectException(\App\Services\WhiteLabel\ProviderUnavailable::class);
+        $this->expectException(ProviderUnavailable::class);
         Config::set('white-label.release_public_key', base64_encode(str_repeat('a', SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES)));
         $release = $this->app->make(SignedCommercialRelease::class);
         $release->verify('/nonexistent/file.zip', '{}', base64_encode(str_repeat('z', SODIUM_CRYPTO_SIGN_BYTES)));
@@ -53,7 +55,7 @@ class WhiteLabelLicenseTest extends TestCase
 
     public function test_signed_commercial_release_rejects_descriptor_with_wrong_key(): void
     {
-        $this->expectException(\App\Services\WhiteLabel\ProviderUnavailable::class);
+        $this->expectException(ProviderUnavailable::class);
         $keypair = sodium_crypto_sign_keypair();
         $publicKey = sodium_crypto_sign_publickey($keypair);
         $wrongPair = sodium_crypto_sign_keypair();
@@ -62,7 +64,7 @@ class WhiteLabelLicenseTest extends TestCase
         Config::set('white-label.release_public_key', base64_encode($publicKey));
         $descriptor = json_encode([
             'project' => CommercialSiteOsUpdater::PROJECT,
-            'format'  => CommercialSiteOsUpdater::MANIFEST_FORMAT,
+            'format' => CommercialSiteOsUpdater::MANIFEST_FORMAT,
             'available_version' => '0.4.0',
             'migration_fingerprint' => str_repeat('a', 64),
             'commit' => str_repeat('b', 40),
@@ -82,7 +84,7 @@ class WhiteLabelLicenseTest extends TestCase
         Config::set('white-label.release_public_key', base64_encode($publicKey));
         $descriptor = json_encode([
             'project' => CommercialSiteOsUpdater::PROJECT,
-            'format'  => CommercialSiteOsUpdater::MANIFEST_FORMAT,
+            'format' => CommercialSiteOsUpdater::MANIFEST_FORMAT,
             'available_version' => '0.4.0',
             'migration_fingerprint' => str_repeat('a', 64),
             'commit' => str_repeat('b', 40),
@@ -97,7 +99,7 @@ class WhiteLabelLicenseTest extends TestCase
 
     public function test_signed_commercial_release_rejects_corporate_manifest_via_siteos_path(): void
     {
-        $this->expectException(\App\Services\WhiteLabel\ProviderUnavailable::class);
+        $this->expectException(ProviderUnavailable::class);
         $keypair = sodium_crypto_sign_keypair();
         $publicKey = sodium_crypto_sign_publickey($keypair);
         $secretKey = sodium_crypto_sign_secretkey($keypair);
@@ -105,7 +107,7 @@ class WhiteLabelLicenseTest extends TestCase
         Config::set('white-label.release_public_key', base64_encode($publicKey));
         $descriptor = json_encode([
             'project' => 'corporate-white-label',
-            'format'  => 'corporate-white-label-v1',
+            'format' => 'corporate-white-label-v1',
             'available_version' => '1.1.0',
             'migration_fingerprint' => str_repeat('a', 64),
             'commit' => str_repeat('b', 40),
@@ -128,7 +130,7 @@ class WhiteLabelLicenseTest extends TestCase
 
     public function test_commercial_updater_check_refuses_without_entitlement(): void
     {
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageMatches('/entitlement/i');
         Config::set('white-label.siteos_manifest_url', 'https://siteos-releases.nexvary.com/manifest.json');
         $updater = $this->app->make(CommercialSiteOsUpdater::class);
@@ -137,7 +139,7 @@ class WhiteLabelLicenseTest extends TestCase
 
     public function test_commercial_updater_install_refuses_without_entitlement(): void
     {
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageMatches('/entitlement/i');
         $updater = $this->app->make(CommercialSiteOsUpdater::class);
         $updater->install(['update_available' => true, 'available_version' => '9.9.9', 'descriptor' => '{}', 'signature' => '', 'sha256' => '', 'download_url' => '']);

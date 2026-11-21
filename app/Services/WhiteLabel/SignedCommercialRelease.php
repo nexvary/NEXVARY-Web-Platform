@@ -29,7 +29,7 @@ final class SignedCommercialRelease
         ?string $archive,
     ): array {
         $publicKey = base64_decode((string) config('white-label.release_public_key'), true);
-        $detached  = base64_decode(trim($signature), true);
+        $detached = base64_decode(trim($signature), true);
 
         if (! function_exists('sodium_crypto_sign_verify_detached')
             || ! is_string($publicKey) || strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES

@@ -34,7 +34,9 @@ final class CommercialSiteOsUpdater
     public function __construct(
         private readonly SignedLicense $license,
         private readonly SignedCommercialRelease $releaseVerifier,
-    ) {}
+    )
+    {
+    }
 
     public function status(): array
     {
@@ -42,15 +44,15 @@ final class CommercialSiteOsUpdater
         $binary = $this->phpBinary();
 
         return [
-            'current_version'  => $this->installedVersion(),
-            'channel'          => 'siteos-stable',
-            'configured'       => (string) config('white-label.siteos_manifest_url', '') !== '',
-            'manifest_url'     => 'SiteOS update channel',
-            'can_install'      => function_exists('proc_open') && is_executable($binary),
-            'can_rollback'     => $this->safeLatest(),
-            'admin_prefix'     => '/'.trim((string) config('nexvary.admin_prefix'), '/'),
-            'locale'           => app()->getLocale(),
-            'license'          => $licenseStatus,
+            'current_version' => $this->installedVersion(),
+            'channel' => 'siteos-stable',
+            'configured' => (string) config('white-label.siteos_manifest_url', '') !== '',
+            'manifest_url' => 'SiteOS update channel',
+            'can_install' => function_exists('proc_open') && is_executable($binary),
+            'can_rollback' => $this->safeLatest(),
+            'admin_prefix' => '/'.trim((string) config('nexvary.admin_prefix'), '/'),
+            'locale' => app()->getLocale(),
+            'license' => $licenseStatus,
             'updates_entitled' => $licenseStatus['updates_active'] ?? false,
         ];
     }
@@ -80,23 +82,23 @@ final class CommercialSiteOsUpdater
         }
 
         $descriptor = (string) ($m['descriptor'] ?? '');
-        $signature  = (string) ($m['signature'] ?? '');
-        $release    = $this->releaseVerifier->verifyDescriptor($descriptor, $signature);
+        $signature = (string) ($m['signature'] ?? '');
+        $release = $this->releaseVerifier->verifyDescriptor($descriptor, $signature);
 
         $downloadUrl = (string) ($m['download_url'] ?? '');
         $version = $this->installedVersion();
 
         return [
-            'current_version'   => $version,
+            'current_version' => $version,
             'available_version' => (string) $release['available_version'],
-            'update_available'  => version_compare((string) $release['available_version'], $version, '>'),
-            'download_url'      => $downloadUrl,
-            'sha256'            => (string) $release['sha256'],
-            'commit'            => (string) $release['commit'],
-            'descriptor'        => $descriptor,
-            'signature'         => $signature,
-            'notes'             => is_string($m['notes'] ?? null) ? mb_substr((string) $m['notes'], 0, 4000) : null,
-            'published_at'      => $m['published_at'] ?? null,
+            'update_available' => version_compare((string) $release['available_version'], $version, '>'),
+            'download_url' => $downloadUrl,
+            'sha256' => (string) $release['sha256'],
+            'commit' => (string) $release['commit'],
+            'descriptor' => $descriptor,
+            'signature' => $signature,
+            'notes' => is_string($m['notes'] ?? null) ? mb_substr((string) $m['notes'], 0, 4000) : null,
+            'published_at' => $m['published_at'] ?? null,
         ];
     }
 
@@ -183,15 +185,15 @@ final class CommercialSiteOsUpdater
         }
 
         return new CpanelReleaseInstaller(
-            appRoot:         $root,
-            webRoot:         $web,
-            workRoot:        storage_path('app/siteos-updates'),
-            healthCheck:     $this->healthCheck($root),
-            packageApp:      self::PACKAGE_APP_DIR,
-            project:         self::PROJECT,
-            format:          self::INSTALLER_FORMAT,
-            manifestName:    self::MANIFEST_FILE,
-            markerName:      self::MARKER_FILE,
+            appRoot: $root,
+            webRoot: $web,
+            workRoot: storage_path('app/siteos-updates'),
+            healthCheck: $this->healthCheck($root),
+            packageApp: self::PACKAGE_APP_DIR,
+            project: self::PROJECT,
+            format: self::INSTALLER_FORMAT,
+            manifestName: self::MANIFEST_FILE,
+            markerName: self::MARKER_FILE,
             fallbackVersion: '0.3.0-dev',
         );
     }
