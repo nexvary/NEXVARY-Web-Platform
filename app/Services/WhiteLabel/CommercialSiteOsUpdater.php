@@ -34,9 +34,7 @@ final class CommercialSiteOsUpdater
     public function __construct(
         private readonly SignedLicense $license,
         private readonly SignedCommercialRelease $releaseVerifier,
-    )
-    {
-    }
+    ) {}
 
     public function status(): array
     {
