@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ResearchController;
+use App\Models\ResearchPublication;
 use App\Support\DevelopmentShowcase;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
@@ -22,7 +24,16 @@ Route::get('/contact', fn () => view('public.contact'))->name('contact');
 Route::get('/privacy', fn () => view('public.privacy'))->name('privacy');
 Route::get('/terms', fn () => view('public.terms'))->name('terms');
 
-foreach (['research', 'cybersecurity', 'artificial-intelligence'] as $page) {
+Route::get('/research', fn (Request $request) => ResearchPublication::corporate() && in_array(app()->getLocale(), ['en', 'ar'], true)
+    ? app(ResearchController::class)->index($request)
+    : view('public.discipline', ['discipline' => 'research']))->name('corporate.research');
+Route::get('/research/{slug}', [ResearchController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')->name('corporate.research.show');
+
+Route::get('/research/{slug}/cover', [ResearchController::class, 'cover'])
+    ->where('slug', '[a-z0-9-]+')->name('corporate.research.cover');
+
+foreach (['cybersecurity', 'artificial-intelligence'] as $page) {
     Route::get('/'.$page, fn () => view('public.discipline', ['discipline' => $page]))->name('corporate.'.$page);
 }
 
@@ -127,6 +138,12 @@ Route::get('/sitemap.xml', function (): Response {
         }
     }
 
+    if (ResearchPublication::corporate() && Schema::hasTable('content_blocks')) {
+        foreach (ResearchPublication::visible()->distinct()->pluck('key') as $key) {
+            $urls[] = '/research/'.substr($key, strlen(ResearchPublication::PREFIX));
+        }
+    }
+
     // Every indexable language URL advertises the same reciprocal alternate set.
     $items = collect($urls)->unique()->filter(
         fn (string $path): bool => ! str_starts_with($path, '/our-work/')
@@ -138,7 +155,7 @@ Route::get('/sitemap.xml', function (): Response {
         foreach ($languages as $language) {
             $alternates .= '<xhtml:link rel="alternate" hreflang="'.$language.'" href="'.e($base.PublicLocales::suffix($language)).'"/>';
         }
-        $alternates .= '<xhtml:link rel="alternate" hreflang="x-default" href="'.e($base).'"/>';
+        $alternates .= '<xhtml:link rel="alternate" hreflang="x-default" href="'.e($base.PublicLocales::suffix(in_array('en', $languages, true) ? 'en' : ($languages[0] ?? 'en'))).'"/>';
 
         return collect($languages)->map(fn (string $language): string => '<url><loc>'.e($base.PublicLocales::suffix($language)).'</loc>'.$alternates.'</url>')->implode('');
     })->implode('');

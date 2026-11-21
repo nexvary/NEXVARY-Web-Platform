@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\ResearchPublication;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -43,6 +44,11 @@ final class PublicLocales
     // a foreign-language alternate for content that has not been translated.
     public static function forPath(string $path): array
     {
+        if (ResearchPublication::corporate() && preg_match('~^/research/([a-z0-9-]+)(?:/cover)?$~D', $path, $matches) && Schema::hasTable('content_blocks')) {
+            $locales = ResearchPublication::visible()->where('key', ResearchPublication::PREFIX.$matches[1])->pluck('locale')->all();
+
+            return $locales === [] ? ['en', 'ar'] : $locales;
+        }
         if (str_starts_with($path, '/our-work/') && ! array_key_exists(substr($path, strlen('/our-work/')), config('project-showcase', []))) {
             return ['en', 'ar'];
         }

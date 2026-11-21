@@ -48,10 +48,12 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $app->make('db')->connection()->getPdo();
 Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::except(['*']);
 $kernel=$app->make(Illuminate\Contracts\Http\Kernel::class);
-foreach(['/', '/?lang=ar', '/services', '/sitemap.xml', '/robots.txt'] as $url) {
+foreach(['/', '/?lang=ar', '/services', '/research', '/research?lang=ar', '/sitemap.xml', '/robots.txt'] as $url) {
  $request=Illuminate\Http\Request::create('https://nexvary.com'.$url,'GET');
  $response=$kernel->handle($request);
  if($response->getStatusCode()!==200) {fwrite(STDERR,"Failed $url: ".$response->getStatusCode()); exit(1);}
+ if($url==='/research' && ! str_contains($response->getContent(), 'nc-research-photo-aviation')) exit(3);
+ if($url==='/research?lang=ar' && ! str_contains($response->getContent(), 'dir="rtl"')) exit(4);
  if(in_array($url,['/','/?lang=ar','/services']) && preg_match_all('/<title>.*?<\/title>/is',$response->getContent())!==1) exit(2);
  $kernel->terminate($request,$response);
 }

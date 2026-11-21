@@ -6,7 +6,10 @@
     $pageDescription = __(html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES, 'UTF-8'));
     $baseCanonical = trim($__env->yieldContent('canonical'));
     $pageCanonical = $baseCanonical.\App\Support\PublicLocales::suffix();
-    $nav = [['/', 'Home', 'الرئيسية'], ['/about', 'Company', 'الشركة'], ['/services', 'Technology', 'التقنية'], ['/research', 'Research', 'الأبحاث'], ['/contact', 'Contact', 'تواصل معنا']];
+    $researchLabel = \App\Models\ResearchPublication::corporate() && in_array($publicLocale, ['en', 'ar'], true)
+        ? ['Research & Intelligence', 'الأبحاث والاستخبارات التقنية']
+        : ['Research', 'الأبحاث'];
+    $nav = [['/', 'Home', 'الرئيسية'], ['/about', 'Company', 'الشركة'], ['/services', 'Technology', 'التقنية'], ['/research', ...$researchLabel], ['/contact', 'Contact', 'تواصل معنا']];
     $organization = ['@context'=>'https://schema.org','@type'=>'Organization','@id'=>'https://nexvary.com/#organization','name'=>'Nexvary Inc','legalName'=>'Nexvary Inc','url'=>'https://nexvary.com/','email'=>'info@nexvary.com','logo'=>'https://nexvary.com/assets/corporate/seal-512.png'];
     $website = ['@context'=>'https://schema.org','@type'=>'WebSite','@id'=>'https://nexvary.com/#website','name'=>'Nexvary Inc','url'=>'https://nexvary.com/','inLanguage'=>$publicLanguages,'publisher'=>['@id'=>'https://nexvary.com/#organization']];
     if (config('corporate-identity.registry_verified')) {
@@ -28,8 +31,8 @@
     @foreach($publicLanguages as $language)
     <link rel="alternate" hreflang="{{ $language }}" href="{{ $baseCanonical }}{{ \App\Support\PublicLocales::suffix($language) }}">
     @endforeach
-    <link rel="alternate" hreflang="x-default" href="{{ $baseCanonical }}">
-    <meta property="og:type" content="website">
+    <link rel="alternate" hreflang="x-default" href="{{ $baseCanonical }}{{ \App\Support\PublicLocales::suffix(in_array('en', $publicLanguages, true) ? 'en' : ($publicLanguages[0] ?? 'en')) }}">
+    <meta property="og:type" content="@yield('og-type', 'website')">
     <meta property="og:site_name" content="Nexvary Inc">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
@@ -50,7 +53,7 @@
     @vite(request()->routeIs('home')
         ? ['resources/css/corporate.css', 'resources/js/public.ts']
         : ['resources/css/public.css', 'resources/css/corporate.css', 'resources/js/public.ts'])
-    <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode([$organization, $website], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
+    <script type="application/ld+json" nonce="{{ Vite::cspNonce() }}">{!! json_encode([$organization, $website, ...($researchSchema ?? [])], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
     @stack('head')
 </head>
 <body class="nc-site">
@@ -70,7 +73,7 @@
             ['/', 'Home', 'الرئيسية', 'building'],
             ['/about', 'Company', 'الشركة', 'building'],
             ['/services', 'Technology', 'التقنية', 'code'],
-            ['/research', 'Research', 'الأبحاث', 'research'],
+            ['/research', ...$researchLabel, 'research'],
             ['/contact', 'Contact', 'تواصل معنا', 'mail'],
             ['/privacy', 'Privacy Policy', 'سياسة الخصوصية', 'privacy'],
             ['/terms', 'Terms of Use', 'شروط الاستخدام', 'document'],

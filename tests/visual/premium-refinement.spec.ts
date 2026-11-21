@@ -56,17 +56,36 @@ for (const locale of ['en', 'ar']) {
         await page.emulateMedia({reducedMotion:'reduce'});
         await expect(page.locator('.nx-safescan-radar .nx-sweep')).toHaveCSS('animation-name','none');
       }
-      const icons = page.locator('main svg.nc-icon');
-      expect(await icons.count(), path).toBeGreaterThan(0);
-      const colors = await icons.evaluateAll(nodes => nodes.map(svg => {
-        const tones = new Set(Array.from(svg.querySelectorAll('path,rect,circle')).flatMap(node => {
-          const style = getComputedStyle(node);
-          return [style.stroke, style.fill].filter(color => color !== 'none');
+      if (path === '/research') {
+        const photos = page.locator('main .nc-research-photo');
+        await expect(photos).toHaveCount(8);
+        const tiles = await photos.evaluateAll(nodes => nodes.map(node => {
+          const styles = getComputedStyle(node);
+          return [styles.backgroundImage, styles.backgroundPosition];
         }));
-        return tones.size;
-      }));
-      expect(colors.every(count => count >= 2), path).toBeTruthy();
-      for (const icon of await icons.all()) await expect(icon).toHaveAttribute('aria-hidden', 'true');
+        expect(new Set(tiles.map(([, position]) => position)).size).toBe(8);
+        for (const [image] of tiles) expect(image).toContain('category-photos.webp');
+        const sprite = await page.request.get('/assets/corporate/research/category-photos.webp');
+        expect(sprite.ok()).toBeTruthy();
+        expect(sprite.headers()['content-type']).toContain('image/webp');
+        for (const photo of await photos.all()) await expect(photo).toHaveAttribute('aria-hidden', 'true');
+        if (locale === 'ar') {
+          await expect(page.locator('h1')).toHaveCSS('font-family', /Nexvary Kufi/);
+          expect(await page.evaluate(async () => (await document.fonts.load('700 24px "Nexvary Kufi"', 'الأبحاث')).length)).toBeGreaterThan(0);
+        }
+      } else {
+        const icons = page.locator('main svg.nc-icon');
+        expect(await icons.count(), path).toBeGreaterThan(0);
+        const colors = await icons.evaluateAll(nodes => nodes.map(svg => {
+          const tones = new Set(Array.from(svg.querySelectorAll('path,rect,circle')).flatMap(node => {
+            const style = getComputedStyle(node);
+            return [style.stroke, style.fill].filter(color => color !== 'none');
+          }));
+          return tones.size;
+        }));
+        expect(colors.every(count => count >= 2), path).toBeTruthy();
+        for (const icon of await icons.all()) await expect(icon).toHaveAttribute('aria-hidden', 'true');
+      }
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
       expect(axe.violations, path).toEqual([]);
       await capture({ path: `artifacts/screenshots/premium-after-${path.replaceAll('/', '_') || 'home'}-${locale}-${info.project.name}.png`, fullPage: true });

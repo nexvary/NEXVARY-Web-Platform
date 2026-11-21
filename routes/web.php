@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ResearchController;
+use App\Models\ResearchPublication;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
@@ -79,6 +81,9 @@ Route::prefix(config('nexvary.admin_prefix'))
             ]);
         })->name('admin.dashboard');
 
+        Route::get('/research', [ResearchController::class, 'manage'])->name('admin.research');
+        Route::post('/research', [ResearchController::class, 'save'])->name('admin.research.save');
+
         Route::get('/audit', function () {
             $events = Schema::hasTable('security_audit_events')
                 ? DB::table('security_audit_events')->latest('created_at')->limit(100)->get(['id', 'event', 'method', 'route', 'created_at'])->map(fn (object $row): array => [
@@ -95,10 +100,10 @@ Route::prefix(config('nexvary.admin_prefix'))
 
         Route::get('/content', function () {
             $blocks = Schema::hasTable('content_blocks')
-                ? DB::table('content_blocks')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
+                ? DB::table('content_blocks')->where('key', 'not like', ResearchPublication::PREFIX.'%')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
                 : collect();
 
-            return Inertia::render('admin/content', ['blocks' => $blocks]);
+            return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => ResearchPublication::corporate() ? route('admin.research') : null]);
         })->name('admin.content');
 
         Route::post('/content', function (Request $request): RedirectResponse {
@@ -109,6 +114,8 @@ Route::prefix(config('nexvary.admin_prefix'))
                 'body' => ['nullable', 'string', 'max:20000'],
                 'is_published' => ['required', 'boolean'],
             ]);
+
+            abort_if(str_starts_with(strtolower($validated['key']), ResearchPublication::PREFIX), 422);
 
             DB::table('content_blocks')->updateOrInsert(
                 ['key' => $validated['key'], 'locale' => $validated['locale']],

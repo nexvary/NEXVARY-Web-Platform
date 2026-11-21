@@ -146,3 +146,101 @@
 @media(max-width:600px){.nc-header{margin:8px 10px}.nc-hero-copy,[dir=rtl] .nc-hero-copy{padding:26px 22px}}
 .nc-language-picker{position:relative;flex:none;font-family:Arial,Tahoma,sans-serif;font-size:14px}.nc-language-picker summary{cursor:pointer;padding-inline:10px}.nc-language-picker nav{position:absolute;inset-inline-end:0;top:calc(100% + 10px);min-width:170px;padding:8px;background:#111c29;border:1px solid #aeb8c4;border-radius:10px;box-shadow:0 10px 30px #0009}.nc-language-picker nav a{display:flex;align-items:center;min-height:44px;padding:8px 12px;text-decoration:none;border-radius:5px}.nc-language-picker nav a:hover,.nc-language-picker nav [aria-current]{background:#344454;color:#f9dc99}.nc-site .nx-back-row{padding-top:24px}
 @media(max-width:1200px){.nc-nav{display:none}.nc-brand{margin-inline-end:auto}.nc-menu{display:block;position:relative;font:14px Arial,sans-serif}}
+
+.nc-research {
+  max-width: 1360px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.nc-research h1 {
+  font-size: clamp(2.1rem, 5vw, 4rem);
+  line-height: 1.15;
+}
+.nc-research h2 {
+  margin-block-start: 2rem;
+}
+.nc-research .nc-research-card {
+  display: grid;
+  align-content: start;
+  gap: .75rem;
+  padding: 1.15rem;
+  border: 1px solid #bbc6d15c;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #20242b, #101216);
+  text-decoration: none;
+}
+.nc-research-card:hover {
+  border-color: #e4e8ee;
+}
+.nc-research-filters {
+  margin-block: 1rem 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+.nc-research-filters label:not(:has([type=checkbox])) {
+  display: grid;
+  gap: .25rem;
+}
+.nc-research-filters :is(input:not([type=checkbox]), select) {
+  min-height: 44px;
+  width: 100%;
+  padding: .5rem;
+  border: 1px solid #929ba7;
+  border-radius: .35rem;
+  background: #171b20;
+  color: #f3f2ef;
+}
+
+@font-face {
+  font-family: "Nexvary Kufi";
+  src: url("/assets/corporate/research/kufi-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nexvary Kufi";
+  src: url("/assets/corporate/research/kufi-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+html[lang="ar"] .nc-research,
+html[lang="ar"] .nc-research :is(input, select, button) {
+  font-family: "Nexvary Kufi", Tahoma, sans-serif;
+}
+html[lang="ar"] .nc-research :is(h1, h2, h3) { font-weight: 700; }
+.nc-research-hero {
+  padding: clamp(1.3rem, 4vw, 3.5rem);
+  border: 1px solid #a9b8cb80;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 100% 0, #24384d 0%, transparent 65%), linear-gradient(150deg, #20262d, #0d1015 75%);
+  box-shadow: inset 0 1px #e7f0ff40, 0 16px 40px #0005;
+}
+.nc-research-hero h1 { margin-block: 0 .65em; }
+.nc-research-hero .nc-lead { max-width: 66ch; margin-block-end: 0; }
+.nc-research .nc-research-card {
+  border-color: #8092a675;
+  box-shadow: inset 0 1px #dbe7f538, 0 6px 18px #0004;
+  transition: border-color .18s ease;
+}
+.nc-research .nc-research-card:is(:hover, :focus-visible) { border-color: #dce8f4; }
+.nc-research-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #101216 url("/assets/corporate/research/category-photos.webp") no-repeat;
+  background-size: 400% 200%;
+}
+.nc-research-photo-aviation { background-position: 0 0; }
+.nc-research-photo-uas { background-position: 33.333% 0; }
+.nc-research-photo-sensing { background-position: 66.667% 0; }
+.nc-research-photo-ai { background-position: 100% 0; }
+.nc-research-photo-vision { background-position: 0 100%; }
+.nc-research-photo-security { background-position: 33.333% 100%; }
+.nc-research-photo-software { background-position: 66.667% 100%; }
+.nc-research-photo-reports { background-position: 100% 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .nc-research .nc-research-card { transition: none; }
+}
