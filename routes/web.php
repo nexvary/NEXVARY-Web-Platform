@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ResearchController;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
@@ -79,6 +80,9 @@ Route::prefix(config('nexvary.admin_prefix'))
             ]);
         })->name('admin.dashboard');
 
+        Route::get('/research', [ResearchController::class, 'manage'])->name('admin.research');
+        Route::post('/research', [ResearchController::class, 'save'])->name('admin.research.save');
+
         Route::get('/audit', function () {
             $events = Schema::hasTable('security_audit_events')
                 ? DB::table('security_audit_events')->latest('created_at')->limit(100)->get(['id', 'event', 'method', 'route', 'created_at'])->map(fn (object $row): array => [
@@ -98,7 +102,7 @@ Route::prefix(config('nexvary.admin_prefix'))
                 ? DB::table('content_blocks')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
                 : collect();
 
-            return Inertia::render('admin/content', ['blocks' => $blocks]);
+            return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => \App\Models\ResearchPublication::corporate() ? route('admin.research') : null]);
         })->name('admin.content');
 
         Route::post('/content', function (Request $request): RedirectResponse {
