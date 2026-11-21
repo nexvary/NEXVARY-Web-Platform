@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/public-seo.php',
             __DIR__.'/../routes/security-command.php',
             __DIR__.'/../routes/deployments.php',
+            __DIR__.'/../routes/business.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',

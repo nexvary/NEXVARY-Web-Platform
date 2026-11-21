@@ -144,3 +144,5 @@ html[dir='rtl'] .nx-actions, html[dir='rtl'] .nx-trust-row { justify-content:fle
   .nx-footer-links { width:100%; gap:8px 14px!important; }
   .nx-footer-links a { flex:0 1 auto; }
 }
+
+@import './business.css';
