@@ -13,8 +13,7 @@ use RuntimeException;
 
 final class WhiteLabelUpdatesController
 {
-    public function __construct(private readonly CommercialSiteOsUpdater $updater)
-    {}
+    public function __construct(private readonly CommercialSiteOsUpdater $updater) {}
 
     public function index(Request $request): View
     {
