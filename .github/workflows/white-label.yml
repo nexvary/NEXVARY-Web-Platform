@@ -1,7 +1,7 @@
 name: White Label Package Gate
 on:
   push:
-    branches: [feature/white-label-template, feature/white-label-commercial-v1]
+    branches: [feature/white-label-template, feature/white-label-commercial-v1, feature/siteos-commercial-release]
   pull_request:
     paths: ['app/**', 'config/**', 'routes/**', 'bootstrap/**', 'resources/**', 'public/**', 'scripts/**', 'tests/**', 'playwright.white-label.config.ts', '.github/workflows/white-label.yml']
 permissions:
