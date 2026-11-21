@@ -70,6 +70,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ['Security Center', 'مركز الأمان', 'security-center', 'security'],
         ['SEO Intelligence', 'تدقيق SEO', 'seo-intelligence', 'overview'],
         ['Brand identity & content', 'هوية الشركة والمحتوى', 'branding', 'settings'],
+        ...(brandProfile.enabled ? [
+          ['Software updates', 'تحديثات البرنامج', 'siteos-updates', 'deployments'] as const,
+          ['License', 'الترخيص', 'license', 'verified'] as const,
+        ] : []),
       ].filter(item => brandProfile.enabled || item[2] !== 'branding').map(([en, arabic, path, icon]) => <a key={path} href={`${prefix}/${path}`} onClick={close} aria-current={current === `${prefix}/${path}` ? 'page' : undefined}>
         <AdminIcon name={icon} /><span>{t(en, arabic)}</span>
       </a>)}
