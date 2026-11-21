@@ -45,6 +45,10 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
     await expect(page.locator('input[type=range]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Deutsch/ })).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    // Audit the rendered cards after their entrance transition settles.
+    await expect.poll(() => page.locator('.nx-admin-content article').evaluateAll(cards =>
+      cards.length > 0 && cards.every(card => getComputedStyle(card).opacity === '1'),
+    )).toBe(true);
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
     await page.screenshot({ path: `artifacts/screenshots/admin-languages-${locale}-${info.project.name}.png`, fullPage: true });
