@@ -56,12 +56,15 @@ Route::prefix(config('nexvary.admin_prefix'))->middleware(['auth', 'verified', '
     Route::get('/branding', [BrandingController::class, 'edit'])->middleware(EnsureIndependentBrand::class)->name('admin.branding');
     Route::post('/branding', [BrandingController::class, 'update'])->middleware(EnsureIndependentBrand::class)->name('admin.branding.save');
     Route::post('/branding/page', [BrandingController::class, 'page'])->middleware(EnsureIndependentBrand::class)->name('admin.branding.page');
-    // SiteOS commercial: license status and software updates (independent brand only).
-    Route::get('/license', [WhiteLabelLicenseController::class, 'index'])->name('admin.white-label.license');
-    Route::get('/siteos-updates', [WhiteLabelUpdatesController::class, 'index'])->name('admin.white-label.updates');
-    Route::post('/siteos-updates/check', [WhiteLabelUpdatesController::class, 'check'])->name('admin.white-label.updates.check');
-    Route::post('/siteos-updates/install', [WhiteLabelUpdatesController::class, 'install'])->middleware('password.confirm')->name('admin.white-label.updates.install');
-    Route::post('/siteos-updates/rollback', [WhiteLabelUpdatesController::class, 'rollback'])->middleware('password.confirm')->name('admin.white-label.updates.rollback');
+    // SiteOS commercial: license and updates (independent brand only — EnsureIndependentBrand
+    // guards at the router level; controllers also abort_unless(Brand::enabled(), 404)).
+    Route::middleware(EnsureIndependentBrand::class)->group(function (): void {
+        Route::get('/license', [WhiteLabelLicenseController::class, 'index'])->name('admin.white-label.license');
+        Route::get('/siteos-updates', [WhiteLabelUpdatesController::class, 'index'])->name('admin.white-label.updates');
+        Route::post('/siteos-updates/check', [WhiteLabelUpdatesController::class, 'check'])->name('admin.white-label.updates.check');
+        Route::post('/siteos-updates/install', [WhiteLabelUpdatesController::class, 'install'])->middleware('password.confirm')->name('admin.white-label.updates.install');
+        Route::post('/siteos-updates/rollback', [WhiteLabelUpdatesController::class, 'rollback'])->middleware('password.confirm')->name('admin.white-label.updates.rollback');
+    });
 });
 
 // Explicit fallback keeps unknown GET requests observable without recording their raw paths.
