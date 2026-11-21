@@ -14,13 +14,15 @@
 @section('canonical', 'https://nexvary.com/research')
 @section('content')
 <main id="main-content" class="nc-section nc-research">
-    <h1>{{ $title }}</h1>
-    <p class="nc-lead">{{ $intro }}</p>
+    <header class="nc-research-hero">
+        <h1>{{ $title }}</h1>
+        <p class="nc-lead">{{ $intro }}</p>
+    </header>
     <h2>{{ $ar ? 'مجالات البحث' : 'Research categories' }}</h2>
     <div class="nc-grid">
         @foreach (ResearchPublication::CATEGORIES as $key => $category)
             <a class="nc-research-card" href="{{ route('corporate.research', ['category' => $key, ...($ar ? ['lang' => 'ar'] : [])]) }}">
-                @include('public.icon', ['icon' => $category[2]])
+                <span class="nc-research-photo nc-research-photo-{{ $key }}" aria-hidden="true"></span>
                 <span>{{ $category[$i] }}</span>
             </a>
         @endforeach

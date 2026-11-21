@@ -44,8 +44,8 @@ final class PublicLocales
     // a foreign-language alternate for content that has not been translated.
     public static function forPath(string $path): array
     {
-        if (ResearchPublication::corporate() && preg_match('~^/research/([a-z0-9-]+)(?:/cover)?$~D', $path, $matches) && Schema::hasTable('research_publications')) {
-            $locales = ResearchPublication::visible()->where('slug', $matches[1])->pluck('locale')->all();
+        if (ResearchPublication::corporate() && preg_match('~^/research/([a-z0-9-]+)(?:/cover)?$~D', $path, $matches) && Schema::hasTable('content_blocks')) {
+            $locales = ResearchPublication::visible()->where('key', ResearchPublication::PREFIX.$matches[1])->pluck('locale')->all();
 
             return $locales === [] ? ['en', 'ar'] : $locales;
         }

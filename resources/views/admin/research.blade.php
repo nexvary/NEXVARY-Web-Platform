@@ -29,9 +29,10 @@
     @if ($entries->previousPageUrl())<a href="{{ $entries->previousPageUrl() }}">{{ $t('Previous', 'السابق') }}</a>@endif
     @if ($entries->nextPageUrl())<a href="{{ $entries->nextPageUrl() }}">{{ $t('Next', 'التالي') }}</a>@endif
     <a href="{{ route('admin.research') }}">{{ $t('New draft', 'مسودة جديدة') }}</a>
+    <a href="{{ route('admin.research', ['starter' => $ar ? 'ar' : 'en']) }}">{{ $t('Open UAV starter draft', 'فتح مسودة الطيران غير المأهول') }}</a>
     <form method="post" enctype="multipart/form-data" action="{{ route('admin.research.save') }}" class="grid gap-3">
         @csrf
-        @if ($publication)<input type="hidden" name="id" value="{{ $publication->id }}">@endif
+        @if ($publication?->exists)<input type="hidden" name="id" value="{{ $publication->id }}">@endif
         <label>{{ $t('Title', 'العنوان') }} <input name="title" required maxlength="200" value="{{ old('title', $publication?->title) }}"></label>
         <label>{{ $t('URL slug (use the same slug for translations)', 'معرّف الرابط (استخدم نفس المعرّف للترجمات)') }} <input dir="ltr" name="slug" required maxlength="120" value="{{ old('slug', $publication?->slug) }}"></label>
         <label>{{ $t('Language', 'اللغة') }}

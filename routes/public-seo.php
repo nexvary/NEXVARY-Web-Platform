@@ -138,9 +138,9 @@ Route::get('/sitemap.xml', function (): Response {
         }
     }
 
-    if (ResearchPublication::corporate() && Schema::hasTable('research_publications')) {
-        foreach (ResearchPublication::visible()->distinct()->pluck('slug') as $slug) {
-            $urls[] = '/research/'.$slug;
+    if (ResearchPublication::corporate() && Schema::hasTable('content_blocks')) {
+        foreach (ResearchPublication::visible()->distinct()->pluck('key') as $key) {
+            $urls[] = '/research/'.substr($key, strlen(ResearchPublication::PREFIX));
         }
     }
 

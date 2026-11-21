@@ -27,7 +27,7 @@ final class ResearchPublicationTest extends TestCase
         $this->get('/research/future-of-unmanned-aviation')->assertNotFound();
         $this->get('/research/future-of-unmanned-aviation/cover')->assertNotFound();
         $this->get('/sitemap.xml')->assertDontSee('future-of-unmanned-aviation');
-        $this->assertDatabaseHas('research_publications', ['slug' => 'future-of-unmanned-aviation', 'status' => 'draft']);
+        $this->assertDatabaseMissing('content_blocks', ['key' => 'research.future-of-unmanned-aviation']);
     }
 
     public function test_publications_are_filterable_and_render_plain_text_safely(): void
@@ -66,7 +66,7 @@ final class ResearchPublicationTest extends TestCase
             ...$data, 'sources_text' => 'javascript:alert(1)',
         ])->assertSessionHasErrors('sources.0');
         $this->post('/secure-control/research', $data)->assertRedirect();
-        $this->assertDatabaseHas('research_publications', ['slug' => 'editor-test', 'status' => 'draft']);
+        $this->assertDatabaseHas('content_blocks', ['key' => 'research.editor-test', 'is_published' => false]);
         config(['white-label.enabled' => true]);
         $this->get('/secure-control/research')->assertNotFound();
     }

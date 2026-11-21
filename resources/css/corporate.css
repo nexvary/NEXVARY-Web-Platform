@@ -192,3 +192,55 @@
   background: #171b20;
   color: #f3f2ef;
 }
+
+@font-face {
+  font-family: "Nexvary Kufi";
+  src: url("/assets/corporate/research/kufi-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nexvary Kufi";
+  src: url("/assets/corporate/research/kufi-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+html[lang="ar"] .nc-research,
+html[lang="ar"] .nc-research :is(input, select, button) {
+  font-family: "Nexvary Kufi", Tahoma, sans-serif;
+}
+html[lang="ar"] .nc-research :is(h1, h2, h3) { font-weight: 700; }
+.nc-research-hero {
+  padding: clamp(1.3rem, 4vw, 3.5rem);
+  border: 1px solid #a9b8cb80;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 100% 0, #24384d 0%, transparent 65%), linear-gradient(150deg, #20262d, #0d1015 75%);
+  box-shadow: inset 0 1px #e7f0ff40, 0 16px 40px #0005;
+}
+.nc-research-hero h1 { margin-block: 0 .65em; }
+.nc-research-hero .nc-lead { max-width: 66ch; margin-block-end: 0; }
+.nc-research .nc-research-card {
+  border-color: #8092a675;
+  box-shadow: inset 0 1px #dbe7f538, 0 6px 18px #0004;
+  transition: border-color .18s ease;
+}
+.nc-research .nc-research-card:is(:hover, :focus-visible) { border-color: #dce8f4; }
+.nc-research-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #101216 url("/assets/corporate/research/category-photos.webp") no-repeat;
+  background-size: 400% 200%;
+}
+.nc-research-photo-aviation { background-position: 0 0; }
+.nc-research-photo-uas { background-position: 33.333% 0; }
+.nc-research-photo-sensing { background-position: 66.667% 0; }
+.nc-research-photo-ai { background-position: 100% 0; }
+.nc-research-photo-vision { background-position: 0 100%; }
+.nc-research-photo-security { background-position: 33.333% 100%; }
+.nc-research-photo-software { background-position: 66.667% 100%; }
+.nc-research-photo-reports { background-position: 100% 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .nc-research .nc-research-card { transition: none; }
+}

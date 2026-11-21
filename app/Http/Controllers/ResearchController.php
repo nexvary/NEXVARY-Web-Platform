@@ -6,10 +6,12 @@ namespace App\Http\Controllers;
 
 use App\Models\ResearchPublication;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class ResearchController
 {
@@ -26,28 +28,19 @@ final class ResearchController
         $filters = $validator->validated();
 
         $publications = null;
-        if (Schema::hasTable('research_publications')) {
-            $query = ResearchPublication::visible()->where('locale', app()->getLocale());
-            if (filled($filters['q'] ?? null)) {
-                $keyword = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']).'%';
-                $query->where(fn ($nested) => $nested->whereRaw("title LIKE ? ESCAPE '!'", [$keyword])
-                    ->orWhereRaw("summary LIKE ? ESCAPE '!'", [$keyword]));
-            }
-            if (filled($filters['category'] ?? null)) {
-                $query->where('category', $filters['category']);
-            }
-            if (filled($filters['year'] ?? null)) {
-                $query->whereYear('published_at', $filters['year']);
-            }
-            if (filled($filters['tag'] ?? null)) {
-                $query->whereJsonContains('details->tags', $filters['tag']);
-            }
-            if ($filters['featured'] ?? false) {
-                $query->where('featured', true);
-            }
-
-            $publications = $query->orderByDesc('featured')->orderByDesc('published_at')
-                ->orderByDesc('id')->simplePaginate(12)->withQueryString();
+        if (Schema::hasTable('content_blocks')) {
+            $matches = ResearchPublication::visible()->where('locale', app()->getLocale())->get()
+                ->filter(fn (ResearchPublication $publication): bool =>
+                    (blank($filters['q'] ?? null) || mb_stripos($publication->title.' '.$publication->summary, $filters['q']) !== false)
+                    && (blank($filters['category'] ?? null) || $publication->category === $filters['category'])
+                    && (blank($filters['year'] ?? null) || $publication->published_at?->year === (int) $filters['year'])
+                    && (blank($filters['tag'] ?? null) || in_array($filters['tag'], $publication->details['tags'] ?? [], true))
+                    && (! ($filters['featured'] ?? false) || $publication->featured))
+                ->sortByDesc(fn (ResearchPublication $publication) => [(bool) $publication->featured, $publication->published_at?->timestamp, $publication->id]);
+            $page = Paginator::resolveCurrentPage();
+            $publications = (new Paginator($matches->slice(($page - 1) * 12, 13)->values(), 12, $page, [
+                'path' => $request->url(),
+            ]))->withQueryString();
         }
 
         $products = Schema::hasTable('portfolio_apps')
@@ -60,19 +53,23 @@ final class ResearchController
 
     public function show(string $slug)
     {
-        abort_unless(ResearchPublication::corporate() && Schema::hasTable('research_publications'), 404);
-        $publication = ResearchPublication::visible()->where('slug', $slug)->where('locale', app()->getLocale())->firstOrFail();
+        abort_unless(ResearchPublication::corporate() && Schema::hasTable('content_blocks'), 404);
+        $publication = ResearchPublication::visible()->where('key', ResearchPublication::PREFIX.$slug)->where('locale', app()->getLocale())->firstOrFail();
         $related = ResearchPublication::visible()->where('locale', $publication->locale)
-            ->where('category', $publication->category)->where('id', '!=', $publication->id)
-            ->latest('published_at')->limit(3)->get();
+            ->where('id', '!=', $publication->id)->get()
+            ->where('category', $publication->category)->sortByDesc('published_at')->take(3);
 
         return view('public.research.show', compact('publication', 'related'));
     }
 
     public function manage(Request $request)
     {
-        abort_unless(ResearchPublication::corporate() && Schema::hasTable('research_publications'), 404);
+        abort_unless(ResearchPublication::corporate() && Schema::hasTable('content_blocks'), 404);
         $publication = $request->filled('edit') ? ResearchPublication::findOrFail($request->integer('edit')) : null;
+        $starter = $request->query('starter');
+        if ($publication === null && is_string($starter) && in_array($starter, ['en', 'ar'], true)) {
+            $publication = new ResearchPublication(config('research-starter.'.$starter));
+        }
         $entries = ResearchPublication::latest('updated_at')->simplePaginate(25);
 
         return response()->view('admin.research', compact('entries', 'publication'))
@@ -81,15 +78,10 @@ final class ResearchController
 
     public function save(Request $request)
     {
-        abort_unless(ResearchPublication::corporate() && Schema::hasTable('research_publications'), 404);
+        abort_unless(ResearchPublication::corporate() && Schema::hasTable('content_blocks'), 404);
         $publication = $request->filled('id') ? ResearchPublication::findOrFail($request->integer('id')) : new ResearchPublication;
-        $unique = Rule::unique('research_publications', 'slug')->where('locale', $request->string('locale')->toString());
-        if ($publication->exists) {
-            $unique->ignore($publication->id);
-        }
-
         $data = $request->validate([
-            'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $unique],
+            'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
             'locale' => ['required', Rule::in(['en', 'ar'])],
             'category' => ['required', Rule::in(array_keys(ResearchPublication::CATEGORIES))],
             'status' => ['required', Rule::in(['draft', 'published', 'archived'])],
@@ -113,11 +105,13 @@ final class ResearchController
             'sources.*' => ['required', 'url:https', 'max:500'],
         ])->validate();
 
-        $cover = $publication->details['cover'] ?? null;
-        if ($request->hasFile('cover')) {
-            $cover = $request->file('cover')->store('research-covers', ['disk' => 'local']);
-            abort_unless(is_string($cover), 500);
+        $duplicate = ResearchPublication::query()->where('key', ResearchPublication::PREFIX.$data['slug'])
+            ->where('locale', $data['locale'])->when($publication->exists, fn ($query) => $query->whereKeyNot($publication->id))->exists();
+        if ($duplicate) {
+            throw ValidationException::withMessages(['slug' => 'This URL slug already exists for the selected language.']);
         }
+
+        $cover = $publication->details['cover'] ?? null;
         $publication->fill(collect($data)->except(['details', 'sources_text', 'tags_text', 'cover'])->all());
         $publication->featured = $request->boolean('featured');
         $publication->details = [
@@ -127,6 +121,15 @@ final class ResearchController
         if ($publication->status === 'published' && $publication->published_at === null) {
             $publication->published_at = now();
         }
+        // MySQL TEXT columns have a 65,535-byte limit.
+        if (strlen((string) $publication->getAttributes()['body']) > 64000) {
+            throw ValidationException::withMessages(['details.body' => 'The publication exceeds the storage limit.']);
+        }
+        if ($request->hasFile('cover')) {
+            $cover = $request->file('cover')->store('research-covers', ['disk' => 'local']);
+            abort_unless(is_string($cover), 500);
+            $publication->details = [...$publication->details, 'cover' => $cover];
+        }
         $publication->save();
 
         return redirect()->route('admin.research', ['edit' => $publication->id])->with('research_saved', true);
@@ -134,8 +137,8 @@ final class ResearchController
 
     public function cover(string $slug)
     {
-        abort_unless(ResearchPublication::corporate() && Schema::hasTable('research_publications'), 404);
-        $publication = ResearchPublication::visible()->where('slug', $slug)->where('locale', app()->getLocale())->firstOrFail();
+        abort_unless(ResearchPublication::corporate() && Schema::hasTable('content_blocks'), 404);
+        $publication = ResearchPublication::visible()->where('key', ResearchPublication::PREFIX.$slug)->where('locale', app()->getLocale())->firstOrFail();
         $cover = $publication->details['cover'] ?? '';
         abort_unless(preg_match('~^research-covers/[A-Za-z0-9]+\\.(?:jpe?g|png|webp)$~D', $cover), 404);
 

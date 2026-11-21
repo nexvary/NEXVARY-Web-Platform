@@ -100,7 +100,7 @@ Route::prefix(config('nexvary.admin_prefix'))
 
         Route::get('/content', function () {
             $blocks = Schema::hasTable('content_blocks')
-                ? DB::table('content_blocks')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
+                ? DB::table('content_blocks')->where('key', 'not like', ResearchPublication::PREFIX.'%')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
                 : collect();
 
             return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => ResearchPublication::corporate() ? route('admin.research') : null]);
@@ -114,6 +114,8 @@ Route::prefix(config('nexvary.admin_prefix'))
                 'body' => ['nullable', 'string', 'max:20000'],
                 'is_published' => ['required', 'boolean'],
             ]);
+
+            abort_if(str_starts_with(strtolower($validated['key']), ResearchPublication::PREFIX), 422);
 
             DB::table('content_blocks')->updateOrInsert(
                 ['key' => $validated['key'], 'locale' => $validated['locale']],
