@@ -31,7 +31,7 @@ for (const locale of ['en', 'ar']) {
     if (mobileMenu) await page.locator('.nx-admin-menu-toggle').click();
     const ownerMenu = page.locator(mobileMenu ? '.nx-admin-drawer' : '.nx-admin-sidebar');
     const ownerLinks = ownerMenu.locator('.nx-admin-nav-group a');
-    await expect(ownerLinks).toHaveCount(14);
+    await expect(ownerLinks).toHaveCount(16);
     const rows = await ownerLinks.evaluateAll(nodes => nodes.map(node => {
       const rect = node.getBoundingClientRect();
       return { top: rect.top, bottom: rect.bottom, height: rect.height, display: getComputedStyle(node).display };
