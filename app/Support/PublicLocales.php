@@ -45,7 +45,9 @@ final class PublicLocales
     public static function forPath(string $path): array
     {
         if (ResearchPublication::corporate() && preg_match('~^/research/([a-z0-9-]+)(?:/cover)?$~D', $path, $matches) && Schema::hasTable('research_publications')) {
-            return ResearchPublication::visible()->where('slug', $matches[1])->pluck('locale')->all();
+            $locales = ResearchPublication::visible()->where('slug', $matches[1])->pluck('locale')->all();
+
+            return $locales === [] ? ['en', 'ar'] : $locales;
         }
         if (str_starts_with($path, '/our-work/') && ! array_key_exists(substr($path, strlen('/our-work/')), config('project-showcase', []))) {
             return ['en', 'ar'];

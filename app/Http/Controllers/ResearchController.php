@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ResearchPublication;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -49,7 +50,12 @@ final class ResearchController
                 ->orderByDesc('id')->simplePaginate(12)->withQueryString();
         }
 
-        return view('public.research.index', compact('publications', 'filters'));
+        $products = Schema::hasTable('portfolio_apps')
+            ? DB::table('portfolio_apps')->where('is_published', true)
+                ->whereIn('slug', ['aeroradar', 'facelab'])->orderBy('name')->get(['slug', 'name'])
+            : collect();
+
+        return view('public.research.index', compact('publications', 'filters', 'products'));
     }
 
     public function show(string $slug)

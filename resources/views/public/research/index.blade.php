@@ -70,10 +70,13 @@
     </div>
     @if ($publications?->previousPageUrl())<a class="nc-button" href="{{ $publications->previousPageUrl() }}">{{ $ar ? 'السابق' : 'Previous' }}</a>@endif
     @if ($publications?->nextPageUrl())<a class="nc-button" href="{{ $publications->nextPageUrl() }}">{{ $ar ? 'التالي' : 'Next' }}</a>@endif
-    <h2>{{ $ar ? 'أبحاث مرتبطة بتطوير المنتجات' : 'Research and product development' }}</h2>
-    <ul>
-        <li><a href="/our-work/aeroradar{{ PublicLocales::suffix() }}">NEXVARY AeroRadar</a></li>
-        <li><a href="/our-work/facelab{{ PublicLocales::suffix() }}">NEXVARY FaceLab</a></li>
-    </ul>
+    @if ($products->isNotEmpty())
+        <h2>{{ $ar ? 'أبحاث مرتبطة بتطوير المنتجات' : 'Research and product development' }}</h2>
+        <ul>
+            @foreach ($products as $product)
+                <li><a href="{{ route('our-work.show', $product->slug).PublicLocales::suffix() }}">{{ $product->name }}</a></li>
+            @endforeach
+        </ul>
+    @endif
 </main>
 @endsection
