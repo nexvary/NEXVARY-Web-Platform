@@ -43,3 +43,25 @@ for (const locale of ['en', 'ar', 'tr', 'ru', 'de', 'it', 'es']) {
     await page.screenshot({ path: `artifacts/screenshots/complete-building-${locale}-${info.project.name}.png`, fullPage: true });
   });
 }
+
+for (const locale of ['en', 'ar']) {
+  test(`research archive is accessible and preserves language in filters (${locale})`, async ({ page }, info) => {
+    const arabic = locale === 'ar';
+    const response = await page.goto(arabic ? '/research?lang=ar' : '/research');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('html')).toHaveAttribute('dir', arabic ? 'rtl' : 'ltr');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+      arabic ? 'الأبحاث والاستخبارات التقنية' : 'NEXVARY Research & Intelligence',
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    const audit = await new AxeBuilder({ page }).include('#main-content').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(audit.violations).toEqual([]);
+    await page.screenshot({ path: `artifacts/screenshots/research-${locale}-${info.project.name}.png`, fullPage: true });
+    await main.getByRole('link', { name: arabic ? 'أنظمة الطائرات دون طيار' : 'Unmanned Aircraft Systems' }).click();
+    const url = new URL(page.url());
+    expect(url.searchParams.get('category')).toBe('uas');
+    expect(url.searchParams.get('lang')).toBe(arabic ? 'ar' : null);
+    await expect(main.getByText(arabic ? 'لا توجد منشورات مطابقة.' : 'No matching publications.')).toBeVisible();
+  });
+}

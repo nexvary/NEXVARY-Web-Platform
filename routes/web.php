@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ResearchController;
+use App\Models\ResearchPublication;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
@@ -102,7 +103,7 @@ Route::prefix(config('nexvary.admin_prefix'))
                 ? DB::table('content_blocks')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
                 : collect();
 
-            return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => \App\Models\ResearchPublication::corporate() ? route('admin.research') : null]);
+            return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => ResearchPublication::corporate() ? route('admin.research') : null]);
         })->name('admin.content');
 
         Route::post('/content', function (Request $request): RedirectResponse {
