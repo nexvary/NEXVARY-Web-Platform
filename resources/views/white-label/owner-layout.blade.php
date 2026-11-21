@@ -9,6 +9,8 @@
         'schema' => ['admin.white-label.schema', 'structured', 'البيانات المنظمة', 'Structured data', 'محتوى واضح لمحركات البحث', 'Truthful search engine metadata'],
         'system' => ['admin.white-label.system', 'settings', 'حالة النظام', 'System health', 'متطلبات التشغيل والمهام المجدولة', 'Runtime requirements and scheduled workers'],
         'editor' => ['admin.branding', 'content', 'هوية الشركة والمحتوى', 'Brand & content', 'بيانات الشركة والصفحات والترجمات', 'Company identity, pages and translations'],
+        'updates' => ['admin.white-label.updates', 'deployments', 'تحديثات البرنامج', 'Software updates', 'تحقق من الإصدارات الجديدة وثبّتها', 'Check and install verified releases'],
+        'license' => ['admin.white-label.license', 'verified', 'الترخيص', 'License', 'نوع الترخيص وصلاحية التحديثات', 'License status and update entitlement'],
     ];
     $tool = $tools[$module];
     $heading = $tool[$ar ? 2 : 3];

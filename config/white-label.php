@@ -13,4 +13,6 @@ return [
     'release_public_key' => env('WHITE_LABEL_RELEASE_PUBLIC_KEY'),
     'public_root' => env('WHITE_LABEL_PUBLIC_ROOT', dirname(base_path()).'/public_html'),
     'logo' => '/assets/white-label/mark.svg',
+    'license_public_key' => env('WHITE_LABEL_LICENSE_PUBLIC_KEY'),
+    'siteos_manifest_url' => env('WHITE_LABEL_SITEOS_MANIFEST_URL'),
 ];

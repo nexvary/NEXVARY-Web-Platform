@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\WhiteLabelIntegrationsController;
+use App\Http\Controllers\WhiteLabelLicenseController;
 use App\Http\Controllers\WhiteLabelMonitoringController;
 use App\Http\Controllers\WhiteLabelScanController;
 use App\Http\Controllers\WhiteLabelSchemaController;
 use App\Http\Controllers\WhiteLabelSecurityController;
 use App\Http\Controllers\WhiteLabelSeoController;
 use App\Http\Controllers\WhiteLabelSystemController;
+use App\Http\Controllers\WhiteLabelUpdatesController;
 use App\Http\Middleware\EnsureBrandOwner;
 use App\Http\Middleware\EnsureIndependentBrand;
 use App\Services\WhiteLabel\SiteOwnership;
@@ -54,6 +56,12 @@ Route::prefix(config('nexvary.admin_prefix'))->middleware(['auth', 'verified', '
     Route::get('/branding', [BrandingController::class, 'edit'])->middleware(EnsureIndependentBrand::class)->name('admin.branding');
     Route::post('/branding', [BrandingController::class, 'update'])->middleware(EnsureIndependentBrand::class)->name('admin.branding.save');
     Route::post('/branding/page', [BrandingController::class, 'page'])->middleware(EnsureIndependentBrand::class)->name('admin.branding.page');
+    // SiteOS commercial: license status and software updates (independent brand only).
+    Route::get('/license', [WhiteLabelLicenseController::class, 'index'])->name('admin.white-label.license');
+    Route::get('/siteos-updates', [WhiteLabelUpdatesController::class, 'index'])->name('admin.white-label.updates');
+    Route::post('/siteos-updates/check', [WhiteLabelUpdatesController::class, 'check'])->name('admin.white-label.updates.check');
+    Route::post('/siteos-updates/install', [WhiteLabelUpdatesController::class, 'install'])->middleware('password.confirm')->name('admin.white-label.updates.install');
+    Route::post('/siteos-updates/rollback', [WhiteLabelUpdatesController::class, 'rollback'])->middleware('password.confirm')->name('admin.white-label.updates.rollback');
 });
 
 // Explicit fallback keeps unknown GET requests observable without recording their raw paths.
