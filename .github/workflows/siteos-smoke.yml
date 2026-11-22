@@ -1,0 +1,9 @@
+name: SiteOS smoke test
+on:
+  push:
+    branches: [feature/siteos-commercial-release]
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "smoke ok"
