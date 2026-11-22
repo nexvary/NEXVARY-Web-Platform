@@ -1,0 +1,22 @@
+# SiteOS Installer — directory security rules
+# Only index.php may be served; all other files are blocked.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to any file that is not index.php
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(?!index\.php$).+ - [F,L]
+</IfModule>
+
+# Deny access to all PHP files except the entry point (Apache 2.4)
+<FilesMatch "^(?!index\.php$).+\.php$">
+    Require all denied
+</FilesMatch>
+
+# Deny access to hidden files and state files
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes -ExecCGI
