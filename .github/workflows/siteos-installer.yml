@@ -209,7 +209,7 @@ jobs:
         if: always()
         with:
           name: siteos-e2e-logs
-          path: ${{ runner.temp }}/siteos-*.log
+          path: "${{ runner.temp }}/siteos-*.log"
           if-no-files-found: ignore
 
   installer-e2e-mysql:
