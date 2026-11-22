@@ -214,7 +214,8 @@ Artisan::command('white-label:install {email} {--name=Owner}', function (SystemH
         return 1;
     }
     $password = $this->secret('New owner password (minimum 12 characters)');
-    if (! is_string($password) || strlen($password) < 12 || $password !== $this->secret('Confirm password')) {
+    $confirm  = $this->secret('Confirm password');
+    if (! is_string($password) || strlen($password) < 12 || $password !== $confirm) {
         $this->error('Password confirmation failed.');
 
         return 1;

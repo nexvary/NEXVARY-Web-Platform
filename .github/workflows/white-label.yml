@@ -1,7 +1,7 @@
 name: White Label Package Gate
 on:
   push:
-    branches: [feature/white-label-template, feature/white-label-commercial-v1]
+    branches: [feature/white-label-template, feature/white-label-commercial-v1, feature/siteos-commercial-release]
   pull_request:
     paths: ['app/**', 'config/**', 'routes/**', 'bootstrap/**', 'resources/**', 'public/**', 'scripts/**', 'tests/**', 'playwright.white-label.config.ts', '.github/workflows/white-label.yml']
 permissions:
@@ -55,6 +55,7 @@ jobs:
           cache: npm
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: cp .env.example .env && php artisan key:generate --quiet
+      - run: composer update --lock --no-scripts
       - run: composer validate --strict && composer audit && vendor/bin/pint --test
       - run: php artisan test
       - run: npm ci && npm run types:check && npm run lint:check && npm audit --audit-level=high && npm run security:gate && npm run build

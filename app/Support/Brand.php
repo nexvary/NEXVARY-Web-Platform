@@ -43,11 +43,11 @@ final class Brand
     public static function paths(): array
     {
         $paths = ['/' => ['Home', 'الرئيسية'], '/about' => ['Company', 'الشركة'],
-            '/services' => ['Services', 'الخدمات'], '/research' => ['Research', 'الأبحاث'],
+            '/services' => ['Services', 'الخدمات'], '/our-work' => ['Our Work', 'أعمالنا'], '/research' => ['Research', 'الأبحاث'],
             '/contact' => ['Contact', 'تواصل معنا'], '/privacy' => ['Privacy Policy', 'سياسة الخصوصية'],
             '/terms' => ['Terms of Use', 'شروط الاستخدام']];
         if (! self::enabled()) {
-            $paths += ['/our-work' => ['Our Work', 'أعمالنا'], '/apps' => ['Apps', 'التطبيقات'], '/safescan' => ['SafeScan', 'SafeScan'], '/cybersecurity' => ['Cybersecurity', 'الأمن السيبراني'], '/artificial-intelligence' => ['Artificial Intelligence', 'الذكاء الاصطناعي']];
+            $paths += ['/apps' => ['Apps', 'التطبيقات'], '/safescan' => ['SafeScan', 'SafeScan'], '/cybersecurity' => ['Cybersecurity', 'الأمن السيبراني'], '/artificial-intelligence' => ['Artificial Intelligence', 'الذكاء الاصطناعي']];
         }
 
         return $paths;
@@ -63,9 +63,11 @@ final class Brand
         $name = self::profile()['name'];
         $label = self::paths()[$path][$locale === 'ar' ? 1 : 0];
 
+        $starter = self::enabled() ? config('siteos-starter.'.$path.'.'.$locale) : null;
+
         return ['title' => $label.' | '.$name,
             'description' => $locale === 'ar' ? $label.' — معلومات من '.$name.'.' : $label.' — information from '.$name.'.',
-            'heading' => $path === '/' ? $name : $label, 'body' => ''];
+            'heading' => $path === '/' ? $name : $label, 'body' => is_string($starter) ? $starter : ''];
     }
 
     public static function pageKey(string $path, string $locale): string

@@ -13,3 +13,5 @@
 @media(max-width:480px){.owner-tools .toggle-grid{grid-template-columns:1fr}.owner-tools .setting-card{min-height:0;padding:16px}.setting-icon{display:flex}.owner-tools .form-grid,.owner-tools .distribution-grid{grid-template-columns:1fr}.owner-tools .score-grid{gap:11px}.owner-tools .score-grid .panel{padding:15px}.owner-tools .score-grid h2{font-size:11px;gap:8px;align-items:flex-start}.owner-tools .score-grid .card-icon{width:22px;height:22px}.owner-tools .score-grid strong{font-size:25px}.owner-tools .owner-toolbar>a:first-child{display:none}.owner-tools .owner-toolbar>span[aria-hidden]{display:none}.owner-tools .owner-language{padding:7px 10px}.owner-tools .panel>h2{font-size:15px}.owner-tools .button{width:100%}.owner-tools .action-bar{width:100%}}
 @media(prefers-reduced-motion:reduce){.owner-tools *{transition:none!important;scroll-behavior:auto!important}}
 .owner-tools[data-module=monitoring] .owner-content>.panel{grid-column:1/-1}
+
+.owner-nav-label--section{margin-top:18px;padding-top:14px;border-top:1px solid #2d3a4a}

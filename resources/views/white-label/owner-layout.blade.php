@@ -9,10 +9,20 @@
         'schema' => ['admin.white-label.schema', 'structured', 'البيانات المنظمة', 'Structured data', 'محتوى واضح لمحركات البحث', 'Truthful search engine metadata'],
         'system' => ['admin.white-label.system', 'settings', 'حالة النظام', 'System health', 'متطلبات التشغيل والمهام المجدولة', 'Runtime requirements and scheduled workers'],
         'editor' => ['admin.branding', 'content', 'هوية الشركة والمحتوى', 'Brand & content', 'بيانات الشركة والصفحات والترجمات', 'Company identity, pages and translations'],
+        'updates' => ['admin.white-label.updates', 'deployments', 'تحديثات البرنامج', 'Software updates', 'تحقق من الإصدارات الجديدة وثبّتها', 'Check and install verified releases'],
+        'license' => ['admin.white-label.license', 'verified', 'الترخيص', 'License', 'نوع الترخيص وصلاحية التحديثات', 'License status and update entitlement'],
     ];
     $tool = $tools[$module];
     $heading = $tool[$ar ? 2 : 3];
     $back = route('admin.dashboard', ['lang' => $locale]);
+    $navItem = function(string $key) use ($tools, $locale, $ar, $module): string {
+        $item = $tools[$key];
+        $current = $key === $module ? ' aria-current="page"' : '';
+        $href = route($item[0], ['lang' => $locale]);
+        $icon = e($item[1]);
+        $label = e($item[$ar ? 2 : 3]);
+        return "<a href=\"{$href}\"{$current}><img src=\"/assets/admin/icons/{$icon}.svg\" width=\"28\" height=\"28\" alt=\"\"><span>{$label}</span></a>";
+    };
 @endphp
 <!doctype html>
 <html lang="{{ $locale }}" dir="{{ $ar ? 'rtl' : 'ltr' }}">
@@ -26,13 +36,38 @@
 <a class="skip" href="#content">{{ $ar ? 'انتقل إلى المحتوى' : 'Skip to content' }}</a>
 <aside class="owner-sidebar">
 <a class="owner-brand" href="{{ $back }}"><img src="{{ $brand['logo'] }}" width="46" height="46" alt=""><span>{{ $brand['name'] }}<small>{{ $ar ? 'لوحة المالك' : 'Owner workspace' }}</small></span></a>
-<p class="owner-nav-label">{{ $ar ? 'إدارة الموقع' : 'SITE MANAGEMENT' }}</p>
 <nav aria-label="{{ $ar ? 'أدوات إدارة الموقع' : 'Site management tools' }}">
-@foreach($tools as $key => $item)
-@if($key !== 'editor' || \App\Support\Brand::enabled())
-<a href="{{ route($item[0], ['lang' => $locale]) }}" @if($key === $module) aria-current="page" @endif><img src="/assets/admin/icons/{{ $item[1] }}.svg" width="28" height="28" alt=""><span>{{ $item[$ar ? 2 : 3] }}</span></a>
-@endif
-@endforeach
+
+  {{-- Website Management --}}
+  <p class="owner-nav-label" aria-hidden="true">{{ $ar ? 'المحتوى والهوية' : 'WEBSITE' }}</p>
+  @if(\App\Support\Brand::enabled())
+    {!! $navItem('editor') !!}
+  @endif
+  {!! $navItem('schema') !!}
+
+  {{-- SEO & Intelligence --}}
+  <p class="owner-nav-label owner-nav-label--section" aria-hidden="true">{{ $ar ? 'تهيئة محركات البحث' : 'SEO & INTELLIGENCE' }}</p>
+  {!! $navItem('seo') !!}
+  {!! $navItem('scans') !!}
+
+  {{-- Security & Monitoring --}}
+  <p class="owner-nav-label owner-nav-label--section" aria-hidden="true">{{ $ar ? 'الأمان والمراقبة' : 'SECURITY' }}</p>
+  {!! $navItem('security') !!}
+  {!! $navItem('monitoring') !!}
+
+  {{-- Integrations --}}
+  <p class="owner-nav-label owner-nav-label--section" aria-hidden="true">{{ $ar ? 'التكاملات' : 'INTEGRATIONS' }}</p>
+  {!! $navItem('integrations') !!}
+
+  {{-- System & Maintenance --}}
+  <p class="owner-nav-label owner-nav-label--section" aria-hidden="true">{{ $ar ? 'النظام والصيانة' : 'SYSTEM' }}</p>
+  {!! $navItem('system') !!}
+  {!! $navItem('updates') !!}
+
+  {{-- License & Subscription --}}
+  <p class="owner-nav-label owner-nav-label--section" aria-hidden="true">{{ $ar ? 'الترخيص' : 'LICENSE' }}</p>
+  {!! $navItem('license') !!}
+
 </nav>
 <a class="owner-back" href="{{ $back }}"><img src="/assets/admin/icons/command.svg" width="24" height="24" alt="">{{ $ar ? 'لوحة الإدارة الرئيسية' : 'Main dashboard' }}</a>
 </aside>
