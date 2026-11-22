@@ -103,7 +103,7 @@ jobs:
           echo "PASS: ZIP layout verified"
           echo "RUNTIME=$RUNTIME" >> "$GITHUB_ENV"
 
-      - name: Simulate installer: write .env + migrate + create owner
+      - name: "Simulate installer: write .env + migrate + create owner"
         shell: bash
         run: |
           set -euo pipefail
