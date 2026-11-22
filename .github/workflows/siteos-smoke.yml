@@ -2,8 +2,35 @@ name: SiteOS smoke test
 on:
   push:
     branches: [feature/siteos-commercial-release]
+permissions:
+  contents: read
+concurrency:
+  group: siteos-smoke-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  smoke:
+  installer-syntax:
+    name: PHP syntax check
     runs-on: ubuntu-24.04
     steps:
-      - run: echo "smoke ok"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          extensions: mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, sodium, zip, dom
+          coverage: none
+      - name: Syntax-check installer
+        run: php -l installer/index.php
+  installer-security:
+    name: Security and lock assertions
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          extensions: mbstring, openssl, pdo, pdo_sqlite, sodium, zip, dom
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate --quiet
+      - name: Run installer security tests
+        run: php artisan test --filter=SiteOsInstaller
