@@ -1062,7 +1062,11 @@ function renderDatabase(array $state): string
         $alertHtml = '<div class="alert alert-success">✓ ' . h($success) . '</div>';
     }
 
-    $csrf = csrfInput();
+    $csrf    = csrfInput();
+    $dbHost  = h($db['host']     ?? 'localhost');
+    $dbPort  = h((string)($db['port']     ?? '3306'));
+    $dbName  = h($db['database'] ?? '');
+    $dbUser  = h($db['username'] ?? '');
     return <<<HTML
 <div class="card">
     <div class="card-icon card-icon-blue">🗄</div>
@@ -1092,21 +1096,21 @@ function renderDatabase(array $state): string
             <div class="field-row">
                 <div class="field">
                     <label>Host</label>
-                    <input type="text" name="db_host" value="{$db['host'] ?? 'localhost'}" placeholder="localhost">
+                    <input type="text" name="db_host" value="{$dbHost}" placeholder="localhost">
                 </div>
                 <div class="field field-narrow">
                     <label>Port</label>
-                    <input type="number" name="db_port" value="{$db['port'] ?? '3306'}" placeholder="3306">
+                    <input type="number" name="db_port" value="{$dbPort}" placeholder="3306">
                 </div>
             </div>
             <div class="field">
                 <label>Database Name</label>
-                <input type="text" name="db_database" value="{$db['database'] ?? ''}" placeholder="my_database">
+                <input type="text" name="db_database" value="{$dbName}" placeholder="my_database">
             </div>
             <div class="field-row">
                 <div class="field">
                     <label>Username</label>
-                    <input type="text" name="db_username" value="{$db['username'] ?? ''}" autocomplete="off">
+                    <input type="text" name="db_username" value="{$dbUser}" autocomplete="off">
                 </div>
                 <div class="field">
                     <label>Password</label>
