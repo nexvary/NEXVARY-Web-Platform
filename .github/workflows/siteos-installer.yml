@@ -105,6 +105,67 @@ jobs:
           echo "PASS: ZIP layout verified"
           echo "RUNTIME=$RUNTIME" >> "$GITHUB_ENV"
 
+      - name: Install the packaged SQLite site through Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          WEB_RUNTIME="$(mktemp -d "$RUNNER_TEMP/siteos-browser.XXXXXX")"
+          export WEB_RUNTIME
+          unzip -q SiteOS-cPanel-v0.3.0-ci.zip -d "$WEB_RUNTIME"
+          npx --no-install playwright install --with-deps chromium
+          php -S 127.0.0.1:8091 -t "$WEB_RUNTIME/public_html" > "$WEB_RUNTIME/server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8091/installer/ >/dev/null
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { randomBytes } from 'node:crypto';
+          import { readFile } from 'node:fs/promises';
+          import { chromium } from '@playwright/test';
+
+          const origin = 'http://127.0.0.1:8091';
+          const installer = origin + '/installer/';
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage();
+            page.setDefaultTimeout(15000);
+            await page.goto(installer);
+            const invalidCsrf = await page.request.post(installer + '?step=welcome', { form: { _csrf: 'invalid' } });
+            assert.ok([403, 419].includes(invalidCsrf.status()), 'Invalid CSRF must be rejected');
+
+            const advance = async (button, step) => {
+              await Promise.all([page.waitForURL('**/?step=' + step), page.getByRole('button', { name: button }).click()]);
+            };
+            await advance(/Start Installation/, 'requirements');
+            await advance(/^Continue/, 'database');
+            await page.getByRole('button', { name: 'Test Connection' }).click();
+            await page.getByText(/Connection successful!/).waitFor();
+            await advance(/Save & Continue/, 'environment');
+            await page.locator('[name=app_name]').fill('SiteOS Browser CI');
+            await page.locator('[name=app_url]').fill('https://siteos.example.test');
+            await page.locator('[name=owner_email]').fill('browser-owner@example.test');
+            await advance(/Save & Continue/, 'license');
+            await advance(/Skip for now/, 'install');
+            const password = randomBytes(24).toString('hex');
+            await page.locator('[name=owner_password]').fill(password);
+            await page.locator('[name=owner_password_confirm]').fill(password);
+            const [installResponse] = await Promise.all([
+              page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('step=install'), { timeout: 90000 }),
+              page.getByRole('button', { name: /Install SiteOS Now/ }).click(),
+            ]);
+            assert.ok(installResponse.status() >= 300 && installResponse.status() < 400,
+              'Installer did not redirect after owner creation (status ' + installResponse.status() + ')');
+            const locked = await page.goto(installer);
+            assert.equal(locked.status(), 410);
+            const env = await readFile(process.env.WEB_RUNTIME + '/site_app/.env', 'utf8');
+            assert.match(env, /^APP_KEY=base64:.+$/m);
+            assert.ok(!env.includes(password));
+          } finally {
+            await browser.close();
+          }
+          JS
+          php -r '$db = new PDO("sqlite:".$argv[1]); $stmt = $db->query("SELECT role, password FROM users"); $users = $stmt->fetchAll(PDO::FETCH_ASSOC); if (count($users) !== 1 || $users[0]["role"] !== "owner" || password_get_info($users[0]["password"])["algo"] === null) exit(1);' "$WEB_RUNTIME/site_app/database/database.sqlite"
+
       - name: "Simulate installer: write .env + migrate + create owner"
         shell: bash
         run: |
