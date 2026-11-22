@@ -1,0 +1,17 @@
+name: SiteOS Colon-Space Bisect
+on:
+  push:
+    branches: [feature/siteos-commercial-release]
+permissions:
+  contents: read
+concurrency:
+  group: siteos-bisect-colonspc-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test-colon-in-step-name:
+    name: Test colon-space in step name
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Simulate installer: write .env + migrate + create owner
+        shell: bash
+        run: echo "this step has colon-space in its name"
