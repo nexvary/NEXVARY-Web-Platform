@@ -438,18 +438,53 @@ ENV;
 // SECTION 8: ARTISAN RUNNER
 // ══════════════════════════════════════════════════════════════════════════════
 
-function findPhpBinary(): string
+function isCompatiblePhpCli(string $binary): bool
 {
-    // PHP_BINARY is the most reliable source when running under PHP-FPM/CLI
-    if (defined('PHP_BINARY') && PHP_BINARY !== '' && is_executable(PHP_BINARY)) {
-        return PHP_BINARY;
+    if (!function_exists('proc_open') || !is_executable($binary)) {
+        return false;
     }
-    foreach (['/usr/local/bin/php', '/usr/bin/php', '/usr/bin/php8', '/usr/bin/php84'] as $candidate) {
-        if (is_executable($candidate)) {
-            return $candidate;
+
+    $probe = 'echo PHP_SAPI === "cli" && defined("STDIN") && version_compare(PHP_VERSION, '
+        .var_export(SITEOS_MIN_PHP, true).', ">=") ? "siteos-php-cli" : "";';
+    $process = @proc_open(
+        [$binary, '-n', '-r', $probe],
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+        $pipes
+    );
+    if (!is_resource($process)) {
+        return false;
+    }
+    fclose($pipes[0]);
+    $output = stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+
+    return proc_close($process) === 0 && $output === 'siteos-php-cli';
+}
+
+function findPhpBinary(): ?string
+{
+    static $selected = null;
+
+    if ($selected !== null) {
+        return $selected;
+    }
+
+    $majorMinor = PHP_MAJOR_VERSION.PHP_MINOR_VERSION;
+    $candidates = [
+        "/opt/cpanel/ea-php{$majorMinor}/root/usr/bin/php",
+        "/opt/alt/php{$majorMinor}/usr/bin/php",
+        PHP_BINDIR.'/php',
+        '/usr/local/bin/php',
+        '/usr/bin/php',
+        PHP_BINARY,
+    ];
+    foreach (array_unique($candidates) as $candidate) {
+        if (isCompatiblePhpCli($candidate)) {
+            return $selected = $candidate;
         }
     }
-    return 'php';
+
+    return null;
 }
 
 function runArtisan(string $command, array $args = [], ?string $stdinInput = null): array
@@ -463,7 +498,10 @@ function runArtisan(string $command, array $args = [], ?string $stdinInput = nul
         return ['ok' => false, 'output' => 'artisan file not found at ' . $artisan];
     }
 
-    $php   = findPhpBinary();
+    $php = findPhpBinary();
+    if ($php === null) {
+        return ['ok' => false, 'output' => 'Compatible PHP CLI unavailable. Contact hosting support.'];
+    }
     $argv  = array_merge([$php, $artisan, $command], $args);
     $pipes = [];
     $proc  = proc_open(
@@ -504,6 +542,10 @@ function runArtisan(string $command, array $args = [], ?string $stdinInput = nul
 function executeInstallation(array $state, string $ownerEmail, string $ownerPassword): array
 {
     $log = [];
+
+    if (findPhpBinary() === null) {
+        return ['ok' => false, 'log' => [], 'error' => 'Compatible PHP CLI unavailable. Contact hosting support.'];
+    }
 
     // 1. Write .env
     writeEnvFile($state);
