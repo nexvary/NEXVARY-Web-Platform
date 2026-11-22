@@ -63,6 +63,29 @@ final class SiteOsInstallerTest extends TestCase
         $this->assertSame(0, $code, implode("\n", $output ?? []));
     }
 
+    public function test_php_cli_probe_rejects_an_executable_that_is_not_cli(): void
+    {
+        $source = file_get_contents(base_path('installer/index.php'));
+        $this->assertIsString($source);
+        $start = strpos($source, 'function isCompatiblePhpCli(');
+        $end = strpos($source, 'function findPhpBinary(');
+        $this->assertIsInt($start);
+        $this->assertIsInt($end);
+        $probe = "const SITEOS_MIN_PHP = '8.3.0';\n".substr($source, $start, $end - $start);
+        $probe .= 'exit(isCompatiblePhpCli(PHP_BINARY) && !isCompatiblePhpCli($argv[1]) ? 0 : 1);';
+        $fake = tempnam(sys_get_temp_dir(), 'siteos-non-cli-');
+        $this->assertIsString($fake);
+
+        try {
+            file_put_contents($fake, "#!/bin/sh\nprintf 'cgi-fcgi'\n");
+            chmod($fake, 0700);
+            $process = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', $probe, $fake]);
+            $process->mustRun();
+        } finally {
+            unlink($fake);
+        }
+    }
+
     public function test_installer_uses_no_short_tags(): void
     {
         $source = file_get_contents(base_path('installer/index.php'));
