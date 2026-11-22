@@ -183,19 +183,36 @@ jobs:
           curl -fsS http://127.0.0.1:8080/ | grep -q 'Acme Corp' || \
               { echo "FAIL: branding 'Acme Corp' not found in site response"; exit 1; }
 
-          # Verify installer URL returns 410 (locked)
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/installer/)
-          [ "$HTTP_CODE" = "410" ] || { echo "FAIL: installer returned $HTTP_CODE, expected 410"; exit 1; }
-
-          echo "PASS: site renders brand and installer is locked (410)"
+          echo "PASS: site renders brand correctly"
 
       - name: Verify installer is inaccessible after installation
         shell: bash
         run: |
+          set -euo pipefail
           RUNTIME="$RUNTIME"
           LOCK="$RUNTIME/site_app/storage/app/.siteos-installed"
           [ -f "$LOCK" ] || { echo "FAIL: lock file missing"; exit 1; }
-          echo "PASS: installer lock confirmed"
+          echo "PASS: lock file exists"
+
+          # Verify installer/index.php returns HTTP 410 when lock file is present
+          # (uses PHP CLI since the CI router forwards /installer/ to the main Laravel app)
+          printf '%s\n' \
+            '<?php' \
+            '$_SERVER["HTTP_HOST"] = "acme.example.test";' \
+            '$_SERVER["REQUEST_URI"] = "/installer/";' \
+            '$_SERVER["REQUEST_METHOD"] = "GET";' \
+            '$_SERVER["HTTPS"] = "on";' \
+            'register_shutdown_function(function() {' \
+            '    file_put_contents("/tmp/installer-http-code.txt", http_response_code());' \
+            '});' \
+            'chdir(getenv("INSTALLER_DIR"));' \
+            'include "index.php";' \
+            > /tmp/check-lock.php
+          INSTALLER_DIR="$RUNTIME/public_html/installer" \
+              php /tmp/check-lock.php 2>/dev/null || true
+          STATUS=$(cat /tmp/installer-http-code.txt 2>/dev/null || echo "000")
+          [ "$STATUS" = "410" ] || { echo "FAIL: installer returned $STATUS, expected 410"; exit 1; }
+          echo "PASS: installer returns 410 when locked"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: success()
