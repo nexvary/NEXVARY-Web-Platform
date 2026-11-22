@@ -54,7 +54,8 @@ jobs:
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: cp .env.example .env && php artisan key:generate --quiet
-      - run: mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
+      - run: printf '\nWHITE_LABEL_ENABLED=true\nWHITE_LABEL_ORIGIN=https://ci.test.example\nAPP_URL=https://ci.test.example\n' >> .env
+      - run: mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
       - name: Run installer security tests
         run: php artisan test --filter=SiteOsInstaller
 
