@@ -1,0 +1,67 @@
+name: SiteOS Script Bisect
+on:
+  push:
+    branches: [feature/siteos-commercial-release]
+permissions:
+  contents: read
+concurrency:
+  group: siteos-bisect-scripts-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  real-syntax-scripts:
+    name: Real syntax job scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          extensions: mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, sodium, zip, dom
+          coverage: none
+      - name: Syntax-check installer
+        run: php -l installer/index.php
+      - name: Check installer has no short tags
+        run: |
+          if grep -qP '<\?(?!php|xml)' installer/index.php; then
+            echo "FAIL: installer/index.php uses short PHP tags"
+            exit 1
+          fi
+          echo "PASS: no short tags"
+      - name: Verify installer is a single self-contained file
+        run: |
+          count=$(find installer/ -name "*.php" | wc -l)
+          if [ "$count" -ne 1 ]; then
+            echo "FAIL: installer/ must contain exactly one PHP entry point, found $count"
+            exit 1
+          fi
+          echo "PASS: single PHP entry point"
+
+  echo-security-scripts:
+    name: Echo security job
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "security placeholder"
+
+  echo-e2e-sqlite:
+    name: Echo e2e sqlite job
+    needs: real-syntax-scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "e2e sqlite placeholder"
+
+  echo-e2e-mysql:
+    name: Echo e2e mysql job
+    needs: real-syntax-scripts
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-ci-password
+          MYSQL_DATABASE: siteos_installer_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pdisposable-ci-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - run: echo "e2e mysql placeholder"
