@@ -54,6 +54,7 @@ jobs:
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: cp .env.example .env && php artisan key:generate --quiet
+      - run: mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
       - name: Run installer security tests
         run: php artisan test --filter=SiteOsInstaller
 
