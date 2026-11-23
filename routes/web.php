@@ -29,6 +29,9 @@ Route::get('/health', fn () => response()->json(['status' => 'ok']))
     ->middleware('throttle:public-health')
     ->name('health.public');
 
+Route::permanentRedirect('/orcid', 'https://orcid.org/0009-0004-6718-2360')
+    ->name('redirect.orcid');
+
 Route::get('/robots.txt', function (): Response {
     $admin = trim((string) config('nexvary.admin_prefix'), '/');
     $allowIndexing = PublicIndexing::enabled();
