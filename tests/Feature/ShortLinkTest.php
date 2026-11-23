@@ -17,7 +17,14 @@ final class ShortLinkTest extends TestCase
 
     private function account(string $role = 'owner'): User
     {
-        return User::factory()->create(['role' => $role, 'is_admin' => true]);
+        return User::query()->create([
+            'name' => 'Redirect QA account',
+            'email' => $role.'@example.test',
+            'password' => 'redirect-test-fixture-only',
+            'email_verified_at' => now(),
+            'role' => $role,
+            'is_admin' => true,
+        ]);
     }
 
     private function fields(array $overrides = []): array
@@ -95,19 +102,17 @@ final class ShortLinkTest extends TestCase
 
     public function test_cached_routes_preserve_existing_routes_and_resolve_short_links(): void
     {
-        ShortLink::query()->create([
-            'key' => 'redirect.partner-link', 'locale' => ShortLink::LOCALE,
-            'title' => 'https://orcid.org', 'body' => ['type' => 302], 'is_published' => true,
-        ]);
         $path = sys_get_temp_dir().'/nexvary-short-links-'.bin2hex(random_bytes(12)).'.php';
         $previous = $_ENV['APP_ROUTES_CACHE'] ?? null;
         $_ENV['APP_ROUTES_CACHE'] = $path;
         try {
             $this->artisan('route:cache')->assertSuccessful();
-            // Keep the in-memory migrated database while booting a fresh application.
-            $pdo = $this->app['db']->connection()->getPdo();
             $this->refreshApplication();
-            $this->app['db']->connection()->setPdo($pdo);
+            $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+            ShortLink::query()->create([
+                'key' => 'redirect.partner-link', 'locale' => ShortLink::LOCALE,
+                'title' => 'https://orcid.org', 'body' => ['type' => 302], 'is_published' => true,
+            ]);
             $this->withoutVite();
 
             $this->assertTrue($this->app->routesAreCached());
