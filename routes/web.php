@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ResearchController;
+use App\Http\Controllers\ShortLinkController;
 use App\Models\ResearchPublication;
+use App\Models\ShortLink;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
@@ -101,9 +103,17 @@ Route::prefix(config('nexvary.admin_prefix'))
             return Inertia::render('admin/audit', ['events' => $events]);
         })->name('admin.audit');
 
+        Route::middleware('can:manage-redirects')->prefix('redirects')->name('admin.redirects.')->group(function (): void {
+            Route::get('/', [ShortLinkController::class, 'index'])->name('index');
+            Route::post('/', [ShortLinkController::class, 'store'])->name('store');
+            Route::put('/{link}', [ShortLinkController::class, 'update'])->whereNumber('link')->name('update');
+            Route::patch('/{link}/status', [ShortLinkController::class, 'status'])->whereNumber('link')->name('status');
+            Route::delete('/{link}', [ShortLinkController::class, 'destroy'])->whereNumber('link')->name('destroy');
+        });
+
         Route::get('/content', function () {
             $blocks = Schema::hasTable('content_blocks')
-                ? DB::table('content_blocks')->where('key', 'not like', ResearchPublication::PREFIX.'%')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
+                ? DB::table('content_blocks')->where('key', 'not like', ResearchPublication::PREFIX.'%')->where('key', 'not like', ShortLink::PREFIX.'%')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
                 : collect();
 
             return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => ResearchPublication::corporate() ? route('admin.research') : null]);
@@ -118,7 +128,8 @@ Route::prefix(config('nexvary.admin_prefix'))
                 'is_published' => ['required', 'boolean'],
             ]);
 
-            abort_if(str_starts_with(strtolower($validated['key']), ResearchPublication::PREFIX), 422);
+            abort_if(str_starts_with(strtolower($validated['key']), ResearchPublication::PREFIX)
+                || str_starts_with(strtolower($validated['key']), ShortLink::PREFIX), 422);
 
             DB::table('content_blocks')->updateOrInsert(
                 ['key' => $validated['key'], 'locale' => $validated['locale']],
@@ -322,3 +333,9 @@ Route::prefix(config('nexvary.admin_prefix'))
             return back();
         })->name('admin.settings.update');
     });
+
+Route::get('/{redirectSlug}', [ShortLinkController::class, 'resolve'])
+    ->where('redirectSlug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+    ->middleware('throttle:short-links')
+    ->name('redirect.short-link')
+    ->fallback();
