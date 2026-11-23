@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(300)->by('admin-hour:'.$identity),
             ];
         });
+
+        Gate::define('manage-redirects', fn (User $user): bool => $user->role === 'owner' && $user->is_admin);
+        RateLimiter::for('short-links', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
 
         RateLimiter::for('locale', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('public-health', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));

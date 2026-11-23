@@ -33,7 +33,7 @@ test('admin sidebar, multicolor assets, mobile drawer and RTL work together', as
       if (locale === 'ar') expect(box!.x).toBeGreaterThan(500);
     }
     const links = sidebar.locator('.nx-admin-nav-group a');
-    await expect(links).toHaveCount(14);
+    await expect(links).toHaveCount(15);
     await expect(sidebar.locator('[aria-current=page]')).toHaveAttribute('href', '/secure-control/updates');
     expect(await sidebar.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBeTruthy();
     for (const icon of await sidebar.locator('.nx-admin-icon').all()) {

@@ -57,6 +57,9 @@ foreach(['/', '/?lang=ar', '/services', '/research', '/research?lang=ar', '/site
  if(in_array($url,['/','/?lang=ar','/services']) && preg_match_all('/<title>.*?<\/title>/is',$response->getContent())!==1) exit(2);
  $kernel->terminate($request,$response);
 }
+$response=$kernel->handle(Illuminate\Http\Request::create('https://nexvary.com/orcid','HEAD'));
+if($response->getStatusCode()!==301 || $response->headers->get('Location')!=='https://orcid.org/0009-0004-6718-2360') exit(5);
+if(!$app->make('router')->has('admin.redirects.index') || !Illuminate\Support\Facades\Schema::hasTable('content_blocks')) exit(6);
 PROBE, $app]);
     };
     $installer = new CpanelReleaseInstaller($app, $web, $app.'/storage/app/updates', $health);
