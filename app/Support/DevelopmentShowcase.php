@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class DevelopmentShowcase
 {
@@ -12,7 +14,20 @@ final class DevelopmentShowcase
     {
         $ar = app()->getLocale() === 'ar';
 
-        return collect(config('project-showcase', []))->map(function (array $project, string $slug) use ($ar): object {
+        $projects = collect(config('project-showcase', []));
+
+        if ($projects->has('nexvary-foodguard') && Schema::hasTable('portfolio_apps')
+            && DB::table('portfolio_apps')
+                ->where('slug', 'nexvary-foodguard')
+                ->where('visibility', 'public')
+                ->where('is_published', true)
+                ->where('distribution_mode', 'showcase')
+                ->where('download_enabled', false)
+                ->exists()) {
+            $projects->forget('nexvary-foodguard');
+        }
+
+        return $projects->map(function (array $project, string $slug) use ($ar): object {
             [$category, $summary] = $project[$ar ? 'ar' : 'en'];
 
             return (object) [
