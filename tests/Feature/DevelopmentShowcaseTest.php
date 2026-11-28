@@ -61,19 +61,30 @@ final class DevelopmentShowcaseTest extends TestCase
         $this->get('/our-work/nexvary-foodguard/download')->assertNotFound();
     }
 
+    public function test_recorder_studio_is_absent_from_the_public_showcase(): void
+    {
+        $this->withoutVite();
+
+        foreach (['', '?lang=ar'] as $locale) {
+            $this->get('/our-work'.$locale)->assertOk()->assertDontSee('NEXVARY Recorder Studio');
+            $this->get('/our-work/nexvary-recorder-studio'.$locale)->assertNotFound();
+        }
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/our-work/nexvary-recorder-studio', false);
+    }
+
     public function test_old_database_download_setting_cannot_override_showcase_policy(): void
     {
         $this->withoutVite();
         DB::table('portfolio_apps')->insert([
-            'name' => 'Stale Recorder Entry', 'slug' => 'nexvary-recorder-studio',
+            'name' => 'Stale PromptForge Entry', 'slug' => 'nexvary-promptforge',
             'platform' => 'Android', 'summary' => 'Old row',
             'is_published' => true, 'distribution_mode' => 'download',
             'download_enabled' => true, 'apk_url' => 'https://example.com/old.apk',
             'created_at' => now(), 'updated_at' => now(),
         ]);
-        $this->get('/our-work')->assertOk()->assertDontSee('Stale Recorder Entry');
-        $this->get('/our-work/nexvary-recorder-studio')->assertOk()->assertDontSee('old.apk');
-        $this->get('/our-work/nexvary-recorder-studio/download')->assertNotFound();
-        $this->assertDatabaseHas('portfolio_apps', ['slug' => 'nexvary-recorder-studio', 'downloads' => 0]);
+        $this->get('/our-work')->assertOk()->assertDontSee('Stale PromptForge Entry');
+        $this->get('/our-work/nexvary-promptforge')->assertOk()->assertDontSee('old.apk');
+        $this->get('/our-work/nexvary-promptforge/download')->assertNotFound();
+        $this->assertDatabaseHas('portfolio_apps', ['slug' => 'nexvary-promptforge', 'downloads' => 0]);
     }
 }
