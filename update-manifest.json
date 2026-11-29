@@ -1,10 +1,10 @@
 {
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "commit": "bdb72c7a6934959ad0b1a9dbf21f66b539193301",
-  "version": "1.0.808",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/784794964",
-  "sha256": "b5065b7cafe271cd14620171b68d4038e573c827150795bd8c6f3cfcb6db0c9c",
-  "published_at": "2026-11-23T22:33:02Z",
-  "notes": "Verified stable release from commit bdb72c7a6934959ad0b1a9dbf21f66b539193301"
+  "commit": "7cbe9b74811c9ba2a20436124b768db050dd4f13",
+  "version": "1.0.814",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/806510494",
+  "sha256": "63379d5cc89fe56d9d230a10339daee73fdec1c8ab54f534afb9bfd9661e38f9",
+  "published_at": "2026-11-29T00:29:32Z",
+  "notes": "Verified stable release from commit 7cbe9b74811c9ba2a20436124b768db050dd4f13"
 }
