@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ChangeOwnPasswordController;
 use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\ShortLinkController;
 use App\Models\ResearchPublication;
@@ -175,8 +176,17 @@ Route::prefix(config('nexvary.admin_prefix'))
                 'created_at' => (string) $user->created_at,
             ]);
 
-            return Inertia::render('admin/users', ['users' => $users, 'currentUserId' => (int) $request->user()->id]);
+            return Inertia::render('admin/users', [
+                'users' => $users,
+                'currentUserId' => (int) $request->user()->id,
+                'changePasswordUrl' => route('admin.users.password.update', absolute: false),
+                'passwordChanged' => $request->session()->get('password_changed', false),
+            ]);
         })->name('admin.users');
+
+        Route::put('/users/password', ChangeOwnPasswordController::class)
+            ->middleware('throttle:5,1,change-own-password')
+            ->name('admin.users.password.update');
 
         Route::post('/users/{user}/role', function (Request $request, int $user): RedirectResponse {
             abort_unless($request->user()?->role === 'owner', 403);
