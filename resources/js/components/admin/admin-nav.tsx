@@ -8,6 +8,34 @@ const groups = [
   { en: 'System', ar: 'النظام', items: [['SafeScan', 'SafeScan', 'safescan', 'safescan'], ['Updates', 'التحديثات', 'updates', 'updates'], ['Settings', 'الإعدادات', 'settings', 'settings']] },
 ];
 
+const mailGroups = [
+  { en: 'Mail', ar: 'البريد', owner: true, items: [
+    ['Dashboard', 'لوحة البريد', 'mail-center/statistics', 'overview'],
+    ['Compose & drafts', 'الإنشاء والمسودات', 'mail-center', 'mail'],
+    ['Inbox', 'الوارد', 'mail-center/inbox', 'mail'],
+    ['Sent', 'المرسلة', 'mail-center/sent', 'mail'],
+    ['Outbox', 'الصادر', 'mail-center/outbox', 'mail'],
+    ['Scheduled', 'المجدولة', 'mail-center/scheduled', 'mail'],
+  ] },
+  { en: 'Management', ar: 'الإدارة', owner: true, items: [
+    ['Mail accounts', 'حسابات البريد', 'mail-center/accounts', 'users'],
+    ['Sender identities & signatures', 'هويات المرسلين والتوقيعات', 'mail-center/identities', 'users'],
+    ['Contacts', 'جهات الاتصال', 'mail-center/library/contacts', 'contacts'],
+    ['Templates', 'القوالب', 'mail-center/library/templates', 'content'],
+    ['Domains', 'النطاقات', 'mail-center/domains', 'settings'],
+  ] },
+  { en: 'Security', ar: 'الأمان', owner: false, items: [
+    ['Users', 'المستخدمون', 'users', 'users'],
+    ['Sessions', 'الجلسات', 'sessions', 'sessions'],
+    ['Security', 'الأمان', 'security', 'security'],
+    ['SafeScan', 'SafeScan', 'safescan', 'safescan'],
+    ['Audit', 'سجل التدقيق', 'audit', 'audit'],
+  ] },
+  { en: 'System', ar: 'النظام', owner: false, items: [
+    ['Languages', 'اللغات', 'languages', 'languages'],
+  ] },
+];
+
 export function AdminIcon({ name, className = '' }: { name: string; className?: string }) {
   return <img className={`nx-admin-icon ${className}`} src={`/assets/admin/icons/${name}.svg`} width="32" height="32" alt="" aria-hidden="true" />;
 }
@@ -18,7 +46,8 @@ export function AdminNav({ active = 'Overview' }: { active?: string }) {
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
-  const page = usePage<{ locale?: string; adminPrefix?: string; canManageRedirects?: boolean; canManageMailCenter?: boolean }>();
+  const page = usePage<{ locale?: string; edition?: string; adminPrefix?: string; canManageRedirects?: boolean; canManageMailCenter?: boolean }>();
+  const standalone = page.props.edition === 'mail-center';
   const ar = page.props.locale === 'ar';
   const prefix = page.props.adminPrefix ?? '/secure-control';
   const current = page.url.split('?')[0].replace(/\/$/, '');
@@ -47,26 +76,27 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return () => desktop.removeEventListener('change', resize);
   }, []);
   const close = () => { setOpen(false); trigger.current?.focus(); };
-  const navigation = <nav aria-label={t('Administration', 'إدارة الموقع')}>
-    {groups.map(group => <section className="nx-admin-nav-group" key={group.en}>
+  const visibleGroups = standalone ? mailGroups.filter(group => !group.owner || page.props.canManageMailCenter) : groups;
+  const navigation = <nav aria-label={standalone ? t('Mail Center', 'مركز البريد') : t('Administration', 'إدارة الموقع')}>
+    {visibleGroups.map(group => <section className="nx-admin-nav-group" key={group.en}>
       <h2>{t(group.en, group.ar)}</h2>
       {group.items.map(([en, arabic, path, icon]) => {
         if (path === 'mail-center' && !page.props.canManageMailCenter) return null;
         if (path === 'redirects' && !page.props.canManageRedirects) return null;
         const href = `${prefix}/${path}`;
-        return <Link key={en} href={href} onClick={close} aria-current={current === href.replace(/\/$/, '') || (path === 'mail-center' && current.startsWith(href + '/')) ? 'page' : undefined}>
-          {path === 'mail-center' ? <img src="/assets/mail-center/mail.svg" width="32" height="32" className="nx-admin-icon" alt="" /> : <AdminIcon name={icon} />}<span>{t(en, arabic)}</span>
+        return <Link key={en} href={href} onClick={close} aria-current={current === href.replace(/\/$/, '') || (path === 'mail-center' && current.startsWith(href + (standalone ? '/drafts/' : '/'))) ? 'page' : undefined}>
+          {path === 'mail-center' || icon === 'mail' ? <img src="/assets/mail-center/mail.svg" width="32" height="32" className="nx-admin-icon" alt="" /> : <AdminIcon name={icon} />}<span>{t(en, arabic)}</span>
         </Link>;
       })}
     </section>)}
   </nav>;
-  const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src="/assets/corporate/seal-nav.webp" width="48" height="48" alt="" /><span>NEXVARY<small>{t('Administration', 'لوحة الإدارة')}</small></span></Link>;
+  const brand = <Link className="nx-admin-brand" href={`${prefix}/`} onClick={close}><img src="/assets/corporate/seal-nav.webp" width="48" height="48" alt="" /><span>NEXVARY<small>{standalone ? t('Mail Center', 'مركز البريد') : t('Administration', 'لوحة الإدارة')}</small></span></Link>;
   return <div className="nx-admin-shell" dir={ar ? 'rtl' : 'ltr'}>
-    <aside className="nx-admin-sidebar">{brand}{navigation}<a className="nx-admin-public-link" href="/">{t('View public website', 'عرض الموقع العام')}</a></aside>
+    <aside className="nx-admin-sidebar">{brand}{navigation}{!standalone && <a className="nx-admin-public-link" href="/">{t('View public website', 'عرض الموقع العام')}</a>}</aside>
     <div className="nx-admin-workspace">
       <header className="nx-admin-toolbar">
         <button ref={trigger} className="nx-admin-menu-toggle" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}><AdminIcon name="work" />{t('Menu', 'القائمة')}</button>
-        <span className="nx-admin-toolbar-title">{t('NEXVARY Control Center', 'مركز تحكم NEXVARY')}</span>
+        <span className="nx-admin-toolbar-title">{standalone ? t('NEXVARY Mail Center', 'مركز بريد NEXVARY') : t('NEXVARY Control Center', 'مركز تحكم NEXVARY')}</span>
         <label className="nx-admin-locale"><AdminIcon name="languages" /><span className="sr-only">{t('Administration language', 'لغة الإدارة')}</span><select aria-label={t('Administration language', 'لغة الإدارة')} value={ar ? 'ar' : 'en'} onChange={event => router.get(current || `${prefix}/`, { lang: event.target.value }, { preserveState: false, preserveScroll: true })}><option value="en">English</option><option value="ar">العربية</option></select></label>
       </header>
       <div className="nx-admin-content">{children}</div>

@@ -16,6 +16,10 @@ final class UpdateServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        if (config('nexvary.edition') !== 'website') {
+            return;
+        }
+
         Route::prefix(config('nexvary.admin_prefix'))
             ->middleware(['web', 'auth', 'verified', 'admin', 'throttle:admin', 'audit.admin'])
             ->group(function (): void {

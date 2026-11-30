@@ -18,7 +18,32 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $edition = config('nexvary.edition');
+        if ($edition === 'website') {
+            return;
+        }
+
+        if ($edition !== 'mail-center') {
+            throw new \RuntimeException('Unknown NEXVARY edition.');
+        }
+
+        $database = config('nexvary.mail_database');
+        if (! is_string($database) || (! str_starts_with($database, '/')
+            && ! ($database === ':memory:' && $this->app->environment('testing')))) {
+            throw new \RuntimeException('Mail Center requires an explicit private SQLite path.');
+        }
+
+        config([
+            'app.name' => 'NEXVARY Mail Center',
+            'database.default' => 'mail-standalone',
+            'database.connections.mail-standalone' => array_replace(config('database.connections.sqlite'), [
+                'database' => $database,
+                'url' => null,
+            ]),
+            'session.connection' => 'mail-standalone',
+            'session.cookie' => 'nexvary_mail_session',
+            'session.domain' => null,
+        ]);
     }
 
     public function boot(): void
@@ -38,14 +63,16 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::define('manage-mail-center', fn (User $user): bool => $user->role === 'owner' && $user->is_admin);
-        Gate::define('manage-redirects', fn (User $user): bool => $user->role === 'owner' && $user->is_admin);
+        Gate::define('manage-redirects', fn (User $user): bool => config('nexvary.edition') === 'website' && $user->role === 'owner' && $user->is_admin);
         RateLimiter::for('short-links', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
 
         RateLimiter::for('locale', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('public-health', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('deployment-hook', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
 
-        Route::middleware('web')->group(base_path('routes/our-work.php'));
+        if (config('nexvary.edition') === 'website') {
+            Route::middleware('web')->group(base_path('routes/our-work.php'));
+        }
 
         Route::post('/'.trim((string) config('nexvary.admin_prefix'), '/').'/users', function (Request $request): RedirectResponse {
             abort_unless($request->user()?->role === 'owner', 403);

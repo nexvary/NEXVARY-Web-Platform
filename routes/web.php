@@ -32,12 +32,14 @@ Route::get('/health', fn () => response()->json(['status' => 'ok']))
     ->middleware('throttle:public-health')
     ->name('health.public');
 
-Route::permanentRedirect('/orcid', 'https://orcid.org/0009-0004-6718-2360')
-    ->name('redirect.orcid');
+if (config('nexvary.edition') === 'website') {
+    Route::permanentRedirect('/orcid', 'https://orcid.org/0009-0004-6718-2360')
+        ->name('redirect.orcid');
+}
 
 Route::get('/robots.txt', function (): Response {
     $admin = trim((string) config('nexvary.admin_prefix'), '/');
-    $allowIndexing = PublicIndexing::enabled();
+    $allowIndexing = config('nexvary.edition') === 'website' && PublicIndexing::enabled();
     $auth = trim((string) config('fortify.prefix', 'secure-access'), '/');
     $body = $allowIndexing
         ? "User-agent: *\nDisallow: /{$admin}\nDisallow: /{$auth}\nDisallow: /health\nSitemap: https://nexvary.com/sitemap.xml\n"
@@ -46,22 +48,32 @@ Route::get('/robots.txt', function (): Response {
     return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
 })->name('robots');
 
-Route::get('/.well-known/security.txt', function (): Response {
-    $body = implode("\n", [
-        'Contact: mailto:info@nexvary.com',
-        'Canonical: https://nexvary.com/.well-known/security.txt',
-        'Preferred-Languages: en, ar',
-        'Policy: https://nexvary.com/about',
-        '',
-    ]);
+if (config('nexvary.edition') === 'website') {
+    Route::get('/.well-known/security.txt', function (): Response {
+        $body = implode("\n", [
+            'Contact: mailto:info@nexvary.com',
+            'Canonical: https://nexvary.com/.well-known/security.txt',
+            'Preferred-Languages: en, ar',
+            'Policy: https://nexvary.com/about',
+            '',
+        ]);
 
-    return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
-})->name('security.txt');
+        return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    })->name('security.txt');
+}
+
+if (config('nexvary.edition') === 'mail-center') {
+    Route::get('/', fn () => to_route('admin.dashboard'));
+}
 
 Route::prefix(config('nexvary.admin_prefix'))
     ->middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin'])
     ->group(function (): void {
         Route::get('/', function (Request $request) {
+            if (config('nexvary.edition') === 'mail-center') {
+                return to_route($request->user()->can('manage-mail-center') ? 'admin.mail-center.dashboard' : 'admin.security');
+            }
+
             $hasAuditTable = Schema::hasTable('security_audit_events');
             $auditCount = $hasAuditTable ? DB::table('security_audit_events')->count() : 0;
             $recentAudit = $hasAuditTable
@@ -87,8 +99,10 @@ Route::prefix(config('nexvary.admin_prefix'))
             ]);
         })->name('admin.dashboard');
 
-        Route::get('/research', [ResearchController::class, 'manage'])->name('admin.research');
-        Route::post('/research', [ResearchController::class, 'save'])->name('admin.research.save');
+        if (config('nexvary.edition') === 'website') {
+            Route::get('/research', [ResearchController::class, 'manage'])->name('admin.research');
+            Route::post('/research', [ResearchController::class, 'save'])->name('admin.research.save');
+        }
 
         Route::get('/audit', function () {
             $events = Schema::hasTable('security_audit_events')
@@ -104,44 +118,51 @@ Route::prefix(config('nexvary.admin_prefix'))
             return Inertia::render('admin/audit', ['events' => $events]);
         })->name('admin.audit');
 
-        Route::middleware('can:manage-redirects')->prefix('redirects')->name('admin.redirects.')->group(function (): void {
-            Route::get('/', [ShortLinkController::class, 'index'])->name('index');
-            Route::post('/', [ShortLinkController::class, 'store'])->name('store');
-            Route::put('/{link}', [ShortLinkController::class, 'update'])->whereNumber('link')->name('update');
-            Route::patch('/{link}/status', [ShortLinkController::class, 'status'])->whereNumber('link')->name('status');
-            Route::delete('/{link}', [ShortLinkController::class, 'destroy'])->whereNumber('link')->name('destroy');
-        });
+        if (config('nexvary.edition') === 'website') {
+            Route::middleware('can:manage-redirects')->prefix('redirects')->name('admin.redirects.')->group(function (): void {
+                Route::get('/', [ShortLinkController::class, 'index'])->name('index');
+                Route::post('/', [ShortLinkController::class, 'store'])->name('store');
+                Route::put('/{link}', [ShortLinkController::class, 'update'])->whereNumber('link')->name('update');
+                Route::patch('/{link}/status', [ShortLinkController::class, 'status'])->whereNumber('link')->name('status');
+                Route::delete('/{link}', [ShortLinkController::class, 'destroy'])->whereNumber('link')->name('destroy');
+            });
 
-        Route::get('/content', function () {
-            $blocks = Schema::hasTable('content_blocks')
-                ? DB::table('content_blocks')->where('key', 'not like', ResearchPublication::PREFIX.'%')->where('key', 'not like', ShortLink::PREFIX.'%')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
-                : collect();
+            Route::get('/content', function () {
+                $blocks = Schema::hasTable('content_blocks')
+                    ? DB::table('content_blocks')->where('key', 'not like', ResearchPublication::PREFIX.'%')->where('key', 'not like', ShortLink::PREFIX.'%')->orderBy('key')->orderBy('locale')->get(['key', 'locale', 'title', 'body', 'is_published'])
+                    : collect();
 
-            return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => ResearchPublication::corporate() ? route('admin.research') : null]);
-        })->name('admin.content');
+                return Inertia::render('admin/content', ['blocks' => $blocks, 'researchUrl' => ResearchPublication::corporate() ? route('admin.research') : null]);
+            })->name('admin.content');
 
-        Route::post('/content', function (Request $request): RedirectResponse {
-            $validated = $request->validate([
-                'key' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9._-]+$/'],
-                'locale' => ['required', 'string', Rule::in(config('nexvary.languages', ['en']))],
-                'title' => ['nullable', 'string', 'max:255'],
-                'body' => ['nullable', 'string', 'max:20000'],
-                'is_published' => ['required', 'boolean'],
-            ]);
+            Route::post('/content', function (Request $request): RedirectResponse {
+                $validated = $request->validate([
+                    'key' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9._-]+$/'],
+                    'locale' => ['required', 'string', Rule::in(config('nexvary.languages', ['en']))],
+                    'title' => ['nullable', 'string', 'max:255'],
+                    'body' => ['nullable', 'string', 'max:20000'],
+                    'is_published' => ['required', 'boolean'],
+                ]);
 
-            abort_if(str_starts_with(strtolower($validated['key']), ResearchPublication::PREFIX)
-                || str_starts_with(strtolower($validated['key']), ShortLink::PREFIX), 422);
+                abort_if(str_starts_with(strtolower($validated['key']), ResearchPublication::PREFIX)
+                    || str_starts_with(strtolower($validated['key']), ShortLink::PREFIX), 422);
 
-            DB::table('content_blocks')->updateOrInsert(
-                ['key' => $validated['key'], 'locale' => $validated['locale']],
-                ['title' => $validated['title'] ?? null, 'body' => $validated['body'] ?? null, 'is_published' => $validated['is_published'], 'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)')],
-            );
+                DB::table('content_blocks')->updateOrInsert(
+                    ['key' => $validated['key'], 'locale' => $validated['locale']],
+                    ['title' => $validated['title'] ?? null, 'body' => $validated['body'] ?? null, 'is_published' => $validated['is_published'], 'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)')],
+                );
 
-            return back();
-        })->name('admin.content.save');
+                return back();
+            })->name('admin.content.save');
+        }
 
         Route::get('/languages', function () {
-            $languages = collect(PublicLocales::labels())->map(function (string $label, string $locale): array {
+            $labels = collect(PublicLocales::labels());
+            if (config('nexvary.edition') === 'mail-center') {
+                $labels = $labels->only(['en', 'ar']);
+            }
+
+            $languages = $labels->map(function (string $label, string $locale): array {
                 $coverage = PublicLocales::coverage($locale);
 
                 return ['locale' => $locale, 'label' => $label, 'is_rtl' => $locale === 'ar',
@@ -153,16 +174,18 @@ Route::prefix(config('nexvary.admin_prefix'))
             return Inertia::render('admin/languages', ['languages' => $languages]);
         })->name('admin.languages');
 
-        Route::post('/languages/{locale}', function (Request $request, string $locale): RedirectResponse {
-            abort_unless(array_key_exists($locale, PublicLocales::labels()), 404);
-            $validated = $request->validate(['is_enabled' => ['required', 'boolean']]);
-            if (in_array($locale, ['en', 'ar'], true) || ($validated['is_enabled'] && PublicLocales::coverage($locale) !== 100)) {
-                throw ValidationException::withMessages(['is_enabled' => app()->getLocale() === 'ar' ? 'لا يمكن تغيير لغة أساسية أو تفعيل ترجمة غير مكتملة.' : 'Core languages cannot be disabled; incomplete translations cannot be enabled.']);
-            }
-            DB::table('language_settings')->updateOrInsert(['locale' => $locale], ['label' => PublicLocales::labels()[$locale], 'is_rtl' => false, 'is_enabled' => $validated['is_enabled'], 'completion_percent' => PublicLocales::coverage($locale), 'updated_at' => now()]);
+        if (config('nexvary.edition') === 'website') {
+            Route::post('/languages/{locale}', function (Request $request, string $locale): RedirectResponse {
+                abort_unless(array_key_exists($locale, PublicLocales::labels()), 404);
+                $validated = $request->validate(['is_enabled' => ['required', 'boolean']]);
+                if (in_array($locale, ['en', 'ar'], true) || ($validated['is_enabled'] && PublicLocales::coverage($locale) !== 100)) {
+                    throw ValidationException::withMessages(['is_enabled' => app()->getLocale() === 'ar' ? 'لا يمكن تغيير لغة أساسية أو تفعيل ترجمة غير مكتملة.' : 'Core languages cannot be disabled; incomplete translations cannot be enabled.']);
+                }
+                DB::table('language_settings')->updateOrInsert(['locale' => $locale], ['label' => PublicLocales::labels()[$locale], 'is_rtl' => false, 'is_enabled' => $validated['is_enabled'], 'completion_percent' => PublicLocales::coverage($locale), 'updated_at' => now()]);
 
-            return back();
-        })->name('admin.languages.update');
+                return back();
+            })->name('admin.languages.update');
+        }
 
         Route::get('/users', function (Request $request) {
             $users = DB::table('users')->orderBy('id')->get(['id', 'name', 'email', 'role', 'is_admin', 'email_verified_at', 'two_factor_confirmed_at', 'created_at'])->map(fn (object $user): array => [
@@ -255,97 +278,101 @@ Route::prefix(config('nexvary.admin_prefix'))
             return back();
         })->name('admin.safescan.update');
 
-        Route::get('/updates', function (Request $request, ReleaseUpdater $updater) {
-            return Inertia::render('admin/updates', [
-                'status' => $updater->status(),
-                'checked' => $request->session()->get('update.checked'),
-                'result' => $request->session()->get('update.result'),
-                'error' => $request->session()->get('update.error'),
-            ]);
-        })->name('admin.updates');
+        if (config('nexvary.edition') === 'website') {
+            Route::get('/updates', function (Request $request, ReleaseUpdater $updater) {
+                return Inertia::render('admin/updates', [
+                    'status' => $updater->status(),
+                    'checked' => $request->session()->get('update.checked'),
+                    'result' => $request->session()->get('update.result'),
+                    'error' => $request->session()->get('update.error'),
+                ]);
+            })->name('admin.updates');
 
-        Route::post('/updates/check', function (Request $request, ReleaseUpdater $updater): RedirectResponse {
-            abort_unless($request->user()?->role === 'owner', 403);
+            Route::post('/updates/check', function (Request $request, ReleaseUpdater $updater): RedirectResponse {
+                abort_unless($request->user()?->role === 'owner', 403);
 
-            try {
-                return back()->with('update.checked', $updater->check());
-            } catch (Throwable $exception) {
-                report($exception);
+                try {
+                    return back()->with('update.checked', $updater->check());
+                } catch (Throwable $exception) {
+                    report($exception);
 
-                return back()->with('update.error', 'Unable to verify the update source. Check the configured release channel and try again.');
-            }
-        })->name('admin.updates.check');
+                    return back()->with('update.error', 'Unable to verify the update source. Check the configured release channel and try again.');
+                }
+            })->name('admin.updates.check');
 
-        Route::post('/updates/install', function (Request $request, ReleaseUpdater $updater): RedirectResponse {
-            abort_unless($request->user()?->role === 'owner', 403);
+            Route::post('/updates/install', function (Request $request, ReleaseUpdater $updater): RedirectResponse {
+                abort_unless($request->user()?->role === 'owner', 403);
 
-            try {
-                $manifest = $updater->check();
-                $result = $updater->install($manifest);
+                try {
+                    $manifest = $updater->check();
+                    $result = $updater->install($manifest);
 
-                return back()->with('update.result', $result);
-            } catch (ConnectionException $exception) {
-                report($exception);
+                    return back()->with('update.result', $result);
+                } catch (ConnectionException $exception) {
+                    report($exception);
 
-                return back()->with('update.error', app()->getLocale() === 'ar'
-                    ? 'تعذر إكمال تنزيل حزمة التحديث. لم يبدأ التثبيت ولم تتغير ملفات الموقع. أعد المحاولة بعد التحقق من الاتصال.'
-                    : 'The update package could not be fully downloaded. Installation did not start and site files were not changed. Check the connection before trying again.');
-            } catch (Throwable $exception) {
-                report($exception);
+                    return back()->with('update.error', app()->getLocale() === 'ar'
+                        ? 'تعذر إكمال تنزيل حزمة التحديث. لم يبدأ التثبيت ولم تتغير ملفات الموقع. أعد المحاولة بعد التحقق من الاتصال.'
+                        : 'The update package could not be fully downloaded. Installation did not start and site files were not changed. Check the connection before trying again.');
+                } catch (Throwable $exception) {
+                    report($exception);
 
-                return back()->with('update.error', 'Update did not complete. Inspect the site and protected recovery log before retrying; maintenance may remain enabled.');
-            }
-        })->middleware('password.confirm')->name('admin.updates.install');
+                    return back()->with('update.error', 'Update did not complete. Inspect the site and protected recovery log before retrying; maintenance may remain enabled.');
+                }
+            })->middleware('password.confirm')->name('admin.updates.install');
 
-        Route::post('/updates/rollback', function (ReleaseUpdater $updater): RedirectResponse {
-            abort_unless(request()->user()?->role === 'owner', 403);
-            try {
-                return back()->with('update.result', $updater->rollback());
-            } catch (Throwable $exception) {
-                report($exception);
+            Route::post('/updates/rollback', function (ReleaseUpdater $updater): RedirectResponse {
+                abort_unless(request()->user()?->role === 'owner', 403);
+                try {
+                    return back()->with('update.result', $updater->rollback());
+                } catch (Throwable $exception) {
+                    report($exception);
 
-                return back()->with('update.error', 'Recovery did not complete. Check maintenance and the protected backup before retrying.');
-            }
-        })->middleware('password.confirm')->name('admin.updates.rollback');
+                    return back()->with('update.error', 'Recovery did not complete. Check maintenance and the protected backup before retrying.');
+                }
+            })->middleware('password.confirm')->name('admin.updates.rollback');
 
-        Route::get('/settings', function () {
-            $settings = DB::table('site_settings')->pluck('value', 'key');
+            Route::get('/settings', function () {
+                $settings = DB::table('site_settings')->pluck('value', 'key');
 
-            return Inertia::render('admin/settings', ['settings' => $settings]);
-        })->name('admin.settings');
+                return Inertia::render('admin/settings', ['settings' => $settings]);
+            })->name('admin.settings');
 
-        Route::post('/settings', function (Request $request): RedirectResponse {
-            abort_unless(in_array($request->user()?->role, ['admin', 'owner'], true), 403);
-            $validated = $request->validate([
-                'website_url' => ['required', 'url:https', 'max:255'],
-                'contact_email' => ['required', 'email', 'max:255'],
-                'facebook' => ['required', 'url:https', 'max:255'],
-                'youtube' => ['required', 'url:https', 'max:255'],
-                'x' => ['required', 'url:https', 'max:255'],
-                'seo_title' => ['required', 'string', 'max:70'],
-                'seo_description' => ['required', 'string', 'max:180'],
-                'index_public_pages' => ['required', 'boolean'],
-            ]);
-            $pairs = [
-                'site.url' => $validated['website_url'],
-                'contact.email' => $validated['contact_email'],
-                'social.facebook' => $validated['facebook'],
-                'social.youtube' => $validated['youtube'],
-                'social.x' => $validated['x'],
-                'seo.default_title' => $validated['seo_title'],
-                'seo.default_description' => $validated['seo_description'],
-                'seo.index_public_pages' => $validated['index_public_pages'] ? '1' : '0',
-            ];
-            foreach ($pairs as $key => $value) {
-                DB::table('site_settings')->updateOrInsert(['key' => $key], ['value' => $value, 'is_secret' => false, 'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)')]);
-            }
+            Route::post('/settings', function (Request $request): RedirectResponse {
+                abort_unless(in_array($request->user()?->role, ['admin', 'owner'], true), 403);
+                $validated = $request->validate([
+                    'website_url' => ['required', 'url:https', 'max:255'],
+                    'contact_email' => ['required', 'email', 'max:255'],
+                    'facebook' => ['required', 'url:https', 'max:255'],
+                    'youtube' => ['required', 'url:https', 'max:255'],
+                    'x' => ['required', 'url:https', 'max:255'],
+                    'seo_title' => ['required', 'string', 'max:70'],
+                    'seo_description' => ['required', 'string', 'max:180'],
+                    'index_public_pages' => ['required', 'boolean'],
+                ]);
+                $pairs = [
+                    'site.url' => $validated['website_url'],
+                    'contact.email' => $validated['contact_email'],
+                    'social.facebook' => $validated['facebook'],
+                    'social.youtube' => $validated['youtube'],
+                    'social.x' => $validated['x'],
+                    'seo.default_title' => $validated['seo_title'],
+                    'seo.default_description' => $validated['seo_description'],
+                    'seo.index_public_pages' => $validated['index_public_pages'] ? '1' : '0',
+                ];
+                foreach ($pairs as $key => $value) {
+                    DB::table('site_settings')->updateOrInsert(['key' => $key], ['value' => $value, 'is_secret' => false, 'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)')]);
+                }
 
-            return back();
-        })->name('admin.settings.update');
+                return back();
+            })->name('admin.settings.update');
+        }
     });
 
-Route::get('/{redirectSlug}', [ShortLinkController::class, 'resolve'])
-    ->where('redirectSlug', '[a-z0-9]+(?:-[a-z0-9]+)*')
-    ->middleware('throttle:short-links')
-    ->name('redirect.short-link')
-    ->fallback();
+if (config('nexvary.edition') === 'website') {
+    Route::get('/{redirectSlug}', [ShortLinkController::class, 'resolve'])
+        ->where('redirectSlug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+        ->middleware('throttle:short-links')
+        ->name('redirect.short-link')
+        ->fallback();
+}

@@ -8,6 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
+if (config('nexvary.edition') !== 'website') {
+    return;
+}
+
 Route::post('/deployments/publish', function (Request $request, DeploymentPublisher $publisher): JsonResponse {
     $secret = (string) config('deployments.publish_hmac_secret');
     abort_if($secret === '', Response::HTTP_SERVICE_UNAVAILABLE, 'Deployment publishing is not configured.');
