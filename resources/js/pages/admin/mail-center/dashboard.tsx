@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Props = {
@@ -25,12 +26,12 @@ export default function MailCenterDashboard({ counts, history, providers, drafts
   };
 
   return (
-    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+    <MailCenterPage>
       <Head title={title} />
       <AdminNav active="Mail Center" />
       <div className="mail-center__surface">
         <header className="mail-center__header">
-          <h1>{title}</h1>
+          <h1><img src="/assets/mail-center/data-pie.svg" width={24} height={24} alt="" />{title}</h1>
           <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
         </header>
         <section className="mail-center__panel">
@@ -64,6 +65,6 @@ export default function MailCenterDashboard({ counts, history, providers, drafts
           </section>
         </div>
       </div>
-    </main>
+    </MailCenterPage>
   );
 }

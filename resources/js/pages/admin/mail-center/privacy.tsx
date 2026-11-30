@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Preview = {
@@ -31,12 +32,12 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
   const title = t('Privacy preview', 'معاينة الخصوصية');
 
   return (
-    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+    <MailCenterPage>
       <Head title={title} />
       <AdminNav active="Mail Center" />
       <div className="mail-center__surface">
         <header className="mail-center__header">
-          <h1>{title}</h1>
+          <h1><img src="/assets/mail-center/shield-checkmark.svg" width={24} height={24} alt="" />{title}</h1>
           <Link className="mail-center__button" href={draftUrl}>{t('Edit draft', 'تعديل المسودة')}</Link>
         </header>
         <section className="mail-center__panel">
@@ -71,7 +72,7 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
           ) : <Link className="mail-center__button" href={identitiesUrl}>{t('Set up an active sender identity', 'أعدّ هوية إرسال نشطة')}</Link>}
         </section>
       </div>
-    </main>
+    </MailCenterPage>
   );
 }
 

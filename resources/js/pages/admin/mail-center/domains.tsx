@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Result = { state: 'lookup_failed' | 'missing' | 'invalid' | 'found' | 'selector_required'; records: string[] };
@@ -20,12 +21,12 @@ export default function MailCenterDomains({ report, scanUrl, draftsUrl }: Props)
   };
 
   return (
-    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+    <MailCenterPage>
       <Head title={title} />
       <AdminNav active="Mail Center" />
       <div className="mail-center__surface">
         <header className="mail-center__header">
-          <h1>{title}</h1>
+          <h1><img src="/assets/mail-center/globe.svg" width={24} height={24} alt="" />{title}</h1>
           <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
         </header>
         <div className="mail-center__layout">
@@ -58,6 +59,6 @@ export default function MailCenterDomains({ report, scanUrl, draftsUrl }: Props)
           </section>}
         </div>
       </div>
-    </main>
+    </MailCenterPage>
   );
 }

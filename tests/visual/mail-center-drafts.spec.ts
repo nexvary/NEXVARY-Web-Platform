@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 test('owner can edit and delete a draft in the bilingual Mail Center', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
@@ -30,9 +31,15 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await page.goto(page.url() + '?lang=ar');
   const workspace = page.getByRole('main');
   await expect(workspace).toHaveAttribute('dir', 'rtl');
+  const accessibility = () => new AxeBuilder({ page }).include('main.mail-center')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   await page.getByLabel('المظهر').selectOption('light');
   await expect(workspace).toHaveAttribute('data-theme', 'light');
+  expect((await accessibility()).violations).toEqual([]);
   await page.getByLabel('المظهر').selectOption('dark');
+  await expect(workspace).toHaveAttribute('data-theme', 'dark');
+  expect((await accessibility()).violations).toEqual([]);
+  await page.reload();
   await expect(workspace).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByLabel('الرسالة')).toHaveValue('Draft in English');
   await expect(page.getByLabel('نسخة', { exact: true })).toHaveValue('copy@example.test');

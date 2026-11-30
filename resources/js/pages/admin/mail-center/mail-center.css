@@ -197,7 +197,7 @@
 .mail-center__metrics dd {
   font-size: 1.65rem;
   font-weight: 700;
-  color: var(--mail-accent);
+  color: var(--mail-icon);
 }
 .mail-center__chart li {
   display: grid;
@@ -217,4 +217,26 @@
 .mail-center__message-body {
   padding-block: 16px;
   overflow-wrap: anywhere;
+}
+
+.mail-center__preferences {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--mail-panel);
+  color: var(--mail-text);
+}
+.mail-center__preferences label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mail-center__preferences select {
+  margin-block-start: 0;
+}
+.mail-center :focus-visible {
+  outline-color: var(--mail-text);
 }

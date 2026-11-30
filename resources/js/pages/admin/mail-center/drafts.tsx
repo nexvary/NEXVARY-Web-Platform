@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Draft = { id: number; recipients: string[] | null; recipient_groups: { cc: string[]; bcc: string[] } | null; subject: string | null; body: string | null };
@@ -27,7 +28,7 @@ type Props = {
 };
 type Translate = (en: string, ar: string) => string;
 
-function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-circle' | 'dismiss-circle' }) {
+function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-circle' | 'dismiss-circle' | 'document-add' }) {
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
@@ -36,10 +37,9 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
   const dates = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium' });
-  const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system');
 
   return (
-    <main className="mail-center" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
+    <MailCenterPage>
       <Head title={title} />
       <AdminNav active="Mail Center" />
       <div className="mail-center__surface">
@@ -55,17 +55,6 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
             <Link className="mail-center__button" href={domainsUrl}>{t('Domains', 'النطاقات')}</Link>
             <Link className="mail-center__button" href={identitiesUrl}>{t('Sender identities', 'هويات الإرسال')}</Link>
           </nav>
-          <label>
-            {t('Appearance', 'المظهر')}
-            <select value={theme} onChange={event => {
-              const value = event.target.value;
-              if (value === 'light' || value === 'dark' || value === 'system') setTheme(value);
-            }}>
-              <option value="system">{t('System', 'النظام')}</option>
-              <option value="light">{t('Light', 'فاتح')}</option>
-              <option value="dark">{t('Dark', 'داكن')}</option>
-            </select>
-          </label>
         </header>
         <div className="mail-center__layout">
           <section className="mail-center__panel" aria-labelledby="mail-drafts-title">
@@ -96,7 +85,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
           </div>
         </div>
       </div>
-    </main>
+    </MailCenterPage>
   );
 }
 
@@ -179,7 +168,7 @@ function AttachmentPanel({ url, files, t }: { url: string; files: Attachment[]; 
 
   return (
     <section className="mail-center__panel mail-center__attachments">
-      <h2>{t('Attachments', 'المرفقات')}</h2>
+      <h2><MailIcon name="document-add" />{t('Attachments', 'المرفقات')}</h2>
       <label className="mail-center__drop-target" onDragOver={event => event.preventDefault()} onDrop={event => {
         event.preventDefault();
         const dropped = event.dataTransfer.files[0];

@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Kind = 'contacts' | 'templates';
@@ -56,12 +57,12 @@ export default function MailLibrary({ kind, items, categoryOptions, createUrl, d
   const title = contacts ? t('Contacts', 'جهات الاتصال') : t('Templates', 'القوالب');
 
   return (
-    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+    <MailCenterPage>
       <Head title={title} />
       <AdminNav active="Mail Center" />
       <div className="mail-center__surface">
         <header className="mail-center__header">
-          <h1>{title}</h1>
+          <h1><img src={contacts ? "/assets/mail-center/person.svg" : "/assets/mail-center/book-open.svg"} width={24} height={24} alt="" />{title}</h1>
           <nav className="mail-center__actions" aria-label={t('Mail navigation', 'تنقل البريد')}>
             <Link className="mail-center__button" href={alternateUrl}>{contacts ? t('Templates', 'القوالب') : t('Contacts', 'جهات الاتصال')}</Link>
             <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
@@ -88,7 +89,7 @@ export default function MailLibrary({ kind, items, categoryOptions, createUrl, d
           </section>
         </div>
       </div>
-    </main>
+    </MailCenterPage>
   );
 }
 

@@ -1,5 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 export default function MailCenterSetup({ setupUrl, failed }: { setupUrl: string; failed: boolean }) {
@@ -9,7 +10,7 @@ export default function MailCenterSetup({ setupUrl, failed }: { setupUrl: string
   const title = t('Activate Mail Center', 'تفعيل مركز البريد');
 
   return (
-    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+    <MailCenterPage>
       <Head title={title} />
       <AdminNav active="Mail Center" />
       <div className="mail-center__surface">
@@ -31,6 +32,6 @@ export default function MailCenterSetup({ setupUrl, failed }: { setupUrl: string
           </form>
         </section>
       </div>
-    </main>
+    </MailCenterPage>
   );
 }

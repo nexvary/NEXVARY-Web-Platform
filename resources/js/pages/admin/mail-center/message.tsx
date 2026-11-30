@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Props = {
@@ -20,7 +21,7 @@ export default function MailCenterMessage({ message, inboxUrl }: Props) {
   const subject = message.subject || t('(No subject)', '(بلا موضوع)');
 
   return (
-    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+    <MailCenterPage>
       <Head title={t('Read message', 'قراءة الرسالة')} />
       <AdminNav active="Mail Center" />
       <div className="mail-center__surface">
@@ -45,6 +46,6 @@ export default function MailCenterMessage({ message, inboxUrl }: Props) {
           </details>
         </article>
       </div>
-    </main>
+    </MailCenterPage>
   );
 }
