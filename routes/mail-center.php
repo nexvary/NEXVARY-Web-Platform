@@ -6,6 +6,7 @@ use App\Http\Controllers\MailCenter\AccountController;
 use App\Http\Controllers\MailCenter\AttachmentController;
 use App\Http\Controllers\MailCenter\ContactCsvController;
 use App\Http\Controllers\MailCenter\CustomAccountController;
+use App\Http\Controllers\MailCenter\DashboardController;
 use App\Http\Controllers\MailCenter\DeliveryController;
 use App\Http\Controllers\MailCenter\DomainController;
 use App\Http\Controllers\MailCenter\DraftController;
@@ -36,6 +37,7 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->whereIn('kind', ['contacts', 'templates'])->whereNumber('item')->name('library.update');
             Route::delete('/library/{kind}/{item}', [LibraryController::class, 'destroy'])
                 ->whereIn('kind', ['contacts', 'templates'])->whereNumber('item')->name('library.destroy');
+            Route::get('/statistics', DashboardController::class)->name('dashboard');
             Route::get('/domains', [DomainController::class, 'index'])->name('domains.index');
             Route::post('/domains', [DomainController::class, 'scan'])->middleware('throttle:8,1')->name('domains.scan');
             Route::get('/outbox', [DeliveryController::class, 'index'])->name('outbox.index');

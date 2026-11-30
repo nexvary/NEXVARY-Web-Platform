@@ -81,6 +81,7 @@ final class DraftController
                     'body' => $item->entry['mail_body'],
                 ]),
             'attachmentUrl' => $draft ? route('admin.mail-center.attachments.store', $draft, absolute: false) : null,
+            'dashboardUrl' => route('admin.mail-center.dashboard', absolute: false),
             'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),
             'outboxUrl' => route('admin.mail-center.outbox.index', absolute: false),
             'inboxUrl' => route('admin.mail-center.inbox.index', absolute: false),

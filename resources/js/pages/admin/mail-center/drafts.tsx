@@ -20,6 +20,7 @@ type Props = {
   inboxUrl: string;
   outboxUrl: string;
   domainsUrl: string;
+  dashboardUrl: string;
   identitiesUrl: string;
   privacyUrl: string | null;
   saveUrl: string;
@@ -30,7 +31,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, templates, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, templates, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -50,6 +51,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
             <Link className="mail-center__button" href={accountsUrl}>{t('Mail accounts', 'حسابات البريد')}</Link>
             <Link className="mail-center__button" href={contactsUrl}>{t('Contacts', 'جهات الاتصال')}</Link>
             <Link className="mail-center__button" href={templatesUrl}>{t('Templates', 'القوالب')}</Link>
+            <Link className="mail-center__button" href={dashboardUrl}>{t('Statistics', 'الإحصائيات')}</Link>
             <Link className="mail-center__button" href={domainsUrl}>{t('Domains', 'النطاقات')}</Link>
             <Link className="mail-center__button" href={identitiesUrl}>{t('Sender identities', 'هويات الإرسال')}</Link>
           </nav>

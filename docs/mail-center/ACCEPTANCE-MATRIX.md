@@ -22,6 +22,8 @@ The attachment milestone checks MIME against file contents, encrypts files and n
 
 The contacts and templates milestone tests private CRUD, duplicate detection, exclusion and consent, CSV import/export, and template access through the draft editor.
 
+The statistics milestone counts only the owner’s saved drafts, linked accounts, inbox summaries and outbox states. Laravel passed 127 tests and the four desktop and Android browser checks passed.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -516,22 +518,22 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MC-21-01 | إجمالي الرسائل. [§](ENGINEERING-MISSION.md#L612) | Required | NOT STARTED | — | — | — | — |
-| MC-21-02 | الرسائل المرسلة. [§](ENGINEERING-MISSION.md#L613) | Required | NOT STARTED | — | — | — | — |
-| MC-21-03 | الرسائل المستلمة. [§](ENGINEERING-MISSION.md#L614) | Required | NOT STARTED | — | — | — | — |
-| MC-21-04 | الرسائل المجدولة. [§](ENGINEERING-MISSION.md#L615) | Required | NOT STARTED | — | — | — | — |
-| MC-21-05 | الرسائل الفاشلة. [§](ENGINEERING-MISSION.md#L616) | Required | NOT STARTED | — | — | — | — |
+| MC-21-01 | إجمالي الرسائل. [§](ENGINEERING-MISSION.md#L612) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
+| MC-21-02 | الرسائل المرسلة. [§](ENGINEERING-MISSION.md#L613) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
+| MC-21-03 | الرسائل المستلمة. [§](ENGINEERING-MISSION.md#L614) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
+| MC-21-04 | الرسائل المجدولة. [§](ENGINEERING-MISSION.md#L615) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
+| MC-21-05 | الرسائل الفاشلة. [§](ENGINEERING-MISSION.md#L616) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
 | MC-21-06 | الرسائل المرتدة. [§](ENGINEERING-MISSION.md#L617) | Required | NOT STARTED | — | — | — | — |
-| MC-21-07 | الرسائل غير المقروءة. [§](ENGINEERING-MISSION.md#L618) | Required | NOT STARTED | — | — | — | — |
-| MC-21-08 | الحسابات المتصلة. [§](ENGINEERING-MISSION.md#L619) | Required | NOT STARTED | — | — | — | — |
-| MC-21-09 | حالة مزودي البريد. [§](ENGINEERING-MISSION.md#L620) | Required | NOT STARTED | — | — | — | — |
+| MC-21-07 | الرسائل غير المقروءة. [§](ENGINEERING-MISSION.md#L618) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
+| MC-21-08 | الحسابات المتصلة. [§](ENGINEERING-MISSION.md#L619) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
+| MC-21-09 | حالة مزودي البريد. [§](ENGINEERING-MISSION.md#L620) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
 | MC-21-10 | استهلاك حدود الإرسال. [§](ENGINEERING-MISSION.md#L621) | Required | NOT STARTED | — | — | — | — |
 | MC-21-11 | أخطاء المصادقة. [§](ENGINEERING-MISSION.md#L622) | Required | NOT STARTED | — | — | — | — |
 | MC-21-12 | أخطاء المزامنة. [§](ENGINEERING-MISSION.md#L623) | Required | NOT STARTED | — | — | — | — |
 | MC-21-13 | مؤشرات أداء النظام. [§](ENGINEERING-MISSION.md#L624) | Required | NOT STARTED | — | — | — | — |
 | MC-21-14 | آخر الأنشطة. [§](ENGINEERING-MISSION.md#L625) | Required | NOT STARTED | — | — | — | — |
 | MC-21-15 | حالة الخدمات. [§](ENGINEERING-MISSION.md#L626) | Required | NOT STARTED | — | — | — | — |
-| MC-21-16 | استخدم رسومًا بيانية احترافية ومؤشرات حقيقية. [§](ENGINEERING-MISSION.md#L628) | Required | NOT STARTED | — | — | — | — |
+| MC-21-16 | استخدم رسومًا بيانية احترافية ومؤشرات حقيقية. [§](ENGINEERING-MISSION.md#L628) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
 | MC-21-17 | لا تستخدم بيانات وهمية في الإنتاج. [§](ENGINEERING-MISSION.md#L630) | Required | NOT STARTED | — | — | — | — |
 | MC-21-18 | تعطيل تقنيات تتبع فتح الرسائل والنقرات افتراضيًا. [§](ENGINEERING-MISSION.md#L632) | Required | NOT STARTED | — | — | — | — |
 
@@ -1006,7 +1008,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-38-17 | Phase 17 — Additional Email Providers. [§](ENGINEERING-MISSION.md#L1257) | Required | NOT STARTED | — | — | — | — |
 | MC-38-18 | Phase 18 — AI Mail Assistant. [§](ENGINEERING-MISSION.md#L1259) | Required | NOT STARTED | — | — | — | — |
 | MC-38-19 | Phase 19 — Domain Verification. [§](ENGINEERING-MISSION.md#L1261) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
-| MC-38-20 | Phase 20 — Analytics & Notifications. [§](ENGINEERING-MISSION.md#L1263) | Required | NOT STARTED | — | — | — | — |
+| MC-38-20 | Phase 20 — Analytics & Notifications. [§](ENGINEERING-MISSION.md#L1263) | Required | IN PROGRESS | [Statistics](../../app/Http/Controllers/MailCenter/DashboardController.php) | [MailCenterDashboardTest](../../tests/Feature/MailCenterDashboardTest.php) | Owner scope and accurate local counts verified, with recent inbox chart | Live quotas, bounces, notification center and service monitoring pending. |
 | MC-38-21 | Phase 21 — Premium UI/UX. [§](ENGINEERING-MISSION.md#L1265) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
 | MC-38-22 | Phase 22 — Official Logos & Professional Colored Icons. [§](ENGINEERING-MISSION.md#L1267) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
 | MC-38-23 | Phase 23 — Arabic & English Localization. [§](ENGINEERING-MISSION.md#L1269) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
