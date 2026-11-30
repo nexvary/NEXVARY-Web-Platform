@@ -43,12 +43,12 @@ export default function MailCenterInbox({ accounts, selected, messages, syncResu
                 </select>
               </label>
               {syncUrl && <button type="button" className="mail-center__button mail-center__button--primary" disabled={sync.processing} onClick={() => sync.post(syncUrl)}>
-                {sync.processing ? t('Syncing…', 'جارٍ المزامنة…') : t('Sync recent messages', 'مزامنة الرسائل الحديثة')}
+                {sync.processing ? t('Syncing…', 'جارٍ المزامنة…') : t('Sync Inbox', 'مزامنة البريد الوارد')}
               </button>}
               {account && !syncUrl && <p>{t('This account is disabled.', 'هذا الحساب معطّل.')}</p>}
             </div>
           ) : <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>}
-          {syncResult === 'succeeded' && <p role="status">{t('Recent messages synchronized.', 'تمت مزامنة الرسائل الحديثة.')}</p>}
+          {syncResult === 'succeeded' && <p role="status">{t('Inbox synchronized.', 'تمت مزامنة البريد الوارد.')}</p>}
           {syncResult === 'more' && <p role="status">{t('Batch synchronized. Select Sync again to continue.', 'تمت مزامنة الدفعة. اختر المزامنة مجددًا للمتابعة.')}</p>}
           {syncResult === 'changed' && <p role="status">{t('The mailbox changed during synchronization. Try again.', 'تغيّر صندوق البريد أثناء المزامنة. حاول مجددًا.')}</p>}
           {syncResult === 'failed' && <p role="alert" className="mail-center__errors">{t('Sync failed. Reconnect the mailbox if its access has expired.', 'تعذرت المزامنة. أعد ربط الحساب إذا انتهت صلاحية الوصول.')}</p>}

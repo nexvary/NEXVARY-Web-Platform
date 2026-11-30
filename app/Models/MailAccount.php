@@ -12,7 +12,7 @@ final class MailAccount extends Model
 {
     protected $fillable = ['user_id', 'provider', 'remote_id_hash', 'address', 'credentials', 'access_expires_at'];
 
-    protected $hidden = ['credentials', 'remote_id_hash', 'imap_sync_cursor', 'graph_inbox_cursor'];
+    protected $hidden = ['credentials', 'remote_id_hash', 'imap_sync_cursor', 'graph_inbox_cursor', 'gmail_inbox_cursor'];
 
     public static function defaultId(int $owner): ?int
     {
@@ -35,6 +35,7 @@ final class MailAccount extends Model
             'smtp_verified_at' => 'immutable_datetime',
             'imap_sync_cursor' => 'encrypted:array',
             'graph_inbox_cursor' => 'encrypted',
+            'gmail_inbox_cursor' => 'encrypted:array',
             'last_synced_at' => 'immutable_datetime',
             'sync_failed' => 'boolean',
             'credentials' => 'encrypted:array',

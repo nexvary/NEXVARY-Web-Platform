@@ -7,19 +7,16 @@ namespace App\MailCenter\Mailbox;
 use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
 final class InboxReader
 {
-    private const GMAIL_MESSAGES = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
-
     public function __construct(
         private readonly AccountAccess $access,
         private readonly ImapMailboxReader $imap,
         private readonly GraphInboxSync $graph,
+        private readonly GmailInboxSync $gmail,
     ) {}
 
     public function sync(MailAccount $account): InboxBatch
@@ -32,63 +29,12 @@ final class InboxReader
         $client = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(3)->timeout(6);
         try {
             return match (Provider::tryFrom($account->provider)) {
-                Provider::Google => new InboxBatch($this->gmail($client)),
+                Provider::Google => $this->gmail->read($client, $account->gmail_inbox_cursor),
                 Provider::Microsoft => $this->graph->read($client, $account->graph_inbox_cursor),
                 default => throw new ProviderAuthorizationFailed,
             };
         } catch (ConnectionException) {
             throw new ProviderAuthorizationFailed;
         }
-    }
-
-    /** @return list<InboxMessage> */
-    private function gmail(PendingRequest $client): array
-    {
-        $messages = $this->json($client, self::GMAIL_MESSAGES, ['labelIds' => 'INBOX', 'maxResults' => 5]);
-        $results = [];
-        foreach (array_slice((array) ($messages['messages'] ?? []), 0, 5) as $message) {
-            $id = $message['id'] ?? null;
-            if (! is_string($id) || ! preg_match('/^[A-Za-z0-9_-]{1,100}$/D', $id)) {
-                continue;
-            }
-
-            $details = $this->json($client, self::GMAIL_MESSAGES.'/'.$id, ['format' => 'metadata']);
-            $headers = [];
-            foreach ($details['payload']['headers'] ?? [] as $field) {
-                if (is_string($field['name'] ?? null) && is_string($field['value'] ?? null)) {
-                    $headers[strtolower($field['name'])] ??= $field['value'];
-                }
-            }
-            $timestamp = (string) ($details['internalDate'] ?? '');
-            if (! preg_match('/^\d{1,13}$/D', $timestamp)) {
-                continue;
-            }
-            $results[] = new InboxMessage(
-                $id,
-                mb_substr($headers['from'] ?? '', 0, 512),
-                mb_substr($headers['subject'] ?? '', 0, 512),
-                $this->text($details['snippet'] ?? ''),
-                in_array('UNREAD', (array) ($details['labelIds'] ?? []), true),
-                CarbonImmutable::createFromTimestampMs($timestamp, 'UTC'),
-            );
-        }
-
-        return $results;
-    }
-
-    private function json(PendingRequest $client, string $url, array $query): array
-    {
-        $response = $client->get($url, $query);
-        $data = $response->successful() ? $response->json() : null;
-        if (! is_array($data)) {
-            throw new ProviderAuthorizationFailed;
-        }
-
-        return $data;
-    }
-
-    private function text(mixed $input): string
-    {
-        return is_string($input) ? mb_substr($input, 0, 1024) : '';
     }
 }

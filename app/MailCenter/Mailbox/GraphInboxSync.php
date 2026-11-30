@@ -86,7 +86,7 @@ final class GraphInboxSync
             hasMore: $next !== null,
             graphCursor: $link,
             removedIds: array_values($removed),
-            resetGraphInbox: $reset,
+            resetInbox: $reset,
         );
     }
 

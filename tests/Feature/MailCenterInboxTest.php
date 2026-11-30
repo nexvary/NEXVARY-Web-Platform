@@ -30,6 +30,8 @@ final class MailCenterInboxTest extends TestCase
     {
         $fixture = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
         Http::fake([
+            'https://gmail.googleapis.com/gmail/v1/users/me/profile?*' => Http::response(['historyId' => '100']),
+            'https://gmail.googleapis.com/gmail/v1/users/me/history?*' => Http::response(['historyId' => '101']),
             $fixture.'/abc*' => Http::response([
                 'internalDate' => '1780000000000',
                 'labelIds' => ['INBOX', 'UNREAD'],
@@ -64,6 +66,61 @@ final class MailCenterInboxTest extends TestCase
         $this->actingAs($this->owner('three'))->get($inbox)->assertNotFound();
         $this->get(route('admin.mail-center.inbox.index'))
             ->assertInertia(fn (Assert $page) => $page->has('messages.data', 0));
+    }
+
+    public function test_gmail_history_persists_pending_ids_and_resumes_the_next_page(): void
+    {
+        $base = 'https://gmail.googleapis.com/gmail/v1/users/me';
+        $details = fn (array $labels): array => ['internalDate' => '1780000000000', 'labelIds' => $labels];
+        $changes = array_map(fn (string $id): array => ['message' => ['id' => $id]], ['old', 'new-a', 'new-b', 'new-c', 'new-d', 'new-e']);
+        Http::fake([
+            $base.'/profile?*' => Http::response(['historyId' => '100']),
+            $base.'/messages?*' => Http::response(['messages' => [['id' => 'old']]]),
+            $base.'/messages/old?*' => Http::sequence()->push($details(['INBOX', 'UNREAD']))->push([], 404),
+            $base.'/messages/new-*' => Http::response($details(['INBOX'])),
+            $base.'/history?*' => Http::sequence()
+                ->push(['historyId' => '199', 'nextPageToken' => 'next-page', 'history' => [['messagesAdded' => $changes]]])
+                ->push(['historyId' => '200', 'history' => [
+                    ['labelsRemoved' => [['message' => ['id' => 'new-e']]]],
+                ]]),
+        ]);
+
+        $mailbox = $this->account($this->owner('gmail-history'), 'google');
+        $sync = route('admin.mail-center.inbox.sync', $mailbox);
+        $this->actingAs(User::query()->findOrFail($mailbox->user_id))->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->assertSame('100', $mailbox->fresh()->gmail_inbox_cursor['start']);
+        $this->post($sync)->assertSessionHas('mail.inbox.result', 'more');
+        $this->assertSame(['new-e'], $mailbox->fresh()->gmail_inbox_cursor['pending']);
+        $this->assertStringNotContainsString('new-e', DB::table('mail_accounts')->value('gmail_inbox_cursor'));
+        $this->assertDatabaseCount('mail_messages', 4);
+        $this->post($sync)->assertSessionHas('mail.inbox.result', 'more');
+        Http::assertSentCount(10);
+        $this->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->assertSame('200', $mailbox->fresh()->gmail_inbox_cursor['start']);
+        $this->assertDatabaseCount('mail_messages', 5);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'pageToken=next-page'));
+        $this->assertFalse(MailMessage::query()->where('remote_id_hash', hash('sha256', 'new-e'))->sole()->unread);
+    }
+
+    public function test_gmail_expired_history_rebuilds_the_recent_inbox(): void
+    {
+        $base = 'https://gmail.googleapis.com/gmail/v1/users/me';
+        Http::fake([
+            $base.'/profile?*' => Http::sequence()->push(['historyId' => '100'])->push(['historyId' => '500']),
+            $base.'/messages?*' => Http::sequence()->push(['messages' => [['id' => 'old']]])->push(['messages' => [['id' => 'new']]]),
+            $base.'/messages/old?*' => Http::response(['labelIds' => ['INBOX'], 'internalDate' => '1780000000000']),
+            $base.'/messages/new?*' => Http::response(['labelIds' => ['INBOX'], 'internalDate' => '1780000000000']),
+            $base.'/history?*' => Http::response([], 404),
+        ]);
+
+        $owner = $this->owner('expired-history');
+        $mailbox = $this->account($owner, 'google');
+        $sync = route('admin.mail-center.inbox.sync', $mailbox);
+        $this->actingAs($owner)->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->assertSame('old', MailMessage::query()->sole()->remote_id);
+        $this->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->assertSame('500', $mailbox->fresh()->gmail_inbox_cursor['start']);
+        $this->assertSame('new', MailMessage::query()->sole()->remote_id);
     }
 
     public function test_graph_reads_inbox_using_immutable_ids_and_expired_access_does_not_send_requests(): void
@@ -162,6 +219,8 @@ final class MailCenterInboxTest extends TestCase
                 'access_token' => 'new-fixture-access',
                 'expires_in' => 3600,
             ]),
+            'https://gmail.googleapis.com/gmail/v1/users/me/profile?*' => Http::response(['historyId' => '100']),
+            'https://gmail.googleapis.com/gmail/v1/users/me/history?*' => Http::response(['historyId' => '101']),
             'https://gmail.googleapis.com/gmail/v1/users/me/messages?*' => Http::response([]),
         ]);
         $owner = $this->owner('one');
@@ -178,7 +237,7 @@ final class MailCenterInboxTest extends TestCase
             && $request['grant_type'] === 'refresh_token' && $request['refresh_token'] === 'fixture-refresh');
         Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://gmail.googleapis.com/')
             && $request->hasHeader('Authorization', 'Bearer new-fixture-access'));
-        Http::assertSentCount(3);
+        Http::assertSentCount(4);
         $this->assertSame('fixture-refresh', $mailbox->refresh()->credentials['refresh_token']);
         $this->assertStringNotContainsString('new-fixture-access', DB::table('mail_accounts')->value('credentials'));
     }

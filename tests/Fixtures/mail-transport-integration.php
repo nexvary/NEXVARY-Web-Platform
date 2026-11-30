@@ -12,7 +12,7 @@ use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Mailbox\ImapMailboxReader;
 use App\MailCenter\Mailbox\ImapMessageContent;
 use App\MailCenter\Mailbox\InboundAttachments;
-use App\MailCenter\Mailbox\InboxReader;
+use App\MailCenter\Mailbox\InboxSynchronization;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
@@ -170,14 +170,14 @@ $app->make('redirect')->setSession($session);
 $inbox = new InboxController;
 $syncRequest = Request::create('/');
 $syncRequest->setUserResolver(fn () => $owner);
-$reader = $app->make(InboxReader::class);
+$synchronization = $app->make(InboxSynchronization::class);
 foreach ([29 => 'more', 30 => 'succeeded'] as $cursor => $status) {
-    $inbox->sync($syncRequest, $reader, $mailbox->id);
+    $inbox->sync($syncRequest, $synchronization, $mailbox->id);
     if ($session->get('mail.inbox.result') !== $status || $mailbox->refresh()->imap_sync_cursor['last'] !== $cursor) {
         throw new RuntimeException('IMAP cursor was not saved with its message batch');
     }
 }
-$inbox->sync($syncRequest, $reader, $mailbox->id);
+$inbox->sync($syncRequest, $synchronization, $mailbox->id);
 if (MailMessage::query()->where('mail_account_id', $mailbox->id)->count() !== 6) {
     throw new RuntimeException('IMAP synchronized cache did not contain exactly the six new messages');
 }
