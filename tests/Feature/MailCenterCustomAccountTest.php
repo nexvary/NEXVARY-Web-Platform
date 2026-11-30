@@ -9,6 +9,7 @@ use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
 use App\MailCenter\Transport\MailEndpointResolver;
 use App\Models\MailAccount;
+use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -106,6 +107,37 @@ final class MailCenterCustomAccountTest extends TestCase
         $this->post($url)->assertSessionHas('mail.account.result', 'sender_unverified');
         $this->assertNull($account->refresh()->smtp_verified_at);
         $this->assertNull(MailAccount::defaultId($owner->id));
+    }
+
+    public function test_changing_imap_hosts_resets_only_the_linked_accounts_local_cache(): void
+    {
+        $this->mock(CustomMailProbe::class)->shouldReceive('verify')->times(3);
+        $url = route('admin.mail-center.accounts.custom.store');
+        $this->actingAs($this->owner())->withSession(['auth.password_confirmed_at' => time()]);
+        $this->post($url, $this->payload())->assertRedirect();
+        $account = MailAccount::query()->sole();
+        $account->imap_sync_cursor = ['validity' => '31', 'last' => 23];
+        $account->save();
+        $this->assertSame(['validity' => '31', 'last' => 23], $account->fresh()->imap_sync_cursor);
+        $this->assertStringNotContainsString('validity', DB::table('mail_accounts')->value('imap_sync_cursor'));
+        MailMessage::query()->create([
+            'mail_account_id' => $account->id,
+            'remote_id_hash' => hash('sha256', 'imap:31:23'),
+            'remote_id' => 'imap:31:23',
+            'sender' => 'sender@example.test',
+            'subject' => 'Original host',
+            'snippet' => '',
+            'received_at' => now(),
+            'unread' => true,
+        ]);
+
+        $this->post($url, ['imap_password' => 'replacement-password'] + $this->payload())->assertRedirect();
+        $this->assertNotNull($account->refresh()->imap_sync_cursor);
+        $this->assertDatabaseCount('mail_messages', 1);
+
+        $this->post($url, ['imap_host' => 'different.example.test'] + $this->payload())->assertRedirect();
+        $this->assertNull($account->refresh()->imap_sync_cursor);
+        $this->assertDatabaseMissing('mail_messages', ['mail_account_id' => $account->id]);
     }
 
     private function owner(): User

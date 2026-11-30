@@ -57,17 +57,26 @@ final class InboxController
         $mailbox = $this->accounts($request)->where('enabled', true)->findOrFail($account);
 
         try {
-            $messages = $reader->latest($mailbox);
+            $batch = $reader->sync($mailbox);
         } catch (ProviderAuthorizationFailed) {
             return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id], 303)
                 ->with('mail.inbox.result', 'failed');
         }
 
-        DB::transaction(function () use ($mailbox, $messages): void {
-            if (! MailAccount::query()->whereKey($mailbox->id)->where('enabled', true)->lockForUpdate()->first()) {
-                return;
+        $saved = DB::transaction(function () use ($mailbox, $batch): bool {
+            $locked = MailAccount::query()->whereKey($mailbox->id)->where('enabled', true)->lockForUpdate()->first();
+            if (! $locked || ($mailbox->provider === 'custom' && (
+                $locked->getRawOriginal('credentials') !== $mailbox->getRawOriginal('credentials')
+                || $locked->imap_sync_cursor !== $mailbox->imap_sync_cursor
+            ))) {
+                return false;
             }
-            foreach ($messages as $message) {
+            if ($batch->imapCursor !== null && $locked->imap_sync_cursor !== null
+                && $locked->imap_sync_cursor['validity'] !== $batch->imapCursor['validity']) {
+                MailMessage::query()->where('mail_account_id', $locked->id)->delete();
+            }
+
+            foreach ($batch->messages as $message) {
                 MailMessage::query()->updateOrCreate([
                     'mail_account_id' => $mailbox->id,
                     'remote_id_hash' => hash('sha256', $message->remoteId),
@@ -80,10 +89,22 @@ final class InboxController
                     'unread' => $message->unread,
                 ]);
             }
+            if ($batch->imapCursor !== null) {
+                $locked->imap_sync_cursor = $batch->imapCursor;
+                $locked->save();
+            }
+
+            return true;
         });
 
+        $status = match (true) {
+            ! $saved => 'changed',
+            $batch->hasMore => 'more',
+            default => 'succeeded',
+        };
+
         return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id], 303)
-            ->with('mail.inbox.result', 'succeeded');
+            ->with('mail.inbox.result', $status);
     }
 
     /** @return Builder<MailAccount> */

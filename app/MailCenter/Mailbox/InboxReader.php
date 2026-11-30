@@ -23,21 +23,20 @@ final class InboxReader
         private readonly ImapMailboxReader $imap,
     ) {}
 
-    /** @return list<InboxMessage> */
-    public function latest(MailAccount $account): array
+    public function sync(MailAccount $account): InboxBatch
     {
         if ($account->provider === 'custom') {
-            return $this->imap->latest($account);
+            return $this->imap->sync($account);
         }
 
         $token = $this->access->token($account);
         $client = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(3)->timeout(6);
         try {
-            return match (Provider::tryFrom($account->provider)) {
+            return new InboxBatch(match (Provider::tryFrom($account->provider)) {
                 Provider::Google => $this->gmail($client),
                 Provider::Microsoft => $this->graph($client),
                 default => throw new ProviderAuthorizationFailed,
-            };
+            });
         } catch (ConnectionException) {
             throw new ProviderAuthorizationFailed;
         }

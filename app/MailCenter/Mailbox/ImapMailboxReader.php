@@ -12,28 +12,76 @@ use Carbon\CarbonImmutable;
 
 final class ImapMailboxReader
 {
+    private const BATCH_SIZE = 5;
+
+    private const UID_WINDOW = 256;
+
+    private const SUMMARY_FIELDS = '(UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])';
+
     public function __construct(private readonly MailEndpointResolver $resolver) {}
 
-    /** @return list<InboxMessage> */
-    public function latest(MailAccount $account): array
+    public function sync(MailAccount $account): InboxBatch
     {
         $imap = $this->open($account);
 
         try {
-            [$validity, $total] = $this->selectInbox($imap);
+            [$validity, $total, $next] = $this->selectInbox($imap);
+            $cursor = $account->imap_sync_cursor;
+            if ($next !== null && ($cursor['validity'] ?? null) === $validity) {
+                return $this->since($imap, $validity, $cursor['last'], $next - 1);
+            }
+
             $messages = [];
-            for ($sequence = $total; $sequence > max(0, $total - 5); $sequence--) {
-                $response = $imap->command('FETCH '.$sequence.' (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])');
-                $message = $this->summary($validity, $response);
+            for ($sequence = $total; $sequence > max(0, $total - self::BATCH_SIZE); $sequence--) {
+                $message = $this->summary($validity, $imap->command('FETCH '.$sequence.' '.self::SUMMARY_FIELDS));
                 if ($message) {
                     $messages[] = $message;
                 }
             }
 
-            return $messages;
+            return new InboxBatch($messages, $next === null ? null : ['validity' => $validity, 'last' => $next - 1]);
         } finally {
             $imap->close();
         }
+    }
+
+    private function since(ImapSession $imap, string $validity, int $last, int $highest): InboxBatch
+    {
+        if ($last >= $highest) {
+            return new InboxBatch([]);
+        }
+
+        $end = min($highest, $last + self::UID_WINDOW);
+        $response = $imap->command('UID SEARCH UID '.($last + 1).':'.$end);
+        $results = array_values(preg_grep('/^\* SEARCH(?: |$)/i', $response['lines']));
+        if (count($results) !== 1 || ! preg_match('/^\* SEARCH((?: [1-9]\d{0,9})*)$/iD', $results[0], $matches)) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        $uids = $matches[1] === '' ? [] : array_map('intval', explode(' ', trim($matches[1])));
+        $uids = array_unique($uids);
+        sort($uids, SORT_NUMERIC);
+        if ($uids !== [] && ($uids[0] <= $last || end($uids) > $end)) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        $messages = [];
+        $batch = array_slice($uids, 0, self::BATCH_SIZE);
+        foreach ($batch as $uid) {
+            $response = $imap->command('UID FETCH '.$uid.' '.self::SUMMARY_FIELDS);
+            if ($response['literals'] === [] && ! preg_grep('/^\* \d+ FETCH\b/i', $response['lines'])) {
+                // The message may have been removed after the search.
+                continue;
+            }
+            $message = $this->summary($validity, $response);
+            if ($message?->remoteId !== 'imap:'.$validity.':'.$uid) {
+                throw new ProviderAuthorizationFailed;
+            }
+            $messages[] = $message;
+        }
+        $last = count($uids) > self::BATCH_SIZE ? end($batch) : $end;
+
+        return new InboxBatch($messages, ['validity' => $validity, 'last' => $last], $last < $highest);
     }
 
     public function detail(MailAccount $account, string $remoteId): array
@@ -75,7 +123,7 @@ final class ImapMailboxReader
         return ImapSession::login($this->resolver, $host, $account->address, $password);
     }
 
-    /** @return array{string, int} */
+    /** @return array{string, int, ?int} */
     private function selectInbox(ImapSession $imap): array
     {
         $selected = implode("\n", $imap->command('EXAMINE INBOX')['lines']);
@@ -84,7 +132,9 @@ final class ImapMailboxReader
             throw new ProviderAuthorizationFailed;
         }
 
-        return [$validity[1], (int) $number[1]];
+        preg_match('/\[UIDNEXT ([1-9]\d{0,9})\]/i', $selected, $next);
+
+        return [$validity[1], (int) $number[1], isset($next[1]) ? (int) $next[1] : null];
     }
 
     private function summary(string $validity, array $response): ?InboxMessage

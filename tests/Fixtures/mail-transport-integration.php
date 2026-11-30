@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
+use App\Http\Controllers\MailCenter\InboxController;
 use App\MailCenter\Database\MailSchema;
 use App\MailCenter\Delivery\DispatchOutbox;
 use App\MailCenter\Domains\DnsLookup;
 use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Mailbox\ImapMailboxReader;
 use App\MailCenter\Mailbox\ImapMessageContent;
+use App\MailCenter\Mailbox\InboxReader;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
@@ -18,8 +20,10 @@ use App\MailCenter\Transport\SmtpSessionFactory;
 use App\Models\MailAccount;
 use App\Models\MailDelivery;
 use App\Models\MailDraft;
+use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -67,7 +71,9 @@ $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 $mailbox = new MailAccount(['address' => 'owner@example.test', 'credentials' => $settings]);
 $mailbox->enabled = true;
-$messages = (new ImapMailboxReader($resolver))->latest($mailbox);
+$imap = new ImapMailboxReader($resolver);
+$batch = $imap->sync($mailbox);
+$messages = $batch->messages;
 if (count($messages) !== 1 || $messages[0]->remoteId !== 'imap:31:23'
     || $messages[0]->subject !== 'TLS inbox fixture' || $messages[0]->sender !== 'sender@example.test'
     || $messages[0]->unread || $messages[0]->receivedAt->format(DATE_ATOM) !== '2026-11-12T15:01:10+00:00') {
@@ -103,6 +109,29 @@ foreach ([
 }
 echo "PASS IMAP HTML, attachments, multipart, conflicting MIME types and truncated bodies omitted\n";
 
+if ($batch->imapCursor !== ['validity' => '31', 'last' => 23]) {
+    throw new RuntimeException('IMAP initial cursor mismatch');
+}
+$mailbox->imap_sync_cursor = $batch->imapCursor;
+file_put_contents('/tmp/mail-imap-burst', 'new messages');
+$batch = $imap->sync($mailbox);
+if (! $batch->hasMore || $batch->imapCursor !== ['validity' => '31', 'last' => 29]
+    || array_column($batch->messages, 'remoteId') !== ['imap:31:24', 'imap:31:25', 'imap:31:27', 'imap:31:28', 'imap:31:29']) {
+    throw new RuntimeException('IMAP first incremental batch missed or repeated UIDs');
+}
+$mailbox->imap_sync_cursor = $batch->imapCursor;
+$batch = $imap->sync($mailbox);
+if ($batch->hasMore || $batch->imapCursor !== ['validity' => '31', 'last' => 30]
+    || array_column($batch->messages, 'remoteId') !== ['imap:31:30']) {
+    throw new RuntimeException('IMAP follow-up batch missed or repeated UIDs');
+}
+$mailbox->imap_sync_cursor = $batch->imapCursor;
+$batch = $imap->sync($mailbox);
+if ($batch->messages !== [] || $batch->hasMore) {
+    throw new RuntimeException('IMAP reimported completed messages');
+}
+echo "PASS IMAP incremental UID batches, skipped gaps and a no-op after catching up\n";
+
 config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
 DB::purge('sqlite');
 if (Artisan::call('migrate', ['--force' => true]) !== 0
@@ -122,6 +151,26 @@ $mailbox->remote_id_hash = hash('sha256', 'smtp-loopback');
 $mailbox->smtp_verified_at = now();
 $mailbox->save();
 $app->instance(MailEndpointResolver::class, $resolver);
+$mailbox->imap_sync_cursor = ['validity' => '31', 'last' => 23];
+$mailbox->save();
+$session = $app->make('session')->driver('array');
+$app->make('redirect')->setSession($session);
+$inbox = new InboxController;
+$syncRequest = Request::create('/');
+$syncRequest->setUserResolver(fn () => $owner);
+$reader = $app->make(InboxReader::class);
+foreach ([29 => 'more', 30 => 'succeeded'] as $cursor => $status) {
+    $inbox->sync($syncRequest, $reader, $mailbox->id);
+    if ($session->get('mail.inbox.result') !== $status || $mailbox->refresh()->imap_sync_cursor['last'] !== $cursor) {
+        throw new RuntimeException('IMAP cursor was not saved with its message batch');
+    }
+}
+$inbox->sync($syncRequest, $reader, $mailbox->id);
+if (MailMessage::query()->where('mail_account_id', $mailbox->id)->count() !== 6) {
+    throw new RuntimeException('IMAP synchronized cache did not contain exactly the six new messages');
+}
+echo "PASS IMAP controller persists the encrypted cursor and deduplicates imported messages\n";
+
 $dns = new class($owner->id) extends DnsLookup
 {
     public bool $published = false;

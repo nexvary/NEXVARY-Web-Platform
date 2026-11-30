@@ -9,7 +9,7 @@ type Props = {
   accounts: Account[];
   selected: number | null;
   messages: { data: Message[]; prev_page_url: string | null; next_page_url: string | null };
-  syncResult: 'succeeded' | 'failed' | null;
+  syncResult: 'succeeded' | 'failed' | 'changed' | 'more' | null;
   indexUrl: string;
   draftsUrl: string;
   accountsUrl: string;
@@ -49,6 +49,8 @@ export default function MailCenterInbox({ accounts, selected, messages, syncResu
             </div>
           ) : <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>}
           {syncResult === 'succeeded' && <p role="status">{t('Recent messages synchronized.', 'تمت مزامنة الرسائل الحديثة.')}</p>}
+          {syncResult === 'more' && <p role="status">{t('Batch synchronized. Select Sync again to continue.', 'تمت مزامنة الدفعة. اختر المزامنة مجددًا للمتابعة.')}</p>}
+          {syncResult === 'changed' && <p role="status">{t('The mailbox changed during synchronization. Try again.', 'تغيّر صندوق البريد أثناء المزامنة. حاول مجددًا.')}</p>}
           {syncResult === 'failed' && <p role="alert" className="mail-center__errors">{t('Sync failed. Reconnect the mailbox if its access has expired.', 'تعذرت المزامنة. أعد ربط الحساب إذا انتهت صلاحية الوصول.')}</p>}
           {messages.data.length > 0 ? (
             <ul className="mail-center__drafts">

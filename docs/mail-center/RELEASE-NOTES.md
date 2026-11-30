@@ -10,7 +10,7 @@
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP delivery with owner-confirmed DNS domain verification, authenticated TLS on ports 465 and 587, and private Bcc handling.
 - Sent and Scheduled views for messages dispatched from Mail Center.
-- Read-only inbox imports, message headers and bounded plain-text readback over verified IMAP TLS.
+- Read-only incremental IMAP inbox imports, message headers and bounded plain-text readback over verified TLS.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.
 - Contact and template libraries, CSV round trips, and suppression checks before delivery.
 - Persistent appearance controls and licensed Fluent UI color icons.

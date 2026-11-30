@@ -1,4 +1,5 @@
 import base64
+import os
 import socketserver
 import ssl
 import threading
@@ -111,12 +112,31 @@ class Imap(socketserver.StreamRequestHandler):
                 self.wfile.write(b'* BYE closing\r\n' + tag + b' OK logged out\r\n')
                 return
             if action == b'EXAMINE INBOX':
-                self.wfile.write(b'* 1 EXISTS\r\n* OK [UIDVALIDITY 31] mailbox id\r\n'
+                changed = os.path.isfile('/tmp/mail-imap-burst')
+                self.wfile.write((b'* 7 EXISTS\r\n' if changed else b'* 1 EXISTS\r\n')
+                                 + b'* OK [UIDVALIDITY 31] mailbox id\r\n'
+                                 + (b'* OK [UIDNEXT 31] next uid\r\n' if changed else b'* OK [UIDNEXT 24] next uid\r\n')
                                  + tag + b' OK [READ-ONLY] opened\r\n')
                 continue
             if action == b'FETCH 1 (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])':
                 headers = b'From: sender@example.test\r\nSubject: TLS inbox fixture\r\n\r\n'
                 self.wfile.write(b'* 1 FETCH (UID 23 FLAGS (\\Seen) INTERNALDATE "12-Nov-2026 15:01:10 +0000" '
+                                 b'BODY[HEADER.FIELDS (FROM SUBJECT)] {' + str(len(headers)).encode() + b'}\r\n'
+                                 + headers + b')\r\n' + tag + b' OK fetched\r\n')
+                continue
+            if action == b'UID SEARCH UID 24:30':
+                self.wfile.write(b'* SEARCH 24 25 27 28 29 30\r\n' + tag + b' OK searched\r\n')
+                continue
+            if action == b'UID SEARCH UID 30:30':
+                self.wfile.write(b'* SEARCH 30\r\n' + tag + b' OK searched\r\n')
+                continue
+            if action.startswith(b'UID FETCH ') and action.endswith(b'HEADER.FIELDS (FROM SUBJECT)])'):
+                uid = action.split(b' ')[2]
+                if uid not in (b'24', b'25', b'27', b'28', b'29', b'30'):
+                    self.wfile.write(tag + b' BAD unexpected UID\r\n')
+                    continue
+                headers = b'From: sender@example.test\r\nSubject: Incremental ' + uid + b'\r\n\r\n'
+                self.wfile.write(b'* 2 FETCH (UID ' + uid + b' FLAGS () INTERNALDATE "12-Nov-2026 16:00:00 +0000" '
                                  b'BODY[HEADER.FIELDS (FROM SUBJECT)] {' + str(len(headers)).encode() + b'}\r\n'
                                  + headers + b')\r\n' + tag + b' OK fetched\r\n')
                 continue
