@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Symfony\Component\Console\Input\ArrayInput;
 
 umask(0007);
 $root = rtrim((string) getenv('MAIL_DEPLOY_ROOT'), '/');
@@ -20,14 +22,32 @@ if ($release === false || ! preg_match('~^'.preg_quote($root, '~').'/releases/[a
     exit(1);
 }
 
-$scheduler = proc_open([PHP_BINARY, $release.'/artisan', 'schedule:run', '--no-interaction'], [STDIN, STDOUT, STDERR], $pipes, $release);
-if (! is_resource($scheduler) || proc_close($scheduler) !== 0) {
+if (! chdir($release)) {
+    exit(1);
+}
+
+define('LARAVEL_START', microtime(true));
+require $release.'/vendor/autoload.php';
+$app = require $release.'/bootstrap/app.php';
+$failed = false;
+$app->make('events')->listen(ScheduledTaskFailed::class, static function () use (&$failed): void {
+    $failed = true;
+});
+$status = $app->handleCommand(new ArrayInput([
+    'command' => 'schedule:run',
+    '--no-interaction' => true,
+]));
+if ($status !== 0 || $failed) {
     exit(1);
 }
 
 $storage = $root.'/shared/storage/framework';
 $temporary = tempnam($storage, 'scheduler-');
-if ($temporary === false || file_put_contents($temporary, gmdate(DATE_ATOM)."\n") === false
+if ($temporary === false) {
+    exit(1);
+}
+if (file_put_contents($temporary, gmdate(DATE_ATOM)."\n") === false
     || ! chmod($temporary, 0660) || ! rename($temporary, $storage.'/scheduler-heartbeat')) {
+    unlink($temporary);
     exit(1);
 }

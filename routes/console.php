@@ -52,15 +52,16 @@ Artisan::command('security:audit-verify', function (): int {
     return 0;
 })->purpose('Verify the tamper-evident security audit chain');
 
-Schedule::command('model:prune')->daily();
-
 Artisan::command('mail-center:dispatch', function (DispatchOutbox $worker): void {
     $worker();
 })->purpose('Dispatch owner-authorized Mail Center messages');
 
-Schedule::command('mail-center:dispatch')->everyMinute()->withoutOverlapping(15);
-
 if (config('nexvary.edition') === 'mail-center') {
+    Schedule::call(static fn (): bool => Artisan::call('model:prune') === 0)
+        ->name('model:prune')->daily();
+    Schedule::call(static fn (): bool => Artisan::call('mail-center:dispatch') === 0)
+        ->name('mail-center:dispatch')->everyMinute()->withoutOverlapping(15);
+
     Artisan::command('mail-center:release-health', function (): int {
         $migrator = app('migrator');
         $required = array_keys($migrator->getMigrationFiles([...$migrator->paths(), database_path('migrations')]));
@@ -76,4 +77,7 @@ if (config('nexvary.edition') === 'mail-center') {
 
         return DB::selectOne('PRAGMA quick_check')->quick_check === 'ok' ? 0 : 1;
     })->purpose('Verify an isolated Mail Center release and SQLite schema');
+} else {
+    Schedule::command('model:prune')->daily();
+    Schedule::command('mail-center:dispatch')->everyMinute()->withoutOverlapping(15);
 }
