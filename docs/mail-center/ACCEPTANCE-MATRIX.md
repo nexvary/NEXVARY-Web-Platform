@@ -84,6 +84,8 @@ Matching text can have a different purpose in each section. For example, Gmail A
 
 The SMTP milestone passed the Laravel authorization and DNS tests and the network-isolated native SMTP delivery fixture. The SMTP server received the attachment, Reply-To, To, Cc and Bcc envelope recipients. The delivered MIME headers omitted Bcc. Removing DNS proof blocked dispatch. The loopback fixture also verified STARTTLS on port 587 and rejection of plaintext SMTP authentication. External delivery remains unverified.
 
+Run `npm run mail:acceptance` to check criterion IDs, references, evidence-link syntax, and the reported totals. See [testing instructions](TESTING.md#acceptance-matrix).
+
 ## Acceptance rates
 
 A criterion counts only when its status is VERIFIED. Functional product criteria use sections 07 through 24 of the engineering mission, covering provider integrations, the owner workflow and its interface. All 913 criteria count toward overall acceptance. Repeated requirements and the mandatory report evidence in section 40 stay in the overall count. Section 39 is the final release gate. A test that supplies evidence for a functional criterion can also support its matching QA and report rows. These rows still require each row’s full evidence before verification.
@@ -100,13 +102,13 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-01-03 | Full-Stack Development. [§](ENGINEERING-MISSION.md#L14) | Required | NOT STARTED | — | — | — | — |
 | MC-01-04 | Email Infrastructure Engineering. [§](ENGINEERING-MISSION.md#L15) | Required | NOT STARTED | — | — | — | — |
 | MC-01-05 | SMTP / IMAP / MIME. [§](ENGINEERING-MISSION.md#L16) | Required | IN PROGRESS | [MIME and HTML readers](../../app/MailCenter/Mailbox) | [Message tests](../../tests/Feature/MailCenterMessageTest.php), [MIME tests](../../tests/Unit/ImapMessageContentTest.php) | Bounded multipart parsing, preferred plain text and server-side HTML text extraction | Incoming attachment downloads and live provider checks remain pending. |
-| MC-01-06 | Gmail API. [§](ENGINEERING-MISSION.md#L17) | Required | NOT STARTED | — | — | — | — |
-| MC-01-07 | Microsoft Graph API. [§](ENGINEERING-MISSION.md#L18) | Required | NOT STARTED | — | — | — | — |
+| MC-01-06 | Gmail API. [§](ENGINEERING-MISSION.md#L17) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
+| MC-01-07 | Microsoft Graph API. [§](ENGINEERING-MISSION.md#L18) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-01-08 | Amazon SES. [§](ENGINEERING-MISSION.md#L19) | Required | NOT STARTED | — | — | — | — |
-| MC-01-09 | OAuth 2.0. [§](ENGINEERING-MISSION.md#L20) | Required | NOT STARTED | — | — | — | — |
+| MC-01-09 | OAuth 2.0. [§](ENGINEERING-MISSION.md#L20) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-01-10 | Artificial Intelligence Integration. [§](ENGINEERING-MISSION.md#L21) | Required | NOT STARTED | — | — | — | — |
 | MC-01-11 | Email Deliverability. [§](ENGINEERING-MISSION.md#L22) | Required | NOT STARTED | — | — | — | — |
-| MC-01-12 | DNS / SPF / DKIM / DMARC. [§](ENGINEERING-MISSION.md#L23) | Required | NOT STARTED | — | — | — | — |
+| MC-01-12 | DNS / SPF / DKIM / DMARC. [§](ENGINEERING-MISSION.md#L23) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
 | MC-01-13 | Database Engineering. [§](ENGINEERING-MISSION.md#L24) | Required | NOT STARTED | — | — | — | — |
 | MC-01-14 | Cybersecurity. [§](ENGINEERING-MISSION.md#L25) | Required | NOT STARTED | — | — | — | — |
 | MC-01-15 | Privacy Engineering. [§](ENGINEERING-MISSION.md#L26) | Required | NOT STARTED | — | — | — | — |
@@ -135,7 +137,7 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-03-01 | إنشاء منصة بريد إلكتروني احترافية ومتكاملة داخل لوحة تحكم مالك موقع NEXVARY، تعمل باعتبارها مركزًا ذكيًا لإدارة المراسلات والحسابات البريدية والهويات المستقلة. [§](ENGINEERING-MISSION.md#L57) | Required | NOT STARTED | — | — | — | — |
 | MC-03-02 | إرسال واستقبال البريد الإلكتروني. [§](ENGINEERING-MISSION.md#L61) | Required | NOT STARTED | — | — | — | — |
-| MC-03-03 | إدارة عدة حسابات بريد إلكتروني. [§](ENGINEERING-MISSION.md#L62) | Required | NOT STARTED | — | — | — | — |
+| MC-03-03 | إدارة عدة حسابات بريد إلكتروني. [§](ENGINEERING-MISSION.md#L62) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-03-04 | استخدام هويات إرسال مستقلة ومصرح بها. [§](ENGINEERING-MISSION.md#L63) | Required | NOT STARTED | — | — | — | — |
 | MC-03-05 | اختيار حساب الإرسال لكل رسالة. [§](ENGINEERING-MISSION.md#L64) | Required | NOT STARTED | — | — | — | — |
 | MC-03-06 | إدارة المراسلات الشخصية والتجارية والبحثية. [§](ENGINEERING-MISSION.md#L65) | Required | NOT STARTED | — | — | — | — |

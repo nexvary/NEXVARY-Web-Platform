@@ -38,3 +38,12 @@ Gmail sync imports the five most recent Inbox messages on first use, then stores
 Incoming Gmail and Microsoft messages show related locally synchronized messages from the same mailbox when the provider supplied a conversation identifier. The view does not make a separate provider request for the whole thread. Resynchronize to collect identifiers on newly imported or updated messages.
 
 Select an active mailbox in Inbox and use **Browse folders** to view its labels or top-level folders. Microsoft Graph reports unread counts and which folders have children. The unified inbox can filter read state across linked accounts. Folder listing leaves remote mailbox state unchanged.
+
+## Owner handoff for staging and release
+
+1. Register separate Google OAuth and Microsoft Entra applications for the staging origin. Enable the Gmail API and the delegated Microsoft Graph permissions described above. Add the exact HTTPS callback URLs, authorize the staging test identities, and enter client IDs and secrets through the hosting environment's secret configuration. Complete Google consent review and any Entra tenant consent required by the target organizations.
+2. Provide a designated test mailbox on each provider and a separate receiving address whose owner has approved the test. For custom SMTP and IMAP, also arrange a staging domain you can update with the generated TXT record. Link mailboxes from the staging owner console, test inbound sync and outbound delivery, verify Bcc in the delivered message, and record the sanitized results and tested commit. Use disposable messages and rotate or revoke test credentials at the end.
+3. Obtain approval for each official provider logo in the contexts where it will appear. Record the approved asset source and usage terms before including assets in a release. [Asset licenses](ASSET-LICENSES.md)
+4. Use a GitHub account authorized to dispatch **Release Gate** on the development branch. Capture the Actions run URL and tested commit. Follow normal branch review and protection when the release criteria pass. [Update channel](UPDATE-CHANNEL.md#release-gate-on-a-development-branch)
+
+Keep credentials, test message contents, and authorization tokens in their intended hosting or provider systems. Record only sanitized test results in the PR or acceptance matrix.

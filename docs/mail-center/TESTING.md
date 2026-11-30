@@ -10,3 +10,7 @@ Live provider validation needs authorized test mailboxes and external app regist
 
 
 The custom transport smoke fixture runs inside a disposable network-isolated container. It covers SMTP submission over implicit TLS (465) and mandatory STARTTLS (587), suppression of plaintext credentials, DNS sender proof, Bcc privacy and MIME attachment delivery. The IMAP fixture covers authenticated TLS, certificate-hostname validation, read-only EXAMINE, UIDVALIDITY, bounded literal FETCH, sender, subject, timestamp, read state and plain-text message detail. Generate a disposable certificate with SMTP and IMAP test names, configure PHP to trust only that fixture certificate, run `tests/Fixtures/mail_transport_fixture.py` in the same container, then run `NEXVARY_MAIL_TRANSPORT_TESTS=1 php tests/Fixtures/mail-transport-integration.php`. The standalone fixture is separate from the production DNS safety checks, which have their own unit suite.
+
+## Acceptance matrix
+
+Run `npm run mail:acceptance` from the repository root with Python 3.10 or newer. The check compares the matrix against the engineering mission, checks local evidence targets and anchors, validates HTTPS evidence URL syntax, and checks both published acceptance rates. After reviewing a criterion and recording its evidence, run `npm run mail:acceptance -- --write-rates` to update the two summary rows. A successful check validates the matrix structure. Feature tests, review and live-provider evidence determine each criterion's status.
