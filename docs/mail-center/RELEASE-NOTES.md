@@ -16,10 +16,11 @@
 - Account defaults, enable and disable controls, and password-confirmed disconnect with Google grant revocation.
 - Gmail and Microsoft linking, access refresh, and recent inbox summary imports.
 - Plain-text inbound message reading and provider header viewing, with remote content left unloaded.
-- Independent sender identities from linked accounts and a plain-text privacy preview.
+- Independent sender identities from linked accounts.
+- Optional formatted email with Markdown editing controls, safe links, bilingual preview, and a plain-text MIME alternative for Gmail and SMTP.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP delivery with owner-confirmed DNS domain verification, authenticated TLS on ports 465 and 587, and private Bcc handling.
-- Privacy preview with plain-text body, image references, and warnings for detected credentials and personal identifiers. Confirmation applies to the draft, sender and attachments shown in the preview.
+- Privacy preview with inactive links and warnings for detected credentials and personal identifiers. Confirmation applies to the saved draft, its format, the sender and attachments.
 - Sent and Scheduled views for messages dispatched from Mail Center.
 - Read-only incremental IMAP inbox imports, message headers and bounded plain-text readback over verified TLS.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.

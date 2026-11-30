@@ -240,3 +240,43 @@
 .mail-center :focus-visible {
   outline-color: var(--mail-text);
 }
+
+.mail-center form .mail-center__format {
+  margin-block: 0.65rem 0.35rem;
+}
+
+.mail-center__formatted {
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-inline-size: 100%;
+}
+
+.mail-center__formatted :is(ul, ol) {
+  padding-inline-start: 1.5rem;
+}
+
+.mail-center__formatted ul {
+  list-style: disc;
+}
+
+.mail-center__formatted ol {
+  list-style: decimal;
+}
+
+.mail-center__formatted :is(p, pre, ul, ol, blockquote, table) {
+  margin-block: 0.4em;
+}
+
+.mail-center__formatted :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.mail-center__formatted :is(blockquote, th, td) {
+  border: 1px solid currentColor;
+  padding: 0.25rem 0.55rem;
+}
+
+.mail-center__formatted pre {
+  white-space: pre-wrap;
+}

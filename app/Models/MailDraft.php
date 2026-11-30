@@ -9,7 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class MailDraft extends Model
 {
-    protected $fillable = ['recipients', 'recipient_groups', 'subject', 'body'];
+    public const PLAIN_TEXT = 'text';
+
+    public const FORMATTED = 'markdown';
+
+    protected $attributes = ['body_format' => self::PLAIN_TEXT];
+
+    protected $fillable = ['recipients', 'recipient_groups', 'subject', 'body', 'body_format'];
 
     public function attachments(): HasMany
     {

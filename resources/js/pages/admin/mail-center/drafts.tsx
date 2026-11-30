@@ -1,10 +1,11 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
-type Draft = { id: number; recipients: string[] | null; recipient_groups: { cc: string[]; bcc: string[] } | null; subject: string | null; body: string | null };
+type BodyFormat = 'text' | 'markdown';
+type Draft = { id: number; recipients: string[] | null; recipient_groups: { cc: string[]; bcc: string[] } | null; subject: string | null; body: string | null; body_format: BodyFormat };
 type Template = { id: number; title: string; subject: string; body: string };
 type Attachment = { id: number; name: string; size: number; url: string };
 type Summary = { id: number; subject: string | null; updatedAt: string; url: string };
@@ -96,8 +97,42 @@ function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draf
     mail_bcc: draft?.recipient_groups?.bcc.join(', ') ?? '',
     mail_subject: draft?.subject ?? '',
     mail_body: draft?.body ?? '',
+    mail_body_format: draft?.body_format ?? 'text' as BodyFormat,
   });
+  const message = useRef<HTMLTextAreaElement>(null);
+  const [link, setLink] = useState<string | null>(null);
+  const [linkInvalid, setLinkInvalid] = useState(false);
   const removal = useForm({});
+  const insert = (before: string, after = '', placeholder = '', startBlock = false) => {
+    const editor = message.current;
+    if (!editor) return;
+    const { selectionStart, selectionEnd, value } = editor;
+    const selection = value.slice(selectionStart, selectionEnd) || placeholder;
+    const blockBreak = startBlock && selectionStart > 0 && !value.slice(0, selectionStart).endsWith('\n\n') ? '\n\n' : '';
+    const offset = selectionStart + blockBreak.length + before.length;
+    const replacement = value.slice(0, selectionStart) + blockBreak + before + selection + after + value.slice(selectionEnd);
+    if (replacement.length > editor.maxLength) return;
+    form.setData('mail_body', replacement);
+    requestAnimationFrame(() => {
+      editor.focus();
+      editor.setSelectionRange(offset, offset + selection.length);
+    });
+  };
+  const applyLink = () => {
+    const destination = link?.trim() ?? '';
+    if (!/^https?:\/\//i.test(destination) || /[\s<>\\]/.test(destination) || !URL.canParse(destination)) {
+      setLinkInvalid(true);
+      return;
+    }
+    const parsed = new URL(destination);
+    if (parsed.username || parsed.password) {
+      setLinkInvalid(true);
+      return;
+    }
+    insert('[', '](<' + parsed.href + '>)', t('Link text', 'نص الرابط'));
+    setLink(null);
+    setLinkInvalid(false);
+  };
   const errorList = Object.values(form.errors);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -119,7 +154,7 @@ function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draf
           <select value="" onChange={event => {
             const template = templates.find(item => item.id.toString() === event.target.value);
             if (template && (!form.data.mail_subject && !form.data.mail_body || window.confirm(t('Replace the subject and message with the selected template?', 'هل تريد استبدال الموضوع والرسالة بالقالب المحدد؟')))) {
-              form.setData(data => ({ ...data, mail_subject: template.subject, mail_body: template.body }));
+              form.setData(data => ({ ...data, mail_subject: template.subject, mail_body: template.body, mail_body_format: 'text' }));
             }
           }}>
             <option value="">{t('Select a template', 'اختر قالبًا')}</option>
@@ -135,8 +170,30 @@ function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draf
         <input id="mail-bcc" dir="ltr" maxLength={12750} value={form.data.mail_bcc} onChange={event => form.setData('mail_bcc', event.target.value)} />
         <label htmlFor="mail-subject">{t('Subject', 'الموضوع')}</label>
         <input id="mail-subject" dir="auto" maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} />
+        <label htmlFor="mail-body-format">{t('Message format', 'تنسيق الرسالة')}</label>
+        <select id="mail-body-format" value={form.data.mail_body_format} onChange={event => form.setData('mail_body_format', event.target.value === 'markdown' ? 'markdown' : 'text')}>
+          <option value="text">{t('Plain text', 'نص عادي')}</option>
+          <option value="markdown">{t('Formatted email', 'بريد منسّق')}</option>
+        </select>
+        {form.data.mail_body_format === 'markdown' && <>
+          <div className="mail-center__actions mail-center__format" role="group" aria-label={t('Message formatting', 'أدوات تنسيق الرسالة')}>
+            <button className="mail-center__button" type="button" onClick={() => insert('**', '**', t('Bold text', 'نص عريض'))}><strong>{t('Bold', 'عريض')}</strong></button>
+            <button className="mail-center__button" type="button" onClick={() => insert('*', '*', t('Italic text', 'نص مائل'))}><em>{t('Italic', 'مائل')}</em></button>
+            <button className="mail-center__button" type="button" onClick={() => insert('## ', '\n\n', t('Heading', 'عنوان'), true)}>{t('Heading', 'عنوان')}</button>
+            <button className="mail-center__button" type="button" onClick={() => insert('- ', '\n', t('List item', 'عنصر قائمة'), true)}>{t('List', 'قائمة')}</button>
+            <button className="mail-center__button" type="button" onClick={() => insert('> ', '\n\n', t('Quoted text', 'النص المقتبس'), true)}>{t('Quote', 'اقتباس')}</button>
+            <button className="mail-center__button" type="button" aria-expanded={link !== null} onClick={() => { setLink(link === null ? '' : null); setLinkInvalid(false); }}>{t('Link', 'رابط')}</button>
+          </div>
+          {link !== null && <div>
+            <label htmlFor="mail-format-link">{t('Link URL', 'عنوان الرابط')}</label>
+            <input id="mail-format-link" dir="ltr" type="text" inputMode="url" value={link} aria-invalid={linkInvalid} onChange={event => { setLink(event.target.value); setLinkInvalid(false); }} />
+            <button type="button" className="mail-center__button" onClick={applyLink}>{t('Insert link', 'إدراج الرابط')}</button>
+            {linkInvalid && <p role="alert" className="mail-center__errors">{t('Enter a valid HTTPS or HTTP address.', 'أدخل عنوان HTTPS أو HTTP صالحًا.')}</p>}
+          </div>}
+          <small id="mail-format-hint">{t('Use the formatting buttons or Markdown. Save to review the formatted email in Privacy preview.', 'استخدم أزرار التنسيق أو Markdown. احفظ المسودة لمراجعة البريد المنسّق في معاينة الخصوصية.')}</small>
+        </>}
         <label htmlFor="mail-body">{t('Message', 'الرسالة')}</label>
-        <textarea id="mail-body" dir="auto" rows={12} maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} />
+        <textarea ref={message} id="mail-body" aria-describedby={form.data.mail_body_format === 'markdown' ? 'mail-format-hint' : undefined} dir="auto" rows={12} maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} />
         {errorList.length > 0 && <ul className="mail-center__errors" role="alert">{errorList.map((error, index) => <li key={index}>{error}</li>)}</ul>}
         {form.recentlySuccessful && <p role="status">{t('Draft saved.', 'حُفظت المسودة.')}</p>}
         <div className="mail-center__actions">

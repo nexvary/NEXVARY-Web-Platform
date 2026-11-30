@@ -12,6 +12,7 @@ type Preview = {
   bcc: string[];
   subject: string | null;
   body: string | null;
+  htmlBody: string | null;
   signature: string | null;
   links: string[];
   imageSources: string[];
@@ -64,7 +65,11 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
                 <dd>{preview.links.length ? <ul>{preview.links.map(link => <li key={link}><bdi>{link}</bdi></li>)}</ul> : '—'}</dd>
                 <dt>{t('Image sources in the draft', 'مصادر الصور في المسودة')}</dt>
                 <dd>{preview.imageSources.length ? <ul>{preview.imageSources.map(link => <li key={link}><bdi>{link}</bdi></li>)}</ul> : '—'}</dd>
-                <dt>{t('Message body', 'نص الرسالة')}</dt><dd className="whitespace-pre-wrap" dir="auto">{preview.body ?? '—'}</dd>
+                <dt>{t('Message body', 'نص الرسالة')}</dt>
+                <dd dir="auto">{preview.htmlBody
+                  // The server reconstructs this fragment from an allowlist and omits mail links.
+                  ? <div className="mail-center__formatted" dangerouslySetInnerHTML={{ __html: preview.htmlBody }} />
+                  : <span className="whitespace-pre-wrap">{preview.body ?? '—'}</span>}</dd>
               </dl>
               {attachmentInfo.length > 0 && <section>
                 <h3>{t('Attachment details', 'تفاصيل المرفقات')}</h3>

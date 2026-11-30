@@ -13,14 +13,32 @@ final class DraftPrivacy
 
     private const IDENTIFIER = '~((?:\b(?:passport(?: number)?|national[ _-]?id|ssn|iban)\b|رقم جواز السفر|الرقم القومي|رقم الهوية|رقم الآيبان)\s*[:=]\s*)[\p{L}\p{N}][\p{L}\p{N} -]{2,39}~iu';
 
+    public function __construct(private readonly FormattedBody $format) {}
+
     public function inspect(MailIdentity $identity, MailDraft $draft): array
     {
         $from = $identity->mailbox->address;
         $replyTo = $identity->replyMailbox?->address;
-        $content = implode("\n", [$from, $replyTo, $identity->display_name, $identity->signature, $draft->subject, $draft->body]);
-        $sanitized = $this->redact($content);
+        $formatted = $draft->body_format === MailDraft::FORMATTED;
+        $body = $draft->body;
+        $htmlPreview = null;
+        $formattedLinks = [];
+        if ($formatted && $body !== null) {
+            $html = $this->format->render($body);
+            $body = $this->format->text($html);
+            if (! preg_match(self::SECRET, $body ?? '') && ! preg_match(self::IDENTIFIER, $body ?? '')
+                && ! preg_match(self::SECRET, $draft->body) && ! preg_match(self::IDENTIFIER, $draft->body)) {
+                $htmlPreview = $this->format->render($draft->body, activeLinks: false);
+                preg_match_all('~<a href="([^"]+)">~', $html, $linkTargets);
+                $formattedLinks = array_map(static fn (string $url): string => html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $linkTargets[1]);
+            }
+        }
+        $content = implode("\n", [$from, $replyTo, $identity->display_name, $identity->signature, $draft->subject, $body]);
+        $sanitized = $this->redact($formatted
+            ? implode("\n", [$from, $replyTo, $identity->display_name, $identity->signature, $draft->subject])
+            : $content);
         preg_match_all('~https?://[^\s<>"\']+~iu', $sanitized ?? '', $matches);
-        $links = array_slice(array_values(array_unique($matches[0])), 0, 100);
+        $links = array_slice(array_values(array_unique([...$matches[0], ...$formattedLinks])), 0, 100);
         preg_match_all('~<img\b[^>]*?\bsrc\s*=\s*["\']?(https?://[^\s<>"\']+)~iu', $sanitized ?? '', $images);
         $imageLinks = array_filter($links, static fn (string $link): bool => (bool) preg_match(
             '/\.(?:png|jpe?g|gif|webp|svg|avif|bmp|ico)$/iD',
@@ -36,14 +54,15 @@ final class DraftPrivacy
             'cc' => $draft->recipient_groups['cc'] ?? [],
             'bcc' => $draft->recipient_groups['bcc'] ?? [],
             'subject' => $this->redact($draft->subject),
-            'body' => $this->redact($draft->body),
+            'body' => $this->redact($body),
+            'htmlBody' => $htmlPreview,
             'signature' => $this->redact($identity->signature),
             'links' => $links,
             'imageSources' => $imageSources,
             'flags' => [
                 'platformReference' => stripos($content, 'nexvary') !== false,
-                'credentials' => preg_match(self::SECRET, $content) === 1,
-                'identifiers' => preg_match(self::IDENTIFIER, $content) === 1,
+                'credentials' => preg_match(self::SECRET, $content) === 1 || ($formatted && preg_match(self::SECRET, $draft->body ?? '') === 1),
+                'identifiers' => preg_match(self::IDENTIFIER, $content) === 1 || ($formatted && preg_match(self::IDENTIFIER, $draft->body ?? '') === 1),
             ],
         ];
     }
@@ -52,7 +71,7 @@ final class DraftPrivacy
     public function deliveryToken(MailDraft $draft, MailIdentity $identity, array $attachmentIds): string
     {
         return hash_hmac('sha256', json_encode([
-            'mail-confirmation-v1',
+            'mail-confirmation-v2',
             $draft->user_id,
             $draft->getKey(),
             $identity->getKey(),
@@ -65,6 +84,7 @@ final class DraftPrivacy
             $draft->recipient_groups,
             $draft->subject,
             $draft->body,
+            $draft->body_format,
             $attachmentIds,
         ], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }

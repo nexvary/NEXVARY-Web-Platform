@@ -12,3 +12,9 @@ Disable an account before disconnecting it. The owner confirms removal and enter
 The owner preview shows submitted body text and lists recognized remote image references as text. The preview masks values matching labeled credentials or common personal identifier fields in Arabic and English. Detection depends on field labels and is advisory. Review the draft and remove sensitive values before queueing. The saved draft remains the source for the actual message. Confirmation is tied to the reviewed draft, sender address, signature and attachment set. If any changes before queueing, refresh the preview and confirm again.
 
 Use **Mail accounts → Download my data** and confirm your password to download an NDJSON export. It includes account metadata, sender identities, draft text and attachments, cached inbox summaries, contacts and templates from the current owner. Credentials, cursors, provider message identifiers and outbox payloads are excluded. The plaintext file contains private correspondence. Store it securely. The final `complete` record distinguishes a finished download from a truncated stream.
+
+## Formatted email
+
+The composer saves text or Markdown. On the server, CommonMark and a tag and attribute allowlist generate formatted HTML. User HTML, remote images and executable content are excluded from generated markup. URLs in outbound links must be HTTP(S) and without embedded credentials. The owner preview renders formatted content with inactive links. Detected secrets and personal identifiers in formatted text cause the preview to use redacted text. Signatures remain plain text and are escaped in HTML. Changing the body format invalidates the previous delivery confirmation.
+
+Gmail and SMTP receive mail with both plain and HTML MIME parts. Microsoft Graph receives the selected text or HTML format. Provider-side handling must be verified with authorized staging mailboxes.

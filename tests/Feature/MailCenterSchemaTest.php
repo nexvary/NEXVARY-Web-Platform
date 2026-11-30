@@ -44,6 +44,7 @@ final class MailCenterSchemaTest extends TestCase
             '2026_11_30_101300_add_graph_inbox_cursor',
             '2026_11_30_101400_add_gmail_inbox_cursor',
             '2026_11_30_101500_add_inbox_thread_key',
+            '2026_11_30_101600_add_body_format_to_mail_drafts',
         ])->delete();
 
         $owner = $this->user('owner');
@@ -66,7 +67,7 @@ final class MailCenterSchemaTest extends TestCase
             ->post($activate)->assertRedirect($mailCenter);
         $this->assertTrue(MailSchema::ready());
         $activated = DB::table('migrations')->pluck('migration')->all();
-        $this->assertCount(count($migrationsBefore) + 16, $activated);
+        $this->assertCount(count($migrationsBefore) + 17, $activated);
         $this->assertSame([], array_diff($migrationsBefore, $activated));
         $this->assertModelExists($owner);
         $this->assertModelExists($admin);

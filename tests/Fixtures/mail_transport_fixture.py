@@ -1,3 +1,5 @@
+from email import policy
+from email.parser import BytesParser
 import base64
 import os
 import socketserver
@@ -53,7 +55,16 @@ class Smtp(socketserver.StreamRequestHandler):
                     b'RCPT TO:<copy@example.test>',
                     b'RCPT TO:<blind@example.test>',
                 }
-                if (sender == b'MAIL FROM:<owner@example.test>' and recipients == expected_recipients
+                message = BytesParser(policy=policy.default).parsebytes(body)
+                parts = list(message.walk())
+                formatted = self.server.server_address[1] == 587
+                body_matches = any(part.get_content_type() == 'text/plain'
+                    and part.get_content_disposition() != 'attachment'
+                    and part.get_content().strip() == 'Plain text email' for part in parts)
+                html = [part.get_content().strip() for part in parts if part.get_content_type() == 'text/html']
+                layout_matches = html == (['<p><strong>Safe mail</strong></p>'] if formatted else [])
+                if (body_matches and layout_matches
+                    and sender == b'MAIL FROM:<owner@example.test>' and recipients == expected_recipients
                     and b'From: Fixture Sender <owner@example.test>' in body
                     and b'Reply-To: reply@example.test' in body
                     and b'Subject: TLS delivery fixture' in body

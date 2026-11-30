@@ -24,7 +24,7 @@ final class OwnerMailExport
         $sections = [
             ['account', $accounts, ['id', 'provider', 'address', 'enabled', 'created_at']],
             ['identity', MailIdentity::forOwner($owner), ['id', 'mail_account_id', 'reply_account_id', 'label', 'display_name', 'signature', 'locale', 'active']],
-            ['draft', $drafts, ['id', 'subject', 'body', 'recipients', 'recipient_groups', 'updated_at']],
+            ['draft', $drafts, ['id', 'subject', 'body', 'body_format', 'recipients', 'recipient_groups', 'updated_at']],
             ['draft_attachment', MailAttachment::query()->whereIn('mail_draft_id', (clone $drafts)->select('id')),
                 ['id', 'mail_draft_id', 'name', 'media_type', 'size', 'contents']],
             ['inbox_summary', MailMessage::query()->whereIn('mail_account_id', (clone $accounts)->select('id')),

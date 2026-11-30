@@ -10,6 +10,7 @@ use App\Models\MailLibraryItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -66,7 +67,7 @@ final class DraftController
 
         return Inertia::render('admin/mail-center/drafts', [
             'drafts' => $drafts,
-            'draft' => $draft?->only(['id', 'recipients', 'recipient_groups', 'subject', 'body']),
+            'draft' => $draft?->only(['id', 'recipients', 'recipient_groups', 'subject', 'body', 'body_format']),
             'attachments' => $draft?->attachments()->orderBy('id')->get(['id', 'name', 'size'])->map(fn (MailAttachment $file): array => [
                 'id' => $file->id,
                 'name' => $file->name,
@@ -114,6 +115,7 @@ final class DraftController
             'mail_bcc' => ['sometimes', 'array', 'list', 'max:50'],
             'mail_bcc.*' => $addressRule,
             'mail_subject' => ['present', 'nullable', 'string', 'max:255', 'not_regex:/[\r\n]/'],
+            'mail_body_format' => ['sometimes', 'required', Rule::in([MailDraft::PLAIN_TEXT, MailDraft::FORMATTED])],
             'mail_body' => ['present', 'nullable', 'string', 'max:50000'],
         ]);
 
@@ -129,6 +131,7 @@ final class DraftController
             'recipients' => $data['mail_recipients'],
             'subject' => $data['mail_subject'],
             'body' => $data['mail_body'],
+            'body_format' => $data['mail_body_format'] ?? $existing?->body_format ?? MailDraft::PLAIN_TEXT,
         ];
     }
 }

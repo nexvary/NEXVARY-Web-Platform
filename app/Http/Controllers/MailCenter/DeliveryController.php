@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DraftPrivacy;
+use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Delivery\DeliveryState;
 use App\Models\MailAttachment;
 use App\Models\MailDelivery;
@@ -58,7 +59,7 @@ final class DeliveryController
         ]);
     }
 
-    public function queue(Request $request, DraftPrivacy $privacy, int $draft): RedirectResponse
+    public function queue(Request $request, DraftPrivacy $privacy, FormattedBody $format, int $draft): RedirectResponse
     {
         $data = $request->validate([
             'identity' => ['required', 'integer', 'min:1'],
@@ -80,7 +81,9 @@ final class DeliveryController
         $cc = $draft->recipient_groups['cc'] ?? [];
         $bcc = $draft->recipient_groups['bcc'] ?? [];
         $recipients = [...$to, ...$cc, ...$bcc];
-        if ($recipients === [] || blank($draft->subject) || blank($draft->body)) {
+        $html = $draft->body_format === MailDraft::FORMATTED ? $format->render($draft->body ?? '') : null;
+        $body = $html === null ? $draft->body : $format->text($html);
+        if ($recipients === [] || blank($draft->subject) || blank($body)) {
             throw ValidationException::withMessages([
                 'confirm_delivery' => __('mail_center.complete_draft'),
             ]);
@@ -88,7 +91,7 @@ final class DeliveryController
         if (MailLibraryItem::anySuppressed($owner, $recipients)) {
             throw ValidationException::withMessages(['confirm_delivery' => __('mail_center.suppressed_recipient')]);
         }
-        $body = $draft->body.($identity->signature ? "\n\n".$identity->signature : '');
+        $body .= ($identity->signature ? "\n\n".$identity->signature : '');
         $message = [
             'from' => $identity->mailbox->address,
             'name' => $identity->display_name,
@@ -98,6 +101,7 @@ final class DeliveryController
             'bcc' => $bcc,
             'subject' => $draft->subject,
             'body' => $body,
+            ...($html === null ? [] : ['htmlBody' => $format->appendSignature($html, $identity->signature)]),
             'attachments' => $attachments->map(fn (MailAttachment $file): array => [
                 'name' => $file->name,
                 'contentType' => $file->media_type,

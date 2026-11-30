@@ -19,12 +19,12 @@ if (! in_array(parse_url(config('app.url'), PHP_URL_HOST), ['localhost', '127.0.
     exit(1);
 }
 foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
-    foreach (['visual-', 'mail-visual-', 'mail-nav-', 'mail-preview-', 'mail-disconnect-', 'mail-folder-'] as $prefix) {
+    foreach (['visual-', 'mail-visual-', 'mail-nav-', 'mail-preview-', 'mail-format-', 'mail-disconnect-', 'mail-folder-'] as $prefix) {
         $user = User::query()->updateOrCreate(['email' => $prefix.$project.'@example.test'], [
             'name' => 'Visual QA Owner', 'password' => 'visual-fixture-only-password',
             'email_verified_at' => now(), 'is_admin' => true, 'role' => 'owner',
         ]);
-        if (in_array($prefix, ['mail-nav-', 'mail-preview-', 'mail-disconnect-', 'mail-folder-'], true)) {
+        if (in_array($prefix, ['mail-nav-', 'mail-preview-', 'mail-format-', 'mail-disconnect-', 'mail-folder-'], true)) {
             $mailbox = MailAccount::query()->updateOrCreate([
                 'user_id' => $user->id, 'provider' => 'google', 'remote_id_hash' => hash('sha256', 'visual-mailbox'),
             ], [
@@ -32,7 +32,7 @@ foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
             ]);
             $mailbox->enabled = true;
             $mailbox->save();
-            if ($prefix === 'mail-preview-') {
+            if (in_array($prefix, ['mail-preview-', 'mail-format-'], true)) {
                 MailIdentity::query()->firstOrCreate(['mail_account_id' => $mailbox->id], [
                     'label' => 'Visual sender', 'locale' => 'en', 'active' => true,
                 ]);

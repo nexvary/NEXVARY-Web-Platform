@@ -240,11 +240,15 @@ echo "PASS SMTP dispatch blocked by missing DNS ownership proof\n";
 $dns->published = true;
 foreach ([465, 587] as $index => $port) {
     $mailbox->update(['credentials' => ['smtp_port' => $port] + $settings]);
-    $delivery->update(['state' => 'queued']);
+    $message = $delivery->message;
+    if ($port === 587) {
+        $message['htmlBody'] = '<p><strong>Safe mail</strong></p>';
+    }
+    $delivery->update(['state' => 'queued', 'message' => $message]);
     $dispatch();
     $dispatch();
     if ($delivery->refresh()->state !== 'accepted' || @file_get_contents('/tmp/mail-smtp-accepted') !== str_repeat("accepted\n", $index + 1)) {
         throw new RuntimeException('SMTP acceptance or single SMTP transaction mismatch');
     }
 }
-echo "PASS real SMTP dispatch on ports 465 and 587, explicit envelope recipients, private Bcc, Reply-To and MIME attachment\n";
+echo "PASS real SMTP dispatch on ports 465 and 587, explicit envelope recipients, private Bcc, Reply-To, plain and formatted bodies, and MIME attachment\n";

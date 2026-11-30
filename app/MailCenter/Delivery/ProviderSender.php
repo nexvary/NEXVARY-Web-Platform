@@ -112,6 +112,9 @@ final class ProviderSender
             ->from(new Address($message['from'], $message['name'] ?? ''))
             ->subject($message['subject'])
             ->text($message['body']);
+        if (isset($message['htmlBody'])) {
+            $mime->html($message['htmlBody']);
+        }
         if ($message['to']) {
             $mime->to(...$message['to']);
         }
@@ -156,7 +159,9 @@ final class ProviderSender
             'message' => [
                 'from' => ['emailAddress' => $from],
                 'subject' => $message['subject'],
-                'body' => ['contentType' => 'Text', 'content' => $message['body']],
+                'body' => isset($message['htmlBody'])
+                    ? ['contentType' => 'HTML', 'content' => $message['htmlBody']]
+                    : ['contentType' => 'Text', 'content' => $message['body']],
                 'toRecipients' => $recipients($message['to']),
                 'ccRecipients' => $recipients($message['cc'] ?? []),
                 'bccRecipients' => $recipients($message['bcc'] ?? []),

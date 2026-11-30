@@ -64,6 +64,67 @@ final class MailCenterDeliveryTest extends TestCase
         });
     }
 
+    public function test_format_change_requires_new_confirmation_and_graph_sends_sanitized_html(): void
+    {
+        Http::fake([self::GRAPH_SEND => Http::response(status: 202)]);
+        [$owner, $draft, $identity] = $this->fixtures('microsoft');
+        $this->actingAs($owner);
+        $draft->update(['body' => "**Private** [Link](https://example.test/brief)\n\n![label](https://example.test/pixel)"]);
+        $identity->update(['signature' => '<em>Independent</em>']);
+        $confirmation = $this->confirmation($draft, $identity);
+        $draft->update(['body_format' => MailDraft::FORMATTED]);
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $this->post($queue, $confirmation)->assertSessionHasErrors('confirm_delivery');
+        $this->assertDatabaseCount('mail_deliveries', 0);
+
+        $preview = $this->get(route('admin.mail-center.privacy', $draft))->assertOk();
+        $this->assertStringContainsString('<strong>Private</strong> Link', $preview->inertiaProps('preview.htmlBody'));
+        $this->assertStringNotContainsString('href=', $preview->inertiaProps('preview.htmlBody'));
+        $this->assertSame(['https://example.test/brief'], $preview->inertiaProps('preview.links'));
+        $this->assertStringNotContainsString('pixel', json_encode($preview->inertiaProps('preview'), JSON_THROW_ON_ERROR));
+        $this->post($queue, $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('Private', DB::table('mail_deliveries')->value('message'));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request): bool {
+            $body = $request['message']['body'];
+            $this->assertSame('HTML', $body['contentType']);
+            $this->assertStringContainsString('<strong>Private</strong> <a href="https://example.test/brief">Link</a>', $body['content']);
+            $this->assertStringContainsString('&lt;em&gt;Independent&lt;/em&gt;', $body['content']);
+            $this->assertStringNotContainsString('pixel', $body['content']);
+
+            return $request->url() === self::GRAPH_SEND;
+        });
+    }
+
+    public function test_gmail_formats_mime_and_privacy_preview_redacts_markdown_credentials(): void
+    {
+        Http::fake([self::GMAIL_SEND => Http::response(['id' => 'accepted'])]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $draft->update(['body_format' => MailDraft::FORMATTED, 'body' => '**Password:** hidden-in-formatted-preview']);
+        $preview = $this->withoutVite()->get(route('admin.mail-center.privacy', $draft))->assertOk();
+        $this->assertTrue($preview->inertiaProps('preview.flags.credentials'));
+        $this->assertNull($preview->inertiaProps('preview.htmlBody'));
+        $this->assertStringNotContainsString('hidden-in-formatted-preview', $preview->inertiaProps('preview.body'));
+
+        $draft->update(['body' => '**Invitation**']);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity))
+            ->assertSessionHasNoErrors();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request): bool {
+            $mime = quoted_printable_decode(base64_decode(strtr($request['raw'], '-_', '+/'), true));
+            $this->assertStringContainsString('multipart/alternative', $mime);
+            $this->assertStringContainsString('text/plain', $mime);
+            $this->assertStringContainsString('text/html', $mime);
+            $this->assertStringContainsString('<strong>Invitation</strong>', $mime);
+            $this->assertStringContainsString('Content-Disposition: attachment', $mime);
+
+            return $request->url() === self::GMAIL_SEND;
+        });
+    }
+
     public function test_delivery_can_be_scheduled_cancelled_and_rescheduled_without_dispatching_early(): void
     {
         Http::fake([self::GRAPH_SEND => Http::response(status: 202)]);

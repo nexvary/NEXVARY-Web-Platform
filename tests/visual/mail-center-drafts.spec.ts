@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('owner can edit and delete a draft in the bilingual Mail Center', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
-  const subject = 'Mail Center visual fixture ' + info.project.name;
+  const subject = 'Mail Center visual fixture ' + crypto.randomUUID();
   await page.goto('/secure-access/login?lang=en');
   await page.locator('input[name=email]').fill('mail-visual-' + info.project.name + '@example.test');
   await page.locator('input[name=password]').fill('visual-fixture-only-password');
@@ -17,7 +17,7 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await page.getByLabel('CC', { exact: true }).fill('copy@example.test');
   await page.getByLabel('BCC', { exact: true }).fill('blind@example.test');
   await page.getByLabel('Subject').fill(subject);
-  await page.getByLabel('Message').fill('Draft in English');
+  await page.getByLabel('Message', { exact: true }).fill('Draft in English');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
   await page.getByLabel('Choose or drop one file').setInputFiles({
@@ -41,21 +41,21 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   expect((await accessibility()).violations).toEqual([]);
   await page.reload();
   await expect(workspace).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByLabel('الرسالة')).toHaveValue('Draft in English');
+  await expect(page.getByLabel('الرسالة', { exact: true })).toHaveValue('Draft in English');
   await expect(page.getByLabel('نسخة', { exact: true })).toHaveValue('copy@example.test');
   await expect(page.getByLabel('نسخة مخفية', { exact: true })).toHaveValue('blind@example.test');
-  await page.getByLabel('الرسالة').fill('مسودة بالعربية');
+  await page.getByLabel('الرسالة', { exact: true }).fill('مسودة بالعربية');
   await page.getByRole('button', { name: 'حفظ المسودة' }).click();
   await expect(page.getByRole('status')).toHaveText('حُفظت المسودة.');
   await page.reload();
-  await expect(page.getByLabel('الرسالة')).toHaveValue('مسودة بالعربية');
+  await expect(page.getByLabel('الرسالة', { exact: true })).toHaveValue('مسودة بالعربية');
   await page.getByRole('link', { name: 'معاينة الخصوصية' }).click();
   await expect(page.getByRole('heading', { name: 'معاينة الخصوصية' })).toBeVisible();
   await page.getByRole('link', { name: 'أعدّ هوية إرسال نشطة' }).click();
   await expect(page.getByRole('heading', { name: 'هويات الإرسال' })).toBeVisible();
   await page.goBack();
   await page.getByRole('link', { name: 'تعديل المسودة' }).click();
-  await expect(page.getByLabel('الرسالة')).toHaveValue('مسودة بالعربية');
+  await expect(page.getByLabel('الرسالة', { exact: true })).toHaveValue('مسودة بالعربية');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
 
   page.once('dialog', dialog => dialog.accept());
@@ -151,7 +151,7 @@ test('owner must confirm a freshly reviewed draft when it changes in another tab
   await page.goto('/secure-control/mail-center?lang=en');
   await page.getByLabel('Recipients').fill('preview-recipient@example.test');
   await page.getByLabel('Subject').fill('Isolated privacy preview');
-  await page.getByLabel('Message').fill('password: fixture-value-hide\n<img src="https://example.test/preview-pixel">');
+  await page.getByLabel('Message', { exact: true }).fill('password: fixture-value-hide\n<img src="https://example.test/preview-pixel">');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Privacy preview' })).toBeVisible();
@@ -178,6 +178,38 @@ test('owner must confirm a freshly reviewed draft when it changes in another tab
   await page.waitForURL(/\/mail-center$/);
 });
 
+
+test('owner saves and reviews a formatted message with inactive links', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-format-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center?lang=en');
+  await page.getByLabel('Subject').fill('Formatted privacy preview');
+  await page.getByLabel('Message format', { exact: true }).selectOption('markdown');
+  const body = page.getByLabel('Message', { exact: true });
+  await body.fill('');
+  await page.getByRole('button', { name: 'Bold', exact: true }).click();
+  await expect(body).toHaveValue('**Bold text**');
+  await body.fill('**رسالة** and [notes](https://example.test/notes)\n\n![Photo](https://example.test/remotepixel)');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
+  await page.reload();
+  await expect(page.getByLabel('Message format', { exact: true })).toHaveValue('markdown');
+  await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
+  const formatted = page.locator('.mail-center__formatted');
+  await expect(formatted.locator('strong')).toHaveText('رسالة');
+  await expect(formatted.locator('p').first()).toHaveAttribute('dir', 'auto');
+  await expect(formatted.getByRole('link')).toHaveCount(0);
+  await expect(formatted.locator('img')).toHaveCount(0);
+  await expect(page.getByText(/example\.test\/remotepixel/)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Edit draft' }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Delete draft' }).click();
+  await page.waitForURL(/\/mail-center$/);
+});
 
 test('owner reconfirms their password before disconnecting an isolated mailbox', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');

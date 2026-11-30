@@ -42,6 +42,7 @@ final class MailCenterDraftTest extends TestCase
         $draft = MailDraft::query()->sole();
         $this->assertSame($owner->id, $draft->user_id);
         $this->assertSame($body, $draft->body);
+        $this->assertSame(MailDraft::PLAIN_TEXT, $draft->body_format);
         $raw = DB::table('mail_drafts')->where('id', $draft->id)->first();
         $this->assertStringNotContainsString(trim($body), $raw->body);
         $this->assertStringNotContainsString($data['mail_subject'], $raw->subject);
@@ -71,6 +72,22 @@ final class MailCenterDraftTest extends TestCase
         $this->delete(route('admin.mail-center.drafts.destroy', $draft))
             ->assertRedirect(route('admin.mail-center.index'));
         $this->assertModelMissing($draft);
+    }
+
+    public function test_owner_can_save_a_formatted_draft_and_legacy_edits_keep_its_format(): void
+    {
+        $editor = $this->actingAs($this->user('owner'));
+        $data = ['mail_recipients' => [], 'mail_subject' => 'Formatting', 'mail_body' => '**Private**'];
+        $editor->postJson(route('admin.mail-center.drafts.store'), $data + ['mail_body_format' => 'html'])
+            ->assertUnprocessable()->assertJsonValidationErrors('mail_body_format');
+        $editor->post(route('admin.mail-center.drafts.store'), $data + ['mail_body_format' => MailDraft::FORMATTED])
+            ->assertRedirect();
+        $draft = MailDraft::query()->sole();
+        $editor->put(route('admin.mail-center.drafts.update', $draft), $data)->assertRedirect();
+        $editor->get(route('admin.mail-center.drafts.edit', $draft))->assertInertia(fn (Assert $page) => $page
+            ->where('draft.body_format', MailDraft::FORMATTED)
+            ->where('draft.body', '**Private**'));
+        $this->assertStringNotContainsString('Private', DB::table('mail_drafts')->value('body'));
     }
 
     public function test_guests_non_owners_and_other_owners_cannot_access_a_draft(): void
