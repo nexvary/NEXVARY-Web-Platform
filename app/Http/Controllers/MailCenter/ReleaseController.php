@@ -32,7 +32,7 @@ final class ReleaseController
                 'can_rollback' => isset($state['previous']),
                 'admin_prefix' => '/'.trim((string) config('nexvary.admin_prefix'), '/'),
             ],
-            'checked' => isset($state['candidate']) ? array_diff_key($state['candidate'], ['sha256' => true]) : null,
+            'checked' => $state['candidate'] ?? null,
             'result' => null,
             'error' => $request->session()->get('update.error'),
             'operation' => $pending ? 'queued' : ($state['phase'] ?? 'idle'),
@@ -49,14 +49,28 @@ final class ReleaseController
         $candidate = $state['candidate'] ?? null;
         $seen = $request->input('version');
         if ($action === 'install' && (! ($candidate['update_available'] ?? false)
-            || ! is_string($seen) || $seen !== $candidate['available_version'])) {
-            return back()->with('update.error', __('Check for updates again before starting installation.'));
+            || $seen !== $candidate['available_version'] || $request->input('sha256') !== $candidate['sha256'])) {
+            return back()->with('update.error', app()->getLocale() === 'ar'
+                ? 'تحقق من التحديثات مجددًا قبل بدء التثبيت.'
+                : 'Check for updates again before starting installation.');
+        }
+
+        if ($action === 'rollback') {
+            $current = $control->current()['version'] ?? null;
+            if ($current === null || $seen !== $current || ! isset($state['previous'])) {
+                return back()->with('update.error', app()->getLocale() === 'ar'
+                ? 'تغيّر الإصدار المثبّت. راجع سجل التحديث وحاول مجددًا.'
+                : 'The installed release changed. Review the update history and try again.');
+            }
+            $candidate = ['available_version' => $current];
         }
 
         try {
             $control->request($action, $candidate);
         } catch (RuntimeException) {
-            return back()->with('update.error', __('The update service already has work queued or is unavailable.'));
+            return back()->with('update.error', app()->getLocale() === 'ar'
+                ? 'خدمة التحديث مشغولة أو غير متاحة.'
+                : 'The update service already has work queued or is unavailable.');
         }
 
         return back();

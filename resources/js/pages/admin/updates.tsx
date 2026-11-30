@@ -6,7 +6,7 @@ import { AdminIcon, AdminNav } from '../../components/admin/admin-nav';
 import { NxCard } from '../../components/ui/nx-card';
 
 type Status = { current_version: string; channel: string; configured: boolean; manifest_url: string; can_install: boolean; can_rollback: boolean; admin_prefix: string; locale: string };
-type Checked = { available_version: string; update_available: boolean; notes: string | null } | null;
+type Checked = { available_version: string; update_available: boolean; notes: string | null; sha256?: string } | null;
 type Result = { installed_version: string; rolled_back?: boolean; backup_id?: string } | null;
 type History = { action: string; outcome: string; at: string; version: string | null };
 type Props = { status: Status; checked: Checked; result: Result; error: string | null; operation?: string; history?: History[] };
@@ -43,9 +43,13 @@ export default function Updates({ status, checked, result, error, operation, his
   }, [processing]);
   const t = (ar: string, en: string) => arabic ? ar : en;
   const run = (action: string) => {
-    if (action !== 'check' && !window.confirm(t('سيتم تفعيل الصيانة مؤقتًا. هل تريد المتابعة؟', 'The site will briefly enter maintenance. Continue?'))) return;
+    const confirm = standalone
+      ? t('قد يتوقف مركز البريد قليلًا أثناء العملية. هل تريد المتابعة؟', 'Mail Center may briefly be unavailable. Continue?')
+      : t('سيتم تفعيل الصيانة مؤقتًا. هل تريد المتابعة؟', 'The site will briefly enter maintenance. Continue?');
+    if (action !== 'check' && !window.confirm(confirm)) return;
     setBusy(action);
-    const data = standalone && action === 'install' ? { version: checked?.available_version ?? '' } : {};
+    const data = standalone && action === 'install' ? { version: checked?.available_version ?? '', sha256: checked?.sha256 ?? '' }
+      : standalone && action === 'rollback' ? { version: status.current_version } : {};
     router.post(`${status.admin_prefix}/updates/${action}`, data, { preserveScroll: true, onFinish: () => setBusy(null) });
   };
   const button = 'min-h-11 rounded-xl border border-cyan-300/30 bg-cyan-300/10 px-5 py-2 font-semibold text-cyan-100 disabled:opacity-40';

@@ -6,9 +6,11 @@ use App\MailCenter\Database\MailSchema;
 use App\MailCenter\Delivery\DispatchOutbox;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schema;
 
 Artisan::command('security:audit-verify', function (): int {
     $key = (string) config('app.key');
@@ -65,9 +67,12 @@ if (config('nexvary.edition') === 'mail-center') {
         if (! $migrator->repositoryExists() || array_diff($required, $migrator->getRepository()->getRan())
             || ! MailSchema::ready() || ! is_file(public_path('build/manifest.json'))
             || ! Route::has('admin.mail-center.dashboard')
-            || Route::has('admin.content')) {
+            || Route::has('admin.content')
+            || (config('session.driver') === 'database' && ! Schema::hasTable(config('session.table')))) {
             return 1;
         }
+
+        Cache::get('mail-center-release-health');
 
         return DB::selectOne('PRAGMA quick_check')->quick_check === 'ok' ? 0 : 1;
     })->purpose('Verify an isolated Mail Center release and SQLite schema');

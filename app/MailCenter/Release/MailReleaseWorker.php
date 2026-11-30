@@ -66,7 +66,7 @@ final class MailReleaseWorker
                 match ($action) {
                     'check' => $this->check($state),
                     'install' => $this->install($state, $request),
-                    'rollback' => $this->rollback($state),
+                    'rollback' => $this->rollback($state, $request),
                     'backup' => $this->backup($state),
                     default => throw new RuntimeException('Unknown release operation.'),
                 };
@@ -143,10 +143,13 @@ final class MailReleaseWorker
         });
     }
 
-    private function rollback(array &$state): void
+    private function rollback(array &$state, array $request): void
     {
         $previous = $state['previous'] ?? '';
         $installed = $this->control->current();
+        if ($installed['version'] !== ($request['version'] ?? null)) {
+            throw new RuntimeException('The installed release changed after approval.');
+        }
         $marker = ReleaseControl::read($this->releasePath($previous).'/NEXVARY-MAIL-RELEASE.json');
         if (($marker['schema'] ?? null) !== $installed['schema']) {
             throw new RuntimeException('Previous release does not support the current SQLite schema.');

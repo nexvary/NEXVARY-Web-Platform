@@ -1,0 +1,59 @@
+name: Mail Center Standalone Engineering
+
+on:
+  push:
+    branches: [codex/nexvary-mail-center-standalone]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, sqlite3, zip, intl
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify editions and updater
+        run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist
+          php artisan key:generate
+          php artisan test
+          npm ci
+          npm run types:check
+          npm run lint:check
+          npm run mail:acceptance
+          npm run build
+      - name: Build engineering packages with a throwaway signing key
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          mkdir -p "$RUNNER_TEMP/standalone/agent/app/Support" "$RUNNER_TEMP/standalone/agent/app/MailCenter"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/mail-fixture-key.pem"
+          openssl pkey -in "$RUNNER_TEMP/mail-fixture-key.pem" -pubout -out "$RUNNER_TEMP/standalone/agent/channel-public.pem"
+          printf '%s\n' 'Engineering fixture only. Use a separately approved and pinned key for deployment.' > "$RUNNER_TEMP/mail-notes"
+          for release in 2.0.0 2.0.1; do
+            python3 scripts/build-mail-update.py "$RUNNER_TEMP/standalone/$release" \
+              --version "$release" --minimum-version 2.0.0 --notes "$RUNNER_TEMP/mail-notes" \
+              --signing-key "$RUNNER_TEMP/mail-fixture-key.pem" | tee "$RUNNER_TEMP/standalone/$release.json"
+          done
+          cp deploy/mail-center/worker.php deploy/mail-center/scheduler.php "$RUNNER_TEMP/standalone/agent/"
+          cp -a vendor "$RUNNER_TEMP/standalone/agent/"
+          cp app/Support/ReleaseArchive.php "$RUNNER_TEMP/standalone/agent/app/Support/"
+          cp -a app/MailCenter/Release "$RUNNER_TEMP/standalone/agent/app/MailCenter/"
+          tar -C "$RUNNER_TEMP/standalone" -czf "$RUNNER_TEMP/standalone/bootstrap-agent.tar.gz" agent
+          rm -rf "$RUNNER_TEMP/standalone/agent" "$RUNNER_TEMP/mail-fixture-key.pem"
+          cp docs/mail-center/STANDALONE-DEPLOYMENT.md "$RUNNER_TEMP/standalone/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mail-center-engineering-bundles
+          path: ${{ runner.temp }}/standalone/
+          if-no-files-found: error
+          retention-days: 7

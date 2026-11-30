@@ -22,7 +22,7 @@ final class ReleaseControl
 
     public function request(string $action, ?array $candidate = null): void
     {
-        if (! in_array($action, ['check', 'install', 'rollback', 'backup'], true) || ($action === 'install' && $candidate === null)) {
+        if (! in_array($action, ['check', 'install', 'rollback', 'backup'], true) || (in_array($action, ['install', 'rollback'], true) && $candidate === null)) {
             throw new RuntimeException('Invalid update operation.');
         }
 

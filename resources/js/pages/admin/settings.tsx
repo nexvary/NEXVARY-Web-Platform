@@ -50,6 +50,7 @@ function ServerSettings({ server }: { server: Server }) {
     [t('Certificate renewal timer', 'مؤقت تجديد الشهادة'), unitStatus(server.host.renewal)],
     [t('Application version', 'إصدار التطبيق'), server.version],
     [t('Last verified SQLite backup', 'آخر نسخة SQLite اجتازت التحقق'), time(server.backup_at)],
+    [t('Last update operation', 'آخر عملية تحديث'), time(server.last_operation?.at)],
   ];
   return <><Head title={t('Server Management', 'إدارة الخادم')} />
     <main className="min-h-screen px-4 py-7 text-white sm:px-8">
