@@ -17,6 +17,7 @@ final class MessageDetailReader
     public function __construct(
         private readonly AccountAccess $access,
         private readonly ImapMailboxReader $imap,
+        private readonly InboundAttachments $attachments,
     ) {}
 
     public function read(MailAccount $account, string $remote): array
@@ -41,7 +42,7 @@ final class MessageDetailReader
                 ]),
                 Provider::Microsoft => $client->withHeaders(['Prefer' => 'outlook.body-content-type="text", IdType="ImmutableId"'])
                     ->get('https://graph.microsoft.com/v1.0/me/messages/'.rawurlencode($remote), [
-                        '$select' => 'body,internetMessageHeaders',
+                        '$select' => 'body,internetMessageHeaders,hasAttachments',
                     ]),
                 default => throw new ProviderAuthorizationFailed,
             };
@@ -56,7 +57,11 @@ final class MessageDetailReader
         if ($provider === Provider::Google) {
             $payload = (array) ($data['payload'] ?? []);
 
-            return ['body' => $this->bodyPart($payload, 'text/plain') ?? $this->bodyPart($payload, 'text/html'), 'headers' => $this->headers((array) ($payload['headers'] ?? []))];
+            return [
+                'body' => $this->bodyPart($payload, 'text/plain') ?? $this->bodyPart($payload, 'text/html'),
+                'headers' => $this->headers((array) ($payload['headers'] ?? [])),
+                'attachments' => $this->attachments->list($account, $remote, $payload),
+            ];
         }
 
         $body = $data['body']['content'] ?? null;
@@ -69,7 +74,17 @@ final class MessageDetailReader
                 default => null,
             } : null,
             'headers' => $this->headers((array) ($data['internetMessageHeaders'] ?? [])),
+            'attachments' => ($data['hasAttachments'] ?? false) === true ? $this->graphAttachments($account, $remote) : [],
         ];
+    }
+
+    private function graphAttachments(MailAccount $account, string $remote): array
+    {
+        try {
+            return $this->attachments->list($account, $remote);
+        } catch (ProviderAuthorizationFailed) {
+            return [];
+        }
     }
 
     private function bodyPart(array $part, string $type, int $depth = 0): ?string

@@ -11,6 +11,7 @@ use App\MailCenter\Domains\DnsLookup;
 use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Mailbox\ImapMailboxReader;
 use App\MailCenter\Mailbox\ImapMessageContent;
+use App\MailCenter\Mailbox\InboundAttachments;
 use App\MailCenter\Mailbox\InboxReader;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
@@ -82,7 +83,7 @@ if (count($messages) !== 1 || $messages[0]->remoteId !== 'imap:31:23'
 echo "PASS real loopback IMAP EXAMINE, UIDVALIDITY, FETCH literal, sender, subject, timestamp and read state\n";
 
 $mailbox->provider = 'custom';
-$reader = new MessageDetailReader(new AccountAccess, new ImapMailboxReader($resolver));
+$reader = new MessageDetailReader(new AccountAccess, new ImapMailboxReader($resolver), new InboundAttachments(new AccountAccess));
 $detail = $reader->read($mailbox, $messages[0]->remoteId);
 if ($detail['body'] !== "Fixture body ✓\r\n" || $detail['headers'][0] !== ['name' => 'From', 'value' => 'sender@example.test']) {
     throw new RuntimeException('IMAP body or header mismatch');

@@ -99,6 +99,63 @@ final class MailCenterMessageTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_inbound_gmail_download_is_owner_scoped_and_never_embeds_attachment_bytes(): void
+    {
+        [$owner, $message] = $this->fixture('gmail-file', 'google');
+        [$other] = $this->fixture('different-user', 'google');
+        $base = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/gmail-file';
+        $contents = 'File contents are not page props.';
+        $thumbnail = ['mimeType' => 'image/png', 'filename' => 'pixel.png', 'body' => ['attachmentId' => 'inline-id', 'size' => 4],
+            'headers' => [['name' => 'Content-ID', 'value' => '<fixture>']]];
+        Http::fake([
+            $base.'?*' => Http::response(['payload' => ['mimeType' => 'multipart/mixed', 'parts' => [
+                $thumbnail,
+                ['mimeType' => 'text/plain', 'filename' => 'notes.txt', 'body' => ['attachmentId' => 'file-id', 'size' => strlen($contents)]],
+            ]]]),
+            $base.'/attachments/file-id' => Http::response(['data' => rtrim(strtr(base64_encode($contents), '+/', '-_'), '=')]),
+        ]);
+        $url = route('admin.mail-center.inbox.attachment', ['message' => $message, 'key' => hash('sha256', 'file-id')]);
+        $this->actingAs($other)->get($url)->assertNotFound();
+        Http::assertNothingSent();
+
+        $pageUrl = route('admin.mail-center.inbox.message', $message);
+        $this->actingAs($owner)->get($pageUrl)->assertInertia(fn (Assert $page) => $page
+            ->has('message.attachments', 1)->where('message.attachments.0.name', 'notes.txt'))
+            ->assertDontSee($contents)->assertDontSee('pixel.png');
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/octet-stream')
+            ->assertHeader('Content-Disposition', 'attachment; filename=notes.txt')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')->assertContent($contents);
+        Http::assertSentCount(3);
+    }
+
+    public function test_graph_download_ignores_reference_attachments_and_rejects_disallowed_detected_types(): void
+    {
+        [$owner, $message] = $this->fixture('graph-file', 'microsoft');
+        $base = 'https://graph.microsoft.com/v1.0/me/messages/graph-file';
+        $payload = '<html><body>HTML file content.</body></html>';
+        $notes = 'Graph file contents.';
+        Http::fake([
+            $base.'?*' => Http::response(['body' => ['contentType' => 'text', 'content' => 'Message body'], 'hasAttachments' => true]),
+            $base.'/attachments?*' => Http::response(['value' => [
+                ['@odata.type' => '#microsoft.graph.referenceAttachment', 'id' => 'remote', 'name' => 'link.pdf', 'size' => 40, 'isInline' => false],
+                ['@odata.type' => '#microsoft.graph.fileAttachment', 'id' => 'html', 'name' => 'report.pdf', 'size' => strlen($payload), 'isInline' => false],
+                ['@odata.type' => '#microsoft.graph.fileAttachment', 'id' => 'notes', 'name' => 'notes.pdf', 'size' => strlen($notes), 'isInline' => false],
+            ]]),
+            $base.'/attachments/notes/$value' => Http::response($notes),
+            $base.'/attachments/html/$value' => Http::response($payload),
+        ]);
+        $this->actingAs($owner)->get(route('admin.mail-center.inbox.message', $message))->assertInertia(fn (Assert $page) => $page
+            ->has('message.attachments', 2)->where('message.attachments.0.name', 'report.pdf'));
+        $this->get(route('admin.mail-center.inbox.attachment', ['message' => $message, 'key' => hash('sha256', 'remote')]))->assertNotFound();
+        Http::assertSentCount(3);
+        $this->get(route('admin.mail-center.inbox.attachment', ['message' => $message, 'key' => hash('sha256', 'html')]))
+            ->assertNotFound()->assertDontSee('HTML file content.');
+        Http::assertSentCount(5);
+        $this->get(route('admin.mail-center.inbox.attachment', ['message' => $message, 'key' => hash('sha256', 'notes')]))
+            ->assertOk()->assertHeader('Content-Disposition', 'attachment; filename=notes.txt')->assertContent($notes);
+        Http::assertSentCount(7);
+    }
+
     private function fixture(string $remoteId, string $provider): array
     {
         $owner = User::query()->create([

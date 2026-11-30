@@ -9,6 +9,7 @@ type Props = {
     sender: string;
     snippet: string;
     body: string | null;
+    attachments: { name: string; size: number; url: string }[];
     headers: { name: string; value: string }[];
     providerAvailable: boolean;
   };
@@ -34,6 +35,15 @@ export default function MailCenterMessage({ message, inboxUrl }: Props) {
           {!message.providerAvailable && <p role="status">{t('The provider details are unavailable. Showing the saved summary.', 'تفاصيل المزود غير متاحة. يظهر الملخص المحفوظ.')}</p>}
           {message.providerAvailable && message.body === null && <p>{t('A readable message body is unavailable. Showing the saved summary.', 'نص الرسالة غير متاح للقراءة. يظهر الملخص المحفوظ.')}</p>}
           <div className="mail-center__message-body whitespace-pre-wrap" dir="auto">{message.body ?? message.snippet}</div>
+          {message.attachments.length > 0 && <section>
+            <h2>{t('Attachments', 'المرفقات')}</h2>
+            <ul>
+              {message.attachments.map(file => <li key={file.url}>
+                <a href={file.url} download><bdi>{file.name}</bdi></a>
+                {' · '}{Math.ceil(file.size / 1024)} KiB
+              </li>)}
+            </ul>
+          </section>}
           <details>
             <summary>{t('Provider message headers', 'ترويسات الرسالة من المزود')}</summary>
             {message.headers.length ? <dl className="mail-center__preview">

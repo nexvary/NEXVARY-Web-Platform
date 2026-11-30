@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\MailCenter\Mailbox;
+
+use App\MailCenter\Providers\ProviderAuthorizationFailed;
+use App\Models\MailAccount;
+use App\Models\MailAttachment;
+use finfo;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
+final class InboundAttachments
+{
+    private const MAX_BYTES = MailAttachment::MAX_KIB * 1024;
+
+    private const MAX_RESPONSE = 3 * 1024 * 1024;
+
+    public function __construct(private readonly AccountAccess $access) {}
+
+    public function list(MailAccount $account, string $remoteId, ?array $gmailPayload = null): array
+    {
+        if (! in_array($account->provider, ['google', 'microsoft'], true)) {
+            return [];
+        }
+
+        $parts = $gmailPayload === null
+            ? $this->parts($this->client($account), $account->provider, rawurlencode($remoteId))
+            : array_slice($this->gmailParts($gmailPayload), 0, MailAttachment::MAX_COUNT);
+
+        return array_map(static fn (array $part): array => [
+            'key' => hash('sha256', $part['id']),
+            'name' => $part['name'],
+            'size' => $part['size'],
+        ], $parts);
+    }
+
+    public function download(MailAccount $account, string $remoteId, string $key): ?array
+    {
+        if (! in_array($account->provider, ['google', 'microsoft'], true)) {
+            return null;
+        }
+
+        $client = $this->client($account);
+        $message = rawurlencode($remoteId);
+        foreach ($this->parts($client, $account->provider, $message) as $part) {
+            if (! hash_equals(hash('sha256', $part['id']), $key)) {
+                continue;
+            }
+            $id = rawurlencode($part['id']);
+            if ($account->provider === 'google') {
+                $data = $this->request($client, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/'.$message.'/attachments/'.$id)->json('data');
+                $contents = is_string($data) ? base64_decode(strtr($data, '-_', '+/'), true) : false;
+            } else {
+                $contents = $this->request($client->accept('application/octet-stream'), 'https://graph.microsoft.com/v1.0/me/messages/'.$message.'/attachments/'.$id.'/$value')->body();
+            }
+
+            if (! is_string($contents) || strlen($contents) !== $part['size']) {
+                return null;
+            }
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($contents);
+            $extension = MailAttachment::FILE_TYPES[$mime] ?? null;
+            if ($extension === null) {
+                return null;
+            }
+
+            return ['contents' => $contents, 'name' => $this->filenameStem($part['name']).'.'.$extension, 'extension' => $extension];
+        }
+
+        return null;
+    }
+
+    private function parts(PendingRequest $client, string $provider, string $message): array
+    {
+        if ($provider === 'google') {
+            $payload = $this->request($client, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/'.$message, [
+                'format' => 'full',
+                'fields' => 'payload',
+            ])->json('payload');
+
+            return is_array($payload) ? array_slice($this->gmailParts($payload), 0, MailAttachment::MAX_COUNT) : [];
+        }
+
+        $values = $this->request($client, 'https://graph.microsoft.com/v1.0/me/messages/'.$message.'/attachments', [
+            '$select' => 'id,name,size,isInline,contentType',
+            '$top' => 30,
+        ])->json('value');
+        $parts = [];
+        foreach (array_slice((array) $values, 0, 30) as $value) {
+            if (is_array($value) && ($value['@odata.type'] ?? null) === '#microsoft.graph.fileAttachment' && ($value['isInline'] ?? true) === false) {
+                $part = $this->part($value['id'] ?? null, $value['name'] ?? null, $value['size'] ?? null);
+                if ($part !== null) {
+                    $parts[] = $part;
+                }
+            }
+        }
+
+        return array_slice($parts, 0, MailAttachment::MAX_COUNT);
+    }
+
+    private function gmailParts(array $node, int $depth = 0): array
+    {
+        if ($depth > 8 || ($node['mimeType'] ?? null) === 'message/rfc822') {
+            return [];
+        }
+        $part = $this->part($node['body']['attachmentId'] ?? null, $node['filename'] ?? null, $node['body']['size'] ?? null);
+        foreach ((array) ($node['headers'] ?? []) as $header) {
+            if (is_string($header['name'] ?? null) && in_array(strtolower($header['name']), ['content-id', 'content-disposition'], true)
+                && (strtolower($header['name']) === 'content-id' || ! is_string($header['value'] ?? null)
+                    || ! preg_match('/^attachment(?:\s*;|\s*$)/iD', $header['value']))) {
+                return [];
+            }
+        }
+        $parts = $part === null ? [] : [$part];
+        if (filled($node['filename'] ?? null)) {
+            return $parts;
+        }
+        foreach (array_slice((array) ($node['parts'] ?? []), 0, 32) as $child) {
+            if (is_array($child)) {
+                array_push($parts, ...$this->gmailParts($child, $depth + 1));
+                if (count($parts) >= MailAttachment::MAX_COUNT) {
+                    break;
+                }
+            }
+        }
+
+        return $parts;
+    }
+
+    private function part(mixed $id, mixed $name, mixed $size): ?array
+    {
+        if (! is_string($id) || ! preg_match('~^[A-Za-z0-9_+=/-]{1,1024}$~D', $id) || ! is_string($name) || trim($name) === ''
+            || ! is_int($size) || $size < 1 || $size > self::MAX_BYTES) {
+            return null;
+        }
+        $clean = preg_replace('/[^\pL\pN _.()-]/u', '', mb_scrub($name, 'UTF-8')) ?? '';
+
+        return ['id' => $id, 'name' => mb_substr(trim($clean, ' .'), 0, 140) ?: 'attachment', 'size' => $size];
+    }
+
+    private function filenameStem(string $name): string
+    {
+        return mb_substr(trim(pathinfo($name, PATHINFO_FILENAME), ' .'), 0, 100) ?: 'attachment';
+    }
+
+    private function client(MailAccount $account): PendingRequest
+    {
+        return Http::acceptJson()->withToken($this->access->token($account))->withoutRedirecting()->connectTimeout(5)->timeout(12)
+            ->withOptions(['progress' => static function ($total, $downloaded): void {
+                if ($total > self::MAX_RESPONSE || $downloaded > self::MAX_RESPONSE) {
+                    throw new ProviderAuthorizationFailed;
+                }
+            }])->withHeaders($account->provider === 'microsoft' ? ['Prefer' => 'IdType="ImmutableId"'] : []);
+    }
+
+    private function request(PendingRequest $client, string $url, array $query = []): Response
+    {
+        try {
+            $response = $client->get($url, $query);
+        } catch (ConnectionException) {
+            throw new ProviderAuthorizationFailed;
+        }
+        if (! $response->successful() || strlen($response->body()) > self::MAX_RESPONSE) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        return $response;
+    }
+}
