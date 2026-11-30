@@ -16,6 +16,12 @@ GitHub lists no environments or deployments for this repository in the current i
 
 Use provider and hosting configuration screens or the organization's secrets manager for credentials. Start with any individually approved provider as soon as the isolated staging target and its allowed recipients are available. [Staging configuration and preflight](STAGING.md) · [Provider callbacks](PROVIDER-SETUP.md)
 
+## cPanel preflight — 2026-11-30
+
+The existing cPanel session and hosting subscriptions were inspected. The active Stellar Plus account hosts the production domain. The Domains interface can assign a distinct document root under that same account. It supplies no separate runtime identity for staging. The Cron Jobs interface permits intervals of five minutes or longer. This target is **NO-GO** for the [staging runbook](STAGING.md), which requires a dedicated account or host and Laravel Scheduler every minute. The account PHP selector shows PHP 8.4. PHP CLI and staging runtime compatibility were not verified. No hosting resources, DNS records, mailboxes or cron jobs were changed.
+
+The [Release Gate run](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/46470186392) exposes a screenshot artifact for the tested application commit. The candidate ZIP archives are documented in the prior private task workspace and were unavailable for an independent hash check during this preflight. Keep the candidate private. [Archive readback and retention](UPDATE-CHANNEL.md#candidate-readback-and-retention)
+
 ## Staging deployment proof
 
 On the approved resource, use a clean staging installation or the approved official baseline, an independent key and host-only cookies. Verify from the hosting configuration that the staging process cannot read production databases, runtime keys, sessions or mailbox secrets. Inspect inherited database settings including `DB_URL` before connecting. Install the verified internal update and activate Mail Center explicitly through the staging owner console. Record sanitized results from `php scripts/check-mail-staging.php`, `php artisan migrate:status`, `php artisan schedule:list`, HTTPS health, staging owner login and the enabled Mail Center view. The same checks on a disposable loopback fixture are local evidence.
