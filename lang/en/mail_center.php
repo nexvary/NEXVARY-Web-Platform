@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'invalid_rich_template' => 'Enter a template message with readable text and at most 50,000 characters after formatting.',
     'message_body' => 'message body',
     'postmark_sender_domain' => 'Publish and verify the Mail Center ownership record for this sender domain.',
     'postmark_connection_failed' => 'Postmark did not accept the server token.',

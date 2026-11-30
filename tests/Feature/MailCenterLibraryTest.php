@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,6 +110,68 @@ final class MailCenterLibraryTest extends TestCase
             ->where('selectedTemplate.format', 'markdown'));
         $this->assertDatabaseCount('mail_drafts', 0);
         $this->actingAs($other)->get($compose)->assertNotFound();
+    }
+
+    public function test_standalone_rich_templates_are_sanitized_before_storage_and_composition(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.rich_templates' => true]);
+        $owner = $this->owner('rich');
+        $url = route('admin.mail-center.library.store', 'templates');
+        $data = [
+            'title' => 'Research summary',
+            'mail_subject' => 'ملخص البحث',
+            'mail_body' => '<p dir="rtl" onclick="bad()"><strong>ملخص البحث</strong><img src="https://example.test/image.gif"></p>',
+            'mail_body_format' => 'html',
+            'category' => 'research',
+            'locale' => 'ar',
+        ];
+        $this->actingAs($owner)->post($url, $data)->assertSessionHasNoErrors();
+        $template = MailLibraryItem::forOwner($owner->id, 'templates')->sole();
+        $body = '<p dir="auto"><strong>ملخص البحث</strong></p>';
+        $this->assertSame($body, $template->entry['mail_body']);
+        $this->get(route('admin.mail-center.index', ['template' => $template->id]))->assertInertia(fn (Assert $page) => $page
+            ->where('selectedTemplate.body', $body)
+            ->where('selectedTemplate.format', 'html'));
+        $this->postJson($url, ['mail_body' => '<iframe src="https://example.test"></iframe>'] + $data)
+            ->assertUnprocessable()->assertJsonValidationErrors('mail_body');
+
+        config(['mail-center.rich_templates' => false]);
+        $this->postJson($url, $data)->assertUnprocessable()->assertJsonValidationErrors('mail_body_format');
+        $this->get(route('admin.mail-center.library.index', 'templates'))->assertInertia(fn (Assert $page) => $page
+            ->where('richTemplates', false)
+            ->where('items.data.0.entry.mail_body', $body));
+    }
+
+    public function test_copy_sources_are_owner_scoped_and_only_include_template_fields(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center']);
+        $owner = $this->owner('copy-owner');
+        $other = $this->owner('copy-other');
+        $draft = MailDraft::query()->forceCreate([
+            'user_id' => $owner->id,
+            'subject' => 'A reusable message',
+            'body' => 'Reusable draft text',
+            'recipients' => ['recipient@example.test'],
+        ]);
+        $index = route('admin.mail-center.library.index', ['kind' => 'templates', 'draft' => $draft->id]);
+        $this->actingAs($owner)->get($index)->assertInertia(fn (Assert $page) => $page
+            ->where('copy.entry.mail_subject', $draft->subject)
+            ->where('copy.entry.mail_body', $draft->body)
+            ->missing('copy.entry.recipients'));
+        $this->assertDatabaseCount('mail_library_items', 0);
+        $this->actingAs($other)->get($index)->assertNotFound();
+
+        $template = MailLibraryItem::query()->create([
+            'user_id' => $owner->id, 'kind' => 'templates',
+            'entry' => ['title' => 'Owner template', 'mail_subject' => $draft->subject, 'mail_body' => $draft->body],
+        ]);
+        $copy = route('admin.mail-center.library.index', ['kind' => 'templates', 'copy' => $template->id]);
+        $this->get($copy)->assertNotFound();
+        $this->actingAs($owner)->get($copy)->assertInertia(fn (Assert $page) => $page
+            ->where('copy.entry.title', 'Owner template'));
+        $this->assertDatabaseCount('mail_library_items', 1);
     }
 
     public function test_every_template_category_has_an_editable_bilingual_starter(): void

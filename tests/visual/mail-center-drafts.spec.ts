@@ -485,3 +485,39 @@ test('owner syncs, reads and forwards an attachment, then updates a later folder
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(retries).toBe(1);
 });
+
+test('Standalone owner creates a rich template and opens it in the composer', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_STANDALONE !== '1', 'Disposable Standalone fixture required');
+  const title = 'Rich template ' + crypto.randomUUID();
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-template-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center/library/templates?lang=en');
+
+  const form = page.getByRole('region', { name: 'New template', exact: true });
+  await form.getByLabel('Template title', { exact: true }).fill(title);
+  await form.getByLabel('Subject', { exact: true }).fill('Research summary');
+  await form.getByRole('combobox', { name: 'Template format', exact: true }).selectOption('html');
+  const editor = form.getByRole('textbox', { name: 'Message', exact: true });
+  await editor.fill('ملخص البحث');
+  await editor.selectText();
+  await expect.poll(() => editor.evaluate(element => element.ownerDocument.getSelection()?.toString())).toBe('ملخص البحث');
+  await form.getByRole('button', { name: 'Bold', exact: true }).click();
+  await expect(editor.locator('strong')).toHaveText('ملخص البحث');
+  const editorId = await editor.getAttribute('id');
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+
+  const saved = page.locator('details').filter({ has: page.getByText(title, { exact: true }) });
+  await saved.locator('summary').click();
+  const savedEditor = saved.getByRole('textbox', { name: 'Message', exact: true });
+  await expect(savedEditor.locator('strong')).toHaveText('ملخص البحث');
+  expect(await savedEditor.getAttribute('id')).not.toBe(editorId);
+
+  await saved.getByRole('link', { name: 'Compose with this template' }).click();
+  await page.waitForURL(/\/mail-center\?template=\d+$/);
+  await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Research summary');
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true }).locator('strong')).toHaveText('ملخص البحث');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+});

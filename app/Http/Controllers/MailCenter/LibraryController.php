@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Composition\FormattedBody;
 use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -20,6 +21,9 @@ final class LibraryController
     {
         $owner = (int) $request->user()->getAuthIdentifier();
 
+        $standaloneTemplates = $kind === 'templates' && config('nexvary.edition') === 'mail-center';
+        $copy = $standaloneTemplates ? $this->copySource($request, $owner) : null;
+
         return Inertia::render('admin/mail-center/library', [
             'kind' => $kind,
             'items' => MailLibraryItem::forOwner($owner, $kind)->latest('id')->simplePaginate(30)
@@ -27,12 +31,15 @@ final class LibraryController
                     'id' => $item->id,
                     'entry' => $item->entry,
                     'url' => route('admin.mail-center.library.update', [$kind, $item], false),
+                    'copyUrl' => $standaloneTemplates ? route('admin.mail-center.library.index', ['kind' => $kind, 'copy' => $item->id], false) : null,
                     'composeUrl' => $kind === 'templates' ? route('admin.mail-center.index', ['template' => $item->id], false) : null,
                 ]),
             'samples' => $kind === 'templates' ? [
                 'en' => __('mail_templates', locale: 'en'),
                 'ar' => __('mail_templates', locale: 'ar'),
             ] : null,
+            'richTemplates' => $kind === 'templates' && $this->richTemplatesEnabled(),
+            'copy' => $copy,
             'categoryOptions' => MailLibraryItem::TEMPLATE_CATEGORIES,
             'createUrl' => route('admin.mail-center.library.store', $kind, absolute: false),
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
@@ -85,7 +92,8 @@ final class LibraryController
             : $request->validate($shared + [
                 'mail_subject' => ['required', 'string', 'max:255', 'not_regex:/[\r\n]/'],
                 'mail_body' => ['required', 'string', 'max:50000'],
-                'mail_body_format' => ['sometimes', 'required', Rule::in(MailDraft::FORMATS)],
+                'mail_body_format' => ['sometimes', 'required', Rule::in($this->richTemplatesEnabled() || ($item->entry['mail_body_format'] ?? null) === MailDraft::RICH_TEXT
+                    ? MailDraft::DRAFT_FORMATS : MailDraft::FORMATS)],
                 'locale' => ['required', Rule::in(['ar', 'en'])],
                 'category' => ['required', Rule::in(MailLibraryItem::TEMPLATE_CATEGORIES)],
             ]);
@@ -94,6 +102,13 @@ final class LibraryController
             $data['excluded'] = $request->boolean('excluded');
         } else {
             $data['mail_body_format'] ??= $item->entry['mail_body_format'] ?? MailDraft::PLAIN_TEXT;
+            if ($data['mail_body_format'] === MailDraft::RICH_TEXT) {
+                $format = app(FormattedBody::class);
+                $data['mail_body'] = $format->sanitize($data['mail_body']);
+                if (blank($format->text($data['mail_body'])) || mb_strlen($data['mail_body']) > 50000) {
+                    throw ValidationException::withMessages(['mail_body' => __('mail_center.invalid_rich_template')]);
+                }
+            }
         }
 
         $item->entry = $data;
@@ -107,5 +122,42 @@ final class LibraryController
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['mail_contact_email' => __('mail_center.duplicate_contact')]);
         }
+    }
+
+    private function copySource(Request $request, int $owner): ?array
+    {
+        $copy = $request->query('copy');
+        $draft = $request->query('draft');
+        if ($copy === null && $draft === null) {
+            return null;
+        }
+        $id = $copy ?? $draft;
+        abort_unless(($copy === null || $draft === null) && is_string($id) && ctype_digit($id) && strlen($id) <= 18, 404);
+
+        if ($copy !== null) {
+            $entry = MailLibraryItem::forOwner($owner, 'templates')->findOrFail($id)->entry;
+        } else {
+            $source = MailDraft::query()->where('user_id', $owner)->findOrFail($id);
+            $entry = [
+                'title' => mb_substr($source->subject ?? '', 0, 120),
+                'mail_subject' => $source->subject ?? '',
+                'mail_body' => $source->body ?? '',
+                'mail_body_format' => $source->body_format,
+                'locale' => app()->getLocale(),
+                'category' => 'business',
+            ];
+        }
+
+        if (($entry['mail_body_format'] ?? null) === MailDraft::RICH_TEXT && ! $this->richTemplatesEnabled()) {
+            $entry['mail_body'] = app(FormattedBody::class)->text($entry['mail_body']) ?? '';
+            $entry['mail_body_format'] = MailDraft::PLAIN_TEXT;
+        }
+
+        return ['key' => ($copy !== null ? 'template-' : 'draft-').$id, 'entry' => $entry];
+    }
+
+    private function richTemplatesEnabled(): bool
+    {
+        return config('nexvary.edition') === 'mail-center' && config('mail-center.rich_templates');
     }
 }
