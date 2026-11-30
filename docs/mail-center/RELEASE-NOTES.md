@@ -9,7 +9,7 @@
 - Independent sender identities from linked accounts and a plain-text privacy preview.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP delivery with owner-confirmed DNS domain verification, authenticated TLS and private Bcc handling.
-- Read-only recent inbox imports from verified TLS IMAP connections.
+- Read-only inbox imports, message headers and bounded plain-text readback over verified IMAP TLS.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.
 - Contact and template libraries, CSV round trips, and suppression checks before delivery.
 - Persistent appearance controls and licensed Fluent UI color icons.

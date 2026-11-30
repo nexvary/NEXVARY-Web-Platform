@@ -14,10 +14,17 @@ final class MessageDetailReader
 {
     private const MAX_RESPONSE_BYTES = 2_097_152;
 
-    public function __construct(private readonly AccountAccess $access) {}
+    public function __construct(
+        private readonly AccountAccess $access,
+        private readonly ImapMailboxReader $imap,
+    ) {}
 
     public function read(MailAccount $account, string $remote): array
     {
+        if ($account->provider === 'custom') {
+            return $this->imap->detail($account, $remote);
+        }
+
         $provider = Provider::tryFrom($account->provider) ?? throw new ProviderAuthorizationFailed;
         $token = $this->access->token($account);
         $client = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(5)->timeout(12)

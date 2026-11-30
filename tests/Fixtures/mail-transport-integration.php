@@ -7,7 +7,10 @@ require dirname(__DIR__, 2).'/vendor/autoload.php';
 use App\MailCenter\Database\MailSchema;
 use App\MailCenter\Delivery\DispatchOutbox;
 use App\MailCenter\Domains\DnsLookup;
+use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Mailbox\ImapMailboxReader;
+use App\MailCenter\Mailbox\ImapMessageContent;
+use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
 use App\MailCenter\Transport\MailEndpointResolver;
@@ -65,6 +68,34 @@ if (count($messages) !== 1 || $messages[0]->remoteId !== 'imap:31:23'
     throw new RuntimeException('IMAP mailbox data mismatch');
 }
 echo "PASS real loopback IMAP EXAMINE, UIDVALIDITY, FETCH literal, sender, subject, timestamp and read state\n";
+
+$mailbox->provider = 'custom';
+$reader = new MessageDetailReader(new AccountAccess, new ImapMailboxReader($resolver));
+$detail = $reader->read($mailbox, $messages[0]->remoteId);
+if ($detail['body'] !== "Fixture body ✓\r\n" || $detail['headers'][0] !== ['name' => 'From', 'value' => 'sender@example.test']) {
+    throw new RuntimeException('IMAP body or header mismatch');
+}
+foreach (['imap:32:23', 'imap:31:24', "imap:31:23\r\n"] as $id) {
+    try {
+        $reader->read($mailbox, $id);
+        throw new RuntimeException('Invalid or vanished IMAP message accepted');
+    } catch (ProviderAuthorizationFailed) {
+    }
+}
+echo "PASS IMAP read-only UID body and headers, invalid identifiers and missing messages rejected\n";
+
+foreach ([
+    "Content-Type: text/html\r\n\r\n<img src=https://remote.example.test/pixel>",
+    "Content-Disposition: attachment\r\n\r\nattachment",
+    "Content-Type: multipart/mixed; boundary=fixture\r\n\r\n--fixture",
+    "Content-Type: text/plain\r\nContent-Type: text/html\r\n\r\nduplicate",
+    "Subject: Large message\r\n\r\n".str_repeat('x', ImapMessageContent::LIMIT),
+] as $content) {
+    if (ImapMessageContent::read($content)['body'] !== null) {
+        throw new RuntimeException('Unsupported or partial MIME exposed as a plain-text body');
+    }
+}
+echo "PASS IMAP HTML, attachments, multipart, conflicting MIME types and truncated bodies omitted\n";
 
 config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
 DB::purge('sqlite');

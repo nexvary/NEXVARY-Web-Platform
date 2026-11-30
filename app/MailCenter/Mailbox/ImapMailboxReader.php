@@ -17,26 +17,14 @@ final class ImapMailboxReader
     /** @return list<InboxMessage> */
     public function latest(MailAccount $account): array
     {
-        $credentials = $account->credentials;
-        $host = $credentials['imap_host'] ?? null;
-        $password = $credentials['imap_password'] ?? null;
-        if (! $account->enabled || ! is_string($host) || ! is_string($password)) {
-            throw new ProviderAuthorizationFailed;
-        }
-        $imap = ImapSession::login($this->resolver, $host, $account->address, $password);
+        $imap = $this->open($account);
 
         try {
-            $selected = implode("\n", $imap->command('EXAMINE INBOX')['lines']);
-            if (! preg_match('/^\* (\d{1,10}) EXISTS$/m', $selected, $number)
-                || ! preg_match('/\[UIDVALIDITY (\d{1,10})\]/i', $selected, $validity)) {
-                throw new ProviderAuthorizationFailed;
-            }
-
+            [$validity, $total] = $this->selectInbox($imap);
             $messages = [];
-            $total = (int) $number[1];
             for ($sequence = $total; $sequence > max(0, $total - 5); $sequence--) {
                 $response = $imap->command('FETCH '.$sequence.' (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])');
-                $message = $this->summary($validity[1], $response);
+                $message = $this->summary($validity, $response);
                 if ($message) {
                     $messages[] = $message;
                 }
@@ -46,6 +34,57 @@ final class ImapMailboxReader
         } finally {
             $imap->close();
         }
+    }
+
+    public function detail(MailAccount $account, string $remoteId): array
+    {
+        if (! preg_match('/^imap:([1-9]\d{0,9}):([1-9]\d{0,9})$/D', $remoteId, $ids)) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        $imap = $this->open($account);
+        try {
+            [$validity] = $this->selectInbox($imap);
+            if ($validity !== $ids[1]) {
+                throw new ProviderAuthorizationFailed;
+            }
+
+            // Restrict the download to a small prefix and leave the message read state untouched.
+            $response = $imap->command('UID FETCH '.$ids[2].' (UID BODY.PEEK[]<0.'.ImapMessageContent::LIMIT.'>)');
+            $metadata = implode(' ', $response['lines']);
+            if (count($response['literals']) !== 1 || ! preg_match('/\bUID (\d+)\b/i', $metadata, $uid)
+                || $uid[1] !== $ids[2] || ! preg_match('/\bBODY\[\]<0> \{\d+\}/i', $metadata)) {
+                throw new ProviderAuthorizationFailed;
+            }
+
+            return ImapMessageContent::read($response['literals'][0]);
+        } finally {
+            $imap->close();
+        }
+    }
+
+    private function open(MailAccount $account): ImapSession
+    {
+        $credentials = $account->credentials;
+        $host = $credentials['imap_host'] ?? null;
+        $password = $credentials['imap_password'] ?? null;
+        if (! $account->enabled || ! is_string($host) || ! is_string($password)) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        return ImapSession::login($this->resolver, $host, $account->address, $password);
+    }
+
+    /** @return array{string, int} */
+    private function selectInbox(ImapSession $imap): array
+    {
+        $selected = implode("\n", $imap->command('EXAMINE INBOX')['lines']);
+        if (! preg_match('/^\* (\d{1,10}) EXISTS$/m', $selected, $number)
+            || ! preg_match('/\[UIDVALIDITY ([1-9]\d{0,9})\]/i', $selected, $validity)) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        return [$validity[1], (int) $number[1]];
     }
 
     private function summary(string $validity, array $response): ?InboxMessage

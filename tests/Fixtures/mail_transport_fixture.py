@@ -87,6 +87,17 @@ class Imap(socketserver.StreamRequestHandler):
                                  b'BODY[HEADER.FIELDS (FROM SUBJECT)] {' + str(len(headers)).encode() + b'}\r\n'
                                  + headers + b')\r\n' + tag + b' OK fetched\r\n')
                 continue
+            if action == b'UID FETCH 23 (UID BODY.PEEK[]<0.24576>)':
+                content = (b'From: sender@example.test\r\nSubject: TLS inbox fixture\r\n'
+                           b'Content-Type: text/plain; charset="utf-8"\r\n'
+                           b'Content-Transfer-Encoding: quoted-printable\r\n\r\n'
+                           b'Fixture body =E2=9C=93\r\n')
+                self.wfile.write(b'* 1 FETCH (UID 23 BODY[]<0> {' + str(len(content)).encode() + b'}\r\n'
+                                 + content + b')\r\n' + tag + b' OK fetched\r\n')
+                continue
+            if action == b'UID FETCH 24 (UID BODY.PEEK[]<0.24576>)':
+                self.wfile.write(tag + b' OK message missing\r\n')
+                continue
             self.wfile.write(tag + b' BAD unknown command\r\n')
 
 with Server(('127.0.0.1', 465), Smtp) as smtp, Server(('127.0.0.1', 993), Imap) as imap:
