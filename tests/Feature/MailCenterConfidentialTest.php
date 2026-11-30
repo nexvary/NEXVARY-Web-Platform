@@ -6,12 +6,14 @@ namespace Tests\Feature;
 
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
+use App\Models\MailDraft;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
@@ -111,6 +113,44 @@ final class MailCenterConfidentialTest extends TestCase
             ->assertDontSee('<script>Private body</script>', false)
             ->assertDontSee($link['token']);
         $this->post($url, ['access_token' => $link['token']])->assertNotFound()->assertDontSee('Private subject');
+    }
+
+    public function test_owner_can_issue_a_link_from_a_saved_draft_and_revoke_it(): void
+    {
+        $this->withoutVite();
+        $this->messages();
+        config(['app.url' => 'https://reader.example.test']);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::middleware('web')->group(base_path('routes/mail-center.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $owner = User::query()->findOrFail($this->ownerId());
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $other = User::query()->findOrFail($this->ownerId());
+        $other->forceFill(['email_verified_at' => now()])->save();
+        $draft = MailDraft::query()->forceCreate([
+            'user_id' => $owner->id,
+            'subject' => 'Synthetic confidential subject',
+            'body' => 'Synthetic confidential body',
+        ]);
+        $origin = 'https://reader.example.test';
+        $issue = $origin.route('admin.mail-center.confidential.store', $draft, false);
+        $index = $origin.route('admin.mail-center.confidential.index', absolute: false);
+        $options = ['minutes' => '15', 'one_time' => true, 'start_on_open' => false];
+        $this->actingAs($other)->post($issue, $options)->assertNotFound();
+        $this->actingAs($owner)->post($issue, $options)->assertRedirect($index);
+        $page = $this->get($index)->assertInertia(fn (Assert $page) => $page
+            ->has('records.data', 1)->where('records.data.0.status', 'unopened')
+            ->missing('records.data.0.payload'));
+        $link = $page->inertiaProps('issued');
+        $this->assertMatchesRegularExpression('~^https://reader\.example\.test/confidential/read#[a-f0-9]{64}$~', $link);
+        $this->get($index)->assertInertia(fn (Assert $page) => $page->where('issued', null));
+        $this->assertDatabaseCount('mail_deliveries', 0);
+        $revoke = $origin.$page->inertiaProps('records.data.0.revokeUrl');
+        $this->actingAs($other)->delete($revoke)->assertNotFound();
+        $this->actingAs($owner)->from($index)->delete($revoke)->assertRedirect($index);
+        $this->get($index)->assertInertia(fn (Assert $page) => $page->where('records.data.0.status', 'revoked'));
+        $this->post($origin.'/confidential/read', ['access_token' => parse_url($link, PHP_URL_FRAGMENT)])
+            ->assertNotFound()->assertDontSee($draft->body);
     }
 
     private function ownerId(): int

@@ -32,6 +32,8 @@ type Props = {
   identitiesUrl: string;
   privacyUrl: string | null;
   reviewIdentities: SenderIdentity[];
+  confidentialUrl: string | null;
+  confidentialStoreUrl: string | null;
   saveUrl: string;
 };
 type Translate = (en: string, ar: string) => string;
@@ -40,7 +42,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, confidentialUrl, confidentialStoreUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -57,6 +59,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
             <Link className="mail-center__button" href={outboxUrl}>{t('Outbox', 'البريد الصادر')}</Link>
             <Link className="mail-center__button" href={inboxUrl}>{t('Inbox', 'البريد الوارد')}</Link>
             <Link className="mail-center__button" href={accountsUrl}>{t('Mail accounts', 'حسابات البريد')}</Link>
+            {confidentialUrl && <Link className="mail-center__button" href={confidentialUrl}>{t('Confidential links', 'الروابط السرية')}</Link>}
             <Link className="mail-center__button" href={contactsUrl}>{t('Contacts', 'جهات الاتصال')}</Link>
             <Link className="mail-center__button" href={templatesUrl}>{t('Templates', 'القوالب')}</Link>
             <Link className="mail-center__button" href={dashboardUrl}>{t('Statistics', 'الإحصائيات')}</Link>
@@ -90,6 +93,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
           <div>
             <DraftEditor key={draft?.id ?? `new-${selectedTemplate?.id ?? 'blank'}`} draft={draft} templates={templates} selectedTemplate={selectedTemplate} saveUrl={saveUrl} privacyUrl={privacyUrl} reviewIdentities={reviewIdentities} t={t} />
             {saveTemplateUrl && <Link className="mail-center__button" href={saveTemplateUrl}>{t('Create template from saved draft', 'أنشئ قالبًا من المسودة المحفوظة')}</Link>}
+            {confidentialStoreUrl && <ConfidentialLinkForm url={confidentialStoreUrl} t={t} />}
             {attachmentUrl && <AttachmentPanel key={attachmentUrl} url={attachmentUrl} files={attachments} t={t} />}
           </div>
         </div>
@@ -280,4 +284,30 @@ function AttachmentPanel({ url, files, t }: { url: string; files: Attachment[]; 
       </ul>
     </section>
   );
+}
+
+function ConfidentialLinkForm({ url, t }: { url: string; t: Translate }) {
+  const form = useForm({ minutes: '60', start_on_open: false, one_time: true });
+  return <details className="mail-center__panel">
+    <summary>{t('Create a confidential reader link', 'أنشئ رابط قراءة سريًا')}</summary>
+    <p>{t('The link opens a text copy of the saved draft. Anyone who has the link can open it while access is active.', 'يفتح الرابط نسخة نصية من المسودة المحفوظة. يمكن لمن لديه الرابط فتحه ما دام الوصول نشطًا.')}</p>
+    <form onSubmit={event => {
+      event.preventDefault();
+      form.post(url);
+    }}>
+      <label>{t('Access duration in minutes', 'مدة الوصول بالدقائق')}
+        <input type="number" min={1} max={43200} required value={form.data.minutes} onChange={event => form.setData('minutes', event.target.value)} />
+      </label>
+      <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.start_on_open} onChange={event => form.setData('start_on_open', event.target.checked)} />
+        {t('Start the duration on first open, up to 30 days from creation', 'ابدأ المدة عند أول فتح وبحد أقصى 30 يومًا من الإنشاء')}
+      </label>
+      <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.one_time} onChange={event => form.setData('one_time', event.target.checked)} />
+        {t('Allow only one opening', 'اسمح بفتح الرابط مرة واحدة فقط')}
+      </label>
+      {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">
+        {Object.values(form.errors).map(error => <li key={error}>{error}</li>)}
+      </ul>}
+      <button type="submit" className="mail-center__button" disabled={form.processing}>{t('Create link', 'أنشئ الرابط')}</button>
+    </form>
+  </details>;
 }
