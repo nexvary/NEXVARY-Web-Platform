@@ -18,6 +18,7 @@ type Props = {
   attachmentUrl: string | null;
   contactsUrl: string;
   templatesUrl: string;
+  saveTemplateUrl: string | null;
   templates: Template[];
   selectedTemplate: Template | null;
   drafts: { data: Summary[]; prev_page_url: string | null; next_page_url: string | null };
@@ -37,7 +38,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -86,6 +87,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
           </section>
           <div>
             <DraftEditor key={draft?.id ?? `new-${selectedTemplate?.id ?? 'blank'}`} draft={draft} templates={templates} selectedTemplate={selectedTemplate} saveUrl={saveUrl} privacyUrl={privacyUrl} t={t} />
+            {saveTemplateUrl && <Link className="mail-center__button" href={saveTemplateUrl}>{t('Create template from saved draft', 'أنشئ قالبًا من المسودة المحفوظة')}</Link>}
             {attachmentUrl && <AttachmentPanel key={attachmentUrl} url={attachmentUrl} files={attachments} t={t} />}
           </div>
         </div>

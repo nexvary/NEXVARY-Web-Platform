@@ -29,9 +29,9 @@ const extensions = [
   }).configure({ types: ['heading', 'paragraph'] }),
 ];
 
-type Props = { value: string; onChange: (value: string) => void; t: (en: string, ar: string) => string };
+type Props = { id?: string; value: string; onChange: (value: string) => void; t: (en: string, ar: string) => string };
 
-export default function RichMailBody({ value, onChange, t }: Props) {
+export default function RichMailBody({ id = 'mail-body', value, onChange, t }: Props) {
   const [link, setLink] = useState<string | null>(null);
   const [linkInvalid, setLinkInvalid] = useState(false);
   const editor = useEditor({
@@ -41,8 +41,8 @@ export default function RichMailBody({ value, onChange, t }: Props) {
     injectNonce: document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce,
     editorProps: {
       attributes: {
-        id: 'mail-body',
-        'aria-labelledby': 'mail-body-label',
+        id,
+        'aria-labelledby': `${id}-label`,
         'aria-multiline': 'true',
         class: 'mail-center__rich-body mail-center__formatted',
         role: 'textbox',

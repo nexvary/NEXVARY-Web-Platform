@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'invalid_rich_template' => 'أدخل رسالة قالب تحتوي على نص قابل للقراءة ولا تتجاوز 50,000 حرف بعد التنسيق.',
     'message_body' => 'نص الرسالة',
     'postmark_sender_domain' => 'انشر سجل ملكية مركز البريد لنطاق المرسل وتحقق منه.',
     'postmark_connection_failed' => 'لم يقبل Postmark رمز الخادم.',
