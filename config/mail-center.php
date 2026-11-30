@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'rich_templates' => env('NEXVARY_MAIL_RICH_TEMPLATES', true),
     'privacy_inspector' => env('NEXVARY_MAIL_PRIVACY_INSPECTOR', true),
+    'confidential' => env('NEXVARY_MAIL_CONFIDENTIAL', false),
     'release_root' => env('NEXVARY_MAIL_RELEASE_ROOT'),
     'staging_recipients' => env('NEXVARY_MAIL_STAGING_RECIPIENTS', ''),
 
