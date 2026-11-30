@@ -21,8 +21,7 @@ final class PrivacyController
         $owner = (int) $request->user()->getAuthIdentifier();
         $mail = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
         $identityId = $request->integer('identity');
-        $identities = MailIdentity::forOwner($owner)->where('active', true)
-            ->whereHas('mailbox', fn ($mailbox) => $mailbox->where('enabled', true)->sendCapable())->orderBy('id')->get();
+        $identities = MailIdentity::availableTo($owner)->get();
         $preferred = $mail->reply_context['accountId'] ?? MailAccount::defaultId($owner);
         $selected = $identityId ? $identities->findOrFail($identityId)
             : ($identities->firstWhere('mail_account_id', $preferred) ?? $identities->first());

@@ -7,3 +7,7 @@
 | Preserve normal review and delivery with add-on disabled | Included in the 97-test Mail Center, formatted body and edition suite (2,606 assertions). |
 | Deep file metadata and embedded image review, provider-authorized aliases, per-account default identity and live raw headers | Pending. Delivered header evidence requires authorized staging accounts. |
 | Mobile/browser accessibility, package and rollback | Pending. |
+
+## Phase II composer identity selection
+
+The saved draft offers active identities for the owner's enabled, send-capable mailboxes. Selection opens the existing privacy review with the chosen identity and its current delivery confirmation. Identity credentials and signatures are absent from the chooser payload. The identity, draft and delivery suites passed 30 tests with 832 assertions. Provider aliases and raw delivered-header review remain pending.

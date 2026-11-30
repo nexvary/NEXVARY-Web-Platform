@@ -111,7 +111,13 @@ final class MailCenterIdentityTest extends TestCase
         $draft->user_id = $owner->id;
         $draft->save();
 
-        $url = route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => MailIdentity::query()->sole()->id]);
+        $identity = MailIdentity::query()->sole();
+        $this->get(route('admin.mail-center.drafts.edit', $draft))->assertInertia(fn (Assert $page) => $page
+            ->has('reviewIdentities', 1)
+            ->where('reviewIdentities.0.id', $identity->id)
+            ->where('reviewIdentities.0.address', $from->address)
+            ->missing('reviewIdentities.0.signature'));
+        $url = route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => $identity->id]);
         $this->get($url)->assertInertia(fn (Assert $page) => $page->where('otherAccountReference', false));
 
         $draft->update(['body' => 'Contact '.strtoupper($alternate->address).'.']);
