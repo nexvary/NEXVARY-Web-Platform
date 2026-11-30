@@ -83,6 +83,18 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await page.getByRole('button', { name: /Enable account/ }).click();
   await expect(page.getByRole('button', { name: 'Make default' })).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
+  await page.getByLabel('Subject').fill('Isolated privacy preview');
+  await page.getByLabel('Message').fill('password: fixture-value-hide\n<img src="https://example.test/preview-pixel">');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy preview' })).toBeVisible();
+  await expect(page.getByText('fixture-value-hide', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('https://example.test/preview-pixel', { exact: true })).toHaveCount(2);
+  await expect(page.locator('img[src="https://example.test/preview-pixel"]')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Edit draft' }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Delete draft' }).click();
+  await page.waitForURL(/\/mail-center$/);
   await page.getByRole('link', { name: 'Inbox', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Inbox', level: 1, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Isolated inbox message', exact: true }).click();

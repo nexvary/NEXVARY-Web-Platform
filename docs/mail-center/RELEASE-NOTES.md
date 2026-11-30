@@ -9,6 +9,7 @@
 - Independent sender identities from linked accounts and a plain-text privacy preview.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP delivery with owner-confirmed DNS domain verification, authenticated TLS on ports 465 and 587, and private Bcc handling.
+- Privacy preview with plain-text body, image references, and warnings for detected credentials and personal identifiers.
 - Sent and Scheduled views for messages dispatched from Mail Center.
 - Read-only incremental IMAP inbox imports, message headers and bounded plain-text readback over verified TLS.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.

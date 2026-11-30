@@ -11,9 +11,11 @@ type Preview = {
   cc: string[];
   bcc: string[];
   subject: string | null;
+  body: string | null;
   signature: string | null;
   links: string[];
-  flags: { platformReference: boolean; credentials: boolean };
+  imageSources: string[];
+  flags: { platformReference: boolean; credentials: boolean; identifiers: boolean };
 };
 type Props = {
   selected: number | null;
@@ -59,6 +61,9 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
                 <dt>{t('Signature', 'التوقيع')}</dt><dd className="whitespace-pre-wrap" dir="auto">{preview.signature ?? '—'}</dd>
                 <dt>{t('Links in the draft and signature', 'روابط المسودة والتوقيع')}</dt>
                 <dd>{preview.links.length ? <ul>{preview.links.map(link => <li key={link}><bdi>{link}</bdi></li>)}</ul> : '—'}</dd>
+                <dt>{t('Image sources in the draft', 'مصادر الصور في المسودة')}</dt>
+                <dd>{preview.imageSources.length ? <ul>{preview.imageSources.map(link => <li key={link}><bdi>{link}</bdi></li>)}</ul> : '—'}</dd>
+                <dt>{t('Message body', 'نص الرسالة')}</dt><dd className="whitespace-pre-wrap" dir="auto">{preview.body ?? '—'}</dd>
               </dl>
               {attachmentInfo.length > 0 && <section>
                 <h3>{t('Attachment details', 'تفاصيل المرفقات')}</h3>
@@ -66,6 +71,8 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
               </section>}
               {preview.flags.platformReference && <p role="status">{t('Review references to NEXVARY in the selected sender or draft.', 'راجع الإشارات إلى NEXVARY في الهوية أو المسودة.')}</p>}
               {preview.flags.credentials && <p role="status">{t('The draft or signature may contain a credential. Review it before sending.', 'قد تتضمن المسودة أو التوقيع بيانات اعتماد. راجعها قبل الإرسال.')}</p>}
+              {preview.flags.identifiers && <p role="status">{t('The draft or signature may contain a personal identifier. Review it before sending.', 'قد تتضمن المسودة أو التوقيع معرّفًا شخصيًا. راجعه قبل الإرسال.')}</p>}
+              {(preview.flags.credentials || preview.flags.identifiers) && <p>{t('Values matching these warnings are hidden here. Edit the draft to remove them from the message.', 'أُخفيت القيم المطابقة لهذه التنبيهات هنا. عدّل المسودة لإزالتها من الرسالة.')}</p>}
               <p>{t('This preview covers the draft and chosen identity. The mail provider adds transport and authentication headers.', 'تغطي هذه المعاينة المسودة والهوية المختارة. يضيف مزود البريد ترويسات النقل والمصادقة.')}</p>
               {selected && <DeliveryForm key={selected} url={queueUrl} identity={selected} t={t} />}
             </>

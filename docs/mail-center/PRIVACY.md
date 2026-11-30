@@ -8,3 +8,5 @@ Mail Center pages use the existing owner-only middleware and a no-referrer polic
 
 
 Disable an account before disconnecting it. The owner confirms removal and enters their current password. Local credentials, cached inbox rows, linked sender identities and queued delivery records are removed. Google grant revocation is requested when a token is available. The application reports unconfirmed revocation and leaves the provider account unchanged when permission removal must be completed in the provider portal.
+
+The owner preview shows submitted body text and lists recognized remote image references as text. The preview masks values matching labeled credentials or common personal identifier fields in Arabic and English. Detection depends on field labels and is advisory. Review the draft and remove sensitive values before queueing. The saved draft remains the source for the actual message.

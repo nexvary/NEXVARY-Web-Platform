@@ -3,6 +3,7 @@
 // Explicitly opted-in, loopback-only CLI fixture. Never packaged or web-routable.
 declare(strict_types=1);
 use App\Models\MailAccount;
+use App\Models\MailIdentity;
 use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
@@ -31,6 +32,11 @@ foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
             ]);
             $mailbox->enabled = true;
             $mailbox->save();
+            if ($prefix === 'mail-nav-') {
+                MailIdentity::query()->firstOrCreate(['mail_account_id' => $mailbox->id], [
+                    'label' => 'Visual sender', 'locale' => 'en', 'active' => true,
+                ]);
+            }
             DB::table('mail_account_preferences')->where('user_id', $user->id)->delete();
             MailMessage::query()->updateOrCreate([
                 'mail_account_id' => $mailbox->id, 'remote_id_hash' => hash('sha256', 'visual-message'),

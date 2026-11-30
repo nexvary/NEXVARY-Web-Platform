@@ -75,13 +75,25 @@ final class MailCenterIdentityTest extends TestCase
             ->where('preview.replyTo', 'reply@example.test')
             ->where('preview.links', ['https://example.test/research'])
             ->where('preview.flags.platformReference', false)
-            ->where('preview.flags.credentials', false));
+            ->where('preview.flags.credentials', false)
+            ->where('preview.flags.identifiers', false)
+            ->where('preview.body', 'Read https://example.test/research')
+            ->where('preview.imageSources', []));
 
-        $draft->update(['body' => 'https://nexvary.com password: review-this-value']);
+        $draft->update(['body' => implode("\n", [
+            'https://nexvary.com password: review-this-value',
+            'رقم جواز السفر: A12345',
+            '<img src="https://example.test/pixel">',
+            'https://example.test/public-photo.webp?size=24',
+        ])]);
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('preview.flags.platformReference', true)
-            ->where('preview.flags.credentials', true))
-            ->assertDontSee('review-this-value');
+            ->where('preview.flags.credentials', true)
+            ->where('preview.flags.identifiers', true)
+            ->where('preview.imageSources', ['https://example.test/pixel', 'https://example.test/public-photo.webp?size=24']))
+            ->assertDontSee('review-this-value')
+            ->assertDontSee('A12345');
+        $this->assertStringContainsString('review-this-value', $draft->fresh()->body);
         $this->actingAs($this->owner('two'))->get($url)->assertNotFound();
     }
 
