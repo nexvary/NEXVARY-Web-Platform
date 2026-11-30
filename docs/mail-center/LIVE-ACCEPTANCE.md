@@ -48,6 +48,16 @@ Nginx loopback TLS with explicit fixture certificate verification returned HTTP 
 
 The existing mail hostname serves active SMTP and IMAP endpoints. Its A and MX records were left intact. A temporary DNS-01 TXT record issued a Let's Encrypt certificate for the approved hostname, after which the challenge record was removed. Nginx serves the trusted chain on the private loopback listener. The health endpoints and login page returned HTTP 200 with standard CA and hostname validation. The certificate expires on 2027-02-28 and requires manual DNS renewal. Public routing, staging owner login and 2FA, authenticated browser checks and real provider delivery remain pending. No test owners or provider credentials were provisioned. The empty allowlist blocks provider dispatch and the staging preflight reports this required input as pending work. No candidate archive was published and no V1 criterion changed status.
 
+### Montreal public HTTPS verification (2026-11-30)
+
+The approved staging hostname is [mail-center.nexvary.com](https://mail-center.nexvary.com). Its new IPv4 A record resolved on both authoritative nameservers and an independent recursive resolver. The zone default TTL is 14,400 seconds. The existing mail hostname and MX answers remained unchanged. The Lightsail edge permits HTTP and IPv4 HTTPS, with SSH restricted to the Lightsail browser. PHP-FPM remains bound to loopback.
+
+The running application at `29fa672946b820b756316c9dc90a14d9796aa210` retained its key, SQLite database and per-minute scheduler. The configuration cache was rebuilt for the new HTTPS origin. Nginx rejects unknown TLS hosts and direct PHP entry, serves the named HTTP-01 webroot, and redirects HTTP to HTTPS with status 308. The dedicated Let's Encrypt certificate passed validation for the new hostname and expires on 2027-02-28. The active Certbot timer uses webroot renewal with an Nginx validation and reload hook. The targeted dry run, including the deploy hook, succeeded.
+
+An external browser opened the root, `/health`, `/up` and the English and Arabic login page. The anonymous Mail Center route redirected to the login page. HTTPS requests for private configuration, database, log and archive paths returned 404, and a POST without CSRF returned 419. The staging preflight passed origin, key, debug, encrypted host-only HTTPS session and exact recipient allowlist checks. A network-disabled container verified that a synthetic encrypted draft in a backup restored to separate SQLite and decrypted to its expected body and recipients. The running staging database did not receive fixture data.
+
+Namecheap's cPanel hosting server passed TLS hostname and chain verification from Lightsail on SMTP 465, SMTP STARTTLS 587 and IMAP 993. This establishes transport reachability. Mailbox authentication and delivery, owner login and 2FA, and authenticated UI evidence remain pending. Google and Microsoft staging credentials remain pending. The deployed callback route is `/secure-control/mail-center/accounts/{provider}/callback`. No V1 criterion changed status.
+
 ## Provider acceptance matrices
 
 ### Gmail / Google Workspace
