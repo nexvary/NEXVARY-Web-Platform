@@ -17,13 +17,14 @@ final class SecurityHeaders
         $nonce = Vite::cspNonce();
 
         $mailCenter = $request->routeIs('admin.mail-center.*');
+        $confidentialReader = $request->routeIs('mail-center.confidential.*');
         $policy = implode('; ', [
             "default-src 'self'",
             "base-uri 'self'",
             "object-src 'none'",
             "frame-ancestors 'none'",
             "form-action 'self'",
-            $mailCenter ? "img-src 'self' data:" : "img-src 'self' data: https:",
+            $confidentialReader ? "img-src 'none'" : ($mailCenter ? "img-src 'self' data:" : "img-src 'self' data: https:"),
             "font-src 'self' data:",
             "style-src 'self' 'nonce-{$nonce}'",
             "script-src 'self' 'nonce-{$nonce}'",
@@ -47,11 +48,11 @@ final class SecurityHeaders
         $authPrefix = trim((string) config('fortify.prefix', 'secure-access'), '/');
         $isPrivateSurface = $request->is($adminPrefix, $adminPrefix.'/*', $authPrefix, $authPrefix.'/*');
 
-        if ($mailCenter) {
+        if ($mailCenter || $confidentialReader) {
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }
 
-        if ($isPrivateSurface) {
+        if ($isPrivateSurface || $confidentialReader) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
             $response->headers->set('Cache-Control', 'no-store, private, max-age=0');
             $response->headers->set('Pragma', 'no-cache');

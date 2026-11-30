@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'confidential_plain_draft' => 'احفظ مسودة فيها نص رسالة ومن دون مرفقات لإنشاء رابط القراءة.',
     'message_body' => 'نص الرسالة',
     'postmark_sender_domain' => 'انشر سجل ملكية مركز البريد لنطاق المرسل وتحقق منه.',
     'postmark_connection_failed' => 'لم يقبل Postmark رمز الخادم.',

@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\MailCenter\Confidential\ConfidentialMessage;
+use App\MailCenter\Confidential\ConfidentialMessages;
+use App\Models\MailDraft;
+use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tests\TestCase;
+
+final class MailCenterConfidentialTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_confidential_content_is_encrypted_and_can_be_opened_once(): void
+    {
+        $messages = $this->messages();
+        $link = $messages->create($this->ownerId(), 'Private subject', 'Private body', 900, true, 1);
+        $row = DB::table('mail_confidential_messages')->sole();
+        $this->assertNull($row->first_opened_at);
+        $this->assertNull($row->expires_at);
+        $this->assertStringNotContainsString('Private body', $row->payload);
+        $this->assertSame(hash('sha256', $link['token']), $row->token_hash);
+        $this->assertArrayNotHasKey('payload', ConfidentialMessage::query()->sole()->toArray());
+        $this->assertNull($messages->redeem(str_repeat('f', 64)));
+
+        $this->travel(1)->hours();
+        $this->assertSame(['subject' => 'Private subject', 'body' => 'Private body'], $messages->redeem($link['token']));
+        $this->assertNull($messages->redeem($link['token']));
+        $row = DB::table('mail_confidential_messages')->sole();
+        $this->assertSame(1, $row->open_count);
+        $this->assertSame(900, $row->expires_at - $row->first_opened_at);
+    }
+
+    public function test_expiration_is_inclusive_and_first_open_cannot_extend_the_absolute_limit(): void
+    {
+        $this->freezeTime();
+        $messages = $this->messages();
+        $owner = $this->ownerId();
+        $normal = $messages->create($owner, 'Scheduled expiry', 'Body', 900, false, null);
+        $delayed = $messages->create($owner, 'First-open expiry', 'Body', 900, true, null);
+        $this->travel(900)->seconds();
+        $this->assertNull($messages->redeem($normal['token']));
+
+        $this->travel(ConfidentialMessages::MAX_SECONDS - 901)->seconds();
+        $this->assertNotNull($messages->redeem($delayed['token']));
+        $row = DB::table('mail_confidential_messages')->where('id', $delayed['id'])->sole();
+        $this->assertSame($row->absolute_expiry, $row->expires_at);
+        $this->travel(1)->seconds();
+        $this->assertNull($messages->redeem($delayed['token']));
+    }
+
+    public function test_revocation_is_owner_scoped_and_idempotent(): void
+    {
+        $messages = $this->messages();
+        $owner = $this->ownerId();
+        $other = $this->ownerId();
+        $link = $messages->create($owner, 'Subject', 'Body', 900, false, 3);
+        try {
+            $messages->revoke($other, $link['id']);
+            $this->fail('A different owner revoked the message.');
+        } catch (ModelNotFoundException) {
+            $this->assertNotNull($messages->redeem($link['token']));
+        }
+
+        $messages->revoke($owner, $link['id']);
+        $revokedAt = DB::table('mail_confidential_messages')->value('revoked_at');
+        $this->travel(1)->minute();
+        $messages->revoke($owner, $link['id']);
+        $this->assertSame($revokedAt, DB::table('mail_confidential_messages')->value('revoked_at'));
+        $this->assertNull($messages->redeem($link['token']));
+    }
+
+    public function test_website_edition_cannot_use_confidential_storage(): void
+    {
+        $this->assertFalse(Schema::hasTable('mail_confidential_messages'));
+        config(['mail-center.confidential' => true]);
+        $messages = app(ConfidentialMessages::class);
+        $this->expectException(NotFoundHttpException::class);
+
+        $messages->redeem(str_repeat('f', 64));
+    }
+
+    public function test_reader_only_redeems_on_an_explicit_https_post(): void
+    {
+        $messages = $this->messages();
+        config(['app.url' => 'https://reader.example.test']);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $link = $messages->create($this->ownerId(), 'Private subject', '<script>Private body</script>', 900, true, 1);
+        $url = 'https://reader.example.test/confidential/read';
+        $this->get($url.'?lang=ar')->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertSee('dir="rtl"', false)
+            ->assertDontSee('Private subject');
+        $this->call('HEAD', $url)->assertOk();
+        $this->assertSame(0, DB::table('mail_confidential_messages')->value('open_count'));
+        $this->post('http://reader.example.test/confidential/read', ['access_token' => $link['token']])->assertNotFound();
+        $this->post('https://foreign.example.test/confidential/read', ['access_token' => $link['token']])->assertNotFound();
+        $this->post($url, ['access_token' => $link['token']])->assertOk()
+            ->assertSee('Private subject')
+            ->assertSee('<script>Private body</script>')
+            ->assertDontSee('<script>Private body</script>', false)
+            ->assertDontSee($link['token']);
+        $this->post($url, ['access_token' => $link['token']])->assertNotFound()->assertDontSee('Private subject');
+    }
+
+    public function test_owner_can_issue_a_link_from_a_saved_draft_and_revoke_it(): void
+    {
+        $this->withoutVite();
+        $this->messages();
+        config(['app.url' => 'https://reader.example.test']);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::middleware('web')->group(base_path('routes/mail-center.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $owner = User::query()->findOrFail($this->ownerId());
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $other = User::query()->findOrFail($this->ownerId());
+        $other->forceFill(['email_verified_at' => now()])->save();
+        $draft = MailDraft::query()->forceCreate([
+            'user_id' => $owner->id,
+            'subject' => 'Synthetic confidential subject',
+            'body' => 'Synthetic confidential body',
+        ]);
+        $origin = 'https://reader.example.test';
+        $issue = $origin.route('admin.mail-center.confidential.store', $draft, false);
+        $index = $origin.route('admin.mail-center.confidential.index', absolute: false);
+        $options = ['minutes' => '15', 'one_time' => true, 'start_on_open' => false];
+        $this->actingAs($other)->post($issue, $options)->assertNotFound();
+        $this->actingAs($owner)->post($issue, $options)->assertRedirect($index);
+        $page = $this->get($index)->assertInertia(fn (Assert $page) => $page
+            ->has('records.data', 1)->where('records.data.0.status', 'unopened')
+            ->missing('records.data.0.payload'));
+        $link = $page->inertiaProps('issued');
+        $this->assertMatchesRegularExpression('~^https://reader\.example\.test/confidential/read#[a-f0-9]{64}$~', $link);
+        $this->get($index)->assertInertia(fn (Assert $page) => $page->where('issued', null));
+        $this->assertDatabaseCount('mail_deliveries', 0);
+        $revoke = $origin.$page->inertiaProps('records.data.0.revokeUrl');
+        $this->actingAs($other)->delete($revoke)->assertNotFound();
+        $this->actingAs($owner)->from($index)->delete($revoke)->assertRedirect($index);
+        $this->get($index)->assertInertia(fn (Assert $page) => $page->where('records.data.0.status', 'revoked'));
+        $this->post($origin.'/confidential/read', ['access_token' => parse_url($link, PHP_URL_FRAGMENT)])
+            ->assertNotFound()->assertDontSee($draft->body);
+    }
+
+    private function ownerId(): int
+    {
+        return User::query()->create([
+            'name' => 'Confidential fixture',
+            'email' => bin2hex(random_bytes(8)).'@example.test',
+            'password' => 'confidential-fixture-password',
+            'role' => 'owner',
+            'is_admin' => true,
+        ])->id;
+    }
+
+    private function messages(): ConfidentialMessages
+    {
+        config(['nexvary.edition' => 'mail-center', 'mail-center.confidential' => true]);
+
+        $this->artisan('migrate', ['--path' => ['app/MailCenter/Database/Migrations/2026_11_30_101900_create_mail_confidential_messages_table.php']])
+            ->assertSuccessful();
+
+        return app(ConfidentialMessages::class);
+    }
+}
