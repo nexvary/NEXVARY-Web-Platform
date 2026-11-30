@@ -11,6 +11,7 @@ use App\Http\Controllers\MailCenter\DashboardController;
 use App\Http\Controllers\MailCenter\DeliveryController;
 use App\Http\Controllers\MailCenter\DomainController;
 use App\Http\Controllers\MailCenter\DraftController;
+use App\Http\Controllers\MailCenter\FoldersController;
 use App\Http\Controllers\MailCenter\IdentityController;
 use App\Http\Controllers\MailCenter\InboxController;
 use App\Http\Controllers\MailCenter\LibraryController;
@@ -49,6 +50,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->middleware('throttle:10,1')->name('outbox.queue');
             Route::delete('/outbox/{delivery}', [DeliveryController::class, 'cancel'])->whereNumber('delivery')->name('outbox.cancel');
             Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+            Route::get('/inbox/{account}/folders', FoldersController::class)->whereNumber('account')
+                ->middleware('throttle:12,1')->name('inbox.folders');
             Route::get('/inbox/messages/{message}/attachments/{key}', [MessageController::class, 'attachment'])
                 ->whereNumber('message')->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1')->name('inbox.attachment');
             Route::get('/inbox/messages/{message}', [MessageController::class, 'show'])->whereNumber('message')->name('inbox.message');

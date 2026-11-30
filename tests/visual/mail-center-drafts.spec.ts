@@ -120,6 +120,26 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
 });
 
+test('owner filters the unified inbox and opens the selected folder directory', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  const address = 'mail-folder-' + info.project.name + '@example.test';
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill(address);
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center/inbox?lang=en');
+  await page.getByLabel('Read status').selectOption('read');
+  await expect(page.getByRole('link', { name: 'Isolated related reply' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Isolated inbox message' })).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Mailbox', exact: true }).selectOption({ label: address });
+  await expect(page.getByLabel('Read status')).toHaveValue('read');
+  await page.getByRole('link', { name: 'Browse folders' }).click();
+  await expect(page.getByRole('heading', { name: 'Mailbox labels' })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('folder list is unavailable');
+});
+
+
 test('owner must confirm a freshly reviewed draft when it changes in another tab', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
   await page.goto('/secure-access/login?lang=en');

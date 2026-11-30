@@ -22,8 +22,14 @@ final class InboxController
         $accountId = $request->integer('account');
         abort_if($accountId && ! $accounts->contains('id', $accountId), 404);
 
+        $filters = $this->filters($request);
+        $read = $filters['read'] ?? 'all';
+        $sort = $filters['sort'] ?? 'newest';
+        $direction = $sort === 'oldest' ? 'asc' : 'desc';
+
         $messages = MailMessage::query()->whereIn('mail_account_id', $accountId ? [$accountId] : $accounts->modelKeys())
-            ->latest('received_at')->orderByDesc('id')->simplePaginate(25)->withQueryString()
+            ->when($read !== 'all', fn (Builder $messages) => $messages->where('unread', $read === 'unread'))
+            ->orderBy('received_at', $direction)->orderBy('id', $direction)->simplePaginate(25)->withQueryString()
             ->through(fn (MailMessage $message): array => [
                 'id' => $message->id,
                 'accountId' => $message->mail_account_id,
@@ -39,9 +45,12 @@ final class InboxController
             'accounts' => $accounts->map(fn (MailAccount $account): array => [
                 'id' => $account->id,
                 'address' => $account->address,
-                'syncUrl' => $account->enabled ? route('admin.mail-center.inbox.sync', $account, absolute: false) : null,
+                'syncUrl' => $account->enabled ? route('admin.mail-center.inbox.sync', ['account' => $account] + $filters, absolute: false) : null,
+                'foldersUrl' => $account->enabled ? route('admin.mail-center.inbox.folders', $account, absolute: false) : null,
             ]),
             'selected' => $accountId ?: null,
+            'read' => $read,
+            'sort' => $sort,
             'messages' => $messages,
             'syncResult' => $request->session()->get('mail.inbox.result'),
             'indexUrl' => route('admin.mail-center.inbox.index', absolute: false),
@@ -56,8 +65,18 @@ final class InboxController
 
         $status = $synchronization->sync($mailbox);
 
-        return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id], 303)
+        return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id] + $this->filters($request), 303)
             ->with('mail.inbox.result', $status);
+    }
+
+    private function filters(Request $request): array
+    {
+        $read = $request->query('read');
+
+        return array_filter([
+            'read' => in_array($read, ['read', 'unread'], true) ? $read : null,
+            'sort' => $request->query('sort') === 'oldest' ? 'oldest' : null,
+        ]);
     }
 
     /** @return Builder<MailAccount> */

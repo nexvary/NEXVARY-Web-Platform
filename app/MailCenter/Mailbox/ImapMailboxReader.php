@@ -84,6 +84,43 @@ final class ImapMailboxReader
         return new InboxBatch($messages, ['validity' => $validity, 'last' => $last], $last < $highest);
     }
 
+    public function folders(MailAccount $account): array
+    {
+        $imap = $this->open($account);
+        try {
+            $response = $imap->command('LIST "" "%"');
+        } finally {
+            $imap->close();
+        }
+
+        $folders = [];
+        $literalIndex = 0;
+        foreach ($response['lines'] as $line) {
+            $literal = preg_match('/\{\d+\}$/D', $line) ? ($response['literals'][$literalIndex++] ?? '') : null;
+            if (! preg_match('/^\* LIST \(([^)]*)\) (?:NIL|"[^"]*") (.+)$/iD', $line, $match)) {
+                continue;
+            }
+            $attributes = explode(' ', strtolower($match[1]));
+            $name = $literal ?? $match[2];
+            if ($literal === null && str_starts_with($name, '"') && str_ends_with($name, '"')) {
+                $name = strtr(substr($name, 1, -1), ['\\\\' => '\\', '\\"' => '"']);
+            }
+            if (mb_check_encoding($name, 'UTF7-IMAP')) {
+                $name = mb_convert_encoding($name, 'UTF-8', 'UTF7-IMAP');
+            }
+            $name = trim(preg_replace('/[\x00-\x1f\x7f]/', '', mb_scrub($name, 'UTF-8')) ?? '');
+            if ($name !== '') {
+                $folders[] = [
+                    'name' => mb_substr($name, 0, 255),
+                    'unread' => null,
+                    'hasChildren' => in_array('\\haschildren', $attributes, true),
+                ];
+            }
+        }
+
+        return $folders;
+    }
+
     public function raw(MailAccount $account, string $remoteId): string
     {
         if (! preg_match('/^imap:([1-9]\d{0,9}):([1-9]\d{0,9})$/D', $remoteId, $ids)) {

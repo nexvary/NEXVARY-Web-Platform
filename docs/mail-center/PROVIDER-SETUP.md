@@ -36,3 +36,5 @@ Microsoft Graph inbox synchronization uses its message delta feed. Mail Center a
 Gmail sync imports the five most recent Inbox messages on first use, then stores a mailbox History API cursor. Each request applies up to five changed messages, retaining remaining changes encrypted. If Gmail marks the history reference expired, the local Inbox is rebuilt from a fresh recent snapshot. This operation is read-only at the provider. [Gmail synchronization documentation](https://developers.google.com/workspace/gmail/api/guides/sync)
 
 Incoming Gmail and Microsoft messages show related locally synchronized messages from the same mailbox when the provider supplied a conversation identifier. The view does not make a separate provider request for the whole thread. Resynchronize to collect identifiers on newly imported or updated messages.
+
+Select an active mailbox in Inbox and use **Browse folders** to view its labels or top-level folders. Microsoft Graph reports unread counts and which folders have children. The unified inbox can filter read state across linked accounts. Folder listing leaves remote mailbox state unchanged.

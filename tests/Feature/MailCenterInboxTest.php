@@ -246,6 +246,69 @@ final class MailCenterInboxTest extends TestCase
         $this->assertStringNotContainsString('new-fixture-access', DB::table('mail_accounts')->value('credentials'));
     }
 
+    public function test_owner_can_filter_and_order_the_unified_inbox_without_crossing_mailboxes(): void
+    {
+        $owner = $this->owner('unified');
+        $other = $this->owner('unrelated');
+        $gmail = $this->account($owner, 'google');
+        $graph = $this->account($owner, 'microsoft');
+        $foreign = $this->account($other, 'google');
+        foreach ([
+            [$gmail, 'Old unread', true, 30],
+            [$graph, 'New unread', true, 10],
+            [$graph, 'Read message', false, 20],
+            [$foreign, 'Private other mailbox', true, 50],
+        ] as [$account, $subject, $unread, $minutes]) {
+            MailMessage::query()->create([
+                'mail_account_id' => $account->id, 'remote_id_hash' => hash('sha256', $subject),
+                'sender' => 'sender@example.test', 'subject' => $subject, 'snippet' => '',
+                'unread' => $unread, 'received_at' => now()->subMinutes($minutes),
+            ]);
+        }
+
+        $this->actingAs($owner)->get(route('admin.mail-center.inbox.index', ['read' => 'unread', 'sort' => 'oldest']))
+            ->assertInertia(fn (Assert $page) => $page->has('messages.data', 2)
+                ->where('messages.data.0.subject', 'Old unread')
+                ->where('messages.data.1.subject', 'New unread'))
+            ->assertDontSee('Private other mailbox');
+        $this->get(route('admin.mail-center.inbox.index', ['account' => $graph->id, 'read' => 'read']))
+            ->assertInertia(fn (Assert $page) => $page->has('messages.data', 1)->where('messages.data.0.subject', 'Read message'));
+        Http::assertNothingSent();
+    }
+
+    public function test_folder_directory_reads_only_the_selected_enabled_owner_account(): void
+    {
+        $owner = $this->owner('folder-directory');
+        $other = $this->owner('another-folder-directory');
+        $gmail = $this->account($owner, 'google');
+        $graph = $this->account($owner, 'microsoft');
+        Http::fake([
+            'https://gmail.googleapis.com/gmail/v1/users/me/labels?*' => Http::response([
+                'labels' => [['id' => 'provider-label-id', 'name' => 'Projects/QA']],
+            ]),
+            'https://graph.microsoft.com/v1.0/me/mailFolders?*' => Http::response([
+                '@odata.nextLink' => 'https://graph.microsoft.com/v1.0/me/mailFolders?page=2',
+                'value' => [['id' => 'provider-folder-id', 'displayName' => 'Archive', 'unreadItemCount' => 3, 'childFolderCount' => 2]],
+            ]),
+        ]);
+        $gmailUrl = route('admin.mail-center.inbox.folders', $gmail);
+        $graphUrl = route('admin.mail-center.inbox.folders', $graph);
+        $this->actingAs($other)->get($gmailUrl)->assertNotFound();
+        Http::assertNothingSent();
+        $this->actingAs($owner)->get($gmailUrl)->assertInertia(fn (Assert $page) => $page
+            ->component('admin/mail-center/folders')->where('labelDirectory', true)->where('folders.0.name', 'Projects/QA'))
+            ->assertDontSee('provider-label-id');
+        $this->get($graphUrl)->assertInertia(fn (Assert $page) => $page
+            ->where('labelDirectory', false)->where('limited', true)->where('folders.0.name', 'Archive')
+            ->where('folders.0.unread', 3)->where('folders.0.hasChildren', true))->assertDontSee('provider-folder-id');
+        Http::assertSentCount(2);
+
+        $graph->enabled = false;
+        $graph->save();
+        $this->get($graphUrl)->assertNotFound();
+        Http::assertSentCount(2);
+    }
+
     private function owner(string $name): User
     {
         return User::query()->create([

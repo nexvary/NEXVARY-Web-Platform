@@ -73,6 +73,14 @@ $app->make(Kernel::class)->bootstrap();
 $mailbox = new MailAccount(['address' => 'owner@example.test', 'credentials' => $settings]);
 $mailbox->enabled = true;
 $imap = new ImapMailboxReader($resolver);
+$folders = $imap->folders($mailbox);
+if ($folders !== [
+    ['name' => 'INBOX', 'unread' => null, 'hasChildren' => false],
+    ['name' => '日本語', 'unread' => null, 'hasChildren' => true],
+]) {
+    throw new RuntimeException('IMAP LIST could not decode the available folder names');
+}
+echo "PASS read-only IMAP folder listing and modified UTF-7 decoding\n";
 $batch = $imap->sync($mailbox);
 $messages = $batch->messages;
 if (count($messages) !== 1 || $messages[0]->remoteId !== 'imap:31:23'

@@ -111,6 +111,11 @@ class Imap(socketserver.StreamRequestHandler):
             if action == b'LOGOUT':
                 self.wfile.write(b'* BYE closing\r\n' + tag + b' OK logged out\r\n')
                 return
+            if action == b'LIST "" "%"':
+                self.wfile.write(b'* LIST (\\HasNoChildren) "/" "INBOX"\r\n'
+                                 b'* LIST (\\HasChildren) "/" "&ZeVnLIqe-"\r\n'
+                                 + tag + b' OK listed\r\n')
+                continue
             if action == b'EXAMINE INBOX':
                 changed = os.path.isfile('/tmp/mail-imap-burst')
                 self.wfile.write((b'* 7 EXISTS\r\n' if changed else b'* 1 EXISTS\r\n')
