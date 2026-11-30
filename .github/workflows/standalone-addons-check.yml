@@ -1,0 +1,60 @@
+name: Standalone add-on verification
+
+on:
+  push:
+    branches: [codex/nexvary-mail-center-integration-2.1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: standalone-addons-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standalone-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      APP_ENV: local
+      APP_URL: https://localhost:8443
+      NEXVARY_EDITION: mail-center
+      NEXVARY_MAIL_DATABASE: ${{ github.workspace }}/database/standalone-addons.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      NEXVARY_VISUAL_TESTS: '1'
+      NEXVARY_VISUAL_STANDALONE: '1'
+      PLAYWRIGHT_BASE_URL: https://localhost:8443
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, sqlite3, zip, intl
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci && npm run build
+      - run: python3 tests/standalone/scheduler-lock.py && python3 tests/standalone/confidential-race.py
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify the owner template workflow over loopback TLS
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq apache2
+          cp .env.example .env
+          php artisan key:generate
+          touch "$NEXVARY_MAIL_DATABASE"
+          php artisan migrate --force
+          php scripts/prepare-admin-visual-fixture.php
+          php -S 127.0.0.1:8000 -t public scripts/audit-router.php > /tmp/standalone-addons-server.log 2>&1 &
+          php_pid=$!
+          python3 scripts/serve-audit-https.py > /tmp/standalone-addons-tls.log 2>&1 &
+          tls_pid=$!
+          trap 'kill "$php_pid" "$tls_pid" 2>/dev/null || true' EXIT
+          curl -kfSs --retry 10 --retry-connrefused --retry-delay 1 https://localhost:8443/health > /dev/null
+          npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner creates a rich template'
+          npx playwright test --config=playwright.mail-center.config.ts -g 'Standalone owner creates a rich template'
