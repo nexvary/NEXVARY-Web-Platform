@@ -171,6 +171,7 @@ test('owner must confirm a freshly reviewed draft when it changes in another tab
   await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Privacy preview' })).toBeVisible();
   await expect(page.getByText('fixture-value-hide', { exact: false })).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('may contain a credential');
   await expect(page.getByText('https://example.test/preview-pixel', { exact: true })).toHaveCount(2);
   await expect(page.locator('img[src="https://example.test/preview-pixel"]')).toHaveCount(0);
   const editUrl = await page.getByRole('link', { name: 'Edit draft' }).getAttribute('href');
@@ -194,7 +195,7 @@ test('owner must confirm a freshly reviewed draft when it changes in another tab
 });
 
 
-test('owner saves and reviews a formatted message with inactive links', async ({ page }, info) => {
+test('owner saves and reviews Markdown and rich text with inactive links', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
   await page.goto('/secure-access/login?lang=en');
   await page.locator('input[name=email]').fill('mail-format-' + info.project.name + '@example.test');
@@ -224,6 +225,49 @@ test('owner saves and reviews a formatted message with inactive links', async ({
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Delete draft' }).click();
   await page.waitForURL(/\/mail-center$/);
+
+  await page.getByLabel('Subject').fill('Rich text privacy preview');
+  await page.getByLabel('Message format', { exact: true }).selectOption('html');
+  const rich = page.getByRole('textbox', { name: 'Message', exact: true });
+  await rich.fill('رسالة');
+  await rich.press('ControlOrMeta+a');
+  await page.getByRole('button', { name: 'Bold', exact: true }).click();
+  await page.getByRole('button', { name: 'Italic', exact: true }).click();
+  await page.getByRole('button', { name: 'Underline', exact: true }).click();
+  await expect(rich.locator('p').first().locator('strong')).toHaveText('رسالة');
+  await expect(rich.locator('p').first().locator('u')).toHaveText('رسالة');
+  await expect(rich.locator('p').first().locator('em')).toHaveText('رسالة');
+  await page.getByRole('combobox', { name: 'Alignment' }).selectOption('center');
+  await expect(rich.locator('p')).toHaveCSS('text-align', 'center');
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  await page.getByLabel('Link URL').fill('data:text/plain,address');
+  await page.getByRole('button', { name: 'Insert link' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid');
+  await page.getByLabel('Link URL').fill('https://example.test/reference');
+  await page.getByRole('button', { name: 'Insert link' }).click();
+  await expect(rich.locator('a')).toHaveAttribute('href', 'https://example.test/reference');
+  await rich.press('ControlOrMeta+End');
+  await rich.press('Enter');
+  await rich.evaluate(element => {
+    const data = new DataTransfer();
+    data.setData('text/plain', ' clipboard text');
+    data.setData('text/html', '<img src="https://example.test/clipboard-image" alt="clipboard markup">');
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(rich).toContainText('clipboard text');
+  await expect(rich.locator('img')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
+  await page.reload();
+  await expect(page.getByLabel('Message format', { exact: true })).toHaveValue('html');
+  await expect(rich.locator('a strong')).toHaveText('رسالة');
+  await expect(rich.locator('a u')).toHaveText('رسالة');
+  await expect(rich.locator('a em')).toHaveText('رسالة');
+  await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
+  await expect(formatted.locator('u').filter({ hasText: /^رسالة$/ })).toHaveText('رسالة');
+  await expect(formatted.locator('p').first()).toHaveCSS('text-align', 'center');
+  await expect(formatted.getByRole('link')).toHaveCount(0);
+  await expect(formatted.locator('img')).toHaveCount(0);
 });
 
 test('owner reconfirms their password before disconnecting an isolated mailbox', async ({ page }, info) => {

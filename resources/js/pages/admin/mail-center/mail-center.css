@@ -293,3 +293,31 @@
 .mail-center__search summary {
   cursor: pointer;
 }
+
+.mail-center__rich-body {
+  min-height: 16rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  cursor: text;
+}
+
+.mail-center__rich-body:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.mail-center__rich-body a {
+  text-decoration: underline;
+}
+
+.mail-center__format button[aria-pressed='true'] {
+  border-color: var(--ring);
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.mail-center__formatted [data-mail-alignment='left'] { text-align: left; }
+.mail-center__formatted [data-mail-alignment='center'] { text-align: center; }
+.mail-center__formatted [data-mail-alignment='right'] { text-align: right; }
+.mail-center__formatted [data-mail-alignment='justify'] { text-align: justify; }

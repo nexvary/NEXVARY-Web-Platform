@@ -15,6 +15,10 @@ final class MailDraft extends Model
 
     public const FORMATS = [self::PLAIN_TEXT, self::FORMATTED];
 
+    public const RICH_TEXT = 'html';
+
+    public const DRAFT_FORMATS = [...self::FORMATS, self::RICH_TEXT];
+
     protected $attributes = ['body_format' => self::PLAIN_TEXT];
 
     protected $fillable = ['recipients', 'recipient_groups', 'subject', 'body', 'body_format', 'reply_context'];

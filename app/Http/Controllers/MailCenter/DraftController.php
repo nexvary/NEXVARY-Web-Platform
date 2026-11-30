@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Composition\FormattedBody;
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
@@ -131,7 +132,7 @@ final class DraftController
             'mail_bcc' => ['sometimes', 'array', 'list', 'max:50'],
             'mail_bcc.*' => $addressRule,
             'mail_subject' => ['present', 'nullable', 'string', 'max:255', 'not_regex:/[\r\n]/'],
-            'mail_body_format' => ['sometimes', 'required', Rule::in(MailDraft::FORMATS)],
+            'mail_body_format' => ['sometimes', 'required', Rule::in(MailDraft::DRAFT_FORMATS)],
             'mail_body' => ['present', 'nullable', 'string', 'max:50000'],
         ]);
 
@@ -142,12 +143,21 @@ final class DraftController
             throw ValidationException::withMessages(['mail_recipients' => __('mail_center.recipient_groups')]);
         }
 
+        $format = $data['mail_body_format'] ?? $existing?->body_format ?? MailDraft::PLAIN_TEXT;
+        $body = $data['mail_body'];
+        if ($format === MailDraft::RICH_TEXT && $body !== null) {
+            $body = app(FormattedBody::class)->sanitize($body);
+            if (mb_strlen($body) > 50000) {
+                throw ValidationException::withMessages(['mail_body' => __('validation.max.string', ['attribute' => __('mail_center.message_body'), 'max' => 50000])]);
+            }
+        }
+
         return [
             'recipient_groups' => ['cc' => $cc, 'bcc' => $bcc],
             'recipients' => $data['mail_recipients'],
             'subject' => $data['mail_subject'],
-            'body' => $data['mail_body'],
-            'body_format' => $data['mail_body_format'] ?? $existing?->body_format ?? MailDraft::PLAIN_TEXT,
+            'body' => $body,
+            'body_format' => $format,
         ];
     }
 }

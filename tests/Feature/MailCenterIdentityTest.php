@@ -73,6 +73,7 @@ final class MailCenterIdentityTest extends TestCase
             ->component('admin/mail-center/privacy')
             ->where('preview.from', 'personal@example.test')
             ->where('preview.replyTo', 'reply@example.test')
+            ->where('preview.signature', 'Personal signature')
             ->where('preview.links', ['https://example.test/research'])
             ->where('preview.flags.platformReference', false)
             ->where('preview.flags.credentials', false)

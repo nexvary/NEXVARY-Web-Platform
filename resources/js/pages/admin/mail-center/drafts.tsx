@@ -1,10 +1,13 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, lazy, Suspense, useRef, useState } from 'react';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
+import { emailLink, plainTextFromRich, richTextFromPlain } from '../../../components/admin/mail-center-body-format';
 import './mail-center.css';
 
-type BodyFormat = 'text' | 'markdown';
+const RichMailBody = lazy(() => import('../../../components/admin/mail-center-rich-body'));
+
+type BodyFormat = 'text' | 'markdown' | 'html';
 type Draft = { id: number; recipients: string[] | null; recipient_groups: { cc: string[]; bcc: string[] } | null; subject: string | null; body: string | null; body_format: BodyFormat };
 type Template = { id: number; title: string; subject: string; body: string; format: BodyFormat };
 type Attachment = { id: number; name: string; size: number; url: string };
@@ -120,19 +123,25 @@ function DraftEditor({ draft, templates, selectedTemplate, saveUrl, privacyUrl, 
     });
   };
   const applyLink = () => {
-    const destination = link?.trim() ?? '';
-    if (!/^https?:\/\//i.test(destination) || /[\s<>\\]/.test(destination) || !URL.canParse(destination)) {
+    const destination = emailLink(link ?? '');
+    if (!destination) {
       setLinkInvalid(true);
       return;
     }
-    const parsed = new URL(destination);
-    if (parsed.username || parsed.password) {
-      setLinkInvalid(true);
-      return;
-    }
-    insert('[', '](<' + parsed.href + '>)', t('Link text', 'نص الرابط'));
+    insert('[', '](<' + destination + '>)', t('Link text', 'نص الرابط'));
     setLink(null);
     setLinkInvalid(false);
+  };
+  const changeFormat = (format: BodyFormat) => {
+    const previous = form.data.mail_body_format;
+    const hasBody = Boolean(form.data.mail_body);
+    if (hasBody && (previous === 'html' || (previous === 'markdown' && format === 'html'))
+      && !window.confirm(t('Change formats and keep the message as plain text?', 'هل تريد تغيير التنسيق والاحتفاظ بمحتوى الرسالة كنص عادي؟'))) return;
+
+    const body = previous === 'html' ? plainTextFromRich(form.data.mail_body) : form.data.mail_body;
+    form.setData(data => ({
+      ...data, mail_body: format === 'html' ? richTextFromPlain(body) : body, mail_body_format: format,
+    }));
   };
   const errorList = Object.values(form.errors);
   const save = (event: FormEvent<HTMLFormElement>) => {
@@ -172,9 +181,10 @@ function DraftEditor({ draft, templates, selectedTemplate, saveUrl, privacyUrl, 
         <label htmlFor="mail-subject">{t('Subject', 'الموضوع')}</label>
         <input id="mail-subject" dir="auto" maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} />
         <label htmlFor="mail-body-format">{t('Message format', 'تنسيق الرسالة')}</label>
-        <select id="mail-body-format" value={form.data.mail_body_format} onChange={event => form.setData('mail_body_format', event.target.value === 'markdown' ? 'markdown' : 'text')}>
+        <select id="mail-body-format" value={form.data.mail_body_format} onChange={event => changeFormat(event.target.value as BodyFormat)}>
           <option value="text">{t('Plain text', 'نص عادي')}</option>
           <option value="markdown">{t('Formatted email', 'بريد منسّق')}</option>
+          <option value="html">{t('Rich text', 'نص غني')}</option>
         </select>
         {form.data.mail_body_format === 'markdown' && <>
           <div className="mail-center__actions mail-center__format" role="group" aria-label={t('Message formatting', 'أدوات تنسيق الرسالة')}>
@@ -193,8 +203,15 @@ function DraftEditor({ draft, templates, selectedTemplate, saveUrl, privacyUrl, 
           </div>}
           <small id="mail-format-hint">{t('Use the formatting buttons or Markdown. Save to review the formatted email in Privacy preview.', 'استخدم أزرار التنسيق أو Markdown. احفظ المسودة لمراجعة البريد المنسّق في معاينة الخصوصية.')}</small>
         </>}
-        <label htmlFor="mail-body">{t('Message', 'الرسالة')}</label>
-        <textarea ref={message} id="mail-body" aria-describedby={form.data.mail_body_format === 'markdown' ? 'mail-format-hint' : undefined} dir="auto" rows={12} maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} />
+        {form.data.mail_body_format === 'html' ? <>
+          <span id="mail-body-label">{t('Message', 'الرسالة')}</span>
+          <Suspense fallback={<p role="status">{t('Loading editor…', 'جارٍ تحميل المحرر…')}</p>}>
+            <RichMailBody value={form.data.mail_body} onChange={value => form.setData('mail_body', value)} t={t} />
+          </Suspense>
+        </> : <>
+          <label htmlFor="mail-body">{t('Message', 'الرسالة')}</label>
+          <textarea ref={message} id="mail-body" aria-describedby={form.data.mail_body_format === 'markdown' ? 'mail-format-hint' : undefined} dir="auto" rows={12} maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} />
+        </>}
         {errorList.length > 0 && <ul className="mail-center__errors" role="alert">{errorList.map((error, index) => <li key={index}>{error}</li>)}</ul>}
         {form.recentlySuccessful && <p role="status">{t('Draft saved.', 'حُفظت المسودة.')}</p>}
         <div className="mail-center__actions">

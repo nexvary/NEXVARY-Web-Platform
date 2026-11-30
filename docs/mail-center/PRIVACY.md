@@ -2,7 +2,7 @@
 
 A sender identity selects its From address from mailboxes linked by the same owner. Its optional Reply-To selects another mailbox linked by that owner. The current identity form supports a display name, separately chosen plain-text signature, locale and active state. Provider aliases need additional provider authorization before they can be selected.
 
-The privacy preview uses the saved draft and the selected identity. It displays the From, Reply-To, recipients, subject, signature, detected links and warnings for explicit NEXVARY references or likely credential assignments. It never loads URLs from the draft. The current preview covers plain text, and cannot confirm absence of all personal data. Provider transport headers and delivery are outside the current preview; raw delivered headers need a received or sent message.
+The privacy preview uses the saved draft and the selected identity. It displays the From, Reply-To, recipients, subject, signature, detected links and warnings for explicit NEXVARY references or likely credential assignments. It never loads URLs from the draft. The preview covers plain text and formatted bodies. Its automated checks depend on recognizable credential and identifier patterns. Provider transport headers and delivery are outside the current preview; raw delivered headers need a received or sent message.
 
 Mail Center pages use the existing owner-only middleware and a no-referrer policy. Private fields use application-key encryption at rest. Mail Center does not store plaintext provider credentials in browser responses and does not connect to third-party AI or load external images.
 
@@ -15,9 +15,9 @@ Use **Mail accounts → Download my data** and confirm your password to download
 
 ## Formatted email
 
-The composer saves text or Markdown. On the server, CommonMark and a tag and attribute allowlist generate formatted HTML. User HTML, remote images and executable content are excluded from generated markup. URLs in outbound links must be HTTP(S) and without embedded credentials. The owner preview renders formatted content with inactive links. Detected secrets and personal identifiers in formatted text cause the preview to use redacted text. Signatures remain plain text and are escaped in HTML. Changing the body format invalidates the previous delivery confirmation.
+The composer saves plain text, Markdown or rich text. The rich editor pastes text only. The server rebuilds saved rich HTML from allowed tags and attributes and applies the same allowlist after rendering Markdown with CommonMark. The only preserved CSS property is text alignment with fixed values. Images, external styles and executable content are discarded. URLs in outbound links must be HTTP(S) and without embedded credentials. The owner preview renders formatted content with inactive links. Detected secrets and personal identifiers in formatted text cause the preview to use redacted text. Signatures remain plain text and are escaped in HTML. Changing the body format invalidates the previous delivery confirmation.
 
-Gmail and SMTP receive mail with both plain and HTML MIME parts. Microsoft Graph receives the selected text or HTML format. Provider-side handling must be verified with authorized staging mailboxes.
+Gmail and SMTP receive mail with both plain and HTML MIME parts. Microsoft Graph accepts the selected format. Postmark receives a text body and an optional HTML body. Provider-side handling must be verified with authorized staging mailboxes.
 
 ## Inbox search
 

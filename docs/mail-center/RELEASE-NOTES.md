@@ -21,7 +21,7 @@
 - Open and create Gmail labels and Graph or IMAP folders. Read bounded folder contents with owner-scoped message and attachment access. Graph and IMAP directories include nested folders.
 - Mark inbox messages read or unread, update stars, and filter starred inbox messages. Gmail and Graph support confirmed archive, spam and trash moves.
 - Owner-scoped reply, reply-all and forward drafts. Replies preserve validated conversation references, and forward can copy explicitly selected supported attachments.
-- Optional formatted email with Markdown editing controls, safe links, bilingual preview, and a plain-text MIME alternative for Gmail and SMTP.
+- Bilingual visual rich text and Markdown modes, with server-allowlisted HTML, inactive links in the privacy preview and a readable plain-text alternative for supported transports.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP delivery with owner-confirmed DNS domain verification, authenticated TLS on ports 465 and 587, and private Bcc handling.
 - Privacy preview with inactive links and warnings for detected credentials and personal identifiers. Confirmation applies to the saved draft, its format, the sender and attachments.

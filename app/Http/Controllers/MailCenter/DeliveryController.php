@@ -81,7 +81,7 @@ final class DeliveryController
         $cc = $draft->recipient_groups['cc'] ?? [];
         $bcc = $draft->recipient_groups['bcc'] ?? [];
         $recipients = [...$to, ...$cc, ...$bcc];
-        $html = $draft->body_format === MailDraft::FORMATTED ? $format->render($draft->body ?? '') : null;
+        $html = $format->draftHtml($draft);
         $body = $html === null ? $draft->body : $format->text($html);
         if ($recipients === [] || blank($draft->subject) || blank($body)) {
             throw ValidationException::withMessages([

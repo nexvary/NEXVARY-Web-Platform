@@ -19,16 +19,16 @@ final class DraftPrivacy
     {
         $from = $identity->mailbox->address;
         $replyTo = $identity->replyMailbox?->address;
-        $formatted = $draft->body_format === MailDraft::FORMATTED;
+        $html = $this->format->draftHtml($draft);
+        $formatted = $html !== null;
         $body = $draft->body;
         $htmlPreview = null;
         $formattedLinks = [];
-        if ($formatted && $body !== null) {
-            $html = $this->format->render($body);
+        if ($html !== null && $body !== null) {
             $body = $this->format->text($html);
             if (! preg_match(self::SECRET, $body ?? '') && ! preg_match(self::IDENTIFIER, $body ?? '')
                 && ! preg_match(self::SECRET, $draft->body) && ! preg_match(self::IDENTIFIER, $draft->body)) {
-                $htmlPreview = $this->format->render($draft->body, activeLinks: false);
+                $htmlPreview = $this->format->draftHtml($draft, activeLinks: false);
                 preg_match_all('~<a href="([^"]+)">~', $html, $linkTargets);
                 $formattedLinks = array_map(static fn (string $url): string => html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $linkTargets[1]);
             }

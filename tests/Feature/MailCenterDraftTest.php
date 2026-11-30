@@ -78,7 +78,7 @@ final class MailCenterDraftTest extends TestCase
     {
         $editor = $this->actingAs($this->user('owner'));
         $data = ['mail_recipients' => [], 'mail_subject' => 'Formatting', 'mail_body' => '**Private**'];
-        $editor->postJson(route('admin.mail-center.drafts.store'), $data + ['mail_body_format' => 'html'])
+        $editor->postJson(route('admin.mail-center.drafts.store'), $data + ['mail_body_format' => 'arbitrary'])
             ->assertUnprocessable()->assertJsonValidationErrors('mail_body_format');
         $editor->post(route('admin.mail-center.drafts.store'), $data + ['mail_body_format' => MailDraft::FORMATTED])
             ->assertRedirect();
@@ -88,6 +88,26 @@ final class MailCenterDraftTest extends TestCase
             ->where('draft.body_format', MailDraft::FORMATTED)
             ->where('draft.body', '**Private**'));
         $this->assertStringNotContainsString('Private', DB::table('mail_drafts')->value('body'));
+    }
+
+    public function test_rich_drafts_only_store_allowed_markup_and_canonical_attributes(): void
+    {
+        $data = [
+            'mail_recipients' => ['recipient@example.test'],
+            'mail_subject' => 'Formatting',
+            'mail_body_format' => MailDraft::RICH_TEXT,
+            'mail_body' => '<p id="local" style="text-align: center; background: url(https://example.test/pixel)"><b>رسالة</b> <u>Underlined</u> <a href="https://example.test/brief" title="Discarded">Link</a><img src="https://example.test/image" alt="Description"> <a href="data:text/plain,label">Unlinked</a></p>',
+        ];
+        $this->actingAs($this->user('owner'))->post(route('admin.mail-center.drafts.store'), $data)->assertSessionHasNoErrors();
+        $draft = MailDraft::query()->sole();
+        $safe = '<p dir="auto" data-mail-alignment="center"><strong>رسالة</strong> <u>Underlined</u> <a href="https://example.test/brief">Link</a>Description Unlinked</p>';
+        $this->assertSame($safe, $draft->body);
+        $this->assertStringNotContainsString('Underlined', DB::table('mail_drafts')->value('body'));
+        $this->get(route('admin.mail-center.drafts.edit', $draft))->assertInertia(fn (Assert $page) => $page
+            ->where('draft.body_format', MailDraft::RICH_TEXT)
+            ->where('draft.body', $safe));
+        $this->put(route('admin.mail-center.drafts.update', $draft), ['mail_body' => $safe] + $data)->assertSessionHasNoErrors();
+        $this->assertSame($safe, $draft->refresh()->body);
     }
 
     public function test_guests_non_owners_and_other_owners_cannot_access_a_draft(): void

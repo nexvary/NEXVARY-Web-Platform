@@ -125,6 +125,43 @@ final class MailCenterDeliveryTest extends TestCase
         });
     }
 
+    public function test_rich_composition_reaches_the_outbox_as_safe_html_and_readable_text(): void
+    {
+        Http::fake([self::GMAIL_SEND => Http::response(['id' => 'accepted'])]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner)->put(route('admin.mail-center.drafts.update', $draft), [
+            'mail_recipients' => $draft->recipients,
+            'mail_subject' => 'Formatted message',
+            'mail_body_format' => MailDraft::RICH_TEXT,
+            'mail_body' => '<p style="text-align: right"><u>Rich</u> <a href="https://example.test/guide">Guide</a></p>',
+        ])->assertSessionHasNoErrors();
+        $draft->refresh();
+
+        $preview = $this->get(route('admin.mail-center.privacy', $draft))->assertOk();
+        $this->assertStringContainsString('<u>Rich</u> Guide', $preview->inertiaProps('preview.htmlBody'));
+        $this->assertSame([
+            'id' => $draft->attachments()->sole()->id,
+            'name' => 'notes.txt',
+            'media_type' => 'text/plain',
+            'size' => 6,
+        ], $preview->inertiaProps('attachmentInfo.0'));
+        $this->assertSame(['https://example.test/guide'], $preview->inertiaProps('preview.links'));
+        $this->assertStringNotContainsString('href=', $preview->inertiaProps('preview.htmlBody'));
+
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity))
+            ->assertSessionHasNoErrors();
+        Http::assertNothingSent();
+        $message = MailDelivery::query()->sole()->message;
+        $this->assertStringContainsString('Rich Guide (https://example.test/guide)', $message['body']);
+        $this->assertStringContainsString('<p dir="auto" style="text-align: right"><u>Rich</u>', $message['htmlBody']);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains(
+            quoted_printable_decode(base64_decode(strtr($request['raw'], '-_', '+/'), true)),
+            '<u>Rich</u> <a href="https://example.test/guide">Guide</a>',
+        ));
+    }
+
     public function test_delivery_can_be_scheduled_cancelled_and_rescheduled_without_dispatching_early(): void
     {
         Http::fake([self::GRAPH_SEND => Http::response(status: 202)]);
