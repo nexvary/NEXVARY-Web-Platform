@@ -48,6 +48,27 @@ final class DraftPrivacy
         ];
     }
 
+    /** @param list<int> $attachmentIds */
+    public function deliveryToken(MailDraft $draft, MailIdentity $identity, array $attachmentIds): string
+    {
+        return hash_hmac('sha256', json_encode([
+            'mail-confirmation-v1',
+            $draft->user_id,
+            $draft->getKey(),
+            $identity->getKey(),
+            $identity->mail_account_id,
+            $identity->mailbox->address,
+            $identity->display_name,
+            $identity->replyMailbox?->address,
+            $identity->signature,
+            $draft->recipients,
+            $draft->recipient_groups,
+            $draft->subject,
+            $draft->body,
+            $attachmentIds,
+        ], JSON_THROW_ON_ERROR), (string) config('app.key'));
+    }
+
     private function redact(?string $value): ?string
     {
         return $value === null ? null : preg_replace([self::SECRET, self::IDENTIFIER], '$1••••', $value);

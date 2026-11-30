@@ -9,5 +9,6 @@ return [
     'attachment_type' => 'Choose a supported PDF, image, text or Office document.',
     'attachment_limit' => 'A draft can contain up to 10 attachments totaling 2 MiB.',
     'connection_failed' => 'The TLS connection or mailbox authentication failed. Check both servers and credentials.',
+    'preview_changed' => 'The draft, sender or attachments changed. Reload the preview and confirm delivery again.',
     'complete_draft' => 'Save a recipient, subject and message before queuing delivery.',
 ];

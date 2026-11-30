@@ -25,11 +25,14 @@ final class PrivacyController
         $selected = $identityId ? $identities->findOrFail($identityId)
             : ($identities->firstWhere('mail_account_id', $preferred) ?? $identities->first());
 
+        $attachments = $mail->attachments()->orderBy('id')->get(['id', 'name', 'media_type', 'size']);
+
         return Inertia::render('admin/mail-center/privacy', [
             'identities' => $identities->map(fn (MailIdentity $identity): array => ['id' => $identity->id, 'label' => $identity->label]),
             'selected' => $selected?->id,
             'preview' => $selected ? $privacy->inspect($selected, $mail) : null,
-            'attachmentInfo' => $mail->attachments()->orderBy('id')->get(['id', 'name', 'media_type', 'size']),
+            'attachmentInfo' => $attachments,
+            'deliveryToken' => $selected ? $privacy->deliveryToken($mail, $selected, $attachments->modelKeys()) : null,
             'queueUrl' => route('admin.mail-center.outbox.queue', $mail, false),
             'previewUrl' => route('admin.mail-center.privacy', $mail, false),
             'draftUrl' => route('admin.mail-center.drafts.edit', $mail, false),

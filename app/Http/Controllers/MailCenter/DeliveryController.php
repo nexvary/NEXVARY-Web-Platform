@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Composition\DraftPrivacy;
 use App\MailCenter\Delivery\DeliveryState;
 use App\Models\MailAttachment;
 use App\Models\MailDelivery;
@@ -57,18 +58,24 @@ final class DeliveryController
         ]);
     }
 
-    public function queue(Request $request, int $draft): RedirectResponse
+    public function queue(Request $request, DraftPrivacy $privacy, int $draft): RedirectResponse
     {
         $data = $request->validate([
             'identity' => ['required', 'integer', 'min:1'],
             'dispatch_at' => ['nullable', 'date_format:Y-m-d\\TH:i:sP', 'after:now'],
             'confirm_delivery' => ['accepted'],
+            'delivery_token' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
         ]);
         $owner = (int) $request->user()->getAuthIdentifier();
         $draft = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
         $identity = MailIdentity::forOwner($owner)->where('active', true)
             ->whereHas('mailbox', fn ($mailbox) => $mailbox->where('enabled', true)->sendCapable())->with(['mailbox', 'replyMailbox'])
             ->findOrFail($data['identity']);
+        $attachments = $draft->attachments()->orderBy('id')->get();
+        if (! hash_equals($privacy->deliveryToken($draft, $identity, $attachments->modelKeys()), $data['delivery_token'])) {
+            throw ValidationException::withMessages(['confirm_delivery' => __('mail_center.preview_changed')])
+                ->redirectTo(route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => $identity->id]));
+        }
         $to = $draft->recipients ?? [];
         $cc = $draft->recipient_groups['cc'] ?? [];
         $bcc = $draft->recipient_groups['bcc'] ?? [];
@@ -91,7 +98,7 @@ final class DeliveryController
             'bcc' => $bcc,
             'subject' => $draft->subject,
             'body' => $body,
-            'attachments' => $draft->attachments()->orderBy('id')->get()->map(fn (MailAttachment $file): array => [
+            'attachments' => $attachments->map(fn (MailAttachment $file): array => [
                 'name' => $file->name,
                 'contentType' => $file->media_type,
                 'contentBytes' => $file->contents,

@@ -38,8 +38,9 @@ final class MailCenterDeliveryTest extends TestCase
         [$owner, $draft, $identity] = $this->fixtures('google');
         $queue = route('admin.mail-center.outbox.queue', $draft);
         $this->actingAs($owner)->postJson($queue, ['identity' => $identity->id])->assertUnprocessable();
-        $this->post($queue, ['identity' => $identity->id, 'confirm_delivery' => true])->assertRedirect();
-        $this->post($queue, ['identity' => $identity->id, 'confirm_delivery' => true])->assertRedirect();
+        $data = $this->confirmation($draft, $identity);
+        $this->post($queue, $data)->assertRedirect();
+        $this->post($queue, $data)->assertRedirect();
         $this->assertDatabaseCount('mail_deliveries', 1);
         $this->assertStringNotContainsString('Private delivery', DB::table('mail_deliveries')->value('message'));
         Http::assertNothingSent();
@@ -68,11 +69,10 @@ final class MailCenterDeliveryTest extends TestCase
         Http::fake([self::GRAPH_SEND => Http::response(status: 202)]);
         [$owner, $draft, $identity] = $this->fixtures('microsoft');
         $queue = route('admin.mail-center.outbox.queue', $draft);
-        $this->actingAs($owner)->post($queue, [
-            'identity' => $identity->id,
-            'confirm_delivery' => true,
-            'dispatch_at' => now()->addHour()->format('Y-m-d\\TH:i:sP'),
-        ])->assertSessionHasNoErrors();
+        $this->actingAs($owner);
+        $data = $this->confirmation($draft, $identity);
+        $this->post($queue, $data + ['dispatch_at' => now()->addHour()->format('Y-m-d\\TH:i:sP')])
+            ->assertSessionHasNoErrors();
         $delivery = MailDelivery::query()->sole();
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         Http::assertNothingSent();
@@ -90,7 +90,7 @@ final class MailCenterDeliveryTest extends TestCase
         Http::assertNothingSent();
 
         $identity->mailbox->update(['access_expires_at' => now()->addHour()]);
-        $this->post($queue, ['identity' => $identity->id, 'confirm_delivery' => true])->assertRedirect();
+        $this->post($queue, $data)->assertRedirect();
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request): bool => $request->url() === self::GRAPH_SEND
@@ -112,10 +112,8 @@ final class MailCenterDeliveryTest extends TestCase
     {
         Http::fake([self::GMAIL_SEND => Http::sequence()->push([], 429, ['Retry-After' => '240'])->push([], 503)]);
         [$owner, $draft, $identity] = $this->fixtures('google');
-        $this->actingAs($owner)->post(route('admin.mail-center.outbox.queue', $draft), [
-            'identity' => $identity->id,
-            'confirm_delivery' => true,
-        ]);
+        $this->actingAs($owner);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         $delivery = MailDelivery::query()->sole();
         $this->assertSame('queued', $delivery->state);
@@ -140,8 +138,9 @@ final class MailCenterDeliveryTest extends TestCase
         Http::fake();
         [$owner, $draft, $identity] = $this->fixtures('google');
         $queue = route('admin.mail-center.outbox.queue', $draft);
-        $data = ['identity' => $identity->id, 'confirm_delivery' => true];
-        $this->actingAs($owner)->post($queue, $data)->assertSessionHasNoErrors();
+        $this->actingAs($owner);
+        $data = $this->confirmation($draft, $identity);
+        $this->post($queue, $data)->assertSessionHasNoErrors();
         MailLibraryItem::query()->create([
             'user_id' => $owner->id,
             'kind' => 'contacts',
@@ -153,6 +152,48 @@ final class MailCenterDeliveryTest extends TestCase
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         $this->assertSame('failed', MailDelivery::query()->sole()->state);
         Http::assertNothingSent();
+    }
+
+    public function test_delivery_requires_the_reviewed_draft_identity_and_attachments(): void
+    {
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $this->postJson($queue, ['identity' => $identity->id, 'confirm_delivery' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('delivery_token');
+
+        $data = $this->confirmation($draft, $identity);
+        $draft->update(['body' => 'Edited in another tab']);
+        $this->post($queue, $data)->assertRedirect(route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => $identity->id]))
+            ->assertSessionHasErrors('confirm_delivery');
+        $this->postJson($queue, $data)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+
+        $data = $this->confirmation($draft, $identity);
+        $identity->update(['signature' => 'Updated signature']);
+        $this->postJson($queue, $data)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+
+        $data = $this->confirmation($draft, $identity);
+        $draft->attachments()->delete();
+        $this->postJson($queue, $data)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+        $this->assertDatabaseCount('mail_deliveries', 0);
+
+        $this->post($queue, $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
+        $message = MailDelivery::query()->sole()->message;
+        $this->assertSame("Edited in another tab\n\nUpdated signature", $message['body']);
+        $this->assertSame([], $message['attachments']);
+        Http::assertNothingSent();
+    }
+
+    private function confirmation(MailDraft $draft, MailIdentity $identity): array
+    {
+        $preview = $this->withoutVite()->get(route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => $identity->id]));
+        $preview->assertOk();
+
+        return [
+            'identity' => $identity->id,
+            'confirm_delivery' => true,
+            'delivery_token' => $preview->inertiaProps('deliveryToken'),
+        ];
     }
 
     private function fixtures(string $provider): array

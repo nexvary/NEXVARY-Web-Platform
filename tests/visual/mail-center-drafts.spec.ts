@@ -83,18 +83,6 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await page.getByRole('button', { name: /Enable account/ }).click();
   await expect(page.getByRole('button', { name: 'Make default' })).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
-  await page.getByLabel('Subject').fill('Isolated privacy preview');
-  await page.getByLabel('Message').fill('password: fixture-value-hide\n<img src="https://example.test/preview-pixel">');
-  await page.getByRole('button', { name: 'Save draft' }).click();
-  await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Privacy preview' })).toBeVisible();
-  await expect(page.getByText('fixture-value-hide', { exact: false })).toHaveCount(0);
-  await expect(page.getByText('https://example.test/preview-pixel', { exact: true })).toHaveCount(2);
-  await expect(page.locator('img[src="https://example.test/preview-pixel"]')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Edit draft' }).click();
-  page.once('dialog', dialog => dialog.accept());
-  await page.getByRole('button', { name: 'Delete draft' }).click();
-  await page.waitForURL(/\/mail-center$/);
   await page.getByRole('link', { name: 'Inbox', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Inbox', level: 1, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Isolated inbox message', exact: true }).click();
@@ -127,6 +115,44 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await expect(page.getByRole('heading', { name: 'Templates', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
 });
+
+test('owner must confirm a freshly reviewed draft when it changes in another tab', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-preview-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center?lang=en');
+  await page.getByLabel('Recipients').fill('preview-recipient@example.test');
+  await page.getByLabel('Subject').fill('Isolated privacy preview');
+  await page.getByLabel('Message').fill('password: fixture-value-hide\n<img src="https://example.test/preview-pixel">');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy preview' })).toBeVisible();
+  await expect(page.getByText('fixture-value-hide', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('https://example.test/preview-pixel', { exact: true })).toHaveCount(2);
+  await expect(page.locator('img[src="https://example.test/preview-pixel"]')).toHaveCount(0);
+  const editUrl = await page.getByRole('link', { name: 'Edit draft' }).getAttribute('href');
+  const editor = await page.context().newPage();
+  try {
+    await editor.goto(editUrl!);
+    await editor.getByLabel('Subject').fill('Changed in a second tab');
+    await editor.getByRole('button', { name: 'Save draft' }).click();
+    await expect(editor.getByRole('status')).toHaveText('Draft saved.');
+  } finally {
+    await editor.close();
+  }
+  await page.getByRole('checkbox', { name: /authorize delivery/ }).check();
+  await page.getByRole('button', { name: 'Queue delivery', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('The draft, sender or attachments changed.');
+  await expect(page.getByRole('checkbox', { name: /authorize delivery/ })).not.toBeChecked();
+  await page.getByRole('link', { name: 'Edit draft' }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Delete draft' }).click();
+  await page.waitForURL(/\/mail-center$/);
+});
+
 
 test('owner reconfirms their password before disconnecting an isolated mailbox', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');

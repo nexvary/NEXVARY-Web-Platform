@@ -23,12 +23,13 @@ type Props = {
   preview: Preview | null;
   previewUrl: string;
   queueUrl: string;
+  deliveryToken: string | null;
   attachmentInfo: { id: number; name: string; media_type: string; size: number }[];
   draftUrl: string;
   identitiesUrl: string;
 };
 
-export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, attachmentInfo, draftUrl, identitiesUrl }: Props) {
+export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, attachmentInfo, draftUrl, identitiesUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Privacy preview', 'معاينة الخصوصية');
@@ -74,7 +75,7 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
               {preview.flags.identifiers && <p role="status">{t('The draft or signature may contain a personal identifier. Review it before sending.', 'قد تتضمن المسودة أو التوقيع معرّفًا شخصيًا. راجعه قبل الإرسال.')}</p>}
               {(preview.flags.credentials || preview.flags.identifiers) && <p>{t('Values matching these warnings are hidden here. Edit the draft to remove them from the message.', 'أُخفيت القيم المطابقة لهذه التنبيهات هنا. عدّل المسودة لإزالتها من الرسالة.')}</p>}
               <p>{t('This preview covers the draft and chosen identity. The mail provider adds transport and authentication headers.', 'تغطي هذه المعاينة المسودة والهوية المختارة. يضيف مزود البريد ترويسات النقل والمصادقة.')}</p>
-              {selected && <DeliveryForm key={selected} url={queueUrl} identity={selected} t={t} />}
+              {selected && deliveryToken && <DeliveryForm key={deliveryToken} url={queueUrl} identity={selected} token={deliveryToken} t={t} />}
             </>
           ) : <Link className="mail-center__button" href={identitiesUrl}>{t('Set up an active sender identity', 'أعدّ هوية إرسال نشطة')}</Link>}
         </section>
@@ -84,8 +85,10 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
 }
 
 
-function DeliveryForm({ url, identity, t }: { url: string; identity: number; t: (en: string, ar: string) => string }) {
-  const form = useForm({ identity, dispatch_at: '', confirm_delivery: false });
+function DeliveryForm({ url, identity, token, t }: { url: string; identity: number; token: string; t: (en: string, ar: string) => string }) {
+  const form = useForm({ identity, delivery_token: token, dispatch_at: '', confirm_delivery: false });
+  const sharedError = usePage<{ errors: { confirm_delivery?: string } }>().props.errors.confirm_delivery;
+  const errors = Object.values({ confirm_delivery: sharedError, ...form.errors }).filter(Boolean);
 
   return (
     <form onSubmit={event => {
@@ -103,7 +106,7 @@ function DeliveryForm({ url, identity, t }: { url: string; identity: number; t: 
         <input className="mail-center__checkbox" type="checkbox" required checked={form.data.confirm_delivery} onChange={event => form.setData('confirm_delivery', event.target.checked)} />
         {t(' I authorize delivery of this saved draft from the selected account.', ' أوافق على إرسال هذه المسودة المحفوظة من الحساب المختار.')}
       </label>
-      {Object.values(form.errors).length > 0 && <ul role="alert" className="mail-center__errors">{Object.values(form.errors).map((error, index) => <li key={index}>{error}</li>)}</ul>}
+      {errors.length > 0 && <ul role="alert" className="mail-center__errors">{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>}
       <div className="mail-center__actions">
         <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || !form.data.confirm_delivery}>
           {form.data.dispatch_at ? t('Schedule delivery', 'جدولة الإرسال') : t('Queue delivery', 'إضافة إلى قائمة الإرسال')}
