@@ -10,3 +10,10 @@ The owner authorizes each mailbox from **Mail Center → Mail accounts**. Config
 Prefix the callback with the configured HTTPS application origin and use the exact owner-console prefix when it differs from `secure-control`. The OAuth request uses an authorization code, S256 PKCE, an expiring per-provider state and a recent owner password confirmation. Google requests Gmail modify access and a verified mailbox identity; Microsoft requests delegated mail read/write and send access with offline access, and resolves the mailbox on Graph.
 
 Mocked HTTP tests cover authorization and local account storage. The Inbox can import recent summaries from both providers. The application refreshes expired OAuth access when an encrypted refresh token is available; a provider that requires new consent still needs reconnection. Provider and token-refresh HTTP cases use mocks. Live account verification, send, incremental synchronization, disconnect and provider quotas need separate completion or verification. No external message is sent by the account linking flow.
+
+
+## Custom SMTP and IMAP
+
+Use the account's email address as the username. Enter the SMTP hostname and either port 465 (TLS) or 587 (required STARTTLS), and the IMAP hostname (TLS port 993). The account requires the provider's supported app password or mailbox credential for each protocol.
+
+The connection check pins a globally routable DNS address and verifies the TLS certificate against the supplied hostname. Both logins must pass before storage. At this milestone these accounts verify credentials and remain separate from the currently supported Gmail/Graph sending and inbox synchronization.

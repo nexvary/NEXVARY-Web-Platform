@@ -7,3 +7,6 @@ Use the repository's existing loopback HTTPS browser fixture with `NEXVARY_VISUA
 Run `php scripts/test-update-artifact.php update.zip baseline-cpanel.zip previous-version` with a verified previous cPanel bundle to test a split-root upgrade, scoped schema activation and rollback. This command takes a disposable copy of the installation and never requests production access.
 
 Live provider validation needs authorized test mailboxes and external app registrations. Mock results do not establish live provider compatibility.
+
+
+The custom transport smoke fixture uses two loopback TLS servers inside a disposable network-isolated container. It tests successful SMTP AUTH and IMAP LOGIN, certificate-hostname validation and bad credentials. Generate a disposable certificate with SMTP and IMAP test names, configure PHP to trust only that fixture certificate, run `tests/Fixtures/mail_transport_fixture.py` in the same container, then run `NEXVARY_MAIL_TRANSPORT_TESTS=1 php tests/Fixtures/mail-transport-integration.php`. The standalone fixture is separate from the production DNS safety checks, which have their own unit suite.

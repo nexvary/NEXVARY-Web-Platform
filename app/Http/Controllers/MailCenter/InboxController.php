@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Mailbox\InboxReader;
+use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
 use App\Models\MailMessage;
@@ -83,6 +84,7 @@ final class InboxController
     /** @return Builder<MailAccount> */
     private function accounts(Request $request): Builder
     {
-        return MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier());
+        return MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
+            ->whereIn('provider', [Provider::Google->value, Provider::Microsoft->value]);
     }
 }

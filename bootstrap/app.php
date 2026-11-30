@@ -29,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trimStrings(except: ['mail_body', 'mail_signature']);
+        $middleware->trimStrings(except: ['mail_body', 'mail_signature', 'smtp_password', 'imap_password']);
 
         $middleware->alias([
             'admin' => EnsureAdmin::class,
@@ -45,5 +45,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['mail_recipients', 'mail_subject', 'mail_body', 'mail_signature']);
+        $exceptions->dontFlash(['mail_recipients', 'mail_subject', 'mail_body', 'mail_signature', 'smtp_password', 'imap_password']);
     })->create();

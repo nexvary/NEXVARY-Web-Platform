@@ -30,7 +30,8 @@ final class AccountController
             ->get(['id', 'provider', 'address', 'access_expires_at'])
             ->map(fn (MailAccount $account): array => [
                 'id' => $account->id,
-                'provider' => Provider::tryFrom($account->provider)?->label() ?? $account->provider,
+                'provider' => Provider::tryFrom($account->provider)?->label() ?? 'SMTP / IMAP',
+                'custom' => $account->provider === 'custom',
                 'address' => $account->address,
                 'accessExpired' => $account->access_expires_at?->isPast() ?? true,
             ]);
@@ -39,6 +40,7 @@ final class AccountController
             'providers' => $providers,
             'accounts' => $accounts,
             'result' => $request->session()->get('mail.account.result'),
+            'customUrl' => route('admin.mail-center.accounts.custom.store', absolute: false),
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
         ]);
     }

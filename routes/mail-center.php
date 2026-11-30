@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\MailCenter\AccountController;
+use App\Http\Controllers\MailCenter\CustomAccountController;
 use App\Http\Controllers\MailCenter\DeliveryController;
 use App\Http\Controllers\MailCenter\DraftController;
 use App\Http\Controllers\MailCenter\IdentityController;
@@ -31,6 +32,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
                 ->block(50)->middleware('throttle:5,1')->name('inbox.sync');
             Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
+            Route::post('/accounts/custom', [CustomAccountController::class, 'store'])
+                ->middleware(['password.confirm', 'throttle:5,1'])->name('accounts.custom.store');
             Route::post('/accounts/{provider}/connect', [AccountController::class, 'connect'])
                 ->block(20)->middleware('password.confirm')->name('accounts.connect');
             Route::get('/accounts/{provider}/callback', [AccountController::class, 'callback'])
