@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\MailCenter\Database\MailSchema;
 use App\MailCenter\Delivery\DispatchOutbox;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('security:audit-verify', function (): int {
@@ -55,3 +57,18 @@ Artisan::command('mail-center:dispatch', function (DispatchOutbox $worker): void
 })->purpose('Dispatch owner-authorized Mail Center messages');
 
 Schedule::command('mail-center:dispatch')->everyMinute()->withoutOverlapping(15);
+
+if (config('nexvary.edition') === 'mail-center') {
+    Artisan::command('mail-center:release-health', function (): int {
+        $migrator = app('migrator');
+        $required = array_keys($migrator->getMigrationFiles([...$migrator->paths(), database_path('migrations')]));
+        if (! $migrator->repositoryExists() || array_diff($required, $migrator->getRepository()->getRan())
+            || ! MailSchema::ready() || ! is_file(public_path('build/manifest.json'))
+            || ! Route::has('admin.mail-center.dashboard')
+            || Route::has('admin.content')) {
+            return 1;
+        }
+
+        return DB::selectOne('PRAGMA quick_check')->quick_check === 'ok' ? 0 : 1;
+    })->purpose('Verify an isolated Mail Center release and SQLite schema');
+}

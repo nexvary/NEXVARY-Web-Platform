@@ -1,0 +1,42 @@
+services:
+  fpm:
+    image: ${MAIL_RUNTIME_IMAGE:-nexvary-mail-engineering:php84}
+    user: "12002:12000"
+    command: [sh, -ec, "umask 007; exec php-fpm -F"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    tmpfs:
+      - /tmp:mode=1777
+    ports:
+      - "127.0.0.1:${MAIL_FPM_PORT:-9074}:9000"
+    environment:
+      MAIL_DEPLOY_ROOT: ${MAIL_RUNTIME_ROOT:-/srv/nexvary-mail}
+    volumes:
+      - "${MAIL_HOST_ROOT:?Set MAIL_HOST_ROOT}:${MAIL_RUNTIME_ROOT:-/srv/nexvary-mail}:ro"
+      - "${MAIL_HOST_ROOT}/requests:${MAIL_RUNTIME_ROOT:-/srv/nexvary-mail}/requests"
+      - "${MAIL_HOST_ROOT}/shared/data:${MAIL_RUNTIME_ROOT:-/srv/nexvary-mail}/shared/data"
+      - "${MAIL_HOST_ROOT}/shared/storage:${MAIL_RUNTIME_ROOT:-/srv/nexvary-mail}/shared/storage"
+      - "${MAIL_AGENT_DIR:?Set MAIL_AGENT_DIR}:/opt/mail-agent:ro"
+      - "./fpm.conf:/usr/local/etc/php-fpm.d/zz-nexvary.conf:ro"
+    restart: unless-stopped
+
+  updater:
+    image: ${MAIL_RUNTIME_IMAGE:-nexvary-mail-engineering:php84}
+    user: "12001:12000"
+    command: [php, /opt/mail-agent/worker.php]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    tmpfs:
+      - /tmp:mode=1777
+    environment:
+      MAIL_DEPLOY_ROOT: ${MAIL_RUNTIME_ROOT:-/srv/nexvary-mail}
+      MAIL_CHANNEL: ${MAIL_CHANNEL:?Set MAIL_CHANNEL}
+    volumes:
+      - "${MAIL_HOST_ROOT:?Set MAIL_HOST_ROOT}:${MAIL_RUNTIME_ROOT:-/srv/nexvary-mail}"
+      - "${MAIL_AGENT_DIR:?Set MAIL_AGENT_DIR}:/opt/mail-agent:ro"
+      - "${MAIL_CHANNEL_DIR:?Set MAIL_CHANNEL_DIR}:/channel:ro"
+    restart: unless-stopped

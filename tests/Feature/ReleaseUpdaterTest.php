@@ -58,6 +58,16 @@ final class ReleaseUpdaterTest extends TestCase
         (new ReleaseUpdater)->check();
     }
 
+    public function test_mail_envelope_is_rejected_on_website_channel(): void
+    {
+        Http::fake(['api.github.com/*' => Http::response([
+            'manifest' => base64_encode('{"edition":"mail-center","format":"nexvary-mail-update-v1"}'),
+            'signature' => base64_encode('fixture'),
+        ])]);
+        $this->expectExceptionMessage('no compatible verified v2 release');
+        (new ReleaseUpdater)->check();
+    }
+
     public function test_binary_download_replaces_raw_accept_and_does_not_leak_token_to_cdn(): void
     {
         config(['updates.github_token' => 'test-only-token']);

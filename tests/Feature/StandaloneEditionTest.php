@@ -60,13 +60,13 @@ final class StandaloneEditionTest extends TestCase
             $this->get($path)->assertNotFound();
         }
         $this->post('/api/deployments/publish')->assertNotFound();
-        $this->post('/secure-control/settings')->assertNotFound();
+        $this->post('/secure-control/settings')->assertMethodNotAllowed();
         $this->get('/')->assertRedirect('/secure-control');
         $this->get('/secure-control')->assertRedirect('/secure-control/mail-center/statistics');
         $this->get('/secure-control/mail-center/statistics?lang=ar')->assertInertia(
             fn (Assert $page) => $page->component('admin/mail-center/dashboard')->where('edition', 'mail-center')->where('locale', 'ar')
         );
-        foreach (['users', 'sessions', 'security', 'safescan', 'audit', 'languages', 'mail-center/library/contacts'] as $path) {
+        foreach (['users', 'sessions', 'security', 'safescan', 'audit', 'languages', 'updates', 'settings', 'mail-center/library/contacts'] as $path) {
             $this->get('/secure-control/'.$path)->assertOk();
         }
     }
@@ -77,6 +77,12 @@ final class StandaloneEditionTest extends TestCase
         $this->actingAs($this->user('admin'));
         $this->get('/secure-control')->assertRedirect('/secure-control/security');
         $this->get('/secure-control/mail-center')->assertForbidden();
+        $this->get('/secure-control/settings')->assertForbidden();
+        foreach (['check', 'install', 'rollback', 'backup'] as $operation) {
+            $this->post('/secure-control/updates/'.$operation)->assertForbidden();
+        }
+        $this->actingAs($this->user('owner'))->post('/secure-control/updates/rollback')
+            ->assertRedirect('/secure-access/user/confirm-password');
     }
 
     public function test_owner_password_login_requires_configured_two_factor_challenge(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Controllers\MailCenter\ReleaseController;
 use App\Support\ReleaseUpdater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,13 +17,23 @@ final class UpdateServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        if (config('nexvary.edition') !== 'website') {
-            return;
-        }
-
         Route::prefix(config('nexvary.admin_prefix'))
             ->middleware(['web', 'auth', 'verified', 'admin', 'throttle:admin', 'audit.admin'])
             ->group(function (): void {
+                if (config('nexvary.edition') === 'mail-center') {
+                    Route::get('/updates', [ReleaseController::class, 'index'])->name('admin.updates');
+                    foreach (['check', 'install', 'rollback', 'backup'] as $action) {
+                        $route = Route::post('/updates/'.$action, [ReleaseController::class, 'queue'])
+                            ->defaults('action', $action)->middleware('can:manage-mail-center')
+                            ->name('admin.updates.'.$action);
+                        if ($action !== 'check') {
+                            $route->middleware('password.confirm');
+                        }
+                    }
+
+                    return;
+                }
+
                 Route::get('/updates', function (Request $request, ReleaseUpdater $updater) {
                     abort_unless(in_array($request->user()?->role, ['admin', 'owner'], true), 403);
 

@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuditAdminActivity;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAppCenter;
+use App\Http\Middleware\GuardMailRelease;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'app.center' => EnsureAppCenter::class,
             'audit.admin' => AuditAdminActivity::class,
         ]);
+
+        $middleware->web(prepend: [GuardMailRelease::class]);
 
         $middleware->web(append: [
             SetLocale::class,

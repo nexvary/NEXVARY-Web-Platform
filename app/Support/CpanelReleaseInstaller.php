@@ -7,7 +7,6 @@ namespace App\Support;
 use Closure;
 use RuntimeException;
 use Throwable;
-use ZipArchive;
 
 /** Native file transaction: never overlays database, environment or uploads. */
 final class CpanelReleaseInstaller
@@ -174,13 +173,7 @@ final class CpanelReleaseInstaller
 
     private function stage(string $archive, string $stage, array $release): array
     {
-        if (! hash_equals($release['sha256'], hash_file('sha256', $archive))) {
-            throw new RuntimeException('Archive checksum mismatch.');
-        }
-        $zip = new ZipArchive;
-        if ($zip->open($archive) !== true) {
-            throw new RuntimeException('Invalid ZIP.');
-        }
+        $zip = ReleaseArchive::open($archive, $release['sha256']);
         try {
             $raw = $zip->getFromName('NEXVARY-UPDATE.json');
             if (! is_string($raw) || strlen($raw) > 4 * 1024 * 1024) {
@@ -192,51 +185,7 @@ final class CpanelReleaseInstaller
                 || ($m['migrations'] ?? true) !== false || ! is_array($m['entries'] ?? null) || count($m['entries']) > 20000) {
                 throw new RuntimeException('Incompatible release manifest.');
             }
-            $seen = [];
-            $bytes = 0;
-            $markers = 0;
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $name = $zip->getNameIndex($i);
-                if ($name === 'NEXVARY-UPDATE.json') {
-                    if (++$markers !== 1) {
-                        throw new RuntimeException('Duplicate package manifest.');
-                    }
-
-                    continue;
-                }
-                if (isset($seen[$name])) {
-                    throw new RuntimeException('Duplicate ZIP entry.');
-                }
-                $seen[$name] = true;
-                $this->target($name);
-                $hash = $m['entries'][$name] ?? '';
-                $stat = $zip->statIndex($i);
-                $zip->getExternalAttributesIndex($i, $opsys, $attributes);
-                $bytes += $stat['size'];
-                if (! preg_match('/^[a-f0-9]{64}$/D', $hash) || (($attributes >> 16) & 0170000) === 0120000
-                    || $stat['size'] > 50 * 1024 * 1024 || $bytes > 512 * 1024 * 1024) {
-                    throw new RuntimeException('Unsafe or oversized archive entry.');
-                }
-                $destination = $stage.'/'.$name;
-                $this->directory(dirname($destination));
-                $source = $zip->getStream($name);
-                $out = fopen($destination, 'wb');
-                if (! $source || ! $out) {
-                    throw new RuntimeException('Cannot stage entry.');
-                }
-                try {
-                    stream_copy_to_stream($source, $out, $stat['size'] + 1);
-                } finally {
-                    fclose($source);
-                    fclose($out);
-                }
-                if (! hash_equals($hash, hash_file('sha256', $destination))) {
-                    throw new RuntimeException('Payload hash mismatch.');
-                }
-            }
-            if (count($seen) !== count($m['entries'])) {
-                throw new RuntimeException('Missing payload entries.');
-            }
+            ReleaseArchive::extract($zip, $stage, $m['entries'], $this->target(...), 'NEXVARY-UPDATE.json');
 
             return $m;
         } finally {

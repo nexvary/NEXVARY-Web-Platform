@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ChangeOwnPasswordController;
+use App\Http\Controllers\MailCenter\ServerStatusController;
 use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\ShortLinkController;
 use App\Models\ResearchPublication;
@@ -277,6 +278,10 @@ Route::prefix(config('nexvary.admin_prefix'))
 
             return back();
         })->name('admin.safescan.update');
+
+        if (config('nexvary.edition') === 'mail-center') {
+            Route::get('/settings', ServerStatusController::class)->middleware('can:manage-mail-center')->name('admin.settings');
+        }
 
         if (config('nexvary.edition') === 'website') {
             Route::get('/updates', function (Request $request, ReleaseUpdater $updater) {

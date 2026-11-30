@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'release_root' => env('NEXVARY_MAIL_RELEASE_ROOT'),
     'staging_recipients' => env('NEXVARY_MAIL_STAGING_RECIPIENTS', ''),
 
     'oauth' => [

@@ -8,12 +8,14 @@ The standalone branch starts from draft PR #80 at `e0bfa1da3b65b4a0829724074133a
 | SA-02 | Standalone reuses the owner console, login, configured MFA, Users, Sessions, Security, SafeScan, Audit, Languages and Mail Center's contact library. Non-owners cannot access mail data. | Laravel edition test covers shared pages, owner login and one-time MFA recovery, role gates and route absence. |
 | SA-03 | Standalone selects its own private SQLite database and host-only session cookie independently of Website connection settings. | Laravel edition test checks the effective connection, including inherited `DB_URL`, and cookie configuration. Host isolation still requires bootstrap verification. |
 | SA-04 | Owners can use the standalone console in English LTR and Arabic RTL on desktop and mobile with the existing mail theme controls. | Laravel verifies the locale and page selection. Desktop and mobile browser acceptance pending. |
-| SA-05 | The signed Mail Center channel rejects Website manifests, invalid signatures, amended ZIPs, unsafe archive entries and incompatible versions. Website rejects the Mail Center format. | Pending. |
+| SA-05 | The signed Mail Center channel rejects Website manifests, invalid signatures, amended ZIPs, unsafe archive entries and incompatible versions. Website rejects the Mail Center format. | RSA signature, signed schema/inventory, unsafe path, modified archive and cross-edition rejection are covered by PHP tests. |
 | SA-06 | The owner installs B from A and rolls back to A through the shared Updates interface with reauthentication, progress and history. Non-owners cannot initiate operations. | Pending. |
 | SA-07 | A limited service serializes update operations. It recovers from interruption, migration failure, health failure and insufficient space. Application and scheduler share an operation lock and preserve delivery state. | Pending. |
 | SA-08 | Settings displays measured host, Nginx, FPM, SQLite, scheduler, TLS renewal, version, update and backup state with missing data identified. | Pending. |
 | SA-09 | A consistent private backup preserves encrypted accounts, drafts, attachments and delivery state. A separate restore with the original key passes integrity and content checks. Retention is enforced. | Pending. |
 | SA-10 | Bootstrap and A → B → A pass in an isolated equivalent of the Montreal topology before the Work handoff. A later coordinated server run verifies the actual PHP-FPM container, Nginx, TLS and scheduler. | Pending. |
+
+See the [standalone build and bootstrap runbook](STANDALONE-DEPLOYMENT.md).
 
 ## Edition configuration
 

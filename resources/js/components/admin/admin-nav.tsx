@@ -32,6 +32,8 @@ const mailGroups = [
     ['Audit', 'سجل التدقيق', 'audit', 'audit'],
   ] },
   { en: 'System', ar: 'النظام', owner: false, items: [
+    ['Updates', 'التحديثات', 'updates', 'updates'],
+    ['Server Management', 'إدارة الخادم', 'settings', 'settings'],
     ['Languages', 'اللغات', 'languages', 'languages'],
   ] },
 ];
@@ -82,6 +84,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <h2>{t(group.en, group.ar)}</h2>
       {group.items.map(([en, arabic, path, icon]) => {
         if (path === 'mail-center' && !page.props.canManageMailCenter) return null;
+        if (standalone && path === 'settings' && !page.props.canManageMailCenter) return null;
         if (path === 'redirects' && !page.props.canManageRedirects) return null;
         const href = `${prefix}/${path}`;
         return <Link key={en} href={href} onClick={close} aria-current={current === href.replace(/\/$/, '') || (path === 'mail-center' && current.startsWith(href + (standalone ? '/drafts/' : '/'))) ? 'page' : undefined}>
