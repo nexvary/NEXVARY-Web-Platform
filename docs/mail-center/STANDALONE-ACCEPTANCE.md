@@ -50,3 +50,9 @@ To repeat the browser exercise on a disposable instance, bootstrap A with the [d
 | Signed channel | The updater read the HTTPS candidate 2.0.1 using the permanent pin. The HTTPS ZIP matched its published file hash. The owner clicked Check for updates and the panel displayed 2.0.1 and its notes. A synthetic draft with no recipients was saved for later data-preservation verification. |
 | Isolated rejection | A separate network-disabled process rejected an unsigned manifest, wrong signature, modified archive, incompatible version, unsafe path, oversized manifest and a signed Website edition. No live release was switched by these exercises. |
 | Remaining panel acceptance | Owner enrollment and a fresh MFA login are required before the 2.0.0 → 2.0.1 → 2.0.0 panel cycle. This run confirmed discovery only. Concurrency and recovery were previously exercised in the lab. |
+
+### Follow-up readiness checks
+
+Before starting the panel cycle, the deployed 2.0.0 instance passed SQLite integrity checks. Its existing owner and the synthetic draft were present and the application key matched the pre-cutover backup without exposing the key. HTTPS, PHP-FPM, the updater, certificate renewal timer and the one-minute scheduler remained active. The current Security UI still offered MFA enrollment and the deployed owner row had no confirmed TOTP enrollment. The panel cycle remains awaiting a verified Owner MFA login and password confirmation. There are no linked provider accounts in this instance, so V1-11 retains its previous status.
+
+An encrypted signing-key backup was prepared for restricted SFTP delivery to the owner. Its decrypted public key matched the active pin. Transfer and verification on the owner's computer remain pending. The operating signing key and the publication channel were unchanged.
