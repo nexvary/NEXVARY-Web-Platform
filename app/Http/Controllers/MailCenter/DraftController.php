@@ -84,6 +84,9 @@ final class DraftController
             ]) ?? [],
             'contactsUrl' => route('admin.mail-center.library.index', 'contacts', absolute: false),
             'templatesUrl' => route('admin.mail-center.library.index', 'templates', absolute: false),
+            'saveTemplateUrl' => $draft && config('nexvary.edition') === 'mail-center'
+                ? route('admin.mail-center.library.index', ['kind' => 'templates', 'draft' => $draft->id], false)
+                : null,
             'templates' => MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), 'templates')->latest('id')->limit(30)->get()
                 ->map($this->templateData(...)),
             'selectedTemplate' => $template === null ? null : $this->templateData($template),

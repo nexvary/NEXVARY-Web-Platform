@@ -7,3 +7,7 @@
 | Browser editing in Arabic RTL and English LTR, mobile and accessibility | Exercise the template editor and composer with assistive technology and browser fixtures. |
 | Catalog of 100 distinct templates, search across the catalog, favorites, duplication and import/export | Pending implementation and catalog review. |
 | Account branding, autosave and client rendering across Gmail, Outlook, Apple Mail, Thunderbird and mobile | Pending implementation or provider and client evidence. |
+
+## Phase II authoring
+
+The owner can duplicate a saved template or use a saved draft to prefill a new template. Source navigation is read-only and owner-scoped. Draft prefill copies only subject, body and body format. The focused Laravel suites passed 15 tests with 402 assertions. The rich-template save and composer handoff passed on desktop and Android Chromium in a disposable HTTPS fixture. Firefox, WebKit and the rest of the catalog and designer criteria are pending.

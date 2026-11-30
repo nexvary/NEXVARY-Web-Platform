@@ -24,13 +24,14 @@ type Entry = {
   locale?: string;
   category?: string;
 };
-type Item = { id: number; entry: Entry; url: string; composeUrl: string | null };
+type Item = { id: number; entry: Entry; url: string; composeUrl: string | null; copyUrl: string | null };
 type Csv = { exportUrl: string; importUrl: string; imported: number | null; skipped: number | null };
 type Props = {
   kind: Kind;
   items: { data: Item[]; prev_page_url: string | null; next_page_url: string | null };
   categoryOptions: string[];
   richTemplates: boolean;
+  copy: { key: string; entry: Entry } | null;
   samples: TemplateSamples | null;
   createUrl: string;
   draftsUrl: string;
@@ -54,7 +55,7 @@ const categories: Record<string, [string, string]> = {
   international: ['International organization', 'مؤسسات دولية'],
 };
 
-export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, createUrl, draftsUrl, alternateUrl, csv }: Props) {
+export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, copy, createUrl, draftsUrl, alternateUrl, csv }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const contacts = kind === 'contacts';
@@ -79,7 +80,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
         <div className="mail-center__layout">
           <section className="mail-center__panel" aria-labelledby="mail-library-new">
             <h2 id="mail-library-new">{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
-            <LibraryForm key={kind} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
+            <LibraryForm key={copy?.key ?? kind} initial={copy?.entry} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
             {csv && <CsvTools csv={csv} t={t} />}
           </section>
           <section className="mail-center__panel">
@@ -89,6 +90,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
             {results.map(item => <details key={item.id}>
               <summary>{item.entry.title}{item.entry.mail_contact_email && <> · <bdi>{item.entry.mail_contact_email}</bdi></>}</summary>
               {item.composeUrl && <Link href={item.composeUrl} className="mail-center__button">{t('Compose with this template', 'اكتب رسالة بهذا القالب')}</Link>}
+              {item.copyUrl && <Link href={item.copyUrl} className="mail-center__button">{t('Duplicate template', 'استنساخ القالب')}</Link>}
               <LibraryForm kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} url={item.url} entry={item.entry} t={t} />
             </details>)}
             {(items.prev_page_url || items.next_page_url) && <nav className="mail-center__actions" aria-label={t('Library pages', 'صفحات المكتبة')}>
@@ -102,23 +104,23 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
   );
 }
 
-function LibraryForm({ kind, categoriesList, url, entry, samples, richTemplates, defaultLocale = 'en', t }: {
-  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; samples?: TemplateSamples | null; defaultLocale?: 'en' | 'ar'; t: Translate;
+function LibraryForm({ kind, categoriesList, url, entry, initial = entry, samples, richTemplates, defaultLocale = 'en', t }: {
+  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; initial?: Entry; samples?: TemplateSamples | null; defaultLocale?: 'en' | 'ar'; t: Translate;
 }) {
   const contacts = kind === 'contacts';
   const form = useForm({
-    title: entry?.title ?? '',
-    mail_contact_email: entry?.mail_contact_email ?? '',
-    group: entry?.group ?? '',
-    tags: entry?.tags ?? '',
-    mail_contact_notes: entry?.mail_contact_notes ?? '',
-    excluded: entry?.excluded ?? false,
-    consent: entry?.consent ?? 'unknown',
-    mail_subject: entry?.mail_subject ?? '',
-    mail_body: entry?.mail_body ?? '',
-    mail_body_format: entry?.mail_body_format ?? 'text',
-    locale: entry?.locale ?? defaultLocale,
-    category: entry?.category ?? 'business',
+    title: initial?.title ?? '',
+    mail_contact_email: initial?.mail_contact_email ?? '',
+    group: initial?.group ?? '',
+    tags: initial?.tags ?? '',
+    mail_contact_notes: initial?.mail_contact_notes ?? '',
+    excluded: initial?.excluded ?? false,
+    consent: initial?.consent ?? 'unknown',
+    mail_subject: initial?.mail_subject ?? '',
+    mail_body: initial?.mail_body ?? '',
+    mail_body_format: initial?.mail_body_format ?? 'text',
+    locale: initial?.locale ?? defaultLocale,
+    category: initial?.category ?? 'business',
   });
   const removal = useForm({});
   const bodyId = useId();
@@ -135,7 +137,7 @@ function LibraryForm({ kind, categoriesList, url, entry, samples, richTemplates,
   return (
     <form onSubmit={event => {
       event.preventDefault();
-      form.submit(entry ? 'put' : 'post', url, { preserveScroll: true, onSuccess: () => { if (!entry) form.reset(); } });
+      form.submit(entry ? 'put' : 'post', url, { preserveScroll: true, onSuccess: () => { if (!entry && !initial) form.reset(); } });
     }}>
       <label>{contacts ? t('Name', 'الاسم') : t('Template title', 'عنوان القالب')}
         <input required maxLength={120} value={form.data.title} onChange={event => form.setData('title', event.target.value)} />
