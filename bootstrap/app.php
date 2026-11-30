@@ -45,5 +45,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['mail_contact_email', 'mail_recipients', 'mail_cc', 'mail_bcc', 'mail_subject', 'mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview']);
+        $exceptions->dontFlash(['mail_contact_email', 'mail_recipients', 'mail_cc', 'mail_bcc', 'mail_subject', 'mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview', 'mail_folder_name']);
     })->create();

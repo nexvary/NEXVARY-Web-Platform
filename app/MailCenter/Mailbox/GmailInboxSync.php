@@ -119,8 +119,11 @@ final class GmailInboxSync
         );
     }
 
-    private function summary(PendingRequest $client, string $id): ?InboxMessage
+    public function summary(PendingRequest $client, string $id, bool $requireInbox = true): ?InboxMessage
     {
+        if (! $this->validId($id)) {
+            throw new ProviderAuthorizationFailed;
+        }
         $response = $client->get(self::BASE.'/messages/'.$id, ['format' => 'metadata']);
         if ($response->notFound()) {
             return null;
@@ -130,7 +133,7 @@ final class GmailInboxSync
         if (! is_array($labels)) {
             throw new ProviderAuthorizationFailed;
         }
-        if (! in_array('INBOX', $labels, true)) {
+        if ($requireInbox && ! in_array('INBOX', $labels, true)) {
             return null;
         }
         $timestamp = (string) ($details['internalDate'] ?? '');

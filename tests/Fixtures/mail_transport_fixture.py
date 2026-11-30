@@ -122,6 +122,7 @@ class Imap(socketserver.StreamRequestHandler):
             return
         self.wfile.write(b'N1 OK authenticated\r\n')
         writable = False
+        folder_fixture = False
         while command := self.rfile.readline(2048).strip():
             tag, action = command.split(b' ', 1)
             if action == b'LOGOUT':
@@ -131,6 +132,17 @@ class Imap(socketserver.StreamRequestHandler):
                 self.wfile.write(b'* LIST (\\HasNoChildren) "/" "INBOX"\r\n'
                                  b'* LIST (\\HasChildren) "/" "&ZeVnLIqe-"\r\n'
                                  + tag + b' OK listed\r\n')
+                continue
+            if action == b'CREATE "&ZeVnLIqe- QA"':
+                self.wfile.write(tag + b' OK created\r\n')
+                continue
+            if action == b'LIST "&ZeVnLIqe-/" "%"':
+                self.wfile.write(b'* LIST (\\HasNoChildren) "/" "&ZeVnLIqe-/QA"\r\n' + tag + b' OK listed\r\n')
+                continue
+            if action == b'EXAMINE "&ZeVnLIqe-/QA"':
+                folder_fixture = True
+                self.wfile.write(b'* 1 EXISTS\r\n* OK [UIDVALIDITY 45] mailbox id\r\n* OK [UIDNEXT 78] next uid\r\n'
+                                 + tag + b' OK [READ-ONLY] opened\r\n')
                 continue
             if action in (b'EXAMINE INBOX', b'SELECT INBOX'):
                 writable = action == b'SELECT INBOX'
@@ -143,7 +155,8 @@ class Imap(socketserver.StreamRequestHandler):
             if action == b'FETCH 1 (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID REFERENCES IN-REPLY-TO)])':
                 headers = (b'From: sender@example.test\r\nSubject: TLS inbox fixture\r\n'
                            b'Message-ID: <initial@thread.example.test>\r\n\r\n')
-                self.wfile.write(b'* 1 FETCH (UID 23 FLAGS (\\Seen) INTERNALDATE "12-Nov-2026 15:01:10 +0000" '
+                uid = b'77' if folder_fixture else b'23'
+                self.wfile.write(b'* 1 FETCH (UID ' + uid + b' FLAGS (\\Seen) INTERNALDATE "12-Nov-2026 15:01:10 +0000" '
                                  b'BODY[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID REFERENCES IN-REPLY-TO)] {' + str(len(headers)).encode() + b'}\r\n'
                                  + headers + b')\r\n' + tag + b' OK fetched\r\n')
                 continue
@@ -186,6 +199,11 @@ class Imap(socketserver.StreamRequestHandler):
                 self.wfile.write(b'* 2 FETCH (UID ' + uid + b' FLAGS () INTERNALDATE "12-Nov-2026 16:00:00 +0000" '
                                  b'BODY[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID REFERENCES IN-REPLY-TO)] {' + str(len(headers)).encode() + b'}\r\n'
                                  + headers + b')\r\n' + tag + b' OK fetched\r\n')
+                continue
+            if folder_fixture and action == b'UID FETCH 77 (UID BODY.PEEK[]<0.24576>)':
+                content = b'From: folder@example.test\r\nSubject: Nested mail\r\n\r\nNested content\r\n'
+                self.wfile.write(b'* 1 FETCH (UID 77 BODY[]<0> {' + str(len(content)).encode() + b'}\r\n'
+                                 + content + b')\r\n' + tag + b' OK fetched\r\n')
                 continue
             if action == b'UID FETCH 23 (UID BODY.PEEK[]<0.24576>)':
                 content = (b'From: sender@example.test\r\nSubject: TLS inbox fixture\r\n'

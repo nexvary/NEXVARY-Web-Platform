@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'folder_created' => 'The provider created the folder or label.',
+    'folder_create_failed' => 'The provider did not confirm creation. Reload the folder list before retrying.',
+    'folder_archive' => 'Archive',
     'mailbox_action_succeeded' => 'The provider confirmed the message change.',
     'mailbox_action_failed' => 'The provider did not confirm the message change. Synchronize the mailbox before retrying.',
     'mailbox_action_changed' => 'Another mailbox change is in progress or the connection changed. Synchronize the mailbox before retrying.',

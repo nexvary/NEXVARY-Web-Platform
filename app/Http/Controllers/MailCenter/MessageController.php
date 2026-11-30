@@ -21,7 +21,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response as DownloadResponse;
 
 final class MessageController
@@ -130,14 +129,7 @@ final class MessageController
         }
         abort_if($file === null, 404);
 
-        $fallback = preg_match('/^[ -~]+$/D', $file['name']) ? $file['name'] : 'attachment.'.$file['extension'];
-
-        return response($file['contents'], 200, [
-            'Content-Type' => 'application/octet-stream',
-            'Content-Disposition' => HeaderUtils::makeDisposition('attachment', $file['name'], $fallback),
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return InboxAttachmentResponse::make($file);
     }
 
     private function details(MessageDetailReader $reader, MailAccount $mailbox, MailMessage $message): ?array

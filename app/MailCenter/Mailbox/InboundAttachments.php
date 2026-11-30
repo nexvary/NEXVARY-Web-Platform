@@ -66,10 +66,10 @@ final class InboundAttachments
         return $files;
     }
 
-    public function download(MailAccount $account, string $remoteId, string $key): ?array
+    public function download(MailAccount $account, string $remoteId, string $key, string $imapFolder = 'INBOX'): ?array
     {
         if ($account->provider === 'custom') {
-            foreach ($this->imapFiles($this->imap->raw($account, $remoteId)) as $file) {
+            foreach ($this->imapFiles($this->imap->raw($account, $remoteId, $imapFolder)) as $file) {
                 if (hash_equals($file['key'], $key)) {
                     return $file;
                 }

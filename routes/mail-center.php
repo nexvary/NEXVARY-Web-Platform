@@ -55,6 +55,12 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::delete('/inbox/search', [InboxController::class, 'clearSearch'])->name('inbox.search.clear');
             Route::get('/inbox/{account}/folders', FoldersController::class)->whereNumber('account')
                 ->middleware('throttle:12,1')->name('inbox.folders');
+            Route::post('/inbox/{account}/folders', [FoldersController::class, 'create'])->whereNumber('account')
+                ->middleware('throttle:6,1')->name('folders.create');
+            Route::get('/inbox/{account}/folders/message', [FoldersController::class, 'message'])->whereNumber('account')
+                ->middleware('throttle:12,1')->name('folders.message');
+            Route::get('/inbox/{account}/folders/attachment/{key}', [FoldersController::class, 'attachment'])->whereNumber('account')
+                ->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1')->name('folders.attachment');
             Route::get('/inbox/messages/{message}/attachments/{key}', [MessageController::class, 'attachment'])
                 ->whereNumber('message')->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1')->name('inbox.attachment');
             Route::post('/inbox/messages/{message}/compose/{mode}', [MessageController::class, 'compose'])

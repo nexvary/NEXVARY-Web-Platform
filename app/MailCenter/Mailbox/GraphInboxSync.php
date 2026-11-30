@@ -15,7 +15,7 @@ final class GraphInboxSync
 
     private const DELTA = 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta';
 
-    private const FIELDS = 'id,from,subject,bodyPreview,isRead,receivedDateTime,conversationId,flag';
+    public const FIELDS = 'id,from,subject,bodyPreview,isRead,receivedDateTime,conversationId,flag';
 
     private const PAGE_SIZE = 25;
 
@@ -105,7 +105,7 @@ final class GraphInboxSync
         return $link;
     }
 
-    private function summary(string $id, array $item): InboxMessage
+    public function summary(string $id, array $item): InboxMessage
     {
         $received = $item['receivedDateTime'] ?? null;
         if (! is_string($received) || ! preg_match('/^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/D', $received)

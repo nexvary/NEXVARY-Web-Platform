@@ -25,7 +25,7 @@ final class ImapMailboxReader
         $imap = $this->open($account);
 
         try {
-            [$validity, $total, $next] = $this->selectInbox($imap);
+            [$validity, $total, $next] = $this->selectFolder($imap);
             $cursor = $account->imap_sync_cursor;
             if ($next !== null && ($cursor['validity'] ?? null) === $validity) {
                 $batch = $this->since($imap, $validity, $cursor['last'], $next - 1);
@@ -110,7 +110,7 @@ final class ImapMailboxReader
 
         $imap = $this->open($account);
         try {
-            [$validity] = $this->selectInbox($imap, writable: true);
+            [$validity] = $this->selectFolder($imap, writable: true);
             if ($validity !== $ids[1]) {
                 throw new ProviderAuthorizationFailed;
             }
@@ -149,11 +149,11 @@ final class ImapMailboxReader
         return ['unread' => ! in_array('\seen', $flags, true), 'starred' => in_array('\flagged', $flags, true)];
     }
 
-    public function folders(MailAccount $account): array
+    public function folders(MailAccount $account, string $reference = ''): array
     {
         $imap = $this->open($account);
         try {
-            $response = $imap->command('LIST "" "%"');
+            $response = $imap->command('LIST '.$this->quotedFolder($reference, allowEmpty: true).' "%"');
         } finally {
             $imap->close();
         }
@@ -162,23 +162,29 @@ final class ImapMailboxReader
         $literalIndex = 0;
         foreach ($response['lines'] as $line) {
             $literal = preg_match('/\{\d+\}$/D', $line) ? ($response['literals'][$literalIndex++] ?? '') : null;
-            if (! preg_match('/^\* LIST \(([^)]*)\) (?:NIL|"[^"]*") (.+)$/iD', $line, $match)) {
+            if (! preg_match('/^\* LIST \(([^)]*)\) (NIL|"(.)") (.+)$/iD', $line, $match)) {
                 continue;
             }
             $attributes = explode(' ', strtolower($match[1]));
-            $name = $literal ?? $match[2];
+            $name = $literal ?? $match[4];
             if ($literal === null && str_starts_with($name, '"') && str_ends_with($name, '"')) {
                 $name = strtr(substr($name, 1, -1), ['\\\\' => '\\', '\\"' => '"']);
             }
+            $raw = $name;
             if (mb_check_encoding($name, 'UTF7-IMAP')) {
                 $name = mb_convert_encoding($name, 'UTF-8', 'UTF7-IMAP');
             }
             $name = trim(preg_replace('/[\x00-\x1f\x7f]/', '', mb_scrub($name, 'UTF-8')) ?? '');
-            if ($name !== '') {
+            if ($name !== '' && $this->validFolder($raw)) {
+                $canBrowse = ! in_array('\noselect', $attributes, true);
+                $childReference = $match[3] !== '' && in_array('\haschildren', $attributes, true) ? $raw.$match[3] : null;
                 $folders[] = [
+                    'id' => $raw,
+                    'open' => $canBrowse,
+                    'children' => $childReference !== null && $this->validFolder($childReference) ? $childReference : null,
                     'name' => mb_substr($name, 0, 255),
                     'unread' => null,
-                    'hasChildren' => in_array('\\haschildren', $attributes, true),
+                    'hasChildren' => $childReference !== null,
                 ];
             }
         }
@@ -186,7 +192,7 @@ final class ImapMailboxReader
         return $folders;
     }
 
-    public function raw(MailAccount $account, string $remoteId): string
+    public function raw(MailAccount $account, string $remoteId, string $folder = 'INBOX'): string
     {
         if (! preg_match('/^imap:([1-9]\d{0,9}):([1-9]\d{0,9})$/D', $remoteId, $ids)) {
             throw new ProviderAuthorizationFailed;
@@ -194,7 +200,7 @@ final class ImapMailboxReader
 
         $imap = $this->open($account);
         try {
-            [$validity] = $this->selectInbox($imap);
+            [$validity] = $this->selectFolder($imap, folder: $folder);
             if ($validity !== $ids[1]) {
                 throw new ProviderAuthorizationFailed;
             }
@@ -213,6 +219,51 @@ final class ImapMailboxReader
         }
     }
 
+    public function createFolder(MailAccount $account, string $name): void
+    {
+        $folder = $this->quotedFolder(mb_convert_encoding($name, 'UTF7-IMAP', 'UTF-8'));
+        $imap = $this->open($account);
+        try {
+            $imap->command('CREATE '.$folder);
+        } finally {
+            $imap->close();
+        }
+    }
+
+    /** @return array{messages: list<InboxMessage>, limited: bool} */
+    public function folderMessages(MailAccount $account, string $folder): array
+    {
+        $imap = $this->open($account);
+        $messages = [];
+        try {
+            [$validity, $total] = $this->selectFolder($imap, folder: $folder);
+            for ($sequence = $total; $sequence > max(0, $total - self::BATCH_SIZE); $sequence--) {
+                $message = $this->summary($validity, $imap->command('FETCH '.$sequence.' '.self::SUMMARY_FIELDS));
+                if ($message !== null) {
+                    $messages[] = $message;
+                }
+            }
+        } finally {
+            $imap->close();
+        }
+
+        return ['messages' => $messages, 'limited' => $total > self::BATCH_SIZE];
+    }
+
+    private function validFolder(string $folder): bool
+    {
+        return (bool) preg_match('/^[\x20-\x7e]{1,512}$/D', $folder) && mb_check_encoding($folder, 'UTF7-IMAP');
+    }
+
+    private function quotedFolder(string $folder, bool $allowEmpty = false): string
+    {
+        if (! ($allowEmpty && $folder === '') && ! $this->validFolder($folder)) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        return '"'.addcslashes($folder, '\\\\"').'"';
+    }
+
     private function open(MailAccount $account): ImapSession
     {
         $credentials = $account->credentials;
@@ -226,9 +277,10 @@ final class ImapMailboxReader
     }
 
     /** @return array{string, int, ?int} */
-    private function selectInbox(ImapSession $imap, bool $writable = false): array
+    private function selectFolder(ImapSession $imap, bool $writable = false, string $folder = 'INBOX'): array
     {
-        $selected = implode("\n", $imap->command($writable ? 'SELECT INBOX' : 'EXAMINE INBOX')['lines']);
+        $target = $folder === 'INBOX' ? 'INBOX' : $this->quotedFolder($folder);
+        $selected = implode("\n", $imap->command(($writable ? 'SELECT ' : 'EXAMINE ').$target)['lines']);
         if (! preg_match('/^\* (\d{1,10}) EXISTS$/m', $selected, $number)
             || ! preg_match('/\[UIDVALIDITY ([1-9]\d{0,9})\]/i', $selected, $validity)) {
             throw new ProviderAuthorizationFailed;

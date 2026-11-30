@@ -21,9 +21,10 @@ type Props = {
   actionResult: { status: string; message: string } | null;
   conversation: { id: number; subject: string; sender: string; receivedAt: string; url: string }[];
   inboxUrl: string;
+  backToFolder?: boolean;
 };
 
-export default function MailCenterMessage({ message, composeActions, stateActions, actionResult, conversation, inboxUrl }: Props) {
+export default function MailCenterMessage({ message, composeActions, stateActions, actionResult, conversation, inboxUrl, backToFolder = false }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const form = useForm<{ attachment_keys: string[] }>({ attachment_keys: [] });
@@ -51,11 +52,11 @@ export default function MailCenterMessage({ message, composeActions, stateAction
       <div className="mail-center__surface">
         <header className="mail-center__header">
           <h1 dir="auto">{subject}</h1>
-          <Link className="mail-center__button" href={inboxUrl}>{t('Inbox', 'البريد الوارد')}</Link>
+          <Link className="mail-center__button" href={inboxUrl}>{backToFolder ? t('Back to folder', 'العودة إلى المجلد') : t('Inbox', 'البريد الوارد')}</Link>
         </header>
         <article className="mail-center__panel">
           <p>{t('From', 'من')} <bdi>{message.sender}</bdi></p>
-          {!message.providerAvailable && <p role="status">{t('The provider details are unavailable. Showing the saved summary.', 'تفاصيل المزود غير متاحة. يظهر الملخص المحفوظ.')}</p>}
+          {!message.providerAvailable && <p role="status">{backToFolder ? t('The provider details are unavailable.', 'تفاصيل المزود غير متاحة.') : t('The provider details are unavailable. Showing the saved summary.', 'تفاصيل المزود غير متاحة. يظهر الملخص المحفوظ.')}</p>}
           {message.providerAvailable && message.body === null && <p>{t('A readable message body is unavailable. Showing the saved summary.', 'نص الرسالة غير متاح للقراءة. يظهر الملخص المحفوظ.')}</p>}
           <div className="mail-center__message-body whitespace-pre-wrap" dir="auto">{message.body ?? message.snippet}</div>
           {message.attachments.length > 0 && <section>

@@ -78,12 +78,24 @@ $mailbox->enabled = true;
 $imap = new ImapMailboxReader($resolver);
 $folders = $imap->folders($mailbox);
 if ($folders !== [
-    ['name' => 'INBOX', 'unread' => null, 'hasChildren' => false],
-    ['name' => '日本語', 'unread' => null, 'hasChildren' => true],
+    ['id' => 'INBOX', 'open' => true, 'children' => null, 'name' => 'INBOX', 'unread' => null, 'hasChildren' => false],
+    ['id' => '&ZeVnLIqe-', 'open' => true, 'children' => '&ZeVnLIqe-/', 'name' => '日本語', 'unread' => null, 'hasChildren' => true],
 ]) {
     throw new RuntimeException('IMAP LIST could not decode the available folder names');
 }
+
 echo "PASS read-only IMAP folder listing and modified UTF-7 decoding\n";
+$nested = $imap->folders($mailbox, $folders[1]['children']);
+$nestedMessages = $imap->folderMessages($mailbox, $nested[0]['id']);
+if ($nested[0]['name'] !== '日本語/QA' || count($nestedMessages['messages']) !== 1
+    || $nestedMessages['messages'][0]->remoteId !== 'imap:45:77'
+    || ! str_contains($imap->raw($mailbox, 'imap:45:77', $nested[0]['id']), 'Nested content')) {
+    throw new RuntimeException('Could not read the named IMAP folder and its message');
+}
+echo "PASS bounded read-only navigation of nested IMAP folders and named folder messages\n";
+$imap->createFolder($mailbox, '日本語 QA');
+echo "PASS IMAP folder creation uses a quoted UTF-7 mailbox name over verified TLS\n";
+
 $batch = $imap->sync($mailbox);
 $messages = $batch->messages;
 if (count($messages) !== 1 || $messages[0]->remoteId !== 'imap:31:23'

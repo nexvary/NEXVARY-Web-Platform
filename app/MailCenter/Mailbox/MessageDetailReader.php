@@ -20,10 +20,10 @@ final class MessageDetailReader
         private readonly InboundAttachments $attachments,
     ) {}
 
-    public function read(MailAccount $account, string $remote): array
+    public function read(MailAccount $account, string $remote, string $imapFolder = 'INBOX'): array
     {
         if ($account->provider === 'custom') {
-            $raw = $this->imap->raw($account, $remote);
+            $raw = $this->imap->raw($account, $remote, $imapFolder);
 
             return ImapMessageContent::read($raw) + ['attachments' => $this->attachments->imapList($raw)];
         }
