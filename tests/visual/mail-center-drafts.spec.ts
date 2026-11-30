@@ -241,7 +241,9 @@ test('owner saves and reviews Markdown and rich text with inactive links', async
   await page.getByLabel('Message format', { exact: true }).selectOption('html');
   const rich = page.getByRole('textbox', { name: 'Message', exact: true });
   await rich.fill('رسالة');
-  await rich.press('ControlOrMeta+a');
+  // Select the fixture text before exercising the actual formatting controls.
+  await rich.selectText();
+  await expect.poll(() => rich.evaluate(element => element.ownerDocument.getSelection()?.toString())).toBe('رسالة');
   await page.getByRole('button', { name: 'Bold', exact: true }).click();
   await page.getByRole('button', { name: 'Italic', exact: true }).click();
   await page.getByRole('button', { name: 'Underline', exact: true }).click();

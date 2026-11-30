@@ -1,0 +1,54 @@
+# Mail Center V1 live acceptance
+
+The qualified application commit is `29fa672946b820b756316c9dc90a14d9796aa210`. The authorized candidate is internal version `1.0.815`. Its verified source, checksum and rollback results are recorded in the release evidence. [Candidate qualification](UPDATE-CHANNEL.md#v1-core-internal-candidate-qualification)
+
+## Owner handoff
+
+GitHub lists no environments or deployments for this repository in the current integration. The execution environment has no staging secret bindings or provider access. No staging URL, hosting resource, test mailbox or recipient has been verified for this task. The existing Coolify workflow labels its deployment as production. The repository also documents Namecheap cPanel hosting. A delegated staging resource is needed before either can be used for live acceptance. [Deployment architecture](../DEPLOYMENT-ARCHITECTURE.md) · [GitHub Environments](https://github.com/nexvary/NEXVARY-Web-Platform/settings/environments)
+
+| Service | Action for the authorized owner | Why and where |
+| --- | --- | --- |
+| Existing hosting and HTTPS | Designate an existing isolated HTTPS staging app or hosting account and grant access scoped to that resource. Provide the approved origin and deployment target. Verify a separate runtime identity, application directory, private storage, logs and database. Supply a staged owner account and complete its two-factor enrollment through the normal login path. | Enables deployment and isolation checks. Use the existing plan only if it can isolate production files and credentials completely. Any new paid resource or production DNS change requires separate approval. [Namecheap hosting dashboard](https://ap.www.namecheap.com/hosting/list) |
+| Google Workspace / Gmail | Designate an authorized test mailbox and register a staging web OAuth client with the exact Google callback. Enable Gmail API and complete applicable consent requirements. | Use `openid`, `email` and `https://www.googleapis.com/auth/gmail.modify`. Put the client ID and secret into the staging host's secret settings. [Google Cloud credentials](https://console.cloud.google.com/apis/credentials) |
+| Microsoft Entra / Outlook | Designate an authorized test mailbox and register a separate staging web app with the exact Microsoft callback and applicable delegated consent. | Use delegated `User.Read`, `Mail.ReadWrite` and `Mail.Send`, with `offline_access` for refresh. Put the client ID and secret into the staging host's secret settings. [Microsoft Entra admin center](https://entra.microsoft.com/) |
+| Custom SMTP and IMAP | Designate a test mailbox with provider-supported credentials and an approved sending domain that can be verified. Approve the SMTP and IMAP hostnames. | Enter mailbox credentials through the staging owner console. Use verified SMTP TLS on 465 or required STARTTLS on 587 and IMAP TLS on 993. Only the approved test domain is in scope for TXT proof and SPF, DKIM or DMARC inspection. |
+| Recipients and artifact storage | Approve exact test addresses, including any aliases, for all To, Cc and Bcc destinations. Designate a private durable artifact location with restricted read access and a retention policy. | Put approved addresses in `NEXVARY_MAIL_STAGING_RECIPIENTS` in the staging configuration. The candidate is currently retained in the restricted task workspace, subject to its lifetime. [Candidate retention](UPDATE-CHANNEL.md#candidate-readback-and-retention) |
+
+Use provider and hosting configuration screens or the organization's secrets manager for credentials. Start with any individually approved provider as soon as the isolated staging target and its allowed recipients are available. [Staging configuration and preflight](STAGING.md) · [Provider callbacks](PROVIDER-SETUP.md)
+
+## Staging deployment proof
+
+On the approved resource, use a clean staging installation or the approved official baseline, an independent key and host-only cookies. Verify from the hosting configuration that the staging process cannot read production databases, runtime keys, sessions or mailbox secrets. Inspect inherited database settings including `DB_URL` before connecting. Install the verified internal update and activate Mail Center explicitly through the staging owner console. Record sanitized results from `php scripts/check-mail-staging.php`, `php artisan migrate:status`, `php artisan schedule:list`, HTTPS health, staging owner login and the enabled Mail Center view. The same checks on a disposable loopback fixture are local evidence.
+
+## Provider acceptance matrices
+
+### Gmail / Google Workspace
+
+| Stage | State | Evidence or remaining work |
+| --- | --- | --- |
+| Configured and connected | **BLOCKED** | Awaiting an approved staging OAuth client, mailbox and recipient. |
+| OAuth and account operations | **LOCALLY VERIFIED** | Tests cover callback state, selected-account reconnect, disable and refresh with simulated OAuth. Live consent, actual refresh and account state are pending. [OAuth tests](../../tests/Feature/MailCenterOAuthTest.php) |
+| Send, receive and folder operations | **BLOCKED** | After authorization, verify a received copy for send, reply, reply-all and forward. Compare attachment hashes and test Inbox, read state, Archive, pagination, History resume, deduplication and provider backoff. [Inbox tests](../../tests/Feature/MailCenterInboxTest.php) · [Folder tests](../../tests/Feature/MailCenterFoldersTest.php) |
+
+### Microsoft 365 / Outlook
+
+| Stage | State | Evidence or remaining work |
+| --- | --- | --- |
+| Configured and connected | **BLOCKED** | Awaiting an approved Entra app, delegated consent, mailbox and recipient. |
+| OAuth and mailbox operations | **LOCALLY VERIFIED** | Callback, linking, refresh, Graph Delta and selected-account boundaries have simulated tests. [OAuth tests](../../tests/Feature/MailCenterOAuthTest.php) · [Inbox tests](../../tests/Feature/MailCenterInboxTest.php) |
+| Send, receive and folder operations | **BLOCKED** | Verify actual consent, refresh, received copies, reply and forward, attachment hashes, folder moves, pagination, read state, Delta resume, deduplication and Retry-After. [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) · [Folder tests](../../tests/Feature/MailCenterFoldersTest.php) |
+
+### Custom SMTP/IMAP
+
+| Stage | State | Evidence or remaining work |
+| --- | --- | --- |
+| Configured and connected | **BLOCKED** | Awaiting approved SMTP and IMAP credentials, hostnames, recipients and a verifiable sending domain. |
+| Transport and mailbox operations | **LOCALLY VERIFIED** | The isolated TLS fixture covers certificate names, authentication, UID resume, duplicate prevention, headers, attachment bytes and read-only folder browsing. [TLS integration](../../tests/Fixtures/mail-transport-integration.php) |
+| Folder capabilities | **UNSUPPORTED** | IMAP folder browsing is read-only and does not offer folder moves. Synchronized Inbox read and star flags have separate support. [Provider capabilities](PROVIDER-SETUP.md#inbox-state-and-moves) |
+| Receive, recover and verify sending domain | **BLOCKED** | Verify actual TLS logins, delivery and receipt, UID recovery, deduplication, headers, reply threading, attachments, recovery after connection or authentication failure and applicable SPF, DKIM and DMARC records. |
+
+## Common live evidence
+
+- Scheduling and cancellation are **BLOCKED** until an approved staging sender and recipient are available. Schedule two separately approved drafts. Check the intended UTC deadline and actual delivery time for one received copy. Cancel the other before its due time and reconcile the staging Outbox, scheduler log and provider mailbox after the deadline. Observe retry and ambiguous outcomes within the test plan and check that ambiguous attempts are never replayed automatically. [Local delivery tests](../../tests/Feature/MailCenterDeliveryTest.php)
+- The staging security and recipient checks are **BLOCKED** on the same target. On staging, verify owner-only access, independent sessions, CSRF, OAuth callback protections, encryption, attachment authorization, account isolation, safe rendering, confirmation and edge-log redaction. Inspect allowlist behavior for drafts, correspondence, scheduling and review after failure. Use a synthetic address excluded by the allowlist and verify denial before provider contact. [Local allowlist tests](../../tests/Feature/MailCenterStagingTest.php)
+- Record tested commit, staging environment identifier, provider, test case, observed result, evidence reference and remaining limitation. Mark Configured, Connected, Live Verified or Failed only with a corresponding observation. Keep mailbox contents, OAuth query strings, credentials and actual recipients in the approved private systems. Use synthetic case IDs, attachment digests, redacted header observations and timestamps in shared evidence.

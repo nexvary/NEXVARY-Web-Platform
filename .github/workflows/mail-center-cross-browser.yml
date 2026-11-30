@@ -1,0 +1,76 @@
+name: Mail Center cross-browser
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/mail-center-cross-browser.yml'
+      - 'playwright.mail-center.config.ts'
+      - 'app/MailCenter/**'
+      - 'app/Http/Controllers/MailCenter/**'
+      - 'resources/js/components/admin/mail-center*'
+      - 'resources/js/pages/admin/mail-center/**'
+      - 'routes/mail-center.php'
+      - 'scripts/audit-router.php'
+      - 'scripts/prepare-admin-visual-fixture.php'
+      - 'scripts/serve-audit-https.py'
+      - 'tests/Fixtures/mail-visual-provider.php'
+      - 'tests/visual/mail-center-drafts.spec.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mail-center-cross-browser-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  owner-workflow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      APP_ENV: local
+      APP_URL: https://localhost:8443
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      NEXVARY_VISUAL_TESTS: '1'
+      NEXVARY_VISUAL_MAIL_PROVIDER: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: mbstring, pdo_sqlite, sqlite3
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci && npm run build
+      - run: npx playwright install --with-deps firefox webkit
+      - name: Prepare loopback application and fixture
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --force
+          php scripts/prepare-admin-visual-fixture.php
+      - name: Run Firefox and iPhone WebKit owner flows
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq apache2
+          php -S 127.0.0.1:8000 -t public scripts/audit-router.php > /tmp/mail-cross-browser-server.log 2>&1 &
+          php_pid=$!
+          python3 scripts/serve-audit-https.py > /tmp/mail-cross-browser-tls.log 2>&1 &
+          tls_pid=$!
+          trap 'kill "$php_pid" "$tls_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if curl -kfSs https://localhost:8443/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -kfSs https://localhost:8443/health > /dev/null
+          npx playwright test --config=playwright.mail-center.config.ts

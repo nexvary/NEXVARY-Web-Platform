@@ -28,3 +28,9 @@ The update harness compared the installed database before activation, preserved 
 | --- | ---: | --- |
 | `NEXVARY-update.zip` | 26,765,147 | `c34d9e6dbeb61e91655860b62617886f41f64127305af5f6c2759ea20a7fe452` |
 | `NEXVARY-cPanel-Ready.zip` | 27,108,677 | `93f81fdaaa7d62f4f8233bd8db1b281d15cca2c292252cd89d10e649bdfcfee3` |
+
+### Candidate readback and retention
+
+The original `1.0.815` archives were present and readable. The two archive SHA-256 values and ZIP checks matched the table above. A second readback verified the update manifest identity and all 8,515 entry digests. A content-addressed copy under the private task workspace's `mail-candidate/retained/1.0.815/<update-sha256>/` includes both archives, `SHA256SUMS`, `NEXVARY-UPDATE.json`, `dependencies.json` and `provenance.json`. The bundle contains 99 installed production Composer packages. The inventory also records 369 entries from the build's npm lockfile. Inventory SHA-256 is `7c8d632d59c4f074fc3491c648345f9a9b7c3bd404f6d9302dcf10d7bbbaa849`.
+
+Retention copies use private workspace directories and files with modes `0700` and `0600` respectively. The verified copies are available within the task workspace lifetime. A durable internal storage location and its retention policy still require designation. The official tag and public update channel remain on `v1.0.814`.
