@@ -18,8 +18,8 @@ final class MessageDetailReader
 
     public function read(MailAccount $account, string $remote): array
     {
+        $provider = Provider::tryFrom($account->provider) ?? throw new ProviderAuthorizationFailed;
         $token = $this->access->token($account);
-        $provider = Provider::tryFrom($account->provider);
         $client = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(5)->timeout(12)
             ->withOptions(['progress' => static function ($total, $downloaded): void {
                 if ($total > self::MAX_RESPONSE_BYTES || $downloaded > self::MAX_RESPONSE_BYTES) {

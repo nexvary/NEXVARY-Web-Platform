@@ -18,11 +18,18 @@ final class InboxReader
 
     private const GRAPH_INBOX = 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages';
 
-    public function __construct(private readonly AccountAccess $access) {}
+    public function __construct(
+        private readonly AccountAccess $access,
+        private readonly ImapMailboxReader $imap,
+    ) {}
 
     /** @return list<InboxMessage> */
     public function latest(MailAccount $account): array
     {
+        if ($account->provider === 'custom') {
+            return $this->imap->latest($account);
+        }
+
         $token = $this->access->token($account);
         $client = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(3)->timeout(6);
         try {

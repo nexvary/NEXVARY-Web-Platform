@@ -33,11 +33,26 @@ class Smtp(socketserver.StreamRequestHandler):
 class Imap(socketserver.StreamRequestHandler):
     def handle(self):
         self.wfile.write(b'* OK qa fixture\r\n')
-        if self.rfile.readline(2048).strip() == b'N1 LOGIN "owner@example.test" "imap-fixture"':
-            self.wfile.write(b'N1 OK authenticated\r\n')
-            self.rfile.readline(2048)
-        else:
+        if self.rfile.readline(2048).strip() != b'N1 LOGIN "owner@example.test" "imap-fixture"':
             self.wfile.write(b'N1 NO bad auth\r\n')
+            return
+        self.wfile.write(b'N1 OK authenticated\r\n')
+        while command := self.rfile.readline(2048).strip():
+            tag, action = command.split(b' ', 1)
+            if action == b'LOGOUT':
+                self.wfile.write(b'* BYE closing\r\n' + tag + b' OK logged out\r\n')
+                return
+            if action == b'EXAMINE INBOX':
+                self.wfile.write(b'* 1 EXISTS\r\n* OK [UIDVALIDITY 31] mailbox id\r\n'
+                                 + tag + b' OK [READ-ONLY] opened\r\n')
+                continue
+            if action == b'FETCH 1 (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])':
+                headers = b'From: sender@example.test\r\nSubject: TLS inbox fixture\r\n\r\n'
+                self.wfile.write(b'* 1 FETCH (UID 23 FLAGS (\\Seen) INTERNALDATE "12-Nov-2026 15:01:10 +0000" '
+                                 b'BODY[HEADER.FIELDS (FROM SUBJECT)] {' + str(len(headers)).encode() + b'}\r\n'
+                                 + headers + b')\r\n' + tag + b' OK fetched\r\n')
+                continue
+            self.wfile.write(tag + b' BAD unknown command\r\n')
 
 with Server(('127.0.0.1', 465), Smtp) as smtp, Server(('127.0.0.1', 993), Imap) as imap:
     threading.Thread(target=smtp.serve_forever, daemon=True).start()

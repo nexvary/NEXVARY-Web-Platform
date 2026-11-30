@@ -8,7 +8,7 @@
 - Plain-text inbound message reading and provider header viewing, with remote content left unloaded.
 - Independent sender identities from linked accounts and a plain-text privacy preview.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
-- Custom SMTP and IMAP credential validation over TLS without sending a message.
+- Custom SMTP credential validation and read-only recent inbox imports from verified TLS IMAP connections.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.
 - Contact and template libraries, CSV round trips, and suppression checks before delivery.
 - Persistent appearance controls and licensed Fluent UI color icons.

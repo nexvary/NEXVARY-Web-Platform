@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
+use App\MailCenter\Transport\MailEndpointResolver;
 use App\Models\MailAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,7 +44,10 @@ final class MailCenterCustomAccountTest extends TestCase
             ->assertDontSee('fixture-imap');
         $this->get(route('admin.mail-center.identities.index'))
             ->assertInertia(fn (Assert $page) => $page->has('accounts', 0));
-        $this->postJson(route('admin.mail-center.inbox.sync', $account))->assertNotFound();
+        $this->mock(MailEndpointResolver::class)->shouldReceive('resolve')->with('imap.example.test')->once()->andThrow(new ProviderAuthorizationFailed);
+        $this->post(route('admin.mail-center.inbox.sync', $account))
+            ->assertRedirect(route('admin.mail-center.inbox.index', ['account' => $account->id]))
+            ->assertSessionHas('mail.inbox.result', 'failed');
     }
 
     public function test_validation_and_failed_connection_do_not_persist_or_flash_credentials(): void

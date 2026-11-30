@@ -16,7 +16,7 @@ Mocked HTTP tests cover authorization and local account storage. The Inbox can i
 
 Use the account's email address as the username. Enter the SMTP hostname and either port 465 (TLS) or 587 (required STARTTLS), and the IMAP hostname (TLS port 993). The account requires the provider's supported app password or mailbox credential for each protocol.
 
-The connection check pins a globally routable DNS address and verifies the TLS certificate against the supplied hostname. Both logins must pass before storage. At this milestone these accounts verify credentials and remain separate from the currently supported Gmail/Graph sending and inbox synchronization.
+The connection check pins a globally routable DNS address and verifies the TLS certificate against the supplied hostname. Both logins must pass before storage. A connected IMAP account can import the five most recent inbox headers and read flags. It opens the mailbox read-only and uses UIDVALIDITY and message UID to deduplicate results. SMTP delivery, IMAP body retrieval and incremental cursors are separate milestones.
 
 
 ## Disconnecting OAuth accounts

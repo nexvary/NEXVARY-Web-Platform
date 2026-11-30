@@ -90,6 +90,6 @@ final class InboxController
     private function accounts(Request $request): Builder
     {
         return MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
-            ->whereIn('provider', [Provider::Google->value, Provider::Microsoft->value]);
+            ->whereIn('provider', [Provider::Google->value, Provider::Microsoft->value, 'custom']);
     }
 }
