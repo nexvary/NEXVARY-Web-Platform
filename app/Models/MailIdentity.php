@@ -37,4 +37,12 @@ final class MailIdentity extends Model
     {
         return self::query()->whereHas('mailbox', fn (Builder $query) => $query->where('user_id', $ownerId));
     }
+
+    /** @return Builder<self> */
+    public static function availableTo(int $ownerId): Builder
+    {
+        return self::forOwner($ownerId)->where('active', true)
+            ->whereHas('mailbox', fn (Builder $mailbox) => $mailbox->where('enabled', true)->sendCapable())
+            ->orderBy('id');
+    }
 }

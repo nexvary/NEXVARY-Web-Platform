@@ -7,6 +7,7 @@ namespace App\Http\Controllers\MailCenter;
 use App\MailCenter\Composition\FormattedBody;
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
+use App\Models\MailIdentity;
 use App\Models\MailLibraryItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -94,6 +95,14 @@ final class DraftController
             'inboxUrl' => route('admin.mail-center.inbox.index', absolute: false),
             'identitiesUrl' => route('admin.mail-center.identities.index', absolute: false),
             'privacyUrl' => $draft ? route('admin.mail-center.privacy', $draft, absolute: false) : null,
+            'reviewIdentities' => $draft && config('nexvary.edition') === 'mail-center' && config('mail-center.privacy_inspector')
+                ? MailIdentity::availableTo((int) $request->user()->getAuthIdentifier())->with('mailbox:id,address')
+                    ->get()->map(fn (MailIdentity $identity): array => [
+                        'id' => $identity->id,
+                        'label' => $identity->label,
+                        'address' => $identity->mailbox->address,
+                    ])
+                : [],
             'accountsUrl' => route('admin.mail-center.accounts.index', absolute: false),
             'indexUrl' => route('admin.mail-center.index', absolute: false),
             'saveUrl' => $draft

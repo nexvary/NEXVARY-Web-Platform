@@ -29,11 +29,13 @@ type Props = {
   requeue: boolean;
   outboxUrl: string;
   attachmentInfo: { id: number; name: string; media_type: string; size: number }[];
+  attachmentWarnings: number[];
+  otherAccountReference: boolean;
   draftUrl: string;
   identitiesUrl: string;
 };
 
-export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, requeue, outboxUrl, attachmentInfo, draftUrl, identitiesUrl }: Props) {
+export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, requeue, outboxUrl, attachmentInfo, attachmentWarnings, otherAccountReference, draftUrl, identitiesUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Privacy preview', 'معاينة الخصوصية');
@@ -77,8 +79,11 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
               </dl>
               {attachmentInfo.length > 0 && <section>
                 <h3>{t('Attachment details', 'تفاصيل المرفقات')}</h3>
-                <ul>{attachmentInfo.map(file => <li key={file.id}><bdi>{file.name} · {file.media_type} · {Math.ceil(file.size / 1024)} KiB</bdi></li>)}</ul>
+                <ul>{attachmentInfo.map(file => <li key={file.id}><bdi>{file.name} · {file.media_type} · {Math.ceil(file.size / 1024)} KiB</bdi>
+                  {attachmentWarnings.includes(file.id) && <p role="status">{t('Review this filename for branding or sensitive information. Sensitive matches are masked in this preview.', 'راجع اسم الملف بحثًا عن العلامة التجارية أو المعلومات الحساسة. تُخفى القيم الحساسة المطابقة في هذه المعاينة.')}</p>}
+                </li>)}</ul>
               </section>}
+              {otherAccountReference && <p role="status">{t('The draft or signature references another linked account. Check that you intend to share this address.', 'تشير المسودة أو التوقيع إلى حساب آخر مرتبط. تأكد من أنك تقصد مشاركة هذا العنوان.')}</p>}
               {preview.flags.platformReference && <p role="status">{t('Review references to NEXVARY in the selected sender or draft.', 'راجع الإشارات إلى NEXVARY في الهوية أو المسودة.')}</p>}
               {preview.flags.credentials && <p role="status">{t('The draft or signature may contain a credential. Review it before sending.', 'قد تتضمن المسودة أو التوقيع بيانات اعتماد. راجعها قبل الإرسال.')}</p>}
               {preview.flags.identifiers && <p role="status">{t('The draft or signature may contain a personal identifier. Review it before sending.', 'قد تتضمن المسودة أو التوقيع معرّفًا شخصيًا. راجعه قبل الإرسال.')}</p>}
