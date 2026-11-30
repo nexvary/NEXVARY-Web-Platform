@@ -9,6 +9,7 @@ const RichMailBody = lazy(() => import('../../../components/admin/mail-center-ri
 
 type BodyFormat = 'text' | 'markdown' | 'html';
 type Draft = { id: number; recipients: string[] | null; recipient_groups: { cc: string[]; bcc: string[] } | null; subject: string | null; body: string | null; body_format: BodyFormat };
+type SenderIdentity = { id: number; label: string; address: string };
 type Template = { id: number; title: string; subject: string; body: string; format: BodyFormat };
 type Attachment = { id: number; name: string; size: number; url: string };
 type Summary = { id: number; subject: string | null; updatedAt: string; url: string };
@@ -30,6 +31,7 @@ type Props = {
   dashboardUrl: string;
   identitiesUrl: string;
   privacyUrl: string | null;
+  reviewIdentities: SenderIdentity[];
   saveUrl: string;
 };
 type Translate = (en: string, ar: string) => string;
@@ -38,7 +40,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -86,7 +88,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
             )}
           </section>
           <div>
-            <DraftEditor key={draft?.id ?? `new-${selectedTemplate?.id ?? 'blank'}`} draft={draft} templates={templates} selectedTemplate={selectedTemplate} saveUrl={saveUrl} privacyUrl={privacyUrl} t={t} />
+            <DraftEditor key={draft?.id ?? `new-${selectedTemplate?.id ?? 'blank'}`} draft={draft} templates={templates} selectedTemplate={selectedTemplate} saveUrl={saveUrl} privacyUrl={privacyUrl} reviewIdentities={reviewIdentities} t={t} />
             {saveTemplateUrl && <Link className="mail-center__button" href={saveTemplateUrl}>{t('Create template from saved draft', 'أنشئ قالبًا من المسودة المحفوظة')}</Link>}
             {attachmentUrl && <AttachmentPanel key={attachmentUrl} url={attachmentUrl} files={attachments} t={t} />}
           </div>
@@ -96,7 +98,8 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
   );
 }
 
-function DraftEditor({ draft, templates, selectedTemplate, saveUrl, privacyUrl, t }: { draft: Draft | null; templates: Template[]; selectedTemplate: Template | null; saveUrl: string; privacyUrl: string | null; t: Translate }) {
+function DraftEditor({ draft, templates, selectedTemplate, saveUrl, privacyUrl, reviewIdentities, t }: { draft: Draft | null; templates: Template[]; selectedTemplate: Template | null; saveUrl: string; privacyUrl: string | null; reviewIdentities: SenderIdentity[]; t: Translate }) {
+  const [reviewIdentity, setReviewIdentity] = useState('');
   const form = useForm({
     mail_recipients: draft?.recipients?.join(', ') ?? '',
     mail_cc: draft?.recipient_groups?.cc.join(', ') ?? '',
@@ -216,11 +219,17 @@ function DraftEditor({ draft, templates, selectedTemplate, saveUrl, privacyUrl, 
         </>}
         {errorList.length > 0 && <ul className="mail-center__errors" role="alert">{errorList.map((error, index) => <li key={index}>{error}</li>)}</ul>}
         {form.recentlySuccessful && <p role="status">{t('Draft saved.', 'حُفظت المسودة.')}</p>}
+        {reviewIdentities.length > 0 && <label>{t('Sender identity for review', 'هوية المرسل للمراجعة')}
+          <select value={reviewIdentity} onChange={event => setReviewIdentity(event.target.value)}>
+            <option value="">{t('Use the draft’s default sender', 'استخدم المرسل الافتراضي للمسودة')}</option>
+            {reviewIdentities.map(identity => <option key={identity.id} value={identity.id}>{identity.label} · {identity.address}</option>)}
+          </select>
+        </label>}
         <div className="mail-center__actions">
           <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || removal.processing}>
             <MailIcon name="checkmark-circle" />{form.processing ? t('Saving…', 'جارٍ الحفظ…') : t('Save draft', 'حفظ المسودة')}
           </button>
-          {privacyUrl && <Link className="mail-center__button" href={privacyUrl}>{t('Privacy preview', 'معاينة الخصوصية')}</Link>}
+          {privacyUrl && <Link className="mail-center__button" href={reviewIdentity ? `${privacyUrl}?identity=${reviewIdentity}` : privacyUrl}>{t('Privacy preview', 'معاينة الخصوصية')}</Link>}
           {draft && (
             <button className="mail-center__button mail-center__button--danger" type="button" disabled={form.processing || removal.processing} onClick={() => {
               if (window.confirm(t('Delete this draft?', 'هل تريد حذف هذه المسودة؟'))) removal.delete(saveUrl);
