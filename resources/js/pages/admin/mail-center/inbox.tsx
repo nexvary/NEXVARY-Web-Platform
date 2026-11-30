@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
@@ -35,6 +36,8 @@ export default function MailCenterInbox({ accounts, selected, read, starred, act
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Inbox', 'البريد الوارد');
   const sync = useForm({});
+  const [filtering, setFiltering] = useState(false);
+  const busy = sync.processing || filtering;
   const account = accounts.find(item => item.id === selected);
   const syncUrl = account?.syncUrl;
   const params = (criteria: { account?: number | string | null; read?: string; sort?: string; star?: boolean } = {}) => {
@@ -47,7 +50,12 @@ export default function MailCenterInbox({ accounts, selected, read, starred, act
     };
   };
   const filter = (criteria: Parameters<typeof params>[0]) => {
-    router.get(indexUrl, { ...params(criteria), ...(searchKey ? { search: searchKey } : {}) }, { preserveScroll: true });
+    router.get(indexUrl, { ...params(criteria), ...(searchKey ? { search: searchKey } : {}) }, {
+      preserveScroll: true,
+      preserveState: true,
+      onStart: () => setFiltering(true),
+      onFinish: () => setFiltering(false),
+    });
   };
   const dates = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -64,38 +72,38 @@ export default function MailCenterInbox({ accounts, selected, read, starred, act
           {accounts.length > 0 ? (
             <div className="mail-center__actions">
               <label>{t('Mailbox', 'صندوق البريد')}
-                <select value={selected ?? ''} disabled={sync.processing} onChange={event => filter({ account: event.target.value })}>
+                <select value={selected ?? ''} disabled={busy} onChange={event => filter({ account: event.target.value })}>
                   <option value="">{t('All linked accounts', 'جميع الحسابات المرتبطة')}</option>
                   {accounts.map(item => <option key={item.id} value={item.id}>{item.address}</option>)}
                 </select>
               </label>
               <label>{t('Read status', 'حالة القراءة')}
-                <select value={read} disabled={sync.processing} onChange={event => filter({ read: event.target.value })}>
+                <select value={read} disabled={busy} onChange={event => filter({ read: event.target.value })}>
                   <option value="all">{t('All messages', 'جميع الرسائل')}</option>
                   <option value="unread">{t('Unread', 'غير مقروء')}</option>
                   <option value="read">{t('Read', 'مقروء')}</option>
                 </select>
               </label>
               <label>{t('Sort messages', 'ترتيب الرسائل')}
-                <select value={sort} disabled={sync.processing} onChange={event => filter({ sort: event.target.value })}>
+                <select value={sort} disabled={busy} onChange={event => filter({ sort: event.target.value })}>
                   <option value="newest">{t('Newest first', 'الأحدث أولًا')}</option>
                   <option value="oldest">{t('Oldest first', 'الأقدم أولًا')}</option>
                 </select>
               </label>
               <label>{t('Star status', 'حالة النجمة')}
-                <select value={starred ? 'starred' : 'all'} disabled={sync.processing} onChange={event => filter({ star: event.target.value === 'starred' })}>
+                <select value={starred ? 'starred' : 'all'} disabled={busy} onChange={event => filter({ star: event.target.value === 'starred' })}>
                   <option value="all">{t('All messages', 'جميع الرسائل')}</option>
                   <option value="starred">{t('Starred only', 'المميزة بنجمة فقط')}</option>
                 </select>
               </label>
-              {syncUrl && <button type="button" className="mail-center__button mail-center__button--primary" disabled={sync.processing} onClick={() => sync.post(syncUrl)}>
+              {syncUrl && <button type="button" className="mail-center__button mail-center__button--primary" disabled={busy} onClick={() => sync.post(syncUrl)}>
                 {sync.processing ? t('Syncing…', 'جارٍ المزامنة…') : t('Sync Inbox', 'مزامنة البريد الوارد')}
               </button>}
               {account?.foldersUrl && <Link className="mail-center__button" href={account.foldersUrl}>{t('Browse folders', 'تصفّح المجلدات')}</Link>}
               {account && !syncUrl && <p>{t('This account is disabled.', 'هذا الحساب معطّل.')}</p>}
             </div>
           ) : <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>}
-          {accounts.length > 0 && <InboxSearch key={searchKey ?? 'new-search'} value={search} url={searchUrl} filters={params()} clear={() => router.delete(searchUrl + '?' + new URLSearchParams({ ...params(), search: searchKey ?? '' }).toString(), { preserveScroll: true })} t={t} />}
+          {accounts.length > 0 && <InboxSearch key={searchKey ?? 'new-search'} value={search} disabled={busy} url={searchUrl} filters={params()} clear={() => router.delete(searchUrl + '?' + new URLSearchParams({ ...params(), search: searchKey ?? '' }).toString(), { preserveScroll: true })} t={t} />}
           {actionResult && <p role={actionResult.status === 'succeeded' ? 'status' : 'alert'}>{actionResult.message}</p>}
           {searchLimited && <p role="status">{t('Only the first 1,000 messages in this order were searched. Narrow the date range or select a mailbox.', 'اقتصر البحث على أول ١٬٠٠٠ رسالة بحسب هذا الترتيب. ضيّق النطاق الزمني أو اختر صندوق بريد.')}</p>}
           {syncResult === 'succeeded' && <p role="status">{t('Inbox synchronized.', 'تمت مزامنة البريد الوارد.')}</p>}
@@ -126,8 +134,9 @@ export default function MailCenterInbox({ accounts, selected, read, starred, act
   );
 }
 
-function InboxSearch({ value, url, filters, clear, t }: {
+function InboxSearch({ value, disabled, url, filters, clear, t }: {
   value: Partial<SearchForm> | null;
+  disabled: boolean;
   url: string;
   filters: Record<string, string | number>;
   clear: () => void;
@@ -153,6 +162,7 @@ function InboxSearch({ value, url, filters, clear, t }: {
       <summary>{t('Advanced search', 'بحث متقدم')}</summary>
       <form onSubmit={event => {
         event.preventDefault();
+        if (disabled) return;
         const query = new URLSearchParams();
         Object.entries(filters).forEach(([key, current]) => query.set(key, String(current)));
         form.post(query.size ? url + '?' + query.toString() : url, { preserveScroll: true });
@@ -163,8 +173,8 @@ function InboxSearch({ value, url, filters, clear, t }: {
           {form.errors[field.key] && <small className="mail-center__errors" role="alert">{form.errors[field.key]}</small>}
         </label>)}
         <div className="mail-center__actions">
-          <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || !Object.values(form.data).some(item => item.trim())}>{t('Search synchronized messages', 'ابحث في الرسائل المتزامنة')}</button>
-          {value && <button className="mail-center__button" type="button" onClick={clear}>{t('Clear search', 'امسح البحث')}</button>}
+          <button className="mail-center__button mail-center__button--primary" type="submit" disabled={disabled || form.processing || !Object.values(form.data).some(item => item.trim())}>{t('Search synchronized messages', 'ابحث في الرسائل المتزامنة')}</button>
+          {value && <button className="mail-center__button" type="button" disabled={disabled || form.processing} onClick={clear}>{t('Clear search', 'امسح البحث')}</button>}
         </div>
       </form>
     </details>
