@@ -12,6 +12,7 @@ Routes use the configured admin prefix, followed by `/mail-center`. They use Lar
 | `GET /accounts/{provider}/callback` | Validate the flow and connect a verified account. |
 | `GET /identities`, `POST /identities`, `PUT /identities/{id}`, `DELETE /identities/{id}` | Manage sender identities tied to owner-linked addresses. |
 | `GET /drafts/{id}/privacy` | Read privacy details for a saved draft and active sender identity. |
+| `GET /outbox`, `POST /outbox/{draft}`, `DELETE /outbox/{delivery}` | List owner-confirmed messages, queue or schedule a private snapshot, and cancel queued delivery. |
 | `GET /inbox`, `POST /inbox/{account}/sync` | List persisted inbox summaries or refresh the latest summaries from a linked inbox. |
 
 The implemented OAuth and inbox providers are Google and Microsoft. The inbox endpoints never accept a remote URL from the browser. Adapters use fixed official HTTPS origins and never download resources referenced in message previews.

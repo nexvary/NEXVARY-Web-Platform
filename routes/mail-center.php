@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\MailCenter\AccountController;
+use App\Http\Controllers\MailCenter\DeliveryController;
 use App\Http\Controllers\MailCenter\DraftController;
 use App\Http\Controllers\MailCenter\IdentityController;
 use App\Http\Controllers\MailCenter\InboxController;
@@ -22,6 +23,10 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
 
         Route::middleware(RequireMailSchema::class)->group(function (): void {
             Route::get('/', [DraftController::class, 'index'])->name('index');
+            Route::get('/outbox', [DeliveryController::class, 'index'])->name('outbox.index');
+            Route::post('/outbox/{draft}', [DeliveryController::class, 'queue'])->whereNumber('draft')
+                ->middleware('throttle:10,1')->name('outbox.queue');
+            Route::delete('/outbox/{delivery}', [DeliveryController::class, 'cancel'])->whereNumber('delivery')->name('outbox.cancel');
             Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
             Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
                 ->block(50)->middleware('throttle:5,1')->name('inbox.sync');

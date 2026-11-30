@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import './mail-center.css';
 
@@ -17,11 +17,12 @@ type Props = {
   identities: { id: number; label: string }[];
   preview: Preview | null;
   previewUrl: string;
+  queueUrl: string;
   draftUrl: string;
   identitiesUrl: string;
 };
 
-export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, draftUrl, identitiesUrl }: Props) {
+export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, draftUrl, identitiesUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Privacy preview', 'معاينة الخصوصية');
@@ -56,10 +57,41 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
               {preview.flags.platformReference && <p role="status">{t('Review references to NEXVARY in the selected sender or draft.', 'راجع الإشارات إلى NEXVARY في الهوية أو المسودة.')}</p>}
               {preview.flags.credentials && <p role="status">{t('The draft or signature may contain a credential. Review it before sending.', 'قد تتضمن المسودة أو التوقيع بيانات اعتماد. راجعها قبل الإرسال.')}</p>}
               <p>{t('This preview covers the draft and chosen identity. The mail provider adds transport and authentication headers.', 'تغطي هذه المعاينة المسودة والهوية المختارة. يضيف مزود البريد ترويسات النقل والمصادقة.')}</p>
+              {selected && <DeliveryForm key={selected} url={queueUrl} identity={selected} t={t} />}
             </>
           ) : <Link className="mail-center__button" href={identitiesUrl}>{t('Set up an active sender identity', 'أعدّ هوية إرسال نشطة')}</Link>}
         </section>
       </div>
     </main>
+  );
+}
+
+
+function DeliveryForm({ url, identity, t }: { url: string; identity: number; t: (en: string, ar: string) => string }) {
+  const form = useForm({ identity, dispatch_at: '', confirm_delivery: false });
+
+  return (
+    <form onSubmit={event => {
+      event.preventDefault();
+      form.transform(data => ({
+        ...data,
+        dispatch_at: data.dispatch_at ? new Date(data.dispatch_at).toISOString().slice(0, 19) + '+00:00' : null,
+      }));
+      form.post(url);
+    }}>
+      <label>{t('Schedule for (optional, local time)', 'موعد الإرسال (اختياري، بالتوقيت المحلي)')}
+        <input type="datetime-local" value={form.data.dispatch_at} onChange={event => form.setData('dispatch_at', event.target.value)} />
+      </label>
+      <label>
+        <input className="mail-center__checkbox" type="checkbox" required checked={form.data.confirm_delivery} onChange={event => form.setData('confirm_delivery', event.target.checked)} />
+        {t(' I authorize delivery of this saved draft from the selected account.', ' أوافق على إرسال هذه المسودة المحفوظة من الحساب المختار.')}
+      </label>
+      {Object.values(form.errors).length > 0 && <ul role="alert" className="mail-center__errors">{Object.values(form.errors).map((error, index) => <li key={index}>{error}</li>)}</ul>}
+      <div className="mail-center__actions">
+        <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || !form.data.confirm_delivery}>
+          {form.data.dispatch_at ? t('Schedule delivery', 'جدولة الإرسال') : t('Queue delivery', 'إضافة إلى قائمة الإرسال')}
+        </button>
+      </div>
+    </form>
   );
 }

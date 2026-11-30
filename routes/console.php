@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\MailCenter\Delivery\DispatchOutbox;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -48,3 +49,9 @@ Artisan::command('security:audit-verify', function (): int {
 })->purpose('Verify the tamper-evident security audit chain');
 
 Schedule::command('model:prune')->daily();
+
+Artisan::command('mail-center:dispatch', function (DispatchOutbox $worker): void {
+    $worker();
+})->purpose('Dispatch owner-authorized Mail Center messages');
+
+Schedule::command('mail-center:dispatch')->everyMinute()->withoutOverlapping();

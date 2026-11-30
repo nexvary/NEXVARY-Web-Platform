@@ -25,6 +25,7 @@ final class PrivacyController
             'identities' => $identities->map(fn (MailIdentity $identity): array => ['id' => $identity->id, 'label' => $identity->label]),
             'selected' => $selected?->id,
             'preview' => $selected ? $privacy->inspect($selected, $mail) : null,
+            'queueUrl' => route('admin.mail-center.outbox.queue', $mail, false),
             'previewUrl' => route('admin.mail-center.privacy', $mail, false),
             'draftUrl' => route('admin.mail-center.drafts.edit', $mail, false),
             'identitiesUrl' => route('admin.mail-center.identities.index', absolute: false),

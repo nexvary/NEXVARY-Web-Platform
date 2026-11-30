@@ -84,7 +84,7 @@ require $argv[1].'/vendor/autoload.php';
 $app = require $argv[1].'/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $expected = $argv[2] === 'present';
-foreach (['mail_accounts', 'mail_drafts', 'mail_identities', 'mail_messages'] as $name) {
+foreach (['mail_accounts', 'mail_drafts', 'mail_identities', 'mail_messages', 'mail_deliveries'] as $name) {
     if (Illuminate\Support\Facades\Schema::hasTable($name) !== $expected) {
         exit(1);
     }

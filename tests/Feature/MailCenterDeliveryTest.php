@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\MailAccount;
+use App\Models\MailDelivery;
+use App\Models\MailDraft;
+use App\Models\MailIdentity;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+final class MailCenterDeliveryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const GMAIL_SEND = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+
+    private const GRAPH_SEND = 'https://graph.microsoft.com/v1.0/me/sendMail';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+    }
+
+    public function test_gmail_sends_the_owner_confirmed_independent_message_once_without_platform_branding(): void
+    {
+        Http::fake([self::GMAIL_SEND => Http::response(['id' => 'accepted'])]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $this->actingAs($owner)->postJson($queue, ['identity' => $identity->id])->assertUnprocessable();
+        $this->post($queue, ['identity' => $identity->id, 'confirm_delivery' => true])->assertRedirect();
+        $this->post($queue, ['identity' => $identity->id, 'confirm_delivery' => true])->assertRedirect();
+        $this->assertDatabaseCount('mail_deliveries', 1);
+        $this->assertStringNotContainsString('Private delivery', DB::table('mail_deliveries')->value('message'));
+        Http::assertNothingSent();
+
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->assertSame('accepted', MailDelivery::query()->sole()->state);
+        Http::assertSent(function (Request $request): bool {
+            $message = base64_decode(strtr($request['raw'], '-_', '+/'), true);
+            $this->assertStringContainsString('From: Independent Researcher <independent@example.test>', $message);
+            $this->assertStringContainsString('To: recipient@example.test', $message);
+            $this->assertStringContainsString('Personal signature', $message);
+            $this->assertStringNotContainsStringIgnoringCase('nexvary', $message);
+
+            return $request->url() === self::GMAIL_SEND;
+        });
+    }
+
+    public function test_delivery_can_be_scheduled_cancelled_and_rescheduled_without_dispatching_early(): void
+    {
+        Http::fake([self::GRAPH_SEND => Http::response(status: 202)]);
+        [$owner, $draft, $identity] = $this->fixtures('microsoft');
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $this->actingAs($owner)->post($queue, [
+            'identity' => $identity->id,
+            'confirm_delivery' => true,
+            'dispatch_at' => now()->addHour()->format('Y-m-d\\TH:i:sP'),
+        ])->assertSessionHasNoErrors();
+        $delivery = MailDelivery::query()->sole();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertNothingSent();
+
+        $this->delete(route('admin.mail-center.outbox.cancel', $delivery))->assertRedirect();
+        $this->assertSame('cancelled', $delivery->refresh()->state);
+        $this->travel(2)->hours();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertNothingSent();
+
+        $identity->mailbox->update(['access_expires_at' => now()->addHour()]);
+        $this->post($queue, ['identity' => $identity->id, 'confirm_delivery' => true])->assertRedirect();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::GRAPH_SEND
+            && $request['message']['from']['emailAddress']['address'] === 'independent@example.test'
+            && $request['message']['body']['contentType'] === 'Text');
+        $this->assertSame('accepted', $delivery->refresh()->state);
+    }
+
+    public function test_provider_throttling_reschedules_once_and_ambiguous_result_does_not_retry(): void
+    {
+        Http::fake([self::GMAIL_SEND => Http::sequence()->push([], 429, ['Retry-After' => '240'])->push([], 503)]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner)->post(route('admin.mail-center.outbox.queue', $draft), [
+            'identity' => $identity->id,
+            'confirm_delivery' => true,
+        ]);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $delivery = MailDelivery::query()->sole();
+        $this->assertSame('queued', $delivery->state);
+        $this->assertTrue($delivery->dispatch_at->isFuture());
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+
+        $this->travel(3)->minutes();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->travel(2)->minutes();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('deferred', $delivery->refresh()->state);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(2);
+    }
+
+    private function fixtures(string $provider): array
+    {
+        $owner = User::query()->create([
+            'name' => 'Delivery fixture',
+            'email' => 'owner-delivery@example.test',
+            'email_verified_at' => now(),
+            'password' => 'disposable-delivery-password',
+            'role' => 'owner',
+            'is_admin' => true,
+        ]);
+        $mailbox = MailAccount::query()->create([
+            'user_id' => $owner->id,
+            'provider' => $provider,
+            'remote_id_hash' => hash('sha256', 'delivery-fixture'),
+            'address' => 'independent@example.test',
+            'credentials' => ['access_token' => 'fixture-oauth'],
+            'access_expires_at' => now()->addHour(),
+        ]);
+        $identity = MailIdentity::query()->create([
+            'mail_account_id' => $mailbox->id,
+            'label' => 'Personal',
+            'display_name' => 'Independent Researcher',
+            'signature' => 'Personal signature',
+            'locale' => 'en',
+            'active' => true,
+        ]);
+        $draft = new MailDraft([
+            'recipients' => ['recipient@example.test'],
+            'subject' => 'Private delivery',
+            'body' => 'Research invitation',
+        ]);
+        $draft->user_id = $owner->id;
+        $draft->save();
+
+        return [$owner, $draft, $identity];
+    }
+}

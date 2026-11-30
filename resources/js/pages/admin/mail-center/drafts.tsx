@@ -11,6 +11,7 @@ type Props = {
   indexUrl: string;
   accountsUrl: string;
   inboxUrl: string;
+  outboxUrl: string;
   identitiesUrl: string;
   privacyUrl: string | null;
   saveUrl: string;
@@ -21,7 +22,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -36,6 +37,7 @@ export default function MailCenterDrafts({ draft, drafts, accountsUrl, identitie
         <header className="mail-center__header">
           <h1><MailIcon name="mail" />{title}</h1>
           <nav className="mail-center__actions" aria-label={t('Mail Center settings', 'إعدادات مركز البريد')}>
+            <Link className="mail-center__button" href={outboxUrl}>{t('Outbox', 'البريد الصادر')}</Link>
             <Link className="mail-center__button" href={inboxUrl}>{t('Inbox', 'البريد الوارد')}</Link>
             <Link className="mail-center__button" href={accountsUrl}>{t('Mail accounts', 'حسابات البريد')}</Link>
             <Link className="mail-center__button" href={identitiesUrl}>{t('Sender identities', 'هويات الإرسال')}</Link>
