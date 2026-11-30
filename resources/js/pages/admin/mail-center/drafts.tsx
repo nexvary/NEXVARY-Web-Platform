@@ -1,0 +1,121 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
+import { AdminNav } from '../../../components/admin/admin-nav';
+import './mail-center.css';
+
+type Draft = { id: number; recipients: string[]; subject: string | null; body: string | null };
+type Summary = { id: number; subject: string | null; updatedAt: string; url: string };
+type Props = {
+  draft: Draft | null;
+  drafts: { data: Summary[]; prev_page_url: string | null; next_page_url: string | null };
+  indexUrl: string;
+  saveUrl: string;
+};
+type Translate = (en: string, ar: string) => string;
+
+function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-circle' | 'dismiss-circle' }) {
+  return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
+}
+
+export default function MailCenterDrafts({ draft, drafts, indexUrl, saveUrl }: Props) {
+  const arabic = usePage<{ locale: string }>().props.locale === 'ar';
+  const t: Translate = (en, ar) => arabic ? ar : en;
+  const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
+  const dates = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium' });
+  const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system');
+
+  return (
+    <main className="mail-center" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
+      <Head title={title} />
+      <AdminNav active="Mail Center" />
+      <div className="mail-center__surface">
+        <header className="mail-center__header">
+          <h1><MailIcon name="mail" />{title}</h1>
+          <label>
+            {t('Appearance', 'المظهر')}
+            <select value={theme} onChange={event => {
+              const value = event.target.value;
+              if (value === 'light' || value === 'dark' || value === 'system') setTheme(value);
+            }}>
+              <option value="system">{t('System', 'النظام')}</option>
+              <option value="light">{t('Light', 'فاتح')}</option>
+              <option value="dark">{t('Dark', 'داكن')}</option>
+            </select>
+          </label>
+        </header>
+        <div className="mail-center__layout">
+          <section className="mail-center__panel" aria-labelledby="mail-drafts-title">
+            <h2 id="mail-drafts-title"><MailIcon name="document" />{t('Drafts', 'المسودات')}</h2>
+            <Link className="mail-center__button" href={indexUrl}><MailIcon name="edit" />{t('New draft', 'مسودة جديدة')}</Link>
+            {drafts.data.length ? (
+              <ul className="mail-center__drafts">
+                {drafts.data.map(item => (
+                  <li key={item.id}>
+                    <Link href={item.url} aria-current={draft?.id === item.id ? 'page' : undefined}>
+                      <span dir="auto">{item.subject || t('(No subject)', '(بلا موضوع)')}</span>
+                      <time dateTime={item.updatedAt}>{dates.format(new Date(item.updatedAt))}</time>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>{t('No drafts on this page.', 'لا توجد مسودات في هذه الصفحة.')}</p>}
+            {(drafts.prev_page_url || drafts.next_page_url) && (
+              <nav className="mail-center__actions" aria-label={t('Draft pages', 'صفحات المسودات')}>
+                {drafts.prev_page_url && <Link className="mail-center__button" href={drafts.prev_page_url}>{t('Previous', 'السابق')}</Link>}
+                {drafts.next_page_url && <Link className="mail-center__button" href={drafts.next_page_url}>{t('Next', 'التالي')}</Link>}
+              </nav>
+            )}
+          </section>
+          <DraftEditor key={draft?.id ?? 'new'} draft={draft} saveUrl={saveUrl} t={t} />
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function DraftEditor({ draft, saveUrl, t }: { draft: Draft | null; saveUrl: string; t: Translate }) {
+  const form = useForm({
+    mail_recipients: draft?.recipients.join(', ') ?? '',
+    mail_subject: draft?.subject ?? '',
+    mail_body: draft?.body ?? '',
+  });
+  const removal = useForm({});
+  const errorList = Object.values(form.errors);
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    form.transform(data => ({
+      ...data,
+      mail_recipients: data.mail_recipients.split(/[,;\n]+/).map(address => address.trim()).filter(Boolean),
+    }));
+    form.submit(draft ? 'put' : 'post', saveUrl, { preserveScroll: true });
+  };
+
+  return (
+    <section className="mail-center__panel" aria-labelledby="mail-editor-title">
+      <h2 id="mail-editor-title"><MailIcon name="edit" />{draft ? t('Edit draft', 'تعديل المسودة') : t('Compose draft', 'كتابة مسودة')}</h2>
+      <form onSubmit={save}>
+        <label htmlFor="mail-recipients">{t('Recipients', 'المستلمون')}</label>
+        <input id="mail-recipients" dir="ltr" maxLength={12750} value={form.data.mail_recipients} aria-describedby="mail-recipient-hint" onChange={event => form.setData('mail_recipients', event.target.value)} />
+        <small id="mail-recipient-hint">{t('Separate addresses with commas.', 'افصل بين العناوين بفواصل.')}</small>
+        <label htmlFor="mail-subject">{t('Subject', 'الموضوع')}</label>
+        <input id="mail-subject" dir="auto" maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} />
+        <label htmlFor="mail-body">{t('Message', 'الرسالة')}</label>
+        <textarea id="mail-body" dir="auto" rows={12} maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} />
+        {errorList.length > 0 && <ul className="mail-center__errors" role="alert">{errorList.map((error, index) => <li key={index}>{error}</li>)}</ul>}
+        {form.recentlySuccessful && <p role="status">{t('Draft saved.', 'حُفظت المسودة.')}</p>}
+        <div className="mail-center__actions">
+          <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || removal.processing}>
+            <MailIcon name="checkmark-circle" />{form.processing ? t('Saving…', 'جارٍ الحفظ…') : t('Save draft', 'حفظ المسودة')}
+          </button>
+          {draft && (
+            <button className="mail-center__button mail-center__button--danger" type="button" disabled={form.processing || removal.processing} onClick={() => {
+              if (window.confirm(t('Delete this draft?', 'هل تريد حذف هذه المسودة؟'))) removal.delete(saveUrl);
+            }}>
+              <MailIcon name="dismiss-circle" />{t('Delete draft', 'حذف المسودة')}
+            </button>
+          )}
+        </div>
+      </form>
+    </section>
+  );
+}

@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+
+test('owner can edit and delete a draft in the bilingual Mail Center', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  const subject = 'Mail Center visual fixture ' + info.project.name;
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('visual-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+
+  await page.goto('/secure-control/mail-center?lang=en');
+  const firstResponse = await page.request.get('/secure-control/mail-center');
+  expect(firstResponse.headers()['cache-control']).toContain('no-store');
+  await page.getByLabel('Recipients').fill('recipient@example.test');
+  await page.getByLabel('Subject').fill(subject);
+  await page.getByLabel('Message').fill('Draft in English');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
+
+  await page.goto(page.url() + '?lang=ar');
+  const workspace = page.getByRole('main');
+  await expect(workspace).toHaveAttribute('dir', 'rtl');
+  await page.getByLabel('المظهر').selectOption('light');
+  await expect(workspace).toHaveAttribute('data-theme', 'light');
+  await page.getByLabel('المظهر').selectOption('dark');
+  await expect(workspace).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByLabel('الرسالة')).toHaveValue('Draft in English');
+  await page.getByLabel('الرسالة').fill('مسودة بالعربية');
+  await page.getByRole('button', { name: 'حفظ المسودة' }).click();
+  await expect(page.getByRole('status')).toHaveText('حُفظت المسودة.');
+  await page.reload();
+  await expect(page.getByLabel('الرسالة')).toHaveValue('مسودة بالعربية');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'حذف المسودة' }).click();
+  await expect(page.getByRole('link', { name: new RegExp(subject) })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'كتابة مسودة' })).toBeVisible();
+});
