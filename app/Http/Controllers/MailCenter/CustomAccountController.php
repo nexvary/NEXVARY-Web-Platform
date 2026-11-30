@@ -47,6 +47,8 @@ final class CustomAccountController
                 if (strcasecmp($mailbox->credentials['imap_host'] ?? '', $settings['credentials']['imap_host']) !== 0) {
                     MailMessage::query()->where('mail_account_id', $mailbox->id)->delete();
                     $mailbox->imap_sync_cursor = null;
+                    $mailbox->last_synced_at = null;
+                    $mailbox->sync_failed = false;
                 }
                 $mailbox->fill($settings)->save();
             });

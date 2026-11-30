@@ -5,6 +5,7 @@ import './mail-center.css';
 
 type Provider = { id: string; name: string; connectUrl: string | null };
 type Account = {
+  lastSyncedAt: string | null; syncFailed: boolean;
   senderVerified: boolean; verifySenderUrl: string | null;
   id: number; provider: string; address: string; accessExpired: boolean; custom: boolean;
   enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string; disconnectUrl: string;
@@ -16,6 +17,7 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
   const t = (en: string, ar: string) => arabic ? ar : en;
   const linkForm = useForm({});
   const title = t('Mail accounts', 'حسابات البريد');
+  const syncTime = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <MailCenterPage>
@@ -57,6 +59,13 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
                 <p dir="ltr">{account.address}</p>
                 <small>{account.provider} · {!account.enabled ? t('Disabled', 'معطّل') : account.custom ? t('SMTP and IMAP logins verified', 'تم التحقق من تسجيل الدخول عبر SMTP وIMAP')
                   : account.accessExpired ? t('Access token expired', 'انتهت صلاحية رمز الوصول') : t('Connected', 'متصل')}</small>
+                <p>
+                  {account.lastSyncedAt ? <>
+                    {t('Last successful sync', 'آخر مزامنة ناجحة')}{' '}
+                    <time dateTime={account.lastSyncedAt}>{syncTime.format(new Date(account.lastSyncedAt))}</time>
+                  </> : t('No successful sync yet', 'لم تنجح أي مزامنة بعد')}
+                  {account.syncFailed && <> · {t('The latest sync failed', 'تعذرت آخر محاولة مزامنة')}</>}
+                </p>
                 {account.custom && <p>
                   {account.senderVerified ? t('Sender domain previously verified.', 'تم التحقق من نطاق المرسل سابقًا.') : t('Publish the sender verification TXT record before sending.', 'انشر سجل TXT للتحقق من المرسل قبل الإرسال.')}
                   {' '}<Link href={domainsUrl}>{t('Domain verification', 'التحقق من النطاق')}</Link>

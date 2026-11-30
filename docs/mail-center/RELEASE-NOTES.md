@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show the last successful inbox sync time and a generic failure status for each account.
 - Recover interrupted outbox claims into Deferred for owner review, without resending.
 - Owner-only inbound attachment downloads for Gmail and Microsoft Graph with MIME and size validation.
 - Safe inbound MIME text for complete supported multipart IMAP messages and HTML-only provider bodies.

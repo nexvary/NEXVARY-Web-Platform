@@ -28,11 +28,13 @@ final class AccountController
         $default = MailAccount::defaultId((int) $request->user()->getAuthIdentifier());
         $accounts = MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
             ->orderBy('provider')->orderBy('id')
-            ->get(['id', 'provider', 'address', 'access_expires_at', 'enabled', 'smtp_verified_at'])
+            ->get(['id', 'provider', 'address', 'access_expires_at', 'enabled', 'smtp_verified_at', 'last_synced_at', 'sync_failed'])
             ->map(fn (MailAccount $account): array => [
                 'id' => $account->id,
                 'provider' => Provider::tryFrom($account->provider)?->label() ?? 'SMTP / IMAP',
                 'enabled' => $account->enabled,
+                'lastSyncedAt' => $account->last_synced_at?->toIso8601String(),
+                'syncFailed' => $account->sync_failed,
                 'isDefault' => $account->getKey() === $default,
                 'enabledUrl' => route('admin.mail-center.accounts.enabled', $account, absolute: false),
                 'disconnectUrl' => route('admin.mail-center.accounts.destroy', $account, absolute: false),

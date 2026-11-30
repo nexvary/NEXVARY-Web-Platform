@@ -85,8 +85,15 @@ final class MailCenterInboxTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Prefer', 'IdType="ImmutableId"'));
         $this->assertFalse(MailMessage::query()->sole()->unread);
 
+        $successfulSync = $mailbox->refresh()->last_synced_at->toIso8601String();
+        $this->get(route('admin.mail-center.accounts.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('accounts.0.lastSyncedAt', $successfulSync)->where('accounts.0.syncFailed', false));
+
         $mailbox->update(['access_expires_at' => now()->subSecond()]);
         $this->post($sync)->assertSessionHas('mail.inbox.result', 'failed');
+        $this->get(route('admin.mail-center.accounts.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('accounts.0.lastSyncedAt', $successfulSync)->where('accounts.0.syncFailed', true)
+            ->missing('accounts.0.credentials'));
         Http::assertSentCount(1);
     }
 

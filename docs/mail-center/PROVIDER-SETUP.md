@@ -28,3 +28,5 @@ For Google, a successful revocation response is shown after the local account is
 For Outlook and Microsoft 365, disconnect removes only the application data and credentials. Use the Microsoft consent portal or the organization’s application administrator for the provider-side grant. [Microsoft work or school applications](https://myapplications.microsoft.com/) · [Microsoft personal account consent](https://account.live.com/consent/Manage)
 
 For Gmail and Microsoft Graph, Mail Center lists eligible message file attachments and offers owner-only downloads up to 2 MiB. The download uses the detected file type and excludes inline or reference attachments and unsupported types. Mail Center fetches content on demand. For IMAP attachments or other unsupported files, use the provider’s mailbox. Live provider verification is pending.
+
+From Mail accounts, check the last successful sync time and whether the most recent attempt failed. Failure text is generic and excludes credentials and provider diagnostics.

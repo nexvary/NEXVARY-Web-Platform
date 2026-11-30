@@ -59,6 +59,12 @@ final class InboxController
         try {
             $batch = $reader->sync($mailbox);
         } catch (ProviderAuthorizationFailed) {
+            $current = MailAccount::query()->whereKey($mailbox->id)->where('enabled', true);
+            if ($mailbox->provider === 'custom') {
+                $current->where('credentials', $mailbox->getRawOriginal('credentials'));
+            }
+            $current->update(['sync_failed' => true]);
+
             return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id], 303)
                 ->with('mail.inbox.result', 'failed');
         }
@@ -91,8 +97,10 @@ final class InboxController
             }
             if ($batch->imapCursor !== null) {
                 $locked->imap_sync_cursor = $batch->imapCursor;
-                $locked->save();
             }
+            $locked->last_synced_at = now();
+            $locked->sync_failed = false;
+            $locked->save();
 
             return true;
         });

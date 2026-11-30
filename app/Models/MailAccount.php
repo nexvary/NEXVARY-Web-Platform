@@ -34,6 +34,8 @@ final class MailAccount extends Model
             'enabled' => 'boolean',
             'smtp_verified_at' => 'immutable_datetime',
             'imap_sync_cursor' => 'encrypted:array',
+            'last_synced_at' => 'immutable_datetime',
+            'sync_failed' => 'boolean',
             'credentials' => 'encrypted:array',
             'access_expires_at' => 'immutable_datetime',
         ];

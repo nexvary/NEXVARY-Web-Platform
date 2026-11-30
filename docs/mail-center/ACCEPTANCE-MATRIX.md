@@ -38,6 +38,47 @@ The IMAP milestone verifies an authenticated TLS connection, read-only mailbox s
 
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
+<details>
+<summary>Repeated requirement labels (31 groups, 64 criteria)</summary>
+
+Matching text can have a different purpose in each section. For example, Gmail API capability and provider support can share evidence, while a provider integration and its logo have separate acceptance tests. The IDs below remain independent. The 39 report criteria in section 40 also remain independent of functional and release-gate evidence.
+
+| Repeated wording | Criterion IDs |
+| --- | --- |
+| Gmail API | MC-01-06, MC-07-14 |
+| Microsoft Graph API | MC-01-07, MC-07-15 |
+| Amazon SES | MC-01-08, MC-07-06 |
+| Google Workspace | MC-07-02, MC-23-10 |
+| Microsoft Outlook | MC-07-03, MC-23-11 |
+| Microsoft 365 | MC-07-04, MC-23-12 |
+| IMAP | MC-07-08, MC-07-17 |
+| Zoho Mail | MC-07-09, MC-23-16 |
+| Mailgun | MC-07-10, MC-23-17 |
+| Brevo | MC-07-11, MC-23-18 |
+| Postmark | MC-07-12, MC-23-19 |
+| Resend | MC-07-13, MC-23-20 |
+| الصور | MC-12-17, MC-16-05, MC-37-07 |
+| Inbox | MC-13-03, MC-23-24 |
+| Sent | MC-13-04, MC-23-25 |
+| Drafts | MC-13-05, MC-23-26 |
+| Outbox | MC-13-06, MC-23-27 |
+| Scheduled | MC-13-07, MC-14-15, MC-23-28 |
+| Archive | MC-13-10, MC-23-31 |
+| Spam | MC-13-11, MC-23-32 |
+| Trash | MC-13-12, MC-23-33 |
+| Contacts | MC-13-14, MC-23-29 |
+| Sender Identities | MC-13-16, MC-23-42 |
+| Settings | MC-13-17, MC-23-37 |
+| البحث المتقدم | MC-13-18, MC-17-08 |
+| Rate Limiting | MC-14-05, MC-25-12 |
+| Failed | MC-14-22, MC-30-16 |
+| لا تستخدم بيانات وهمية في الإنتاج | MC-21-17, MC-41-10 |
+| تغيير بيانات دخول المالك | MC-28-03, MC-36-16 |
+| docs/mail-center/ACCEPTANCE-MATRIX.md | MC-30-01, MC-31-12 |
+| تحقق من Remote Commit SHA | MC-32-08, MC-35-03 |
+
+</details>
+
 ## 01. الدور والمسؤولية التنفيذية
 
 
@@ -49,8 +90,8 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 
 | Scope | Verified | Total | Acceptance |
 | --- | ---: | ---: | ---: |
-| Functional product | 15 | 401 | 3.74% |
-| Overall | 24 | 913 | 2.63% |
+| Functional product | 17 | 401 | 4.24% |
+| Overall | 26 | 913 | 2.85% |
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -236,8 +277,8 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-08-14 | حذف الحساب. [§](ENGINEERING-MISSION.md#L229) | Required | VERIFIED | [Disconnect controller](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php), [Browser test](../../tests/visual/mail-center-drafts.spec.ts) | An owner can delete a disabled linked account after password confirmation. | Provider grant revocation is tracked separately in MC-08-15. |
 | MC-08-15 | إلغاء التفويض. [§](ENGINEERING-MISSION.md#L230) | Required | IN PROGRESS | [Disconnect](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) and [Google revocation](../../app/MailCenter/Providers/AccountRevoker.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php) | Ownership, confirmation, safe local removal and mocked Google revoke tested | Live Google revoke and provider-side Microsoft consent removal still need verification. |
 | MC-08-16 | مراقبة حدود الإرسال. [§](ENGINEERING-MISSION.md#L231) | Required | NOT STARTED | — | — | — | — |
-| MC-08-17 | مراقبة أخطاء المزامنة. [§](ENGINEERING-MISSION.md#L232) | Required | NOT STARTED | — | — | — | — |
-| MC-08-18 | عرض آخر وقت للمزامنة. [§](ENGINEERING-MISSION.md#L233) | Required | NOT STARTED | — | — | — | — |
+| MC-08-17 | مراقبة أخطاء المزامنة. [§](ENGINEERING-MISSION.md#L232) | Required | VERIFIED | [Sync handler](../../app/Http/Controllers/MailCenter/InboxController.php), [Accounts page](../../resources/js/pages/admin/mail-center/accounts.tsx) | [Inbox tests](../../tests/Feature/MailCenterInboxTest.php) | Accounts show the latest sync failure as a generic status and preserve the last successful sync time. | — |
+| MC-08-18 | عرض آخر وقت للمزامنة. [§](ENGINEERING-MISSION.md#L233) | Required | VERIFIED | [Sync handler](../../app/Http/Controllers/MailCenter/InboxController.php), [Accounts page](../../resources/js/pages/admin/mail-center/accounts.tsx) | [Inbox tests](../../tests/Feature/MailCenterInboxTest.php) | Accounts show the latest sync failure as a generic status and preserve the last successful sync time. | — |
 | MC-08-19 | يجب تشفير كلمات المرور وAccess Tokens وRefresh Tokens وأسرار الخدمات. [§](ENGINEERING-MISSION.md#L235) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-08-20 | لا تعرض الأسرار داخل واجهة المستخدم أو سجلات النظام. [§](ENGINEERING-MISSION.md#L237) | Required | NOT STARTED | — | — | — | — |
 
