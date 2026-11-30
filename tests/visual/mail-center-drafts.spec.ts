@@ -95,6 +95,7 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await expect(page).toHaveURL(/\/inbox\?account=\d+$/);
   await expect(page.getByRole('heading', { name: 'Inbox', level: 1, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Isolated inbox message', exact: true }).click();
+  await expect(page).toHaveURL(/\/inbox\/messages\/\d+$/);
   await expect(page.getByRole('heading', { name: 'Isolated inbox message', level: 1, exact: true })).toBeVisible();
   await expect(page.getByText('<img src="https://example.test/blocked-pixel">')).toBeVisible();
   await expect(page.locator('img[src="https://example.test/blocked-pixel"]')).toHaveCount(0);
@@ -259,14 +260,24 @@ test('owner saves and reviews Markdown and rich text with inactive links', async
   await page.getByLabel('Link URL').fill('https://example.test/reference');
   await page.getByRole('button', { name: 'Insert link' }).click();
   await expect(rich.locator('a')).toHaveAttribute('href', 'https://example.test/reference');
-  await rich.press('ControlOrMeta+End');
-  await rich.press('Enter');
+  await rich.focus();
   await rich.evaluate(element => {
+    const paragraph = element.querySelector('p');
+    if (!paragraph) throw new Error('Missing editor paragraph');
+    const selection = element.ownerDocument.getSelection();
+    selection?.collapse(paragraph, paragraph.childNodes.length);
+  });
+  await rich.press('Enter');
+  await expect(rich.locator('p')).toHaveCount(2);
+  const pasteHandled = await rich.evaluate(element => {
     const data = new DataTransfer();
     data.setData('text/plain', ' clipboard text');
     data.setData('text/html', '<img src="https://example.test/clipboard-image" alt="clipboard markup">');
-    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: data });
+    return !element.dispatchEvent(paste);
   });
+  expect(pasteHandled).toBe(true);
   await expect(rich).toContainText('clipboard text');
   await expect(rich.locator('img')).toHaveCount(0);
   await page.getByRole('button', { name: 'Save draft' }).click();
