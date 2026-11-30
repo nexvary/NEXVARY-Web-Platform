@@ -40,7 +40,7 @@ final class MessageDetailReader
             $response = match ($provider) {
                 Provider::Google => $client->get('https://gmail.googleapis.com/gmail/v1/users/me/messages/'.rawurlencode($remote), [
                     'format' => 'full',
-                    'fields' => 'payload',
+                    'fields' => 'payload,threadId',
                 ]),
                 Provider::Microsoft => $client->withHeaders(['Prefer' => 'outlook.body-content-type="text", IdType="ImmutableId"'])
                     ->get('https://graph.microsoft.com/v1.0/me/messages/'.rawurlencode($remote), [
@@ -62,6 +62,7 @@ final class MessageDetailReader
             return [
                 'body' => $this->bodyPart($payload, 'text/plain') ?? $this->bodyPart($payload, 'text/html'),
                 'headers' => $this->headers((array) ($payload['headers'] ?? [])),
+                'threadId' => $data['threadId'] ?? null,
                 'attachments' => $this->attachments->list($account, $remote, $payload),
             ];
         }

@@ -101,6 +101,7 @@ final class DeliveryController
             'bcc' => $bcc,
             'subject' => $draft->subject,
             'body' => $body,
+            ...($draft->reply_context === null ? [] : ['replyContext' => $draft->reply_context]),
             ...($html === null ? [] : ['htmlBody' => $format->appendSignature($html, $identity->signature)]),
             'attachments' => $attachments->map(fn (MailAttachment $file): array => [
                 'name' => $file->name,

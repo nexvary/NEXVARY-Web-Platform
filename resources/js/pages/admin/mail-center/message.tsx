@@ -1,7 +1,9 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
+
+type ComposeMode = 'reply' | 'reply-all' | 'forward';
 
 type Props = {
   message: {
@@ -9,17 +11,25 @@ type Props = {
     sender: string;
     snippet: string;
     body: string | null;
-    attachments: { name: string; size: number; url: string }[];
+    attachments: { key: string; name: string; size: number; url: string }[];
     headers: { name: string; value: string }[];
     providerAvailable: boolean;
   };
+  composeActions: Partial<Record<ComposeMode, string>>;
   conversation: { id: number; subject: string; sender: string; receivedAt: string; url: string }[];
   inboxUrl: string;
 };
 
-export default function MailCenterMessage({ message, conversation, inboxUrl }: Props) {
+export default function MailCenterMessage({ message, composeActions, conversation, inboxUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
+  const form = useForm<{ attachment_keys: string[] }>({ attachment_keys: [] });
+  const error = usePage<{ errors: { compose?: string } }>().props.errors.compose;
+  const name: Record<ComposeMode, string> = {
+    reply: t('Reply', 'رد'),
+    'reply-all': t('Reply all', 'رد على الجميع'),
+    forward: t('Forward', 'إعادة توجيه'),
+  };
   const subject = message.subject || t('(No subject)', '(بلا موضوع)');
   const timestamps = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -46,6 +56,21 @@ export default function MailCenterMessage({ message, conversation, inboxUrl }: P
               </li>)}
             </ul>
           </section>}
+          {Object.keys(composeActions).length > 0 && <div>
+            <div className="mail-center__actions" role="group" aria-label={t('Compose from message', 'إنشاء مسودة من الرسالة')}>
+              {(Object.keys(name) as ComposeMode[]).map(mode => {
+                const url = composeActions[mode];
+                return url && <button key={mode} type="button" className="mail-center__button" disabled={form.processing} onClick={() => form.post(url)}>
+                  {name[mode]}
+                </button>;
+              })}
+            </div>
+            {composeActions.forward && message.attachments.length > 0 && <label>
+              <input className="mail-center__checkbox" type="checkbox" disabled={form.processing} checked={form.data.attachment_keys.length > 0} onChange={event => form.setData('attachment_keys', event.target.checked ? message.attachments.map(file => file.key) : [])} />
+              {' '}{t('Include the listed attachments when forwarding', 'أدرج المرفقات المعروضة عند إعادة التوجيه')}
+            </label>}
+            {error && <p role="alert" className="mail-center__errors">{error}</p>}
+          </div>}
           <details>
             <summary>{t('Provider message headers', 'ترويسات الرسالة من المزود')}</summary>
             {message.headers.length ? <dl className="mail-center__preview">

@@ -253,6 +253,10 @@ foreach ([465, 587] as $index => $port) {
     $message = $delivery->message;
     if ($port === 587) {
         $message['htmlBody'] = '<p><strong>Safe mail</strong></p>';
+        $message['replyContext'] = [
+            'messageId' => 'fixture-child@thread.example.test',
+            'references' => ['fixture-root@thread.example.test', 'fixture-child@thread.example.test'],
+        ];
     }
     $delivery->update(['state' => 'queued', 'message' => $message]);
     $dispatch();
@@ -261,4 +265,4 @@ foreach ([465, 587] as $index => $port) {
         throw new RuntimeException('SMTP acceptance or single SMTP transaction mismatch');
     }
 }
-echo "PASS real SMTP dispatch on ports 465 and 587, explicit envelope recipients, private Bcc, Reply-To, plain and formatted bodies, and MIME attachment\n";
+echo "PASS real SMTP dispatch on ports 465 and 587, explicit envelope recipients, private Bcc, Reply-To, plain and formatted bodies, reply references, and MIME attachment\n";

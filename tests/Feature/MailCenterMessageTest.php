@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\MailAccount;
+use App\Models\MailDraft;
+use App\Models\MailIdentity;
 use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -193,6 +196,163 @@ final class MailCenterMessageTest extends TestCase
             ->missing('conversation.0.thread_key'))
             ->assertDontSee('Other owner secret')->assertDontSee('Other mailbox secret')->assertDontSee($thread);
         Http::assertNothingSent();
+    }
+
+    public function test_reply_all_prefills_public_recipients_and_dispatches_into_the_authorized_gmail_thread(): void
+    {
+        [$owner, $message] = $this->fixture('reply-all', 'google');
+        [$other] = $this->fixture('foreign', 'google');
+        $identity = $this->identity($message);
+        MailAccount::query()->create([
+            'user_id' => $owner->id, 'provider' => 'google', 'address' => 'second-owned@example.test',
+            'remote_id_hash' => hash('sha256', 'other-owned-address'), 'credentials' => [],
+        ]);
+        $reader = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/reply-all';
+        $send = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+        Http::fake([
+            $reader.'?*' => Http::response([
+                'threadId' => 'fixturethread',
+                'payload' => ['mimeType' => 'text/plain', 'body' => ['data' => base64_encode("Original\r\nSecond line")], 'headers' => [
+                    ['name' => 'From', 'value' => 'sender@example.test'],
+                    ['name' => 'Reply-To', 'value' => '"Last, First" <replies@example.test>'],
+                    ['name' => 'To', 'value' => strtoupper($owner->email).', second-owned@example.test, reviewer@example.test'],
+                    ['name' => 'Cc', 'value' => "Reviewer <REVIEWER@example.test>,\r\n\tcopy@example.test"],
+                    ['name' => 'Bcc', 'value' => 'blind@example.test'],
+                    ['name' => 'Message-ID', 'value' => '<parent@conversation.test>'],
+                    ['name' => 'References', 'value' => '<root@conversation.test> <parent@conversation.test>'],
+                ]],
+            ]),
+            $send => Http::response(['id' => 'sent']),
+        ]);
+        $url = route('admin.mail-center.inbox.compose', [$message, 'reply-all']);
+        $this->actingAs($other)->post($url)->assertNotFound();
+        Http::assertNothingSent();
+        $this->actingAs($owner)->get(route('admin.mail-center.inbox.message', $message))
+            ->assertInertia(fn (Assert $page) => $page->where('composeActions.reply-all', route('admin.mail-center.inbox.compose', [$message, 'reply-all'], false)));
+        $this->post($url)->assertRedirect();
+        $draft = MailDraft::query()->sole();
+        $this->assertSame('Re: Read message', $draft->subject);
+        $this->assertSame("\n\n> Original\n> Second line", $draft->body);
+        $this->assertSame(['replies@example.test', 'reviewer@example.test'], $draft->recipients);
+        $this->assertSame(['cc' => ['copy@example.test'], 'bcc' => []], $draft->recipient_groups);
+        $this->assertStringNotContainsString('fixturethread', DB::table('mail_drafts')->value('reply_context'));
+        $this->assertDatabaseCount('mail_deliveries', 0);
+        $this->confirm($draft, $identity);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSent(function (Request $request) use ($send): bool {
+            if ($request->url() !== $send) {
+                return false;
+            }
+            $mime = base64_decode(strtr($request['raw'], '-_', '+/'), true);
+            $this->assertSame('fixturethread', $request['threadId']);
+            $this->assertStringContainsString('In-Reply-To: <parent@conversation.test>', $mime);
+            $this->assertStringContainsString('References: <root@conversation.test> <parent@conversation.test>', $mime);
+            $this->assertStringNotContainsString('blind@example.test', $mime);
+
+            return true;
+        });
+    }
+
+    public function test_graph_reply_uses_mime_references_and_forward_only_copies_opted_in_validated_files(): void
+    {
+        [$owner, $message] = $this->fixture('reply-forward', 'microsoft');
+        $identity = $this->identity($message);
+        $base = 'https://graph.microsoft.com/v1.0/me/messages/reply-forward';
+        $send = 'https://graph.microsoft.com/v1.0/me/sendMail';
+        $notes = 'This is a forwardable text file.';
+        Http::fake([
+            $base.'?*' => Http::response([
+                'body' => ['contentType' => 'html', 'content' => '<p>Forwarded plaintext</p><img src="https://example.test/pixel">'],
+                'hasAttachments' => true,
+                'internetMessageHeaders' => [
+                    ['name' => 'From', 'value' => 'reply-sender@example.test'],
+                    ['name' => 'Message-ID', 'value' => '<graph-parent@conversation.test>'],
+                ],
+            ]),
+            $base.'/attachments?*' => Http::response(['value' => [
+                ['@odata.type' => '#microsoft.graph.fileAttachment', 'id' => 'notes', 'name' => 'notes.txt', 'size' => strlen($notes), 'isInline' => false],
+            ]]),
+            $base.'/attachments/notes/$value' => Http::sequence()->push($notes)->push(str_repeat('x', strlen($notes) + 1)),
+            $send => Http::response(status: 202),
+        ]);
+        $this->actingAs($owner)->post(route('admin.mail-center.inbox.compose', [$message, 'reply']))->assertRedirect();
+        $draft = MailDraft::query()->sole();
+        $this->assertSame(['reply-sender@example.test'], $draft->recipients);
+        $this->confirm($draft, $identity);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSent(function (Request $request) use ($send): bool {
+            if ($request->url() !== $send) {
+                return false;
+            }
+            $this->assertTrue($request->hasHeader('Content-Type', 'text/plain'));
+            $mime = base64_decode($request->body(), true);
+            $this->assertStringContainsString('In-Reply-To: <graph-parent@conversation.test>', $mime);
+            $this->assertStringContainsString('References: <graph-parent@conversation.test>', $mime);
+
+            return true;
+        });
+
+        $forward = route('admin.mail-center.inbox.compose', [$message, 'forward']);
+        $this->post($forward)->assertRedirect();
+        $textOnly = MailDraft::query()->latest('id')->firstOrFail();
+        $this->assertSame('Fwd: Read message', $textOnly->subject);
+        $this->assertSame([], $textOnly->recipients);
+        $this->assertNull($textOnly->reply_context);
+        $this->assertStringContainsString('Forwarded plaintext', $textOnly->body);
+        $this->assertStringNotContainsString('example.test/pixel', $textOnly->body);
+        $this->assertSame(0, $textOnly->attachments()->count());
+        $this->postJson($forward, ['attachment_keys' => [hash('sha256', 'not-listed')]])->assertUnprocessable()->assertJsonValidationErrors('compose');
+        $this->post($forward, ['attachment_keys' => [hash('sha256', 'notes')]])->assertRedirect();
+        $withFile = MailDraft::query()->latest('id')->firstOrFail()->attachments()->sole();
+        $this->assertSame($notes, base64_decode($withFile->contents, true));
+        $this->assertSame('text/plain', $withFile->media_type);
+        $this->assertStringNotContainsString($withFile->contents, DB::table('mail_attachments')->value('contents'));
+        $this->postJson($forward, ['attachment_keys' => [hash('sha256', 'notes')]])->assertUnprocessable()->assertJsonValidationErrors('compose');
+        $this->assertDatabaseCount('mail_drafts', 3);
+        $this->assertDatabaseCount('mail_deliveries', 1);
+    }
+
+    public function test_ambiguous_recipient_headers_are_rejected_and_cached_reply_requires_a_safe_sender(): void
+    {
+        [$owner, $message] = $this->fixture('ambiguous', 'google');
+        $endpoint = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/ambiguous';
+        Http::fake([
+            $endpoint.'?*' => Http::response(['payload' => ['headers' => [
+                ['name' => 'Reply-To', 'value' => 'valid@example.test'],
+                ['name' => 'Reply-To', 'value' => 'another@example.test'],
+            ]]]),
+        ]);
+        $reply = route('admin.mail-center.inbox.compose', [$message, 'reply']);
+        $this->actingAs($owner)->postJson($reply)->assertUnprocessable()->assertJsonValidationErrors('compose');
+        $this->assertDatabaseCount('mail_drafts', 0);
+
+        $message->update(['remote_id' => null, 'sender' => "sender@example.test\r\nBcc: unsafe@example.test"]);
+        $this->postJson($reply)->assertUnprocessable();
+        $this->assertDatabaseCount('mail_drafts', 0);
+        $message->update(['sender' => 'cached@example.test']);
+        $this->post($reply)->assertRedirect();
+        $draft = MailDraft::query()->sole();
+        $this->assertSame(['cached@example.test'], $draft->recipients);
+        $this->assertNull($draft->body);
+        $this->assertNull($draft->reply_context);
+        Http::assertSentCount(1);
+    }
+
+    private function identity(MailMessage $message): MailIdentity
+    {
+        return MailIdentity::query()->create([
+            'mail_account_id' => $message->mail_account_id, 'label' => 'Correspondence', 'locale' => 'en', 'active' => true,
+        ]);
+    }
+
+    private function confirm(MailDraft $draft, MailIdentity $identity): void
+    {
+        $preview = $this->get(route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => $identity->id]));
+        $preview->assertInertia(fn (Assert $page) => $page->where('preview.threadedReply', true));
+        $this->post(route('admin.mail-center.outbox.queue', $draft), [
+            'identity' => $identity->id, 'confirm_delivery' => true,
+            'delivery_token' => $preview->inertiaProps('deliveryToken'),
+        ])->assertSessionHasNoErrors();
     }
 
     private function fixture(string $remoteId, string $provider): array

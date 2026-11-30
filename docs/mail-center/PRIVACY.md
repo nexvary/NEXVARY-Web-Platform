@@ -22,3 +22,9 @@ Gmail and SMTP receive mail with both plain and HTML MIME parts. Microsoft Graph
 ## Inbox search
 
 Search combines sender, subject and synchronized preview text with account, read state and inclusive UTC date filters. The browser submits terms in a request body. Pagination uses an opaque key. The server keeps the latest criteria encrypted in the owner session, usable for 15 minutes. Clearing the search removes those criteria. Searching reads up to 1,000 candidates in the chosen order, with a visible notice if it reaches the limit. It does not query a provider or create a plaintext index.
+
+## Replying and forwarding
+
+Reply and Reply all create editable drafts. Reply-To takes precedence when present. Reply all uses the original To and Cc, removes duplicates and linked owner addresses, and leaves Bcc empty. Ambiguous or unsupported recipient headers prevent automatic recipient selection. From a cached summary, Reply can use a valid saved sender address with an empty message body.
+
+Forward creates a draft with no recipient and includes the readable original text. Choose whether to copy the listed attachments. The operation checks each selected file and the combined 2 MiB limit before storing the draft. When a selected file cannot be checked or copied, open the original and choose the files again. A reply with usable message identifiers stores its references encrypted and binds them to the delivery confirmation. Gmail receives its thread ID only from the linked source mailbox with a matching reply subject. Microsoft Graph and SMTP receive standard MIME reply headers. Live OAuth mailbox behavior requires staging verification.

@@ -275,3 +275,21 @@ test('owner can reuse a formatted template as an editable draft', async ({ page 
   await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
   await expect(page.getByLabel('Message', { exact: true })).toHaveValue('**Edited draft**');
 });
+
+
+test('owner opens an editable reply from a cached inbox message', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-correspondence-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center/inbox?lang=en');
+  await page.getByRole('link', { name: 'Isolated inbox message', exact: true }).click();
+  await page.getByRole('button', { name: 'Reply', exact: true }).click();
+  await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
+  await expect(page.getByLabel('Recipients', { exact: true })).toHaveValue('sender@example.test');
+  await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Re: Isolated inbox message');
+  await expect(page.getByLabel('BCC', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('');
+});

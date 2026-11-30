@@ -57,6 +57,9 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->middleware('throttle:12,1')->name('inbox.folders');
             Route::get('/inbox/messages/{message}/attachments/{key}', [MessageController::class, 'attachment'])
                 ->whereNumber('message')->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1')->name('inbox.attachment');
+            Route::post('/inbox/messages/{message}/compose/{mode}', [MessageController::class, 'compose'])
+                ->whereNumber('message')->whereIn('mode', ['reply', 'reply-all', 'forward'])
+                ->middleware('throttle:10,1')->name('inbox.compose');
             Route::get('/inbox/messages/{message}', [MessageController::class, 'show'])->whereNumber('message')->name('inbox.message');
             Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
                 ->block(50)->middleware('throttle:5,1')->name('inbox.sync');

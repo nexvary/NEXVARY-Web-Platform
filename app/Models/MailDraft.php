@@ -17,7 +17,7 @@ final class MailDraft extends Model
 
     protected $attributes = ['body_format' => self::PLAIN_TEXT];
 
-    protected $fillable = ['recipients', 'recipient_groups', 'subject', 'body', 'body_format'];
+    protected $fillable = ['recipients', 'recipient_groups', 'subject', 'body', 'body_format', 'reply_context'];
 
     public function attachments(): HasMany
     {
@@ -31,6 +31,7 @@ final class MailDraft extends Model
             'recipient_groups' => 'encrypted:array',
             'subject' => 'encrypted',
             'body' => 'encrypted',
+            'reply_context' => 'encrypted:array',
         ];
     }
 }

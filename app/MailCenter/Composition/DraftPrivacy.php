@@ -50,6 +50,7 @@ final class DraftPrivacy
             'from' => $from,
             'displayName' => $identity->display_name,
             'replyTo' => $replyTo,
+            'threadedReply' => $draft->reply_context !== null,
             'recipients' => $draft->recipients ?? [],
             'cc' => $draft->recipient_groups['cc'] ?? [],
             'bcc' => $draft->recipient_groups['bcc'] ?? [],
@@ -86,6 +87,7 @@ final class DraftPrivacy
             $draft->body,
             $draft->body_format,
             $attachmentIds,
+            ...($draft->reply_context === null ? [] : [$draft->reply_context]),
         ], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }
 

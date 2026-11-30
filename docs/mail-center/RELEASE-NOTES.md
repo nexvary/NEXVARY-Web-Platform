@@ -17,6 +17,7 @@
 - Gmail and Microsoft linking, access refresh, and recent inbox summary imports.
 - Plain-text inbound message reading and provider header viewing, with remote content left unloaded.
 - Independent sender identities from linked accounts.
+- Owner-scoped reply, reply-all and forward drafts. Replies preserve validated conversation references, and forward can copy explicitly selected supported attachments.
 - Optional formatted email with Markdown editing controls, safe links, bilingual preview, and a plain-text MIME alternative for Gmail and SMTP.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP delivery with owner-confirmed DNS domain verification, authenticated TLS on ports 465 and 587, and private Bcc handling.

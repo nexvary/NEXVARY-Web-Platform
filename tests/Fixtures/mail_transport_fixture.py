@@ -63,7 +63,11 @@ class Smtp(socketserver.StreamRequestHandler):
                     and part.get_content().strip() == 'Plain text email' for part in parts)
                 html = [part.get_content().strip() for part in parts if part.get_content_type() == 'text/html']
                 layout_matches = html == (['<p><strong>Safe mail</strong></p>'] if formatted else [])
-                if (body_matches and layout_matches
+                reply_matches = (
+                    message['In-Reply-To'] == '<fixture-child@thread.example.test>'
+                    and message['References'] == '<fixture-root@thread.example.test> <fixture-child@thread.example.test>'
+                ) if formatted else message['In-Reply-To'] is None
+                if (body_matches and layout_matches and reply_matches
                     and sender == b'MAIL FROM:<owner@example.test>' and recipients == expected_recipients
                     and b'From: Fixture Sender <owner@example.test>' in body
                     and b'Reply-To: reply@example.test' in body

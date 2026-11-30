@@ -87,22 +87,69 @@ final class InboundAttachments
             if (! hash_equals(hash('sha256', $part['id']), $key)) {
                 continue;
             }
-            $id = rawurlencode($part['id']);
-            if ($account->provider === 'google') {
-                $data = $this->request($client, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/'.$message.'/attachments/'.$id)->json('data');
-                $contents = is_string($data) ? base64_decode(strtr($data, '-_', '+/'), true) : false;
-            } else {
-                $contents = $this->request($client->accept('application/octet-stream'), 'https://graph.microsoft.com/v1.0/me/messages/'.$message.'/attachments/'.$id.'/$value')->body();
-            }
 
-            if (! is_string($contents) || strlen($contents) !== $part['size']) {
-                return null;
-            }
-
-            return $this->validatedFile($part['name'], $contents);
+            return $this->file($client, $account->provider, $message, $part);
         }
 
         return null;
+    }
+
+    /**
+     * @param  list<array{key: string, name: string, size: int}>  $listed
+     * @return list<array{name: string, media_type: string, size: int, contents: string}>
+     */
+    public function forwardFiles(MailAccount $account, string $remoteId, array $listed): array
+    {
+        if ($listed === []) {
+            return [];
+        }
+        if (count($listed) > MailAttachment::MAX_COUNT || array_sum(array_column($listed, 'size')) > self::MAX_BYTES) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        $message = rawurlencode($remoteId);
+        if ($account->provider === 'custom') {
+            $available = array_column($this->imapFiles($this->imap->raw($account, $remoteId)), null, 'key');
+            $read = static fn (string $key): ?array => $available[$key] ?? null;
+        } else {
+            $client = $this->client($account);
+            $available = [];
+            foreach ($this->parts($client, $account->provider, $message) as $part) {
+                $available[hash('sha256', $part['id'])] = $part;
+            }
+            $read = fn (string $key): ?array => isset($available[$key])
+                ? $this->file($client, $account->provider, $message, $available[$key]) : null;
+        }
+
+        $files = [];
+        foreach ($listed as $item) {
+            $file = $read($item['key']);
+            if ($file === null || strlen($file['contents']) !== $item['size']) {
+                throw new ProviderAuthorizationFailed;
+            }
+            $files[] = [
+                'name' => $file['name'],
+                'media_type' => $file['media_type'],
+                'size' => $item['size'],
+                'contents' => base64_encode($file['contents']),
+            ];
+        }
+
+        return $files;
+    }
+
+    private function file(PendingRequest $client, string $provider, string $message, array $part): ?array
+    {
+        $id = rawurlencode($part['id']);
+        if ($provider === 'google') {
+            $data = $this->request($client, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/'.$message.'/attachments/'.$id)->json('data');
+            $contents = is_string($data) ? base64_decode(strtr($data, '-_', '+/'), true) : false;
+        } else {
+            $contents = $this->request($client->accept('application/octet-stream'), 'https://graph.microsoft.com/v1.0/me/messages/'.$message.'/attachments/'.$id.'/$value')->body();
+        }
+
+        return is_string($contents) && strlen($contents) === $part['size']
+            ? $this->validatedFile($part['name'], $contents) : null;
     }
 
     private function validatedFile(string $name, string $contents): ?array
@@ -114,7 +161,7 @@ final class InboundAttachments
         }
         $name = preg_replace('/[^\pL\pN _.()-]/u', '', mb_scrub($name, 'UTF-8')) ?? '';
 
-        return ['contents' => $contents, 'name' => $this->filenameStem($name).'.'.$extension, 'extension' => $extension];
+        return ['contents' => $contents, 'name' => $this->filenameStem($name).'.'.$extension, 'extension' => $extension, 'media_type' => $mime];
     }
 
     private function parts(PendingRequest $client, string $provider, string $message): array

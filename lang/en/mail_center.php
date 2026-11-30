@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'compose_source_changed' => 'The original message is unavailable or its recipients cannot be read. Reload it and try again.',
+    'forward_attachments_failed' => 'The listed files could not be copied within the draft attachment limits. Forward the text or download and attach the files you need.',
+    'forwarded_message' => 'Forwarded message',
+    'original_from' => 'From: :sender',
+    'original_date' => 'Date: :date',
+    'original_subject' => 'Subject: :subject',
+    'original_no_subject' => '(No subject)',
     'disconnect_pending' => 'Disable the account and let any in-progress delivery finish before disconnecting.',
     'recipient_groups' => 'Use at most 50 distinct addresses across To, CC and BCC.',
     'invalid_contacts_csv' => 'Use the exported seven-column CSV layout and include at most 500 valid contacts.',

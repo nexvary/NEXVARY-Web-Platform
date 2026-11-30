@@ -21,6 +21,8 @@ use Symfony\Component\Mime\Email;
 
 final class ProviderSender
 {
+    private const GRAPH_SEND = 'https://graph.microsoft.com/v1.0/me/sendMail';
+
     public function __construct(
         private readonly AccountAccess $access,
         private readonly SmtpSessionFactory $smtpSessions,
@@ -54,8 +56,10 @@ final class ProviderSender
         $request = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(5)->timeout(15);
         try {
             $response = match ($provider) {
-                Provider::Google => $request->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', $this->gmail($message)),
-                Provider::Microsoft => $request->post('https://graph.microsoft.com/v1.0/me/sendMail', $this->graph($message)),
+                Provider::Google => $request->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', $this->gmail($mailbox, $message)),
+                Provider::Microsoft => isset($message['replyContext'])
+                    ? $request->withBody(base64_encode($this->apiMime($message)), 'text/plain')->post(self::GRAPH_SEND)
+                    : $request->post(self::GRAPH_SEND, $this->graph($message)),
             };
         } catch (ConnectionException) {
             return new SendResult(DeliveryState::Deferred);
@@ -125,6 +129,11 @@ final class ProviderSender
             $mime->replyTo($message['replyTo']);
         }
 
+        if (isset($message['replyContext'])) {
+            $mime->getHeaders()->addIdHeader('In-Reply-To', $message['replyContext']['messageId']);
+            $mime->getHeaders()->addIdHeader('References', $message['replyContext']['references']);
+        }
+
         foreach ($message['attachments'] ?? [] as $file) {
             $mime->attach(base64_decode($file['contentBytes'], true), $file['name'], $file['contentType']);
         }
@@ -132,18 +141,33 @@ final class ProviderSender
         return $mime;
     }
 
-    private function gmail(array $message): array
+    private function gmail(MailAccount $mailbox, array $message): array
+    {
+        $result = ['raw' => rtrim(strtr(base64_encode($this->apiMime($message)), '+/', '-_'), '=')];
+        $reply = $message['replyContext'] ?? null;
+        if (isset($reply['gmailThread']) && $mailbox->id === $reply['accountId']
+            && $this->replySubject($message['subject']) === $this->replySubject($reply['originalSubject'])) {
+            $result['threadId'] = $reply['gmailThread'];
+        }
+
+        return $result;
+    }
+
+    private function replySubject(string $subject): string
+    {
+        return trim(preg_replace('/^(?:re:\\s*)+/i', '', trim($subject)) ?? '');
+    }
+
+    private function apiMime(array $message): string
     {
         $mime = $this->mime($message);
         $headers = $mime->getPreparedHeaders();
         if (! empty($message['bcc'])) {
-            // Gmail's send API takes envelope recipients from the submitted MIME headers.
+            // Provider MIME APIs read blind recipients from the submitted envelope headers.
             $headers->addMailboxListHeader('Bcc', $message['bcc']);
         }
 
-        $wire = $headers->toString().$mime->getBody()->toString();
-
-        return ['raw' => rtrim(strtr(base64_encode($wire), '+/', '-_'), '=')];
+        return $headers->toString().$mime->getBody()->toString();
     }
 
     private function graph(array $message): array

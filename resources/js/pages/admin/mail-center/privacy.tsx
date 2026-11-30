@@ -7,6 +7,7 @@ type Preview = {
   from: string;
   displayName: string | null;
   replyTo: string | null;
+  threadedReply: boolean;
   recipients: string[];
   cc: string[];
   bcc: string[];
@@ -53,6 +54,7 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
                   {identities.map(identity => <option key={identity.id} value={identity.id}>{identity.label}</option>)}
                 </select>
               </label>
+              {preview.threadedReply && <p>{t('Delivery includes references to the original conversation.', 'يتضمّن الإرسال مراجع المحادثة الأصلية.')}</p>}
               <dl className="mail-center__preview">
                 <dt>{t('From', 'من')}</dt><dd><bdi>{preview.displayName ? preview.displayName + ' · ' : ''}{preview.from}</bdi></dd>
                 <dt>{t('Reply-To', 'عنوان الرد')}</dt><dd><bdi>{preview.replyTo ?? preview.from}</bdi></dd>
