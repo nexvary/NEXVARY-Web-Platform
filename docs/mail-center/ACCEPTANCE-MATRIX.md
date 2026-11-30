@@ -16,6 +16,8 @@ The outbox milestone exercises owner confirmation, independent plain-text format
 
 SMTP/IMAP setup stores encrypted credentials after a TLS and authentication check. A network-isolated loopback fixture passed real SMTP AUTH and IMAP LOGIN, and rejected invalid certificates or credentials. The Laravel suite passed 118 tests.
 
+The domain milestone passed 120 Laravel tests. MX, SPF, DKIM, DMARC, failure states, and TXT ownership were checked with controlled DNS responses. The native DNS query returned lookup failures inside the development container. Confirm native public DNS on staging.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -490,11 +492,11 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MC-20-01 | SPF. [§](ENGINEERING-MISSION.md#L585) | Required | NOT STARTED | — | — | — | — |
-| MC-20-02 | DKIM. [§](ENGINEERING-MISSION.md#L586) | Required | NOT STARTED | — | — | — | — |
-| MC-20-03 | DMARC. [§](ENGINEERING-MISSION.md#L587) | Required | NOT STARTED | — | — | — | — |
-| MC-20-04 | MX Records. [§](ENGINEERING-MISSION.md#L588) | Required | NOT STARTED | — | — | — | — |
-| MC-20-05 | DNS Verification. [§](ENGINEERING-MISSION.md#L589) | Required | NOT STARTED | — | — | — | — |
+| MC-20-01 | SPF. [§](ENGINEERING-MISSION.md#L585) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
+| MC-20-02 | DKIM. [§](ENGINEERING-MISSION.md#L586) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
+| MC-20-03 | DMARC. [§](ENGINEERING-MISSION.md#L587) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
+| MC-20-04 | MX Records. [§](ENGINEERING-MISSION.md#L588) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
+| MC-20-05 | DNS Verification. [§](ENGINEERING-MISSION.md#L589) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
 | MC-20-06 | Sender Authentication. [§](ENGINEERING-MISSION.md#L590) | Required | NOT STARTED | — | — | — | — |
 | MC-20-07 | Return-Path Alignment. [§](ENGINEERING-MISSION.md#L591) | Required | NOT STARTED | — | — | — | — |
 | MC-20-08 | TLS Availability. [§](ENGINEERING-MISSION.md#L592) | Required | NOT STARTED | — | — | — | — |
@@ -503,7 +505,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-20-11 | أسباب الفشل. [§](ENGINEERING-MISSION.md#L598) | Required | NOT STARTED | — | — | — | — |
 | MC-20-12 | التوصيات الفنية. [§](ENGINEERING-MISSION.md#L599) | Required | NOT STARTED | — | — | — | — |
 | MC-20-13 | تعليمات الإعداد. [§](ENGINEERING-MISSION.md#L600) | Required | NOT STARTED | — | — | — | — |
-| MC-20-14 | استخدم نتائج فحص حقيقية. [§](ENGINEERING-MISSION.md#L602) | Required | NOT STARTED | — | — | — | — |
+| MC-20-14 | استخدم نتائج فحص حقيقية. [§](ENGINEERING-MISSION.md#L602) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
 | MC-20-15 | لا تدّعِ ضمان وصول الرسائل إلى Inbox أو تجاوز مرشحات Spam. [§](ENGINEERING-MISSION.md#L604) | Required | NOT STARTED | — | — | — | — |
 
 ## 21. لوحة الإحصائيات الذكية
@@ -999,7 +1001,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-38-16 | Phase 16 — Contacts & Templates. [§](ENGINEERING-MISSION.md#L1255) | Required | NOT STARTED | — | — | — | — |
 | MC-38-17 | Phase 17 — Additional Email Providers. [§](ENGINEERING-MISSION.md#L1257) | Required | NOT STARTED | — | — | — | — |
 | MC-38-18 | Phase 18 — AI Mail Assistant. [§](ENGINEERING-MISSION.md#L1259) | Required | NOT STARTED | — | — | — | — |
-| MC-38-19 | Phase 19 — Domain Verification. [§](ENGINEERING-MISSION.md#L1261) | Required | NOT STARTED | — | — | — | — |
+| MC-38-19 | Phase 19 — Domain Verification. [§](ENGINEERING-MISSION.md#L1261) | Required | IN PROGRESS | [DNS diagnostics](../../app/MailCenter/Domains) | [MailCenterDomainTest](../../tests/Feature/MailCenterDomainTest.php) | Native resolver implementation and mocked success/failure tests | Live lookup unverified. SMTP TLS and actual authenticated-message alignment pending. |
 | MC-38-20 | Phase 20 — Analytics & Notifications. [§](ENGINEERING-MISSION.md#L1263) | Required | NOT STARTED | — | — | — | — |
 | MC-38-21 | Phase 21 — Premium UI/UX. [§](ENGINEERING-MISSION.md#L1265) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
 | MC-38-22 | Phase 22 — Official Logos & Professional Colored Icons. [§](ENGINEERING-MISSION.md#L1267) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |

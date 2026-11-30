@@ -1,0 +1,13 @@
+# NEXVARY Mail Center release notes
+
+## Unreleased
+
+- Owner-only, encrypted drafts with Arabic and English controls.
+- Gmail and Microsoft linking, access refresh, and recent inbox summary imports.
+- Independent sender identities from linked accounts and a plain-text privacy preview.
+- A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
+- Custom SMTP and IMAP credential validation over TLS without sending a message.
+- DNS record checks and a TXT challenge for domain ownership.
+- Owner-authorized setup after the existing cPanel file-only installation.
+
+No production version has been assigned to these changes. Refer to the [acceptance matrix](ACCEPTANCE-MATRIX.md) for incomplete work and tests.

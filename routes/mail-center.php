@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\MailCenter\AccountController;
 use App\Http\Controllers\MailCenter\CustomAccountController;
 use App\Http\Controllers\MailCenter\DeliveryController;
+use App\Http\Controllers\MailCenter\DomainController;
 use App\Http\Controllers\MailCenter\DraftController;
 use App\Http\Controllers\MailCenter\IdentityController;
 use App\Http\Controllers\MailCenter\InboxController;
@@ -24,6 +25,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
 
         Route::middleware(RequireMailSchema::class)->group(function (): void {
             Route::get('/', [DraftController::class, 'index'])->name('index');
+            Route::get('/domains', [DomainController::class, 'index'])->name('domains.index');
+            Route::post('/domains', [DomainController::class, 'scan'])->middleware('throttle:8,1')->name('domains.scan');
             Route::get('/outbox', [DeliveryController::class, 'index'])->name('outbox.index');
             Route::post('/outbox/{draft}', [DeliveryController::class, 'queue'])->whereNumber('draft')
                 ->middleware('throttle:10,1')->name('outbox.queue');

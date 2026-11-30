@@ -24,6 +24,9 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await expect(page.getByRole('heading', { name: 'Outbox' })).toBeVisible();
   await expect(page.getByText('No messages in the outbox.')).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
+  await page.getByRole('link', { name: 'Domains', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Mail domain verification' })).toBeVisible();
+  await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByLabel('Recipients').fill('recipient@example.test');
   await page.getByLabel('Subject').fill(subject);
   await page.getByLabel('Message').fill('Draft in English');
