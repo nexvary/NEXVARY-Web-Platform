@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
@@ -85,6 +86,31 @@ final class MailCenterConfidentialTest extends TestCase
         $this->expectException(NotFoundHttpException::class);
 
         $messages->redeem(str_repeat('f', 64));
+    }
+
+    public function test_reader_only_redeems_on_an_explicit_https_post(): void
+    {
+        $messages = $this->messages();
+        config(['app.url' => 'https://reader.example.test']);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $link = $messages->create($this->ownerId(), 'Private subject', '<script>Private body</script>', 900, true, 1);
+        $url = 'https://reader.example.test/confidential/read';
+        $this->get($url.'?lang=ar')->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertSee('dir="rtl"', false)
+            ->assertDontSee('Private subject');
+        $this->call('HEAD', $url)->assertOk();
+        $this->assertSame(0, DB::table('mail_confidential_messages')->value('open_count'));
+        $this->post('http://reader.example.test/confidential/read', ['access_token' => $link['token']])->assertNotFound();
+        $this->post('https://foreign.example.test/confidential/read', ['access_token' => $link['token']])->assertNotFound();
+        $this->post($url, ['access_token' => $link['token']])->assertOk()
+            ->assertSee('Private subject')
+            ->assertSee('<script>Private body</script>')
+            ->assertDontSee('<script>Private body</script>', false)
+            ->assertDontSee($link['token']);
+        $this->post($url, ['access_token' => $link['token']])->assertNotFound()->assertDontSee('Private subject');
     }
 
     private function ownerId(): int
