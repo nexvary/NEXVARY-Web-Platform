@@ -9,6 +9,7 @@ use App\Models\MailAttachment;
 use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
+use App\Models\MailLibraryItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,9 @@ final class DeliveryController
             throw ValidationException::withMessages([
                 'confirm_delivery' => __('mail_center.complete_draft'),
             ]);
+        }
+        if (MailLibraryItem::anySuppressed($owner, $draft->recipients)) {
+            throw ValidationException::withMessages(['confirm_delivery' => __('mail_center.suppressed_recipient')]);
         }
         $body = $draft->body.($identity->signature ? "\n\n".$identity->signature : '');
         $message = [

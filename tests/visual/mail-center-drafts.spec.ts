@@ -4,7 +4,7 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
   const subject = 'Mail Center visual fixture ' + info.project.name;
   await page.goto('/secure-access/login?lang=en');
-  await page.locator('input[name=email]').fill('visual-' + info.project.name + '@example.test');
+  await page.locator('input[name=email]').fill('mail-visual-' + info.project.name + '@example.test');
   await page.locator('input[name=password]').fill('visual-fixture-only-password');
   await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
   await page.waitForURL(/secure-control/);
@@ -26,6 +26,11 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByRole('link', { name: 'Domains', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mail domain verification' })).toBeVisible();
+  await page.getByRole('link', { name: 'Drafts', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Mail Center settings' }).getByRole('link', { name: 'Contacts', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Contacts', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Templates', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Templates', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByLabel('Recipients').fill('recipient@example.test');
   await page.getByLabel('Subject').fill(subject);

@@ -8,6 +8,7 @@ use App\Models\MailAccount;
 use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
+use App\Models\MailLibraryItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -114,6 +115,26 @@ final class MailCenterDeliveryTest extends TestCase
         $this->assertSame('deferred', $delivery->refresh()->state);
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         Http::assertSentCount(2);
+    }
+
+    public function test_a_recipient_excluded_after_queueing_is_never_sent_to_the_provider(): void
+    {
+        Http::fake();
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $data = ['identity' => $identity->id, 'confirm_delivery' => true];
+        $this->actingAs($owner)->post($queue, $data)->assertSessionHasNoErrors();
+        MailLibraryItem::query()->create([
+            'user_id' => $owner->id,
+            'kind' => 'contacts',
+            'fingerprint' => MailLibraryItem::emailFingerprint('recipient@example.test'),
+            'entry' => ['mail_contact_email' => 'recipient@example.test'],
+            'suppressed' => true,
+        ]);
+        $this->postJson($queue, $data)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('failed', MailDelivery::query()->sole()->state);
+        Http::assertNothingSent();
     }
 
     private function fixtures(string $provider): array

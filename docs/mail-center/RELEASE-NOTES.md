@@ -8,6 +8,7 @@
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP and IMAP credential validation over TLS without sending a message.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.
+- Contact and template libraries, CSV round trips, and suppression checks before delivery.
 - DNS record checks and a TXT challenge for domain ownership.
 - Owner-authorized setup after the existing cPanel file-only installation.
 

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
+use App\Models\MailLibraryItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,15 @@ final class DraftController
                 'size' => $file->size,
                 'url' => route('admin.mail-center.attachments.show', ['draft' => $draft, 'attachment' => $file], absolute: false),
             ]) ?? [],
+            'contactsUrl' => route('admin.mail-center.library.index', 'contacts', absolute: false),
+            'templatesUrl' => route('admin.mail-center.library.index', 'templates', absolute: false),
+            'templates' => MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), 'templates')->latest('id')->limit(30)->get()
+                ->map(fn (MailLibraryItem $item): array => [
+                    'id' => $item->id,
+                    'title' => $item->entry['title'],
+                    'subject' => $item->entry['mail_subject'],
+                    'body' => $item->entry['mail_body'],
+                ]),
             'attachmentUrl' => $draft ? route('admin.mail-center.attachments.store', $draft, absolute: false) : null,
             'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),
             'outboxUrl' => route('admin.mail-center.outbox.index', absolute: false),

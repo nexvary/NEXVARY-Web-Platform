@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Http\Controllers\MailCenter\AccountController;
 use App\Http\Controllers\MailCenter\AttachmentController;
+use App\Http\Controllers\MailCenter\ContactCsvController;
 use App\Http\Controllers\MailCenter\CustomAccountController;
 use App\Http\Controllers\MailCenter\DeliveryController;
 use App\Http\Controllers\MailCenter\DomainController;
 use App\Http\Controllers\MailCenter\DraftController;
 use App\Http\Controllers\MailCenter\IdentityController;
 use App\Http\Controllers\MailCenter\InboxController;
+use App\Http\Controllers\MailCenter\LibraryController;
 use App\Http\Controllers\MailCenter\PrivacyController;
 use App\Http\Controllers\MailCenter\SchemaController;
 use App\Http\Middleware\RequireMailSchema;
@@ -26,6 +28,14 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
 
         Route::middleware(RequireMailSchema::class)->group(function (): void {
             Route::get('/', [DraftController::class, 'index'])->name('index');
+            Route::get('/library/contacts/export', [ContactCsvController::class, 'export'])->name('library.contacts.export');
+            Route::post('/library/contacts/import', [ContactCsvController::class, 'import'])->name('library.contacts.import');
+            Route::get('/library/{kind}', [LibraryController::class, 'index'])->whereIn('kind', ['contacts', 'templates'])->name('library.index');
+            Route::post('/library/{kind}', [LibraryController::class, 'store'])->whereIn('kind', ['contacts', 'templates'])->name('library.store');
+            Route::put('/library/{kind}/{item}', [LibraryController::class, 'update'])
+                ->whereIn('kind', ['contacts', 'templates'])->whereNumber('item')->name('library.update');
+            Route::delete('/library/{kind}/{item}', [LibraryController::class, 'destroy'])
+                ->whereIn('kind', ['contacts', 'templates'])->whereNumber('item')->name('library.destroy');
             Route::get('/domains', [DomainController::class, 'index'])->name('domains.index');
             Route::post('/domains', [DomainController::class, 'scan'])->middleware('throttle:8,1')->name('domains.scan');
             Route::get('/outbox', [DeliveryController::class, 'index'])->name('outbox.index');

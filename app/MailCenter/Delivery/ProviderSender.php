@@ -8,6 +8,7 @@ use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailDelivery;
+use App\Models\MailLibraryItem;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -23,6 +24,7 @@ final class ProviderSender
         $mailbox = $delivery->mailbox;
         $message = $delivery->message;
         if (! $mailbox || strcasecmp($mailbox->address, $message['from']) !== 0
+            || MailLibraryItem::anySuppressed((int) $mailbox->user_id, $message['to'])
             || ! User::query()->whereKey($mailbox->user_id)->where('role', 'owner')->where('is_admin', true)->exists()) {
             return new SendResult(DeliveryState::Failed);
         }

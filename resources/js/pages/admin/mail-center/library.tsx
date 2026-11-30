@@ -1,0 +1,173 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { AdminNav } from '../../../components/admin/admin-nav';
+import './mail-center.css';
+
+type Kind = 'contacts' | 'templates';
+type Entry = {
+  title: string;
+  mail_contact_email?: string;
+  group?: string | null;
+  tags?: string | null;
+  mail_contact_notes?: string | null;
+  excluded?: boolean;
+  consent?: string;
+  mail_subject?: string;
+  mail_body?: string;
+  locale?: string;
+  category?: string;
+};
+type Item = { id: number; entry: Entry; url: string };
+type Csv = { exportUrl: string; importUrl: string; imported: number | null; skipped: number | null };
+type Props = {
+  kind: Kind;
+  items: { data: Item[]; prev_page_url: string | null; next_page_url: string | null };
+  categoryOptions: string[];
+  createUrl: string;
+  draftsUrl: string;
+  alternateUrl: string;
+  csv: Csv | null;
+};
+type Translate = (en: string, ar: string) => string;
+const categories: Record<string, [string, string]> = {
+  business: ['Business', 'تجارية'],
+  personal: ['Personal', 'شخصية'],
+  scientific: ['Scientific', 'علمية'],
+  research: ['Research', 'بحثية'],
+  academic: ['Academic', 'أكاديمية'],
+  partnership: ['Partnership', 'شراكات'],
+  support: ['Technical support', 'الدعم الفني'],
+  collaboration: ['Collaboration', 'التعاون'],
+  follow_up: ['Follow-up', 'متابعة'],
+  meeting: ['Meeting', 'اجتماعات'],
+  university: ['University', 'جامعات'],
+  research_center: ['Research center', 'مراكز الأبحاث'],
+  international: ['International organization', 'مؤسسات دولية'],
+};
+
+export default function MailLibrary({ kind, items, categoryOptions, createUrl, draftsUrl, alternateUrl, csv }: Props) {
+  const arabic = usePage<{ locale: string }>().props.locale === 'ar';
+  const t: Translate = (en, ar) => arabic ? ar : en;
+  const contacts = kind === 'contacts';
+  const [filter, setFilter] = useState('');
+  const query = filter.toLocaleLowerCase();
+  const results = items.data.filter(({ entry }) =>
+    [entry.title, entry.mail_contact_email, entry.group, entry.tags, entry.mail_subject].some(value => value?.toLocaleLowerCase().includes(query)));
+  const title = contacts ? t('Contacts', 'جهات الاتصال') : t('Templates', 'القوالب');
+
+  return (
+    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+      <Head title={title} />
+      <AdminNav active="Mail Center" />
+      <div className="mail-center__surface">
+        <header className="mail-center__header">
+          <h1>{title}</h1>
+          <nav className="mail-center__actions" aria-label={t('Mail navigation', 'تنقل البريد')}>
+            <Link className="mail-center__button" href={alternateUrl}>{contacts ? t('Templates', 'القوالب') : t('Contacts', 'جهات الاتصال')}</Link>
+            <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
+          </nav>
+        </header>
+        <div className="mail-center__layout">
+          <section className="mail-center__panel">
+            <h2>{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
+            <LibraryForm key={kind} kind={kind} categoriesList={categoryOptions} url={createUrl} t={t} />
+            {csv && <CsvTools csv={csv} t={t} />}
+          </section>
+          <section className="mail-center__panel">
+            <h2>{contacts ? t('Saved contacts', 'جهات الاتصال المحفوظة') : t('Saved templates', 'القوالب المحفوظة')}</h2>
+            <label>{t('Filter this page', 'تصفية هذه الصفحة')}<input value={filter} onChange={event => setFilter(event.target.value)} /></label>
+            {results.length === 0 && <p>{t('No matching entries on this page.', 'لا توجد نتائج مطابقة في هذه الصفحة.')}</p>}
+            {results.map(item => <details key={item.id}>
+              <summary>{item.entry.title}{item.entry.mail_contact_email && <> · <bdi>{item.entry.mail_contact_email}</bdi></>}</summary>
+              <LibraryForm kind={kind} categoriesList={categoryOptions} url={item.url} entry={item.entry} t={t} />
+            </details>)}
+            {(items.prev_page_url || items.next_page_url) && <nav className="mail-center__actions" aria-label={t('Library pages', 'صفحات المكتبة')}>
+              {items.prev_page_url && <Link className="mail-center__button" href={items.prev_page_url}>{t('Previous', 'السابق')}</Link>}
+              {items.next_page_url && <Link className="mail-center__button" href={items.next_page_url}>{t('Next', 'التالي')}</Link>}
+            </nav>}
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function LibraryForm({ kind, categoriesList, url, entry, t }: { kind: Kind; categoriesList: string[]; url: string; entry?: Entry; t: Translate }) {
+  const contacts = kind === 'contacts';
+  const form = useForm({
+    title: entry?.title ?? '',
+    mail_contact_email: entry?.mail_contact_email ?? '',
+    group: entry?.group ?? '',
+    tags: entry?.tags ?? '',
+    mail_contact_notes: entry?.mail_contact_notes ?? '',
+    excluded: entry?.excluded ?? false,
+    consent: entry?.consent ?? 'unknown',
+    mail_subject: entry?.mail_subject ?? '',
+    mail_body: entry?.mail_body ?? '',
+    locale: entry?.locale ?? 'en',
+    category: entry?.category ?? 'business',
+  });
+  const removal = useForm({});
+
+  return (
+    <form onSubmit={event => {
+      event.preventDefault();
+      form.submit(entry ? 'put' : 'post', url, { preserveScroll: true, onSuccess: () => { if (!entry) form.reset(); } });
+    }}>
+      <label>{contacts ? t('Name', 'الاسم') : t('Template title', 'عنوان القالب')}
+        <input required maxLength={120} value={form.data.title} onChange={event => form.setData('title', event.target.value)} />
+      </label>
+      {contacts ? <>
+        <label>{t('Email address', 'عنوان البريد')}<input required dir="ltr" type="email" value={form.data.mail_contact_email} onChange={event => form.setData('mail_contact_email', event.target.value)} /></label>
+        <label>{t('Group', 'المجموعة')}<input value={form.data.group} maxLength={100} onChange={event => form.setData('group', event.target.value)} /></label>
+        <label>{t('Tags', 'التصنيفات')}<input value={form.data.tags} maxLength={250} onChange={event => form.setData('tags', event.target.value)} /></label>
+        <label>{t('Notes', 'ملاحظات')}<textarea value={form.data.mail_contact_notes} maxLength={4000} onChange={event => form.setData('mail_contact_notes', event.target.value)} /></label>
+        <label>{t('Consent', 'الموافقة')}
+          <select value={form.data.consent} onChange={event => form.setData('consent', event.target.value)}>
+            <option value="unknown">{t('Unknown', 'غير معروفة')}</option><option value="confirmed">{t('Confirmed', 'مؤكدة')}</option><option value="withdrawn">{t('Withdrawn', 'مسحوبة')}</option>
+          </select>
+        </label>
+        <label><input className="mail-center__checkbox" type="checkbox" checked={form.data.excluded} onChange={event => form.setData('excluded', event.target.checked)} /> {t('Exclude from delivery', 'الاستبعاد من الإرسال')}</label>
+      </> : <>
+        <label>{t('Category', 'الفئة')}
+          <select value={form.data.category} onChange={event => form.setData('category', event.target.value)}>
+            {categoriesList.map(category => <option key={category} value={category}>{categories[category] ? t(...categories[category]) : category}</option>)}
+          </select>
+        </label>
+        <label>{t('Language', 'اللغة')}
+          <select value={form.data.locale} onChange={event => form.setData('locale', event.target.value)}><option value="en">English</option><option value="ar">العربية</option></select>
+        </label>
+        <label>{t('Subject', 'الموضوع')}<input required maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} /></label>
+        <label>{t('Message', 'الرسالة')}<textarea required dir="auto" maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} /></label>
+      </>}
+      {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">{Object.values(form.errors).map((error, i) => <li key={i}>{error}</li>)}</ul>}
+      <div className="mail-center__actions">
+        <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || removal.processing}>{t('Save', 'حفظ')}</button>
+        {entry && <button className="mail-center__button mail-center__button--danger" type="button" disabled={form.processing || removal.processing} onClick={() => {
+          if (window.confirm(t('Delete this entry?', 'هل تريد حذف هذا السجل؟'))) removal.delete(url, { preserveScroll: true });
+        }}>{t('Delete', 'حذف')}</button>}
+      </div>
+    </form>
+  );
+}
+
+
+function CsvTools({ csv, t }: { csv: Csv; t: Translate }) {
+  const form = useForm<{ csv: File | null }>({ csv: null });
+  return (
+    <details>
+      <summary>{t('CSV import and export', 'استيراد وتصدير CSV')}</summary>
+      <a className="mail-center__button" href={csv.exportUrl} download>{t('Export contacts CSV', 'تصدير جهات الاتصال CSV')}</a>
+      <p>{t('Use the exported layout to import up to 500 contacts. Existing addresses are skipped.', 'استخدم التنسيق المصدّر لاستيراد حتى 500 جهة اتصال. يتم تخطّي العناوين الموجودة.')}</p>
+      {csv.imported !== null && <p role="status">{t('Imported', 'تم الاستيراد')} {csv.imported} · {t('Skipped', 'تم التخطي')} {csv.skipped}</p>}
+      <form onSubmit={event => {
+        event.preventDefault();
+        form.post(csv.importUrl, { forceFormData: true, preserveScroll: true });
+      }}>
+        <label>{t('CSV file', 'ملف CSV')}<input type="file" accept=".csv,text/csv" required onChange={event => form.setData('csv', event.target.files?.[0] ?? null)} /></label>
+        {form.errors.csv && <p className="mail-center__errors" role="alert">{form.errors.csv}</p>}
+        <button className="mail-center__button" type="submit" disabled={form.processing || !form.data.csv}>{t('Import contacts', 'استيراد جهات الاتصال')}</button>
+      </form>
+    </details>
+  );
+}

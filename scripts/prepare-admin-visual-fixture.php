@@ -15,8 +15,10 @@ if (! in_array(parse_url(config('app.url'), PHP_URL_HOST), ['localhost', '127.0.
     exit(1);
 }
 foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
-    User::query()->updateOrCreate(['email' => 'visual-'.$project.'@example.test'], [
-        'name' => 'Visual QA Owner', 'password' => 'visual-fixture-only-password',
-        'email_verified_at' => now(), 'is_admin' => true, 'role' => 'owner',
-    ]);
+    foreach (['visual-', 'mail-visual-'] as $prefix) {
+        User::query()->updateOrCreate(['email' => $prefix.$project.'@example.test'], [
+            'name' => 'Visual QA Owner', 'password' => 'visual-fixture-only-password',
+            'email_verified_at' => now(), 'is_admin' => true, 'role' => 'owner',
+        ]);
+    }
 }
