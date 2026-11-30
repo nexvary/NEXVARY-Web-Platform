@@ -184,6 +184,49 @@ final class MailCenterDeliveryTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_interrupted_delivery_becomes_deferred_without_resending(): void
+    {
+        Http::fake();
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity))
+            ->assertSessionHasNoErrors();
+        $delivery = MailDelivery::query()->sole();
+        DB::table('mail_deliveries')->where('id', $delivery->id)->update([
+            'state' => 'sending',
+            'updated_at' => now()->subMinutes(29),
+        ]);
+
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('sending', $delivery->refresh()->state);
+        $this->travel(2)->minutes();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('deferred', $delivery->refresh()->state);
+        $this->assertSame(1, $delivery->attempts);
+        Http::assertNothingSent();
+    }
+
+    public function test_late_result_does_not_overwrite_recovered_state(): void
+    {
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity))
+            ->assertSessionHasNoErrors();
+        $delivery = MailDelivery::query()->sole();
+        Http::fake([self::GMAIL_SEND => function () use ($delivery) {
+            DB::table('mail_deliveries')->where('id', $delivery->id)->update(['state' => 'deferred', 'attempts' => 1]);
+
+            return Http::response(['id' => 'accepted']);
+        }]);
+
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('deferred', $delivery->refresh()->state);
+        $this->assertSame(1, $delivery->attempts);
+        Http::assertSentCount(1);
+    }
+
     private function confirmation(MailDraft $draft, MailIdentity $identity): array
     {
         $preview = $this->withoutVite()->get(route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => $identity->id]));

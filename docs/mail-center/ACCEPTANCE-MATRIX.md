@@ -49,8 +49,8 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 
 | Scope | Verified | Total | Acceptance |
 | --- | ---: | ---: | ---: |
-| Functional product | 13 | 401 | 3.24% |
-| Overall | 22 | 913 | 2.41% |
+| Functional product | 15 | 401 | 3.74% |
+| Overall | 24 | 913 | 2.63% |
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -389,16 +389,16 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-14-05 | Rate Limiting. [§](ENGINEERING-MISSION.md#L415) | Required | NOT STARTED | — | — | — | — |
 | MC-14-06 | Provider Quotas. [§](ENGINEERING-MISSION.md#L416) | Required | NOT STARTED | — | — | — | — |
 | MC-14-07 | Idempotency. [§](ENGINEERING-MISSION.md#L417) | Required | IN PROGRESS | [Delivery service](../../app/MailCenter/Delivery) and [outbox setup](DEPLOYMENT.md) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Owner-confirmed schedule, cancel, independent MIME and retry verified with mock providers | Live delivery, provider quotas, inbound bounces and further providers pending. |
-| MC-14-08 | Duplicate Prevention. [§](ENGINEERING-MISSION.md#L418) | Required | IN PROGRESS | [Delivery service](../../app/MailCenter/Delivery) and [outbox setup](DEPLOYMENT.md) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Owner-confirmed schedule, cancel, independent MIME and retry verified with mock providers | Live delivery, provider quotas, inbound bounces and further providers pending. |
-| MC-14-09 | Error Handling. [§](ENGINEERING-MISSION.md#L419) | Required | IN PROGRESS | [Delivery service](../../app/MailCenter/Delivery) and [outbox setup](DEPLOYMENT.md) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Owner-confirmed schedule, cancel, independent MIME and retry verified with mock providers | Live delivery, provider quotas, inbound bounces and further providers pending. |
+| MC-14-08 | Duplicate Prevention. [§](ENGINEERING-MISSION.md#L418) | Required | IN PROGRESS | [Outbox worker](../../app/MailCenter/Delivery/DispatchOutbox.php), [Outbox operations](DEPLOYMENT.md) | [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | Atomic claim before sending. Interrupted claims are deferred after 30 minutes and a late response cannot reopen them. | A separate owner recovery workflow and external provider validation are pending. |
+| MC-14-09 | Error Handling. [§](ENGINEERING-MISSION.md#L419) | Required | IN PROGRESS | [Outbox worker](../../app/MailCenter/Delivery/DispatchOutbox.php), [Outbox operations](DEPLOYMENT.md) | [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | Atomic claim before sending. Interrupted claims are deferred after 30 minutes and a late response cannot reopen them. | A separate owner recovery workflow and external provider validation are pending. |
 | MC-14-10 | Bounce Management. [§](ENGINEERING-MISSION.md#L420) | Required | NOT STARTED | — | — | — | — |
 | MC-14-11 | Delivery Notifications. [§](ENGINEERING-MISSION.md#L421) | Required | NOT STARTED | — | — | — | — |
-| MC-14-12 | Dead Letter Queue. [§](ENGINEERING-MISSION.md#L422) | Required | NOT STARTED | — | — | — | — |
+| MC-14-12 | Dead Letter Queue. [§](ENGINEERING-MISSION.md#L422) | Required | IN PROGRESS | [Outbox worker](../../app/MailCenter/Delivery/DispatchOutbox.php), [Outbox operations](DEPLOYMENT.md) | [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | Atomic claim before sending. Interrupted claims are deferred after 30 minutes and a late response cannot reopen them. | A separate owner recovery workflow and external provider validation are pending. |
 | MC-14-13 | Cancel Scheduled Messages. [§](ENGINEERING-MISSION.md#L423) | Required | IN PROGRESS | [Delivery service](../../app/MailCenter/Delivery) and [outbox setup](DEPLOYMENT.md) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Owner-confirmed schedule, cancel, independent MIME and retry verified with mock providers | Live delivery, provider quotas, inbound bounces and further providers pending. |
 | MC-14-14 | Draft. [§](ENGINEERING-MISSION.md#L427) | Required | NOT STARTED | — | — | — | — |
 | MC-14-15 | Scheduled. [§](ENGINEERING-MISSION.md#L428) | Required | IN PROGRESS | [Delivery service](../../app/MailCenter/Delivery) and [outbox setup](DEPLOYMENT.md) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Owner-confirmed schedule, cancel, independent MIME and retry verified with mock providers | Live delivery, provider quotas, inbound bounces and further providers pending. |
-| MC-14-16 | Queued. [§](ENGINEERING-MISSION.md#L429) | Required | NOT STARTED | — | — | — | — |
-| MC-14-17 | Sending. [§](ENGINEERING-MISSION.md#L430) | Required | NOT STARTED | — | — | — | — |
+| MC-14-16 | Queued. [§](ENGINEERING-MISSION.md#L429) | Required | VERIFIED | [Outbox worker](../../app/MailCenter/Delivery/DispatchOutbox.php), [Outbox operations](DEPLOYMENT.md) | [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | Atomic claim before sending. Interrupted claims are deferred after 30 minutes and a late response cannot reopen them. | — |
+| MC-14-17 | Sending. [§](ENGINEERING-MISSION.md#L430) | Required | VERIFIED | [Outbox worker](../../app/MailCenter/Delivery/DispatchOutbox.php), [Outbox operations](DEPLOYMENT.md) | [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | Atomic claim before sending. Interrupted claims are deferred after 30 minutes and a late response cannot reopen them. | — |
 | MC-14-18 | Provider Accepted. [§](ENGINEERING-MISSION.md#L431) | Required | IN PROGRESS | [Delivery service](../../app/MailCenter/Delivery) and [outbox setup](DEPLOYMENT.md) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Owner-confirmed schedule, cancel, independent MIME and retry verified with mock providers | Live delivery, provider quotas, inbound bounces and further providers pending. |
 | MC-14-19 | Delivered. [§](ENGINEERING-MISSION.md#L432) | Required | NOT STARTED | — | — | — | — |
 | MC-14-20 | Deferred. [§](ENGINEERING-MISSION.md#L433) | Required | NOT STARTED | — | — | — | — |

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Recover interrupted outbox claims into Deferred for owner review, without resending.
 - Owner-only inbound attachment downloads for Gmail and Microsoft Graph with MIME and size validation.
 - Safe inbound MIME text for complete supported multipart IMAP messages and HTML-only provider bodies.
 - Owner-only, encrypted drafts with separate To, CC and BCC fields with Arabic and English controls.

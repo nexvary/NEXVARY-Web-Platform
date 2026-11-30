@@ -6,10 +6,13 @@ namespace App\MailCenter\Delivery;
 
 use App\MailCenter\Database\MailSchema;
 use App\Models\MailDelivery;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 final class DispatchOutbox
 {
+    private const STALE_AFTER_MINUTES = 30;
+
     public function __construct(private readonly ProviderSender $sender) {}
 
     public function __invoke(): void
@@ -17,6 +20,11 @@ final class DispatchOutbox
         if (! MailSchema::ready()) {
             return;
         }
+
+        // A worker can stop after the provider accepted the message. Never automatically resend a stale claim.
+        MailDelivery::query()->where('state', DeliveryState::Sending->value)
+            ->where('updated_at', '<=', now()->subMinutes(self::STALE_AFTER_MINUTES))
+            ->update(['state' => DeliveryState::Deferred->value, 'attempts' => DB::raw('attempts + 1')]);
 
         foreach (MailDelivery::query()->where('state', DeliveryState::Queued->value)
             ->whereHas('mailbox', fn ($mailbox) => $mailbox->where('enabled', true))
@@ -33,7 +41,7 @@ final class DispatchOutbox
         if ($claimed !== 1) {
             return;
         }
-        $delivery = MailDelivery::query()->with('mailbox')->find($id);
+        $delivery = MailDelivery::query()->where('state', DeliveryState::Sending->value)->with('mailbox')->find($id);
         if (! $delivery) {
             return;
         }
@@ -50,7 +58,7 @@ final class DispatchOutbox
         if ($state === DeliveryState::Queued && $attempts >= 4) {
             $state = DeliveryState::Failed;
         }
-        $delivery->update([
+        MailDelivery::query()->whereKey($id)->where('state', DeliveryState::Sending->value)->update([
             'state' => $state->value,
             'attempts' => $attempts,
             'dispatch_at' => $state === DeliveryState::Queued ? now()->addSeconds(max(60 * 2 ** $attempts, $result->retryAfter)) : $delivery->dispatch_at,

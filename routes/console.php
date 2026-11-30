@@ -54,4 +54,4 @@ Artisan::command('mail-center:dispatch', function (DispatchOutbox $worker): void
     $worker();
 })->purpose('Dispatch owner-authorized Mail Center messages');
 
-Schedule::command('mail-center:dispatch')->everyMinute()->withoutOverlapping();
+Schedule::command('mail-center:dispatch')->everyMinute()->withoutOverlapping(15);
