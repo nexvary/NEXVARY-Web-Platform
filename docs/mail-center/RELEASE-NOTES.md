@@ -22,7 +22,7 @@
 - Custom SMTP delivery with owner-confirmed DNS domain verification, authenticated TLS on ports 465 and 587, and private Bcc handling.
 - Privacy preview with inactive links and warnings for detected credentials and personal identifiers. Confirmation applies to the saved draft, its format, the sender and attachments.
 - Sent and Scheduled views for messages dispatched from Mail Center.
-- Read-only incremental IMAP inbox imports, message headers and bounded plain-text readback over verified TLS.
+- Read-only incremental IMAP inbox imports, local conversation grouping for incoming references, and bounded plain-text readback over verified TLS.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.
 - Contact library with CSV round trips and suppression checks before delivery.
 - Editable Arabic and English starters for all 13 template categories. Saved plain or formatted templates open in an owner-scoped draft.

@@ -12,6 +12,7 @@ use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Mailbox\ImapMailboxReader;
 use App\MailCenter\Mailbox\ImapMessageContent;
 use App\MailCenter\Mailbox\InboundAttachments;
+use App\MailCenter\Mailbox\InboxConversation;
 use App\MailCenter\Mailbox\InboxSynchronization;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
@@ -190,6 +191,15 @@ if (MailMessage::query()->where('mail_account_id', $mailbox->id)->count() !== 6)
     throw new RuntimeException('IMAP synchronized cache did not contain exactly the six new messages');
 }
 echo "PASS IMAP controller persists the encrypted cursor and deduplicates imported messages\n";
+
+$root = MailMessage::query()->where('mail_account_id', $mailbox->id)
+    ->where('remote_id_hash', hash('sha256', 'imap:31:24'))->sole();
+$related = $app->make(InboxConversation::class)->relatedTo($root);
+if ($related->count() !== 1 || $related->sole()->subject !== 'Incremental 25'
+    || $root->thread_key !== hash('sha256', 'imap:fixture-24@thread.example.test')) {
+    throw new RuntimeException('IMAP conversation did not retain the correct root');
+}
+echo "PASS IMAP threading groups a folded References header with its imported parent\n";
 
 $dns = new class($owner->id) extends DnsLookup
 {

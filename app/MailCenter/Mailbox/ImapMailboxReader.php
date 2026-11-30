@@ -16,7 +16,7 @@ final class ImapMailboxReader
 
     private const UID_WINDOW = 256;
 
-    private const SUMMARY_FIELDS = '(UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])';
+    private const SUMMARY_FIELDS = '(UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID REFERENCES IN-REPLY-TO)])';
 
     public function __construct(private readonly MailEndpointResolver $resolver) {}
 
@@ -198,6 +198,7 @@ final class ImapMailboxReader
             '',
             ! in_array('\\seen', preg_split('/\s+/', strtolower(trim($flags[1] ?? ''))) ?: [], true),
             CarbonImmutable::createFromTimestamp($unix, 'UTC'),
+            ImapThreadReference::root($unfolded),
         );
     }
 
