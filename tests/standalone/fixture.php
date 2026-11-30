@@ -50,13 +50,13 @@ $draft->attachments()->create([
     'contents' => 'synthetic-mail-data',
 ]);
 $scheduled = MailDraft::query()->forceCreate(['user_id' => $user->id, 'subject' => 'Standalone scheduled fixture']);
-foreach (['accepted' => $draft, 'scheduled' => $scheduled] as $state => $deliveryDraft) {
+foreach (['accepted' => $draft, 'queued' => $scheduled] as $state => $deliveryDraft) {
     MailDelivery::query()->create([
         'mail_account_id' => $mailbox->id,
         'draft_id' => $deliveryDraft->id,
         'message' => ['subject' => 'Standalone synthetic delivery', 'from' => $mailbox->address],
         'state' => $state,
         'attempts' => $state === 'accepted' ? 1 : 0,
-        'dispatch_at' => now()->addDays(7),
+        'dispatch_at' => $state === 'accepted' ? now()->subDay() : now()->addDays(7),
     ]);
 }

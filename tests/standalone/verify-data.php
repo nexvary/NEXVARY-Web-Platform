@@ -27,7 +27,8 @@ if (DB::selectOne('PRAGMA integrity_check')->integrity_check !== 'ok'
     || MailAccount::query()->sole()->credentials['access_token'] !== 'synthetic-provider-token'
     || MailDraft::query()->has('attachments')->sole()->body !== 'Standalone synthetic body'
     || MailAttachment::query()->sole()->contents !== 'synthetic-mail-data'
-    || MailDelivery::query()->pluck('attempts', 'state')->sortKeys()->all() !== ['accepted' => 1, 'scheduled' => 0]) {
+    || MailDelivery::query()->pluck('attempts', 'state')->sortKeys()->all() !== ['accepted' => 1, 'queued' => 0]
+    || ! MailDelivery::query()->where('state', 'queued')->sole()->dispatch_at->isFuture()) {
     throw new RuntimeException('Mail Center fixture state differs from the original data.');
 }
 
