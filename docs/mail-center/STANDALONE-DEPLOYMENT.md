@@ -1,6 +1,6 @@
 # Mail Center Standalone deployment
 
-The dedicated Montreal staging app uses isolated PHP 8.4.28 FPM, Nginx, an external one-minute timer and private SQLite. Its current app and provider acceptance are tracked in [Live acceptance](LIVE-ACCEPTANCE.md). Coordinate a separate deployment root with Work before enabling Standalone on the server.
+The Montreal staging hostname serves Mail Center Standalone through isolated PHP 8.4.28 FPM, Nginx, a one-minute systemd timer and private SQLite. See [Montreal commissioning](#montreal-commissioning) and [Live acceptance](LIVE-ACCEPTANCE.md) for server and provider evidence.
 
 ## Build and sign
 
@@ -34,3 +34,11 @@ The updater verifies and stages packages without blocking requests. During the s
 An additive schema release includes `--additive-migrations --from-schema SHA256`, is qualified on an independent restore, and preserves all existing migration files. Code-only rollback across a schema change is refused. Owner-initiated rollback keeps current Mail Center data and delivery records. The agent does not restore an older point-in-time backup after live processing has resumed.
 
 The five most recent SQLite backups are mode 0600 in `ROOT/backups`. Mail account credentials, drafts and attachment content use the application key and SQLite. Keep the original `APP_KEY` in the approved secret store alongside recovery metadata. Host config, Nginx, certificates, timer definitions and the application key are outside the release payload. For independent restore, copy a selected backup into a private disposable instance using the matching key and a network-disabled runtime. Run `PRAGMA integrity_check`, `php artisan mail-center:release-health`, and verify synthetic accounts, drafts, attachment digests and delivery states. Recovering a live instance from an older SQLite backup requires downtime and reconciliation of provider delivery outcomes before resuming the scheduler.
+
+## Montreal commissioning
+
+The deployed root is `/srv/nexvary-mail/standalone`. The protected Compose configuration is outside the release tree under `/etc/nexvary-mail-standalone`. The read-only agent carries only the pinned public key. The host administrator keeps the permanent RSA-4096 signing key outside all mounts and artifacts. A host-local encrypted PKCS#8 backup was decrypted to its public key and compared with the pin without printing the private key. The encrypted backup and its unlock secret should be exported separately to owner-controlled recovery storage for host-loss recovery.
+
+The [Mail Center HTTPS channel](https://mail-center.nexvary.com/mail-updates/mail-update-manifest.json) is separate from the Website channel. The signing administrator builds with the official script from a CI-qualified commit in a private checkout. Stage the verified manifest and ZIP in a new release directory under the operator-owned channel directory, then atomically switch the channel pointer to that complete directory. Verify both files through HTTPS and read the candidate with the pinned updater before asking an owner to install it. GitHub Actions provides qualification and engineering output. The Montreal signer and publisher are manual administrative operations. An Owner can discover and apply a published update from the panel without SSH.
+
+For key rotation, stop the updater and remove the channel pointer before retiring the old pin. Provision a replacement administrator-held signing key, verify its encrypted recovery copy, and update the read-only agent pin outside the web application. Re-sign the approved candidate, verify it against the new pin, then publish the complete channel snapshot and resume the updater. In a suspected compromise, disable publishing and the updater immediately and reconcile installed releases and fingerprints before restoring service.

@@ -1,6 +1,6 @@
 # Mail Center Standalone acceptance
 
-The standalone branch starts from draft PR #80 at `e0bfa1da3b65b4a0829724074133a220f79903ae`. [Original 913 criteria](ACCEPTANCE-MATRIX.md) and [V1 Core](V1-ACCEPTANCE-MATRIX.md) continue to apply. Live provider evidence for V1-11 is tracked in [Live acceptance](LIVE-ACCEPTANCE.md). The Montreal staging deployment is reserved for that exercise until Work coordinates a standalone bootstrap.
+The standalone branch starts from draft PR #80 at `e0bfa1da3b65b4a0829724074133a220f79903ae`. [Original 913 criteria](ACCEPTANCE-MATRIX.md) and [V1 Core](V1-ACCEPTANCE-MATRIX.md) continue to apply. Live provider evidence for V1-11 is tracked in [Live acceptance](LIVE-ACCEPTANCE.md). Montreal now serves the isolated Standalone deployment. Provider acceptance continues on the same dedicated staging hostname.
 
 | ID | Acceptance | Evidence |
 | --- | --- | --- |
@@ -11,9 +11,9 @@ The standalone branch starts from draft PR #80 at `e0bfa1da3b65b4a0829724074133a
 | SA-05 | The signed Mail Center channel rejects Website manifests, invalid signatures, amended ZIPs, unsafe archive entries and incompatible versions. Website rejects the Mail Center format. | RSA signature, signed schema/inventory, unsafe path, modified archive and cross-edition rejection are covered by PHP tests. |
 | SA-06 | The owner installs B from A and rolls back to A through the shared Updates interface with reauthentication, progress and history. Non-owners cannot initiate operations. | Laravel authorization and the browser A → B → A run passed locally. |
 | SA-07 | A limited service serializes update operations. It recovers from interruption, migration failure, health failure and insufficient space. Application and scheduler share an operation lock and preserve delivery state. | Local disk-space and queue rejection, migration-failure recovery and process-interruption recovery verified. |
-| SA-08 | Settings displays measured host, Nginx, FPM, SQLite, scheduler, TLS renewal, version, update and backup state with missing data identified. | The collector returned measured CPU, RAM, disk, uptime and TLS expiry in the lab. Server Management rendered in Arabic on mobile Chromium. Montreal host service readings remain open. |
+| SA-08 | Settings displays measured host, Nginx, FPM, SQLite, scheduler, TLS renewal, version, update and backup state with missing data identified. | The collector returned measured CPU, RAM, disk, uptime and TLS expiry in the lab. Server Management rendered in Arabic on mobile Chromium. Montreal host service readings are recorded below. |
 | SA-09 | A consistent private backup preserves encrypted accounts, drafts, attachments and delivery state. A separate restore with the original key passes integrity and content checks. Retention is enforced. | The independent SQLite restore passed. Seven consecutive backup jobs left five snapshots, all mode 0600. |
-| SA-10 | Bootstrap and A → B → A pass in an isolated equivalent of the Montreal topology before the Work handoff. A later coordinated server run verifies the actual PHP-FPM container, Nginx, TLS and scheduler. | Initial loopback bootstrap and A → B → A passed. Coordinated Montreal deployment pending. |
+| SA-10 | Bootstrap and A → B → A pass in an isolated equivalent of the Montreal topology before the Work handoff. A later coordinated server run verifies the actual PHP-FPM container, Nginx, TLS and scheduler. | Initial loopback bootstrap and A → B → A passed. Montreal bootstrap and public HTTPS checks passed. The panel-driven install and restore remain pending Owner MFA and password confirmation. |
 
 See the [standalone build and bootstrap runbook](STANDALONE-DEPLOYMENT.md).
 
@@ -35,6 +35,18 @@ The lab used loopback HTTPS through Nginx, PHP 8.4.28 FPM, a separate UID for th
 | Migration failure | A signed local-only fixture committed a change to the synthetic delivery row in its first migration and failed in the next. Web requests returned 503 while the database was quiesced. Automatic recovery restored the previous release and the original encrypted fixture and delivery states. |
 | Interrupted update | Stopping the updater during the migration left the journal in place and HTTPS health returned 503. A fresh updater process recovered the original SQLite state, returned HTTPS health to 200 and allowed the scheduler to run again. |
 | Disk and concurrency | An install in a 128 MiB test filesystem was rejected before staging and left A active. Two submissions with the worker stopped accepted the first item and rejected the second. |
-| Montreal handoff | Standalone bootstrap and host-specific scheduler, Nginx and certificate acceptance remain open on the actual server. V1-11 retains its current status. |
+| Montreal handoff | The Montreal evidence below covers Standalone bootstrap, Nginx, certificate and scheduler on the target. V1-11 retains its current status. |
 
 To repeat the browser exercise on a disposable instance, bootstrap A with the [deployment runbook](STANDALONE-DEPLOYMENT.md), serve it on loopback HTTPS, pipe [fixture.php](../../tests/standalone/fixture.php) to PHP in its FPM container, and switch the private channel to B. Run `node tests/standalone/update-browser.mjs` from the checkout. The test uses `https://localhost:18443` by default. Use the [SQLite fixture verifier](../../tests/standalone/verify-data.php) for the active copy and again in a network-disabled container with `NEXVARY_LAB_RESTORE` set to a separate copy of the snapshot. These commands use synthetic credentials and do not exercise live mail providers.
+
+## Montreal deployment evidence (2026-11-30)
+
+| Exercise | Verified result |
+| --- | --- |
+| Qualified input | Actions run [46506574063](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/46506574063) packaged `cf0ad3b8d257450410ad0cb7d64f74139ee13cb1`. The engineering artifact matched GitHub's SHA-256. Both engineering signatures, ZIP hashes and all 8,505 inventory entries per package matched. The engineering key was used only to verify the downloaded fixture. |
+| Public cutover | Installed Standalone 2.0.0 from the same source using a permanent RSA-4096 pin. SQLite integrity and the original owner account were verified on a detached copy before cutover. The legacy DB was unchanged since that copy when the legacy runtime stopped. Only the new scheduler runs. Login, HTTPS health and the unchanged renewal timer were verified. |
+| Isolation | The updater runs as UID 12001 and FPM as UID 12002, both with group 12000 and read-only container root filesystems. The agent mount is read-only. FPM binds to loopback and has no Docker socket. With the authenticated owner session, the Website content route returned 404. |
+| Server Management | The public owner panel rendered measured host status, runtime, SQLite, scheduler, TLS renewal and application version. The host collector and scheduler timer were active. |
+| Signed channel | The updater read the HTTPS candidate 2.0.1 using the permanent pin. The HTTPS ZIP matched its published file hash. The owner clicked Check for updates and the panel displayed 2.0.1 and its notes. A synthetic draft with no recipients was saved for later data-preservation verification. |
+| Isolated rejection | A separate network-disabled process rejected an unsigned manifest, wrong signature, modified archive, incompatible version, unsafe path, oversized manifest and a signed Website edition. No live release was switched by these exercises. |
+| Remaining panel acceptance | Owner enrollment and a fresh MFA login are required before the 2.0.0 → 2.0.1 → 2.0.0 panel cycle. This run confirmed discovery only. Concurrency and recovery were previously exercised in the lab. |

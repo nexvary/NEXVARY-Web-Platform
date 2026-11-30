@@ -58,6 +58,10 @@ An external browser opened the root, `/health`, `/up` and the English and Arabic
 
 Namecheap's cPanel hosting server passed TLS hostname and chain verification from Lightsail on SMTP 465, SMTP STARTTLS 587 and IMAP 993. This establishes transport reachability. Mailbox authentication and delivery, owner login and 2FA, and authenticated UI evidence remain pending. Google and Microsoft staging credentials remain pending. The deployed callback route is `/secure-control/mail-center/accounts/{provider}/callback`. No V1 criterion changed status.
 
+### Montreal Standalone cutover
+
+The public staging hostname now serves Mail Center Standalone 2.0.0. The original owner and application key were retained in an independently checked SQLite copy. The legacy timer and FPM container were stopped before the new timer started. No linked mail accounts or deliveries were present at cutover. The approved recipient allowlist was retained. Provider authentication, delivery, receipt and Gmail and Microsoft consent have no new live evidence. See [Montreal deployment evidence](STANDALONE-ACCEPTANCE.md#montreal-deployment-evidence-2026-11-30).
+
 ## Provider acceptance matrices
 
 ### Gmail / Google Workspace
