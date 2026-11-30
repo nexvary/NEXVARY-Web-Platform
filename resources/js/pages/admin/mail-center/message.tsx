@@ -32,7 +32,7 @@ export default function MailCenterMessage({ message, inboxUrl }: Props) {
         <article className="mail-center__panel">
           <p>{t('From', 'من')} <bdi>{message.sender}</bdi></p>
           {!message.providerAvailable && <p role="status">{t('The provider details are unavailable. Showing the saved summary.', 'تفاصيل المزود غير متاحة. يظهر الملخص المحفوظ.')}</p>}
-          {message.providerAvailable && message.body === null && <p>{t('The provider did not return a plain-text body. Showing the saved summary.', 'لم يُرجع المزود نصًا عاديًا للرسالة. يظهر الملخص المحفوظ.')}</p>}
+          {message.providerAvailable && message.body === null && <p>{t('A readable message body is unavailable. Showing the saved summary.', 'نص الرسالة غير متاح للقراءة. يظهر الملخص المحفوظ.')}</p>}
           <div className="mail-center__message-body whitespace-pre-wrap" dir="auto">{message.body ?? message.snippet}</div>
           <details>
             <summary>{t('Provider message headers', 'ترويسات الرسالة من المزود')}</summary>

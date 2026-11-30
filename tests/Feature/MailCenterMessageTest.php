@@ -55,28 +55,48 @@ final class MailCenterMessageTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_graph_returns_available_headers_and_falls_back_from_html_or_provider_failure(): void
+    public function test_graph_converts_html_to_text_and_falls_back_after_provider_failure(): void
     {
         [$owner, $message] = $this->fixture('graph/id+1', 'microsoft');
         $endpoint = 'https://graph.microsoft.com/v1.0/me/messages/graph%2Fid%2B1';
         Http::fake([
             $endpoint.'?*' => Http::sequence()->push([
-                'body' => ['contentType' => 'html', 'content' => '<iframe src="https://example.test/external">'],
+                'body' => ['contentType' => 'html', 'content' => '<p>رسالة &amp; response</p><iframe src="https://example.test/external">Ignored frame</iframe><script>Discarded</script>'],
                 'internetMessageHeaders' => [['name' => 'Return-Path', 'value' => '<return@example.test>']],
             ])->push([], 403),
         ]);
         $url = route('admin.mail-center.inbox.message', $message);
         $this->actingAs($owner)->get($url)
             ->assertInertia(fn (Assert $page) => $page
-                ->where('message.body', null)
+                ->where('message.body', 'رسالة & response')
                 ->where('message.snippet', 'Saved summary')
                 ->where('message.headers.0.name', 'Return-Path'))
-            ->assertDontSee('example.test/external');
+            ->assertDontSee('example.test/external')->assertDontSee('Discarded');
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Prefer', 'outlook.body-content-type="text", IdType="ImmutableId"'));
         $this->get($url)->assertInertia(fn (Assert $page) => $page
             ->where('message.providerAvailable', false)
             ->where('message.snippet', 'Saved summary')
             ->has('message.headers', 0));
+    }
+
+    public function test_gmail_uses_html_text_when_the_only_plain_part_is_an_attachment(): void
+    {
+        [$owner, $message] = $this->fixture('gmail-html', 'google');
+        Http::fake([
+            'https://gmail.googleapis.com/gmail/v1/users/me/messages/gmail-html?*' => Http::response(['payload' => [
+                'mimeType' => 'multipart/mixed',
+                'parts' => [
+                    ['mimeType' => 'text/plain', 'filename' => 'notes.txt', 'body' => ['data' => base64_encode('Attached contents')]],
+                    ['mimeType' => 'text/html', 'body' => ['data' => base64_encode('<h1>Welcome</h1><img src="https://example.test/pixel">')]],
+                ],
+            ]]),
+        ]);
+
+        $this->actingAs($owner)->get(route('admin.mail-center.inbox.message', $message))
+            ->assertInertia(fn (Assert $page) => $page->where('message.body', 'Welcome'))
+            ->assertDontSee('example.test/pixel')
+            ->assertDontSee('Attached contents');
+        Http::assertSentCount(1);
     }
 
     private function fixture(string $remoteId, string $provider): array

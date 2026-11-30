@@ -56,34 +56,45 @@ final class MessageDetailReader
         if ($provider === Provider::Google) {
             $payload = (array) ($data['payload'] ?? []);
 
-            return ['body' => $this->plainPart($payload), 'headers' => $this->headers((array) ($payload['headers'] ?? []))];
+            return ['body' => $this->bodyPart($payload, 'text/plain') ?? $this->bodyPart($payload, 'text/html'), 'headers' => $this->headers((array) ($payload['headers'] ?? []))];
         }
 
         $body = $data['body']['content'] ?? null;
         $type = $data['body']['contentType'] ?? '';
 
         return [
-            'body' => is_string($type) && strtolower($type) === 'text' && is_string($body) ? mb_substr($body, 0, 100000) : null,
+            'body' => is_string($body) && is_string($type) ? match (strtolower($type)) {
+                'text' => mb_substr($body, 0, 100000),
+                'html' => HtmlMessageText::read($body),
+                default => null,
+            } : null,
             'headers' => $this->headers((array) ($data['internetMessageHeaders'] ?? [])),
         ];
     }
 
-    private function plainPart(array $part, int $depth = 0): ?string
+    private function bodyPart(array $part, string $type, int $depth = 0): ?string
     {
-        if ($depth > 8) {
+        $partType = strtolower(is_string($part['mimeType'] ?? null) ? $part['mimeType'] : '');
+        if ($depth > 8 || filled($part['filename'] ?? null) || $partType === 'message/rfc822') {
             return null;
         }
-        if (($part['mimeType'] ?? null) === 'text/plain' && blank($part['filename'] ?? null)) {
+        foreach ((array) ($part['headers'] ?? []) as $header) {
+            if (is_string($header['name'] ?? null) && strcasecmp($header['name'], 'Content-Disposition') === 0
+                && (! is_string($header['value'] ?? null) || ! preg_match('/^inline\s*$/iD', $header['value']))) {
+                return null;
+            }
+        }
+        if ($partType === $type) {
             $encoded = $part['body']['data'] ?? null;
             if (is_string($encoded) && strlen($encoded) <= 512000) {
                 $decoded = base64_decode(strtr($encoded, '-_', '+/'), true);
                 if ($decoded !== false) {
-                    return mb_substr(mb_scrub($decoded, 'UTF-8'), 0, 100000);
+                    return $type === 'text/html' ? HtmlMessageText::read($decoded) : mb_substr(mb_scrub($decoded, 'UTF-8'), 0, 100000);
                 }
             }
         }
         foreach (array_slice((array) ($part['parts'] ?? []), 0, 32) as $child) {
-            $value = is_array($child) ? $this->plainPart($child, $depth + 1) : null;
+            $value = is_array($child) ? $this->bodyPart($child, $type, $depth + 1) : null;
             if ($value !== null) {
                 return $value;
             }

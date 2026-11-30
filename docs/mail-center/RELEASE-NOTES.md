@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Safe inbound MIME text for complete supported multipart IMAP messages and HTML-only provider bodies.
 - Owner-only, encrypted drafts with separate To, CC and BCC fields with Arabic and English controls.
 - Account defaults, enable and disable controls, and password-confirmed disconnect with Google grant revocation.
 - Gmail and Microsoft linking, access refresh, and recent inbox summary imports.

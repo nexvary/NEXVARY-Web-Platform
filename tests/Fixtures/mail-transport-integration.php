@@ -107,7 +107,7 @@ foreach ([
         throw new RuntimeException('Unsupported or partial MIME exposed as a plain-text body');
     }
 }
-echo "PASS IMAP HTML, attachments, multipart, conflicting MIME types and truncated bodies omitted\n";
+echo "PASS IMAP image-only HTML, attachment bodies, malformed MIME and truncated content omitted\n";
 
 if ($batch->imapCursor !== ['validity' => '31', 'last' => 23]) {
     throw new RuntimeException('IMAP initial cursor mismatch');

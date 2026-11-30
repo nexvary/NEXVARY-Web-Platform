@@ -10,6 +10,13 @@ final class ImapMessageContent
 
     public static function read(string $message): array
     {
+        $entity = self::entity($message, 0, strlen($message) < self::LIMIT);
+
+        return ['body' => $entity['body']['text'] ?? null, 'headers' => $entity['headers']];
+    }
+
+    private static function entity(string $message, int $depth, bool $complete = true): array
+    {
         $parts = explode("\r\n\r\n", $message, 2);
         if (count($parts) !== 2) {
             return ['body' => null, 'headers' => []];
@@ -32,10 +39,10 @@ final class ImapMessageContent
             }
         }
 
-        return ['body' => strlen($message) < self::LIMIT ? self::plain($mime, $body) : null, 'headers' => $headers];
+        return ['body' => $complete && $depth < 8 ? self::body($mime, $body, $depth) : null, 'headers' => $headers];
     }
 
-    private static function plain(array $mime, string $body): ?string
+    private static function body(array $mime, string $body, int $depth): ?array
     {
         foreach ($mime as $values) {
             if (count($values) !== 1) {
@@ -44,8 +51,14 @@ final class ImapMessageContent
         }
         $type = $mime['content-type'][0] ?? 'text/plain';
         $disposition = $mime['content-disposition'][0] ?? 'inline';
-        if (! preg_match('/^text\/plain(?:\s*;|\s*$)/i', $type) || preg_match('/;\s*name\s*=/i', $type)
-            || ! preg_match('/^inline\s*$/iD', $disposition)) {
+        if (preg_match('/;\s*name(?:\*[\d*]*)?\s*=/i', $type) || ! preg_match('/^inline\s*$/iD', $disposition)) {
+            return null;
+        }
+
+        if (preg_match('/^multipart\/(mixed|alternative|related)(?:\s*;|\s*$)/i', $type, $multipart)) {
+            return self::multipart($type, $body, $depth, strtolower($multipart[1]) === 'related');
+        }
+        if (! preg_match('/^text\/(plain|html)(?:\s*;|\s*$)/i', $type, $text)) {
             return null;
         }
 
@@ -67,6 +80,48 @@ final class ImapMessageContent
             default => null,
         };
 
-        return $encoding === null ? null : str_replace("\x00", '', mb_convert_encoding($decoded, 'UTF-8', $encoding));
+        if ($encoding === null) {
+            return null;
+        }
+        $converted = str_replace("\x00", '', mb_convert_encoding($decoded, 'UTF-8', $encoding));
+
+        $isHtml = strtolower($text[1]) === 'html';
+        $rendered = $isHtml ? HtmlMessageText::read($converted) : $converted;
+
+        return $rendered === null ? null : ['text' => $rendered, 'html' => $isHtml];
+    }
+
+    private static function multipart(string $type, string $body, int $depth, bool $related): ?array
+    {
+        if (! preg_match('/;\s*boundary\s*=\s*(?:"([ -~]{1,70})"|([^\s;"]{1,70}))\s*(?:;|$)/i', $type, $matches)) {
+            return null;
+        }
+        $boundary = preg_quote($matches[1] ?: $matches[2], '~');
+        preg_match_all('~^--'.$boundary.'(--)?[ \t]*(?:\r\n|$)~m', $body, $delimiters, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        if (count($delimiters) < 2 || count($delimiters) > 33 || ! isset(end($delimiters)[1])) {
+            return null;
+        }
+
+        $htmlText = null;
+        foreach (array_slice($delimiters, 0, -1) as $index => $opening) {
+            if (isset($opening[1])) {
+                return null;
+            }
+            $start = $opening[0][1] + strlen($opening[0][0]);
+            $part = substr($body, $start, $delimiters[$index + 1][0][1] - $start);
+            $parsed = self::entity(str_ends_with($part, "\r\n") ? substr($part, 0, -2) : $part, $depth + 1);
+            if ($related) {
+                return $parsed['body'];
+            }
+            if ($parsed['body'] === null) {
+                continue;
+            }
+            if (! $parsed['body']['html']) {
+                return $parsed['body'];
+            }
+            $htmlText ??= $parsed['body'];
+        }
+
+        return $htmlText;
     }
 }
