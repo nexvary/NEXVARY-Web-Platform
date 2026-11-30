@@ -246,6 +246,37 @@ final class MailCenterInboxTest extends TestCase
         $this->assertStringNotContainsString('new-fixture-access', DB::table('mail_accounts')->value('credentials'));
     }
 
+    public function test_disabling_a_mailbox_during_refresh_stops_follow_on_provider_calls(): void
+    {
+        config(['mail-center.oauth.microsoft' => ['client_id' => 'fixture-client', 'client_secret' => 'fixture-client-secret']]);
+        $owner = $this->owner('disabled-during-refresh');
+        $mailbox = $this->account($owner, 'microsoft');
+        $mailbox->update([
+            'credentials' => ['access_token' => 'expired-fixture-access', 'refresh_token' => 'fixture-refresh'],
+            'access_expires_at' => now()->subMinute(),
+        ]);
+        Http::fake([
+            'https://login.microsoftonline.com/common/oauth2/v2.0/token' => function (Request $request) use ($mailbox) {
+                $this->assertSame('refresh_token', $request['grant_type']);
+                $this->assertSame('fixture-refresh', $request['refresh_token']);
+                MailAccount::query()->whereKey($mailbox->id)->update(['enabled' => false]);
+
+                return Http::response([
+                    'token_type' => 'Bearer', 'access_token' => 'rotated-access', 'refresh_token' => 'rotated-refresh', 'expires_in' => 3600,
+                ]);
+            },
+        ]);
+
+        $sync = route('admin.mail-center.inbox.sync', $mailbox);
+        $this->actingAs($owner)->post($sync)->assertSessionHas('mail.inbox.result', 'failed');
+        Http::assertSentCount(1);
+        $this->assertFalse($mailbox->refresh()->enabled);
+        $this->assertSame('expired-fixture-access', $mailbox->credentials['access_token']);
+        $this->assertSame('fixture-refresh', $mailbox->credentials['refresh_token']);
+        $this->assertNull($mailbox->last_synced_at);
+        $this->post($sync)->assertNotFound();
+    }
+
     public function test_owner_can_filter_and_order_the_unified_inbox_without_crossing_mailboxes(): void
     {
         $owner = $this->owner('unified');
@@ -307,6 +338,59 @@ final class MailCenterInboxTest extends TestCase
         $graph->save();
         $this->get($graphUrl)->assertNotFound();
         Http::assertSentCount(2);
+    }
+
+    public function test_provider_retry_after_blocks_sync_for_that_mailbox_without_resending(): void
+    {
+        $owner = $this->owner('backoff');
+        $gmail = $this->account($owner, 'google');
+        $graph = $this->account($owner, 'microsoft');
+        $gmailBase = 'https://gmail.googleapis.com/gmail/v1/users/me';
+        $graphBase = 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta';
+        Http::fake([
+            $gmailBase.'/profile?*' => Http::sequence()->push([], 429, ['Retry-After' => '120'])->push(['historyId' => '100']),
+            $gmailBase.'/messages?*' => Http::response([]),
+            $graphBase.'?*' => Http::response(['value' => [], '@odata.deltaLink' => $graphBase.'?$deltatoken=checkpoint']),
+        ]);
+
+        $url = route('admin.mail-center.inbox.sync', $gmail);
+        $this->actingAs($owner)->postJson($url)->assertTooManyRequests()->assertHeader('Retry-After', '120');
+        $this->travel(40)->seconds();
+        $this->postJson($url)->assertTooManyRequests()->assertHeader('Retry-After', '80');
+        Http::assertSentCount(1);
+        $this->assertNull($gmail->fresh()->gmail_inbox_cursor);
+        $this->assertFalse($gmail->fresh()->sync_failed);
+        $this->post(route('admin.mail-center.inbox.sync', $graph))->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->travel(81)->seconds();
+        $this->post($url)->assertSessionHas('mail.inbox.result', 'succeeded');
+        Http::assertSentCount(4);
+    }
+
+    public function test_sync_route_keeps_its_owner_burst_limit_separate_from_inbox_navigation(): void
+    {
+        $first = $this->owner('local-limit');
+        $second = $this->owner('local-limit-other');
+        $mailbox = $this->account($first, 'google');
+        $otherMailbox = $this->account($second, 'google');
+        $base = 'https://gmail.googleapis.com/gmail/v1/users/me';
+        Http::fake([
+            $base.'/profile?*' => Http::response(['historyId' => '100']),
+            $base.'/messages?*' => Http::response([]),
+            $base.'/history?*' => Http::response(['historyId' => '100']),
+        ]);
+
+        $this->actingAs($first);
+        for ($visit = 0; $visit < 8; $visit++) {
+            $this->get(route('admin.mail-center.inbox.index'))->assertOk();
+        }
+        $sync = route('admin.mail-center.inbox.sync', $mailbox);
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        }
+        $this->post($sync)->assertTooManyRequests();
+        Http::assertSentCount(6);
+        $this->actingAs($second)->post(route('admin.mail-center.inbox.sync', $otherMailbox))->assertSessionHas('mail.inbox.result', 'succeeded');
+        Http::assertSentCount(8);
     }
 
     private function owner(string $name): User

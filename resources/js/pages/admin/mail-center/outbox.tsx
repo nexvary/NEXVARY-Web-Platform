@@ -3,7 +3,7 @@ import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
-type Delivery = { id: number; subject: string; from: string; state: string; activityAt: string; cancelUrl: string | null };
+type Delivery = { id: number; subject: string; from: string; state: string; activityAt: string; cancelUrl: string | null; reviewUrl: string | null };
 type View = 'outbox' | 'sent' | 'scheduled';
 type Props = { deliveries: { data: Delivery[]; prev_page_url: string | null; next_page_url: string | null }; draftsUrl: string; view: View; views: Record<View, string> };
 
@@ -53,6 +53,7 @@ export default function MailCenterOutbox({ deliveries, draftsUrl, view, views }:
                 <h2 dir="auto">{item.subject}</h2>
                 <p><bdi>{item.from}</bdi> · <time dateTime={item.activityAt}>{dates.format(new Date(item.activityAt))}</time></p>
                 <p>{labels[item.state] ?? item.state}</p>
+                {item.reviewUrl && <Link className="mail-center__button" href={item.reviewUrl}>{t('Review draft to requeue', 'راجع المسودة لإعادتها إلى قائمة الإرسال')}</Link>}
                 {cancelUrl && <button type="button" disabled={cancellation.processing} className="mail-center__button" onClick={() => {
                   if (window.confirm(t('Cancel this queued message?', 'هل تريد إلغاء هذه الرسالة؟'))) cancellation.delete(cancelUrl);
                 }}>{t('Cancel delivery', 'إلغاء الإرسال')}</button>}

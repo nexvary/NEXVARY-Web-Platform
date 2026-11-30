@@ -9,8 +9,9 @@ type Account = {
   sendOnly: boolean; senderVerified: boolean; verifySenderUrl: string | null;
   id: number; provider: string; address: string; accessExpired: boolean; custom: boolean;
   enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string; disconnectUrl: string;
+  inboxUrl: string | null; reconnectUrl: string | null;
 };
-type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | 'postmark_manual_revoke' | 'sender_verified' | 'sender_unverified' | null; draftsUrl: string; exportUrl: string; customUrl: string; postmarkUrl: string; domainsUrl: string };
+type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'reconnected' | 'reconnect_mismatch' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | 'postmark_manual_revoke' | 'sender_verified' | 'sender_unverified' | null; draftsUrl: string; exportUrl: string; customUrl: string; postmarkUrl: string; domainsUrl: string };
 
 export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, exportUrl, customUrl, postmarkUrl, domainsUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
@@ -29,6 +30,8 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
           <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
         </header>
         {result === 'linked' && <p role="status">{t('The mail account was connected.', 'تم ربط حساب البريد.')}</p>}
+        {result === 'reconnected' && <p role="status">{t('The mail account was reconnected.', 'أُعيد ربط حساب البريد.')}</p>}
+        {result === 'reconnect_mismatch' && <p className="mail-center__errors" role="alert">{t('Reconnect the same mailbox you selected in Mail Accounts.', 'أعد ربط صندوق البريد نفسه الذي اخترته في حسابات البريد.')}</p>}
         {result === 'disconnected' && <p role="status">{t('The account and its local mailbox data were removed.', 'أُزيل الحساب وبيانات صندوقه المحلية.')}</p>}
         {result === 'revoked' && <p role="status">{t('The account was removed and Google confirmed revocation.', 'أُزيل الحساب وأكّد Google إلغاء التفويض.')}</p>}
         {result === 'revoke_unverified' && <p role="alert">{t('Local data was removed. Check the app grant in your Google Account.', 'أُزيلت البيانات المحلية. تحقق من تفويض التطبيق في حساب Google.')}</p>}
@@ -60,7 +63,7 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
               {accounts.map(account => <li key={account.id}>
                 <p dir="ltr">{account.address}</p>
                 <small>{account.provider} · {!account.enabled ? t('Disabled', 'معطّل') : account.custom ? t('SMTP and IMAP logins verified', 'تم التحقق من تسجيل الدخول عبر SMTP وIMAP')
-                  : account.sendOnly ? t('Send only', 'إرسال فقط') : account.accessExpired ? t('Access token expired', 'انتهت صلاحية رمز الوصول') : t('Connected', 'متصل')}</small>
+                  : account.sendOnly ? t('Send only', 'إرسال فقط') : account.accessExpired ? t('Stored access expired', 'انتهت صلاحية الوصول المحفوظ') : t('Connected', 'متصل')}</small>
                 {!account.sendOnly && <p>
                   {account.lastSyncedAt ? <>
                     {t('Last successful sync', 'آخر مزامنة ناجحة')}{' '}
@@ -149,10 +152,18 @@ function AccountActions({ account, t }: { account: Account; t: (en: string, ar: 
   const preferred = useForm({});
   const removal = useForm({ disconnect: "" });
   const verification = useForm({});
+  const reconnection = useForm({});
+  const reconnectUrl = account.reconnectUrl;
   const verifySenderUrl = account.verifySenderUrl;
-  const pending = state.processing || preferred.processing || removal.processing || verification.processing;
+  const pending = state.processing || preferred.processing || removal.processing || verification.processing || reconnection.processing;
   return (
     <div className="mail-center__actions">
+      {account.inboxUrl && <Link href={account.inboxUrl} className="mail-center__button"
+        aria-label={t('Open Inbox for', 'افتح البريد الوارد لـ') + ' ' + account.address}>{t('Open Inbox', 'فتح البريد الوارد')}</Link>}
+      {reconnectUrl && <button type="button" className="mail-center__button" disabled={pending}
+        aria-label={t('Reconnect', 'إعادة ربط') + ' ' + account.address} onClick={() => reconnection.post(reconnectUrl)}>
+        {t('Reconnect', 'إعادة الربط')}
+      </button>}
       <button type="button" aria-label={t(account.enabled ? 'Disable account' : 'Enable account', account.enabled ? 'تعطيل الحساب' : 'تفعيل الحساب') + ' ' + account.address}
         className="mail-center__button" disabled={pending} onClick={() => {
           state.transform(() => ({ enabled: !account.enabled }));

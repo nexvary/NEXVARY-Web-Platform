@@ -1,0 +1,17 @@
+{
+  "GET /secure-control/mail-center/inbox": 5,
+  "POST /secure-control/mail-center/inbox/:id/sync": 2,
+  "GET /secure-control/mail-center/inbox/messages/:id": 1,
+  "POST /secure-control/mail-center/inbox/messages/:id/compose/reply-all": 1,
+  "GET /secure-control/mail-center/drafts/:id": 3,
+  "POST /secure-control/mail-center/inbox/messages/:id/compose/forward": 1,
+  "PUT /secure-control/mail-center/drafts/:id": 1,
+  "GET /secure-control/mail-center/drafts/:id/privacy": 1,
+  "POST /secure-control/mail-center/outbox/:id": 1,
+  "GET /secure-control/mail-center/outbox": 2,
+  "GET /secure-control/mail-center": 1,
+  "GET /secure-control/mail-center/inbox/:id/folders": 10,
+  "GET /secure-control/mail-center/inbox/:id/folders/message": 4,
+  "POST /secure-control/mail-center/inbox/:id/folders/state/read": 1,
+  "POST /secure-control/mail-center/inbox/:id/folders/state/archive": 1
+}

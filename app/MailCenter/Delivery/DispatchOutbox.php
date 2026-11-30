@@ -58,10 +58,13 @@ final class DispatchOutbox
         if ($state === DeliveryState::Queued && $attempts >= 4) {
             $state = DeliveryState::Failed;
         }
-        MailDelivery::query()->whereKey($id)->where('state', DeliveryState::Sending->value)->update([
+        $retryApproval = $state === DeliveryState::Failed
+            ? ['message' => (new MailDelivery(['message' => $delivery->message + ['retry_after_review' => true]]))->getAttributes()['message']]
+            : [];
+        MailDelivery::query()->whereKey($id)->where('state', DeliveryState::Sending->value)->update($retryApproval + [
             'state' => $state->value,
             'attempts' => $attempts,
-            'dispatch_at' => $state === DeliveryState::Queued ? now()->addSeconds(max(60 * 2 ** $attempts, $result->retryAfter)) : $delivery->dispatch_at,
+            'dispatch_at' => $result->state === DeliveryState::Queued ? now()->addSeconds(max(60 * 2 ** $attempts, $result->retryAfter)) : $delivery->dispatch_at,
         ]);
     }
 }

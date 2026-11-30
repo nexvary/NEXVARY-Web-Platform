@@ -91,6 +91,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->middleware(['password.confirm', 'throttle:5,1'])->name('accounts.postmark.store');
             Route::post('/accounts/{provider}/connect', [AccountController::class, 'connect'])
                 ->block(20)->middleware('password.confirm')->name('accounts.connect');
+            Route::post('/accounts/{provider}/reconnect/{account}', [AccountController::class, 'connect'])
+                ->whereNumber('account')->block(20)->middleware('password.confirm')->name('accounts.reconnect');
             Route::get('/accounts/{provider}/callback', [AccountController::class, 'callback'])
                 ->block(60)->name('accounts.callback');
             Route::get('/identities', [IdentityController::class, 'index'])->name('identities.index');

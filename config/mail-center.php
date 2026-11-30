@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    'staging_recipients' => env('NEXVARY_MAIL_STAGING_RECIPIENTS', ''),
+
     'oauth' => [
         'google' => [
             'client_id' => env('NEXVARY_MAIL_GOOGLE_CLIENT_ID'),

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\MailAccount;
+use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class MailCenterOAuthTest extends TestCase
@@ -134,11 +136,83 @@ final class MailCenterOAuthTest extends TestCase
         $this->assertDatabaseCount('mail_accounts', 0);
     }
 
-    private function begin(string $provider): array
+    #[DataProvider('providers')]
+    public function test_reconnect_updates_only_the_selected_linked_mailbox(string $provider, string $tokenUrl): void
     {
-        $response = $this->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('admin.mail-center.accounts.connect', $provider))
-            ->assertRedirect();
+        $identity = static fn (string $id): array => ['sub' => $id, 'email' => $id.'@example.test', 'email_verified' => true];
+        $graph = static fn (string $id): array => ['id' => $id, 'mail' => $id.'@example.test'];
+        Http::fake([
+            $tokenUrl => Http::sequence()
+                ->push(['access_token' => 'first-fixture-access'] + $this->tokens())
+                ->push(['access_token' => 'second-fixture-access'] + $this->tokens())
+                ->push(['access_token' => 'wrong-fixture-access'] + $this->tokens())
+                ->push(['error' => 'authorization failed'], 400)
+                ->push(['access_token' => 'reconnected-fixture-access'] + $this->tokens()),
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::sequence()
+                ->push($identity('first'))->push($identity('second'))->push($identity('second'))->push($identity('first')),
+            'https://gmail.googleapis.com/gmail/v1/users/me/profile' => Http::sequence()
+                ->push(['emailAddress' => 'first@example.test'])->push(['emailAddress' => 'second@example.test'])
+                ->push(['emailAddress' => 'second@example.test'])->push(['emailAddress' => 'first@example.test']),
+            'https://graph.microsoft.com/v1.0/me*' => Http::sequence()
+                ->push($graph('first'))->push($graph('second'))->push($graph('second'))->push($graph('first')),
+        ]);
+        $owner = $this->owner();
+        $this->actingAs($owner);
+        $callback = fn (array $flow): string => route('admin.mail-center.accounts.callback', [
+            'provider' => $provider, 'code' => 'fixture-code', 'state' => $flow['options']['state'],
+        ]);
+        foreach (range(1, 2) as $attempt) {
+            $this->get($callback($this->begin($provider)))->assertSessionHas('mail.account.result', 'linked');
+        }
+        [$first, $second] = MailAccount::query()->orderBy('id')->get()->all();
+        $record = MailMessage::query()->create([
+            'mail_account_id' => $first->id, 'remote_id_hash' => hash('sha256', 'cached'),
+            'sender' => 'sender@example.test', 'subject' => 'Cached message', 'snippet' => '',
+            'unread' => true, 'received_at' => now(),
+        ]);
+        $this->post(route('admin.mail-center.accounts.default', $first))->assertRedirect();
+
+        $parameters = ['provider' => $provider, 'account' => $first];
+        $url = route('admin.mail-center.accounts.reconnect', $parameters);
+        $this->actingAs($this->owner())->post($url)->assertNotFound();
+        $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => 0])->postJson($url)->assertStatus(423);
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('admin.mail-center.accounts.reconnect', [
+                'provider' => $provider === 'google' ? 'microsoft' : 'google', 'account' => $first,
+            ]))->assertNotFound();
+        $this->get(route('admin.mail-center.accounts.index'))
+            ->assertInertia(fn (Assert $page) => $page->has('accounts', 2)
+                ->where('accounts.0.reconnectUrl', route('admin.mail-center.accounts.reconnect', $parameters, false))
+                ->where('accounts.0.inboxUrl', route('admin.mail-center.inbox.index', ['account' => $first->id], false))
+                ->where('accounts.0.isDefault', true));
+
+        $wrong = $this->begin($provider, $first);
+        $this->get($callback($wrong))->assertSessionHas('mail.account.result', 'reconnect_mismatch');
+        $this->get($callback($wrong))->assertSessionHas('mail.account.result', 'failed');
+        $this->get($callback($this->begin($provider, $first)))->assertSessionHas('mail.account.result', 'failed');
+        $this->assertSame('first-fixture-access', $first->refresh()->credentials['access_token']);
+        $this->assertSame('second-fixture-access', $second->refresh()->credentials['access_token']);
+
+        $this->get($callback($this->begin($provider, $first)))->assertSessionHas('mail.account.result', 'reconnected');
+        $this->assertSame('reconnected-fixture-access', $first->refresh()->credentials['access_token']);
+        $this->assertSame('second-fixture-access', $second->refresh()->credentials['access_token']);
+        $this->assertSame($first->id, MailAccount::defaultId($owner->id));
+        $this->assertModelExists($record);
+        $this->assertDatabaseCount('mail_accounts', 2);
+        Http::assertSentCount($provider === 'google' ? 13 : 9);
+    }
+
+    public static function providers(): array
+    {
+        return ['Google' => ['google', self::GOOGLE_TOKEN], 'Microsoft' => ['microsoft', self::MICROSOFT_TOKEN]];
+    }
+
+    private function begin(string $provider, ?MailAccount $account = null): array
+    {
+        $url = $account === null
+            ? route('admin.mail-center.accounts.connect', $provider)
+            : route('admin.mail-center.accounts.reconnect', ['provider' => $provider, 'account' => $account]);
+        $response = $this->withSession(['auth.password_confirmed_at' => time()])->post($url)->assertRedirect();
         $redirect = $response->headers->get('Location');
         parse_str((string) parse_url($redirect, PHP_URL_QUERY), $options);
 

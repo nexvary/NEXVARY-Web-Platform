@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\MailCenter\Delivery\DispatchOutbox;
 use App\Models\MailAccount;
 use App\Models\MailDelivery;
 use App\Models\MailDraft;
@@ -11,6 +12,7 @@ use App\Models\MailIdentity;
 use App\Models\MailLibraryItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -188,7 +190,9 @@ final class MailCenterDeliveryTest extends TestCase
         Http::assertNothingSent();
 
         $identity->mailbox->update(['access_expires_at' => now()->addHour()]);
-        $this->post($queue, $data)->assertRedirect();
+        $this->postJson($queue, $data)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+        $this->assertSame('cancelled', $delivery->refresh()->state);
+        $this->post($queue, $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request): bool => $request->url() === self::GRAPH_SEND
@@ -228,6 +232,39 @@ final class MailCenterDeliveryTest extends TestCase
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         $this->assertSame('deferred', $delivery->refresh()->state);
         $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(2);
+    }
+
+    public function test_fresh_review_preserves_retry_after_when_the_automatic_retry_budget_is_exhausted(): void
+    {
+        Http::fake([self::GMAIL_SEND => Http::sequence()->push([], 429, ['Retry-After' => '1800'])->push(['id' => 'accepted'])]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $this->post($queue, $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
+        $delivery = MailDelivery::query()->sole();
+        $delivery->update(['attempts' => 3]);
+
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('failed', $delivery->refresh()->state);
+        $this->assertSame(4, $delivery->attempts);
+        $retryAt = $delivery->dispatch_at;
+        $this->assertTrue($retryAt->isFuture());
+
+        $this->post($queue, $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
+        $this->assertSame('queued', $delivery->refresh()->state);
+        $this->assertTrue($retryAt->equalTo($delivery->dispatch_at));
+        $this->delete(route('admin.mail-center.outbox.cancel', $delivery))->assertRedirect();
+        $this->post($queue, $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
+        $this->assertTrue($retryAt->equalTo($delivery->refresh()->dispatch_at));
+
+        $this->travel(29)->minutes();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+
+        $this->travel(2)->minutes();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('accepted', $delivery->refresh()->state);
         Http::assertSentCount(2);
     }
 
@@ -280,6 +317,138 @@ final class MailCenterDeliveryTest extends TestCase
         $this->assertSame("Edited in another tab\n\nUpdated signature", $message['body']);
         $this->assertSame([], $message['attachments']);
         Http::assertNothingSent();
+    }
+
+    public function test_a_confirmed_rejection_can_be_requeued_only_from_a_new_review(): void
+    {
+        Http::fake([self::GMAIL_SEND => Http::sequence()->push([], 403)->push(['id' => 'accepted'])]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $original = $this->confirmation($draft, $identity);
+        $this->post($queue, $original)->assertSessionHasNoErrors();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $delivery = MailDelivery::query()->sole();
+        $this->assertSame('failed', $delivery->state);
+        $this->assertTrue($delivery->canRequeue());
+
+        $this->get(route('admin.mail-center.outbox.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('deliveries.data.0.reviewUrl', route('admin.mail-center.privacy', $draft, false)));
+        $this->postJson($queue, $original)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+        $fresh = $this->confirmation($draft, $identity);
+        $draft->update(['body' => 'Corrected after provider rejection']);
+        $this->postJson($queue, $fresh)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+        $this->post($queue, $this->confirmation($draft, $identity))->assertSessionHasNoErrors();
+        $this->assertSame('queued', $delivery->refresh()->state);
+        $this->assertSame('Corrected after provider rejection'."\n\n".'Personal signature', $delivery->message['body']);
+        Http::assertSentCount(1);
+
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('accepted', $delivery->refresh()->state);
+        Http::assertSentCount(2);
+    }
+
+    public function test_timeout_response_is_ambiguous_and_an_interleaved_worker_cannot_resend(): void
+    {
+        $calls = 0;
+        Http::fake([self::GMAIL_SEND => function () use (&$calls) {
+            $this->assertSame(1, ++$calls);
+            app(DispatchOutbox::class)();
+
+            return Http::response([], 408);
+        }]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $original = $this->confirmation($draft, $identity);
+        $this->post($queue, $original)->assertSessionHasNoErrors();
+
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $delivery = MailDelivery::query()->sole();
+        $this->assertSame('deferred', $delivery->state);
+        $this->get(route('admin.mail-center.privacy', $draft))->assertInertia(fn (Assert $page) => $page->where('deliveryToken', null));
+        $this->get(route('admin.mail-center.outbox.index'))->assertInertia(fn (Assert $page) => $page->where('deliveries.data.0.reviewUrl', null));
+
+        $this->post($queue, $original)->assertRedirect(route('admin.mail-center.outbox.index'));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('deferred', $delivery->refresh()->state);
+        Http::assertSentCount(1);
+    }
+
+    public function test_network_failure_defers_the_delivery_without_claiming_it_again(): void
+    {
+        $calls = 0;
+        Http::fake([self::GRAPH_SEND => function () use (&$calls) {
+            $calls++;
+
+            throw new ConnectionException('Simulated network timeout');
+        }]);
+        [$owner, $draft, $identity] = $this->fixtures('microsoft');
+        $this->actingAs($owner);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity))
+            ->assertSessionHasNoErrors();
+
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->travel(6)->hours();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $delivery = MailDelivery::query()->sole();
+
+        $this->assertSame(1, $calls);
+        $this->assertSame(1, $delivery->attempts);
+        $this->assertSame('deferred', $delivery->state);
+        $this->assertFalse($delivery->canRequeue());
+    }
+
+    public function test_legacy_failed_delivery_requires_provider_review_before_resending(): void
+    {
+        [$owner, $draft, $identity] = $this->fixtures('microsoft');
+        $this->actingAs($owner);
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $original = $this->confirmation($draft, $identity);
+        $this->post($queue, $original)->assertSessionHasNoErrors();
+        $delivery = MailDelivery::query()->sole();
+        $delivery->update(['state' => 'failed']);
+
+        $this->get(route('admin.mail-center.privacy', $draft))->assertInertia(fn (Assert $page) => $page->where('deliveryToken', null));
+        $this->post($queue, $original)->assertRedirect(route('admin.mail-center.outbox.index'));
+        $this->assertSame('failed', $delivery->refresh()->state);
+    }
+
+    public function test_changing_the_linked_sender_requires_a_preview_under_the_selected_mailbox(): void
+    {
+        Http::fake([self::GRAPH_SEND => Http::response(status: 202)]);
+        [$owner, $draft, $original] = $this->fixtures('google');
+        $secondMailbox = MailAccount::query()->create([
+            'user_id' => $owner->id,
+            'provider' => 'microsoft',
+            'remote_id_hash' => hash('sha256', 'secondary-delivery-fixture'),
+            'address' => 'second-sender@example.test',
+            'credentials' => ['access_token' => 'second-fixture-oauth'],
+            'access_expires_at' => now()->addHour(),
+        ]);
+        $selected = MailIdentity::query()->create([
+            'mail_account_id' => $secondMailbox->id,
+            'label' => 'Work mailbox',
+            'signature' => 'Work signature',
+            'locale' => 'en',
+            'active' => true,
+        ]);
+        $this->actingAs($owner);
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $mismatched = array_replace($this->confirmation($draft, $original), ['identity' => $selected->id]);
+        $this->postJson($queue, $mismatched)->assertUnprocessable()->assertJsonValidationErrors('confirm_delivery');
+        $this->assertDatabaseCount('mail_deliveries', 0);
+
+        $this->post($queue, $this->confirmation($draft, $selected))->assertSessionHasNoErrors();
+        $selected->update(['signature' => 'Unapproved newer signature']);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame($secondMailbox->id, MailDelivery::query()->sole()->mail_account_id);
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::GRAPH_SEND
+            && $request->hasHeader('Authorization', 'Bearer second-fixture-oauth')
+            && $request['message']['from']['emailAddress']['address'] === 'second-sender@example.test'
+            && $request['message']['body']['content'] === "Research invitation\n\nWork signature");
     }
 
     public function test_interrupted_delivery_becomes_deferred_without_resending(): void

@@ -56,6 +56,11 @@ final class MailCenterSearchTest extends TestCase
             ->where('searchLimited', false)
             ->has('messages.data', 1)
             ->where('messages.data.0.id', $match->id));
+        $audit = DB::table('security_audit_events')->where('event', 'admin.request')->get(['route', 'metadata']);
+        $this->assertTrue($audit->contains('route', 'admin.mail-center.inbox.search'));
+        foreach (['RESEARCH DESK', 'update 2026', 'search='] as $private) {
+            $this->assertStringNotContainsString($private, $audit->toJson());
+        }
         Http::assertNothingSent();
 
         $this->postJson(route('admin.mail-center.inbox.search', ['account' => $foreign->id]), [])->assertNotFound();

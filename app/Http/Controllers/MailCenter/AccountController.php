@@ -10,6 +10,7 @@ use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,10 @@ final class AccountController
                 'lastSyncedAt' => $account->last_synced_at?->toIso8601String(),
                 'syncFailed' => $account->sync_failed,
                 'isDefault' => $account->getKey() === $default,
+                'reconnectUrl' => $this->reconnectUrl($account),
+                'inboxUrl' => $account->enabled && $account->provider !== PostmarkServer::PROVIDER
+                    ? route('admin.mail-center.inbox.index', ['account' => $account->id], absolute: false)
+                    : null,
                 'enabledUrl' => route('admin.mail-center.accounts.enabled', $account, absolute: false),
                 'disconnectUrl' => route('admin.mail-center.accounts.destroy', $account, absolute: false),
                 'defaultUrl' => route('admin.mail-center.accounts.default', $account, absolute: false),
@@ -62,10 +67,14 @@ final class AccountController
         ]);
     }
 
-    public function connect(Request $request, Provider $provider): Response
+    public function connect(Request $request, Provider $provider, ?int $account = null): Response
     {
         $oauth = $provider->oauth();
         abort_unless($oauth->configured(), 404);
+        if ($account !== null) {
+            MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
+                ->where('provider', $provider->value)->findOrFail($account, ['id']);
+        }
         $state = bin2hex(random_bytes(32));
         $verifier = bin2hex(random_bytes(32));
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
@@ -74,6 +83,7 @@ final class AccountController
             'state' => $state,
             'verifier' => $verifier,
             'owner' => $request->user()->getAuthIdentifier(),
+            'account' => $account,
             'expires_at' => now()->addMinutes(10)->getTimestamp(),
         ]);
 
@@ -105,17 +115,43 @@ final class AccountController
             return $this->result('failed');
         }
 
-        MailAccount::query()->updateOrCreate([
+        $identity = [
             'user_id' => $request->user()->getAuthIdentifier(),
             'provider' => $provider->value,
             'remote_id_hash' => hash('sha256', $mailbox->identifier),
-        ], [
+        ];
+        $grant = [
             'address' => $mailbox->address,
             'credentials' => $mailbox->credentials,
             'access_expires_at' => now()->addSeconds($mailbox->expiresIn),
-        ]);
+        ];
+        $account = $flow['account'] ?? null;
+        if ($account === null) {
+            MailAccount::query()->updateOrCreate($identity, $grant);
 
-        return $this->result('linked');
+            return $this->result('linked');
+        }
+
+        $reconnected = DB::transaction(function () use ($account, $identity, $grant): bool {
+            $linked = MailAccount::query()->where($identity)->lockForUpdate()->find($account);
+            if ($linked === null) {
+                return false;
+            }
+            $linked->fill($grant)->save();
+
+            return true;
+        });
+
+        return $this->result($reconnected ? 'reconnected' : 'reconnect_mismatch');
+    }
+
+    private function reconnectUrl(MailAccount $account): ?string
+    {
+        $provider = Provider::tryFrom($account->provider);
+
+        return $provider?->oauth()->configured()
+            ? route('admin.mail-center.accounts.reconnect', ['provider' => $provider->value, 'account' => $account->id], absolute: false)
+            : null;
     }
 
     private function callbackUrl(Provider $provider): string

@@ -22,6 +22,8 @@ use Symfony\Component\Mime\Email;
 
 final class ProviderSender
 {
+    private const MAX_RESPONSE = 131_072;
+
     private const GRAPH_SEND = 'https://graph.microsoft.com/v1.0/me/sendMail';
 
     public function __construct(
@@ -35,8 +37,10 @@ final class ProviderSender
     {
         $mailbox = $delivery->mailbox;
         $message = $delivery->message;
+        $recipients = [...$message['to'], ...($message['cc'] ?? []), ...($message['bcc'] ?? [])];
         if (! $mailbox || ! $mailbox->enabled || strcasecmp($mailbox->address, $message['from']) !== 0
-            || MailLibraryItem::anySuppressed((int) $mailbox->user_id, [...$message['to'], ...($message['cc'] ?? []), ...($message['bcc'] ?? [])])
+            || ! StagingRecipients::allows($recipients)
+            || MailLibraryItem::anySuppressed((int) $mailbox->user_id, $recipients)
             || ! User::query()->whereKey($mailbox->user_id)->where('role', 'owner')->where('is_admin', true)->exists()) {
             return new SendResult(DeliveryState::Failed);
         }
@@ -58,7 +62,12 @@ final class ProviderSender
             return new SendResult(DeliveryState::Failed);
         }
 
-        $request = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(5)->timeout(15);
+        $request = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(5)->timeout(15)
+            ->withOptions(['progress' => static function ($total, $received): void {
+                if ($total > self::MAX_RESPONSE || $received > self::MAX_RESPONSE) {
+                    throw new ProviderAuthorizationFailed;
+                }
+            }]);
         try {
             $response = match ($provider) {
                 Provider::Google => $request->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', $this->gmail($mailbox, $message)),
@@ -66,19 +75,19 @@ final class ProviderSender
                     ? $request->withBody(base64_encode($this->apiMime($message)), 'text/plain')->post(self::GRAPH_SEND)
                     : $request->post(self::GRAPH_SEND, $this->graph($message)),
             };
-        } catch (ConnectionException) {
+        } catch (ConnectionException|ProviderAuthorizationFailed) {
             return new SendResult(DeliveryState::Deferred);
         }
 
+        if (strlen($response->body()) > self::MAX_RESPONSE) {
+            return new SendResult(DeliveryState::Deferred);
+        }
         if ($provider === Provider::Microsoft ? $response->status() === 202
             : $response->successful() && is_string($response->json('id')) && filled($response->json('id'))) {
             return new SendResult(DeliveryState::Accepted);
         }
-        if ($response->status() === 429) {
-            return SendResult::rateLimited($response->header('Retry-After'));
-        }
 
-        return new SendResult($response->serverError() || $response->successful() ? DeliveryState::Deferred : DeliveryState::Failed);
+        return SendResult::fromUnacceptedResponse($response);
     }
 
     private function smtp(MailAccount $mailbox, array $message): SendResult

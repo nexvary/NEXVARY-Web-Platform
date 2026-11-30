@@ -22,6 +22,7 @@ return [
     'invalid_contacts_csv' => 'Use the exported seven-column CSV layout and include at most 500 valid contacts.',
     'duplicate_contact' => 'A contact with this address already exists.',
     'suppressed_recipient' => 'A recipient is on the exclusion list. Review the saved contact preferences.',
+    'staging_recipient_blocked' => 'Staging delivery requires approved recipients in To, Cc and Bcc.',
     'attachment_type' => 'Choose a supported PDF, image, text or Office document.',
     'attachment_limit' => 'A draft can contain up to 10 attachments totaling 2 MiB.',
     'connection_failed' => 'The TLS connection or mailbox authentication failed. Check both servers and credentials.',

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DraftPrivacy;
 use App\Models\MailAccount;
+use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
 use Illuminate\Http\Request;
@@ -25,6 +26,8 @@ final class PrivacyController
         $selected = $identityId ? $identities->findOrFail($identityId)
             : ($identities->firstWhere('mail_account_id', $preferred) ?? $identities->first());
 
+        $delivery = MailDelivery::forOwner($owner)->where('draft_id', $mail->id)->first();
+        $canQueue = $delivery === null || $delivery->canRequeue();
         $attachments = $mail->attachments()->orderBy('id')->get(['id', 'name', 'media_type', 'size']);
 
         return Inertia::render('admin/mail-center/privacy', [
@@ -32,7 +35,9 @@ final class PrivacyController
             'selected' => $selected?->id,
             'preview' => $selected ? $privacy->inspect($selected, $mail) : null,
             'attachmentInfo' => $attachments,
-            'deliveryToken' => $selected ? $privacy->deliveryToken($mail, $selected, $attachments->modelKeys()) : null,
+            'deliveryToken' => $selected && $canQueue ? $privacy->deliveryToken($mail, $selected, $attachments->modelKeys(), $delivery?->reviewRevision()) : null,
+            'requeue' => $delivery?->canRequeue() ?? false,
+            'outboxUrl' => route('admin.mail-center.outbox.index', absolute: false),
             'queueUrl' => route('admin.mail-center.outbox.queue', $mail, false),
             'previewUrl' => route('admin.mail-center.privacy', $mail, false),
             'draftUrl' => route('admin.mail-center.drafts.edit', $mail, false),

@@ -43,7 +43,7 @@ final class AccountAccess
                 $grant = $provider->refresh($refreshToken);
                 $mailbox->credentials = $grant->credentials();
                 $mailbox->access_expires_at = now()->addSeconds($grant->expiresIn);
-                $updated = MailAccount::query()->whereKey($mailbox->getKey())->where('credentials', $encryptedBefore)
+                $updated = MailAccount::query()->whereKey($mailbox->getKey())->where('enabled', true)->where('credentials', $encryptedBefore)
                     ->update([
                         'credentials' => $mailbox->getAttributes()['credentials'],
                         'access_expires_at' => $mailbox->access_expires_at,
@@ -53,7 +53,7 @@ final class AccountAccess
                 }
 
                 $mailbox = $mailbox->fresh();
-                $token = $mailbox ? $this->usableAccessToken($mailbox) : null;
+                $token = $mailbox?->enabled ? $this->usableAccessToken($mailbox) : null;
 
                 return $token ?? throw new ProviderAuthorizationFailed;
             });

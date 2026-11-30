@@ -84,12 +84,15 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await expect(page.getByText('No successful sync yet', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Make default' }).click();
   await expect(page.getByText('Default account', { exact: true })).toBeVisible();
+  const inboxLink = page.getByRole('link', { name: 'Open Inbox for mail-nav-' + info.project.name + '@example.test', exact: true });
+  await expect(inboxLink).toBeVisible();
   await page.getByRole('button', { name: /Disable account/ }).click();
   await expect(page.getByRole('button', { name: /Enable account/ })).toBeVisible();
+  await expect(inboxLink).toHaveCount(0);
   await page.getByRole('button', { name: /Enable account/ }).click();
   await expect(page.getByRole('button', { name: 'Make default' })).toBeVisible();
-  await page.getByRole('link', { name: 'Drafts', exact: true }).click();
-  await page.getByRole('link', { name: 'Inbox', exact: true }).click();
+  await inboxLink.click();
+  await expect(page).toHaveURL(/\/inbox\?account=\d+$/);
   await expect(page.getByRole('heading', { name: 'Inbox', level: 1, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Isolated inbox message', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Isolated inbox message', level: 1, exact: true })).toBeVisible();
@@ -355,6 +358,14 @@ test('owner opens an editable reply from a cached inbox message', async ({ page 
 
 test('owner syncs, reads and forwards an attachment, then updates a later folder page', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_MAIL_PROVIDER !== '1', 'Disposable Gmail simulation required');
+  const requests: Record<string, number> = {};
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin !== new URL(page.url()).origin || !url.pathname.includes('/mail-center')) return;
+    const path = url.pathname.replace(/\/\d+(?=\/|$)/g, '/:id').replace(/\/[0-9a-f]{64}$/, '/:attachment');
+    const key = request.method() + ' ' + path;
+    requests[key] = (requests[key] ?? 0) + 1;
+  });
   const address = 'mail-daily-' + info.project.name + '@example.test';
   await page.goto('/secure-access/login?lang=en');
   await page.locator('input[name=email]').fill(address);
@@ -415,7 +426,7 @@ test('owner syncs, reads and forwards an attachment, then updates a later folder
   await page.getByRole('link', { name: 'Browse folders' }).click();
   await page.getByRole('link', { name: 'Inbox', exact: true }).last().click();
   const next = page.getByRole('link', { name: 'More messages', exact: true });
-  if (info.project.name === 'android15') {
+  if (['android15', 'iphone-safari'].includes(info.project.name)) {
     await next.waitFor();
     await page.goto(page.url() + '&lang=ar');
     await expect(page.getByRole('main')).toHaveAttribute('dir', 'rtl');
@@ -443,4 +454,21 @@ test('owner syncs, reads and forwards an attachment, then updates a later folder
   await page.getByRole('link', { name: 'Archive', exact: true }).click();
   await expect(older).toBeVisible();
   await expect(older).not.toContainText('Unread');
+  await info.attach('mail-center-archive', { body: await page.screenshot(), contentType: 'image/png' });
+  await info.attach('mail-center-request-counts', { body: JSON.stringify(requests, null, 2), contentType: 'application/json' });
+
+  await page.getByRole('link', { name: 'Inbox', exact: true }).click();
+  await page.clock.install();
+  let retries = 0;
+  await page.route('**/mail-center/inbox/*/sync*', async route => {
+    retries += 1;
+    await route.fulfill({ status: 429, headers: { 'Retry-After': '120' } });
+  });
+  await page.getByRole('button', { name: 'Sync Inbox', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Request limit reached. Try again after');
+  await page.clock.fastForward(119_000);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.clock.fastForward(2_000);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(retries).toBe(1);
 });

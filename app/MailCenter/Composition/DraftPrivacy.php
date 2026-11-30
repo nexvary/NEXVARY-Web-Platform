@@ -69,10 +69,11 @@ final class DraftPrivacy
     }
 
     /** @param list<int> $attachmentIds */
-    public function deliveryToken(MailDraft $draft, MailIdentity $identity, array $attachmentIds): string
+    public function deliveryToken(MailDraft $draft, MailIdentity $identity, array $attachmentIds, ?string $deliveryRevision): string
     {
         return hash_hmac('sha256', json_encode([
-            'mail-confirmation-v2',
+            'mail-confirmation-v3',
+            $deliveryRevision,
             $draft->user_id,
             $draft->getKey(),
             $identity->getKey(),

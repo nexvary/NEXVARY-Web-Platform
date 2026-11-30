@@ -66,7 +66,11 @@ final class AttachmentController
 
     public function destroy(Request $request, int $draft, int $attachment): RedirectResponse
     {
-        $this->attachment($request, $draft, $attachment)->delete();
+        DB::transaction(function () use ($request, $draft, $attachment): void {
+            $parent = MailDraft::query()->where('user_id', $request->user()->getAuthIdentifier())
+                ->lockForUpdate()->findOrFail($draft);
+            $parent->attachments()->findOrFail($attachment)->delete();
+        });
 
         return to_route('admin.mail-center.drafts.edit', $draft, 303);
     }

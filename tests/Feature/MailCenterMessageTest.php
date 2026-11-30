@@ -50,11 +50,14 @@ final class MailCenterMessageTest extends TestCase
         $this->actingAs($other)->get($url)->assertNotFound();
         Http::assertNothingSent();
 
-        $this->actingAs($owner)->get($url)->assertInertia(fn (Assert $page) => $page->component('admin/mail-center/message')
+        $response = $this->actingAs($owner)->get($url)->assertInertia(fn (Assert $page) => $page->component('admin/mail-center/message')
             ->where('message.body', "Body\ncontains plain text.")
             ->where('message.headers', [['name' => 'Authentication-Results', 'value' => 'mx.example.test; dkim=pass']])
             ->where('message.providerAvailable', true))
-            ->assertDontSee('example.test/pixel');
+            ->assertDontSee('example.test/pixel')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertStringContainsString("img-src 'self' data:;", $response->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         Http::assertSentCount(1);
     }
 

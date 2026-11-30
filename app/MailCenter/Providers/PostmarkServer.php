@@ -84,11 +84,8 @@ final class PostmarkServer
         if ($response->ok() && $response->json('ErrorCode') === 0 && is_string($response->json('MessageID')) && filled($response->json('MessageID'))) {
             return new SendResult(DeliveryState::Accepted);
         }
-        if ($response->status() === 429) {
-            return SendResult::rateLimited($response->header('Retry-After'));
-        }
 
-        return new SendResult($response->serverError() || $response->successful() ? DeliveryState::Deferred : DeliveryState::Failed);
+        return SendResult::fromUnacceptedResponse($response);
     }
 
     private function client(#[SensitiveParameter] string $token): PendingRequest

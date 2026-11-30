@@ -9,7 +9,11 @@ The owner authorizes each mailbox from **Mail Center → Mail accounts**. Config
 
 Prefix the callback with the configured HTTPS application origin and use the exact owner-console prefix when it differs from `secure-control`. The OAuth request uses an authorization code, S256 PKCE, an expiring per-provider state and a recent owner password confirmation. Google requests Gmail modify access and a verified mailbox identity; Microsoft requests delegated mail read/write and send access with offline access, and resolves the mailbox on Graph.
 
-Mocked HTTP tests cover authorization and local account storage. The Inbox can import recent summaries from both providers. The application refreshes expired OAuth access when an encrypted refresh token is available; a provider that requires new consent still needs reconnection. Provider and token-refresh HTTP cases use mocks. Live account verification, send, incremental synchronization, disconnect and provider quotas need separate completion or verification. No external message is sent by the account linking flow.
+In **Connected accounts**, use **Open Inbox** to select one enabled receiving mailbox. Its sync uses that mailbox's credentials. The unified Inbox remains available from Mail Center. **Make default** sets the preferred sending account for a new draft when the account has an active identity. Disabling the account clears that preference.
+
+The application refreshes expired OAuth access when an encrypted refresh token is available. If the provider requires new consent, select **Reconnect** on the affected Gmail or Microsoft account, confirm the owner password and choose the same provider mailbox. A successful reconnection updates only that linked mailbox and preserves enablement, the account preference and cached messages. The account linking and reconnection actions do not send mail.
+
+Mocked HTTP tests cover account authorization, storage, reconnection, inbox import and token refresh. Live account verification, send, incremental synchronization, disconnect and provider quotas require staging verification.
 
 
 ## Custom SMTP and IMAP

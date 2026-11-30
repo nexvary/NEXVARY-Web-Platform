@@ -26,12 +26,14 @@ type Props = {
   previewUrl: string;
   queueUrl: string;
   deliveryToken: string | null;
+  requeue: boolean;
+  outboxUrl: string;
   attachmentInfo: { id: number; name: string; media_type: string; size: number }[];
   draftUrl: string;
   identitiesUrl: string;
 };
 
-export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, attachmentInfo, draftUrl, identitiesUrl }: Props) {
+export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, requeue, outboxUrl, attachmentInfo, draftUrl, identitiesUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Privacy preview', 'معاينة الخصوصية');
@@ -82,7 +84,10 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
               {preview.flags.identifiers && <p role="status">{t('The draft or signature may contain a personal identifier. Review it before sending.', 'قد تتضمن المسودة أو التوقيع معرّفًا شخصيًا. راجعه قبل الإرسال.')}</p>}
               {(preview.flags.credentials || preview.flags.identifiers) && <p>{t('Values matching these warnings are hidden here. Edit the draft to remove them from the message.', 'أُخفيت القيم المطابقة لهذه التنبيهات هنا. عدّل المسودة لإزالتها من الرسالة.')}</p>}
               <p>{t('This preview covers the draft and chosen identity. The mail provider adds transport and authentication headers.', 'تغطي هذه المعاينة المسودة والهوية المختارة. يضيف مزود البريد ترويسات النقل والمصادقة.')}</p>
-              {selected && deliveryToken && <DeliveryForm key={deliveryToken} url={queueUrl} identity={selected} token={deliveryToken} t={t} />}
+              {requeue && <p>{t('Review and confirm this draft to queue it again.', 'راجع هذه المسودة وأكّدها لإعادتها إلى قائمة الإرسال.')}</p>}
+              {selected && (deliveryToken
+                ? <DeliveryForm key={deliveryToken} url={queueUrl} identity={selected} token={deliveryToken} t={t} />
+                : <Link className="mail-center__button" href={outboxUrl}>{t('Check delivery in Outbox', 'تحقق من حالة الإرسال في البريد الصادر')}</Link>)}
             </>
           ) : <Link className="mail-center__button" href={identitiesUrl}>{t('Set up an active sender identity', 'أعدّ هوية إرسال نشطة')}</Link>}
         </section>

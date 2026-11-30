@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -146,7 +147,8 @@ final class InboxController
     {
         $mailbox = $this->accounts($request)->where('enabled', true)->findOrFail($account);
 
-        $status = $synchronization->sync($mailbox);
+        $status = Cache::lock('mailbox-sync:'.$mailbox->id, 90)
+            ->get(fn () => $synchronization->sync($mailbox)) ?: 'changed';
 
         return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id] + $this->filters($request), 303)
             ->with('mail.inbox.result', $status);

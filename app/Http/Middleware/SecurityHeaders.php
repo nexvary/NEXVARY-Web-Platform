@@ -16,13 +16,14 @@ final class SecurityHeaders
         $response = $next($request);
         $nonce = Vite::cspNonce();
 
+        $mailCenter = $request->routeIs('admin.mail-center.*');
         $policy = implode('; ', [
             "default-src 'self'",
             "base-uri 'self'",
             "object-src 'none'",
             "frame-ancestors 'none'",
             "form-action 'self'",
-            "img-src 'self' data: https:",
+            $mailCenter ? "img-src 'self' data:" : "img-src 'self' data: https:",
             "font-src 'self' data:",
             "style-src 'self' 'nonce-{$nonce}'",
             "script-src 'self' 'nonce-{$nonce}'",
@@ -46,7 +47,7 @@ final class SecurityHeaders
         $authPrefix = trim((string) config('fortify.prefix', 'secure-access'), '/');
         $isPrivateSurface = $request->is($adminPrefix, $adminPrefix.'/*', $authPrefix, $authPrefix.'/*');
 
-        if ($request->routeIs('admin.mail-center.*')) {
+        if ($mailCenter) {
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }
 

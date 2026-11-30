@@ -58,7 +58,7 @@ foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
 }
 
 if (getenv('NEXVARY_VISUAL_MAIL_PROVIDER') === '1') {
-    foreach (['desktop', 'android15'] as $project) {
+    foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
         $owner = User::query()->updateOrCreate(['email' => 'mail-daily-'.$project.'@example.test'], [
             'name' => 'Visual QA Owner', 'password' => 'visual-fixture-only-password',
             'email_verified_at' => now(), 'is_admin' => true, 'role' => 'owner',
