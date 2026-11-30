@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\MailCenter\AccountController;
 use App\Http\Controllers\MailCenter\DraftController;
+use App\Http\Controllers\MailCenter\IdentityController;
+use App\Http\Controllers\MailCenter\PrivacyController;
 use App\Http\Controllers\MailCenter\SchemaController;
 use App\Http\Middleware\RequireMailSchema;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +26,11 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->block(20)->middleware('password.confirm')->name('accounts.connect');
             Route::get('/accounts/{provider}/callback', [AccountController::class, 'callback'])
                 ->block(60)->name('accounts.callback');
+            Route::get('/identities', [IdentityController::class, 'index'])->name('identities.index');
+            Route::post('/identities', [IdentityController::class, 'store'])->name('identities.store');
+            Route::put('/identities/{identity}', [IdentityController::class, 'update'])->whereNumber('identity')->name('identities.update');
+            Route::delete('/identities/{identity}', [IdentityController::class, 'destroy'])->whereNumber('identity')->name('identities.destroy');
+            Route::get('/drafts/{draft}/privacy', PrivacyController::class)->whereNumber('draft')->name('privacy');
             Route::post('/drafts', [DraftController::class, 'store'])->name('drafts.store');
             Route::get('/drafts/{draft}', [DraftController::class, 'edit'])->whereNumber('draft')->name('drafts.edit');
             Route::put('/drafts/{draft}', [DraftController::class, 'update'])->whereNumber('draft')->name('drafts.update');

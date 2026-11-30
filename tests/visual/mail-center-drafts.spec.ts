@@ -35,6 +35,13 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await expect(page.getByRole('status')).toHaveText('حُفظت المسودة.');
   await page.reload();
   await expect(page.getByLabel('الرسالة')).toHaveValue('مسودة بالعربية');
+  await page.getByRole('link', { name: 'معاينة الخصوصية' }).click();
+  await expect(page.getByRole('heading', { name: 'معاينة الخصوصية' })).toBeVisible();
+  await page.getByRole('link', { name: 'أعدّ هوية إرسال نشطة' }).click();
+  await expect(page.getByRole('heading', { name: 'هويات الإرسال' })).toBeVisible();
+  await page.goBack();
+  await page.getByRole('link', { name: 'تعديل المسودة' }).click();
+  await expect(page.getByLabel('الرسالة')).toHaveValue('مسودة بالعربية');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
 
   page.once('dialog', dialog => dialog.accept());

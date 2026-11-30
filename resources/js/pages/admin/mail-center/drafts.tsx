@@ -10,6 +10,8 @@ type Props = {
   drafts: { data: Summary[]; prev_page_url: string | null; next_page_url: string | null };
   indexUrl: string;
   accountsUrl: string;
+  identitiesUrl: string;
+  privacyUrl: string | null;
   saveUrl: string;
 };
 type Translate = (en: string, ar: string) => string;
@@ -18,7 +20,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, drafts, accountsUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, drafts, accountsUrl, identitiesUrl, privacyUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -32,7 +34,10 @@ export default function MailCenterDrafts({ draft, drafts, accountsUrl, indexUrl,
       <div className="mail-center__surface">
         <header className="mail-center__header">
           <h1><MailIcon name="mail" />{title}</h1>
-          <Link className="mail-center__button" href={accountsUrl}>{t('Mail accounts', 'حسابات البريد')}</Link>
+          <nav className="mail-center__actions" aria-label={t('Mail Center settings', 'إعدادات مركز البريد')}>
+            <Link className="mail-center__button" href={accountsUrl}>{t('Mail accounts', 'حسابات البريد')}</Link>
+            <Link className="mail-center__button" href={identitiesUrl}>{t('Sender identities', 'هويات الإرسال')}</Link>
+          </nav>
           <label>
             {t('Appearance', 'المظهر')}
             <select value={theme} onChange={event => {
@@ -68,14 +73,14 @@ export default function MailCenterDrafts({ draft, drafts, accountsUrl, indexUrl,
               </nav>
             )}
           </section>
-          <DraftEditor key={draft?.id ?? 'new'} draft={draft} saveUrl={saveUrl} t={t} />
+          <DraftEditor key={draft?.id ?? 'new'} draft={draft} saveUrl={saveUrl} privacyUrl={privacyUrl} t={t} />
         </div>
       </div>
     </main>
   );
 }
 
-function DraftEditor({ draft, saveUrl, t }: { draft: Draft | null; saveUrl: string; t: Translate }) {
+function DraftEditor({ draft, saveUrl, privacyUrl, t }: { draft: Draft | null; saveUrl: string; privacyUrl: string | null; t: Translate }) {
   const form = useForm({
     mail_recipients: draft?.recipients.join(', ') ?? '',
     mail_subject: draft?.subject ?? '',
@@ -109,6 +114,7 @@ function DraftEditor({ draft, saveUrl, t }: { draft: Draft | null; saveUrl: stri
           <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || removal.processing}>
             <MailIcon name="checkmark-circle" />{form.processing ? t('Saving…', 'جارٍ الحفظ…') : t('Save draft', 'حفظ المسودة')}
           </button>
+          {privacyUrl && <Link className="mail-center__button" href={privacyUrl}>{t('Privacy preview', 'معاينة الخصوصية')}</Link>}
           {draft && (
             <button className="mail-center__button mail-center__button--danger" type="button" disabled={form.processing || removal.processing} onClick={() => {
               if (window.confirm(t('Delete this draft?', 'هل تريد حذف هذه المسودة؟'))) removal.delete(saveUrl);

@@ -1,0 +1,7 @@
+# Mail Center privacy
+
+A sender identity selects its From address from mailboxes linked by the same owner. Its optional Reply-To selects another mailbox linked by that owner. The current identity form supports a display name, separately chosen plain-text signature, locale and active state. Provider aliases need additional provider authorization before they can be selected.
+
+The privacy preview uses the saved draft and the selected identity. It displays the From, Reply-To, recipients, subject, signature, detected links and warnings for explicit NEXVARY references or likely credential assignments. It never loads URLs from the draft. The current preview covers plain text, and cannot confirm absence of all personal data. Provider transport headers and delivery are outside the current preview; raw delivered headers need a received or sent message.
+
+Mail Center pages use the existing owner-only middleware and a no-referrer policy. Private fields use application-key encryption at rest. Mail Center does not store plaintext provider credentials in browser responses and does not connect to third-party AI or load external images.

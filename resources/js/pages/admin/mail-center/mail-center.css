@@ -148,3 +148,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.mail-center label :is(select, input:not([type="checkbox"]), textarea) {
+  display: block;
+  margin-block-start: 4px;
+}
+.mail-center input.mail-center__checkbox {
+  width: 1rem;
+  min-height: 1rem;
+}
+.mail-center__panel details {
+  margin-block: 8px;
+  border-block-end: 1px solid var(--mail-line);
+}
+.mail-center__panel summary {
+  min-height: 44px;
+  padding: 8px;
+  cursor: pointer;
+}
+.mail-center__preview {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 3fr);
+  gap: 8px;
+  margin-block: 16px;
+}
+.mail-center__preview dt {
+  color: var(--mail-muted);
+}
+.mail-center__preview dd {
+  overflow-wrap: anywhere;
+}

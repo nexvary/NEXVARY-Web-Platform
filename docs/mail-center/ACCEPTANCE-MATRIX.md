@@ -8,6 +8,8 @@ In the next milestone, 96 Laravel tests passed with frontend assets absent. Goog
 
 The schema activation milestone passed 97 Laravel tests and four desktop and Android Chromium checks. A local development cPanel package installed and rolled back on isolated copies of both `1.0.814` and `1.0.808`. The file install preserved the original database before explicit Mail Center activation. The prior code was restored with the activated tables intact.
 
+Sender identities and the plain-text privacy preview passed feature tests for linked address authorization, malicious header input, encrypted signatures, draft isolation, and brand or credential warnings. The Mail Center suite contains 99 passing Laravel tests, with the draft navigation passing on desktop and Android Chromium.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -205,16 +207,16 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MC-09-01 | Display Name. [§](ENGINEERING-MISSION.md#L245) | Required | NOT STARTED | — | — | — | — |
-| MC-09-02 | Verified From Address. [§](ENGINEERING-MISSION.md#L246) | Required | NOT STARTED | — | — | — | — |
-| MC-09-03 | Reply-To Address. [§](ENGINEERING-MISSION.md#L247) | Required | NOT STARTED | — | — | — | — |
+| MC-09-01 | Display Name. [§](ENGINEERING-MISSION.md#L245) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-09-02 | Verified From Address. [§](ENGINEERING-MISSION.md#L246) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-09-03 | Reply-To Address. [§](ENGINEERING-MISSION.md#L247) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-09-04 | Authorized Email Alias. [§](ENGINEERING-MISSION.md#L248) | Required | NOT STARTED | — | — | — | — |
-| MC-09-05 | Independent Email Account. [§](ENGINEERING-MISSION.md#L249) | Required | NOT STARTED | — | — | — | — |
+| MC-09-05 | Independent Email Account. [§](ENGINEERING-MISSION.md#L249) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-09-06 | Independent Domain. [§](ENGINEERING-MISSION.md#L250) | Required | NOT STARTED | — | — | — | — |
-| MC-09-07 | Personal Signature. [§](ENGINEERING-MISSION.md#L251) | Required | NOT STARTED | — | — | — | — |
-| MC-09-08 | Organization Signature. [§](ENGINEERING-MISSION.md#L252) | Required | NOT STARTED | — | — | — | — |
-| MC-09-09 | Default Language. [§](ENGINEERING-MISSION.md#L253) | Required | NOT STARTED | — | — | — | — |
-| MC-09-10 | Identity Status. [§](ENGINEERING-MISSION.md#L254) | Required | NOT STARTED | — | — | — | — |
+| MC-09-07 | Personal Signature. [§](ENGINEERING-MISSION.md#L251) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-09-08 | Organization Signature. [§](ENGINEERING-MISSION.md#L252) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-09-09 | Default Language. [§](ENGINEERING-MISSION.md#L253) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-09-10 | Identity Status. [§](ENGINEERING-MISSION.md#L254) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-09-11 | يجب أن يستطيع المالك إنشاء عدة هويات بريدية شرعية واختيار الهوية المناسبة لكل رسالة. [§](ENGINEERING-MISSION.md#L256) | Required | NOT STARTED | — | — | — | — |
 | MC-09-12 | هوية شخصية. [§](ENGINEERING-MISSION.md#L260) | Required | NOT STARTED | — | — | — | — |
 | MC-09-13 | هوية باحث مستقل. [§](ENGINEERING-MISSION.md#L261) | Required | NOT STARTED | — | — | — | — |
@@ -232,8 +234,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-10-01 | هذا متطلب قبول أساسي وإلزامي. [§](ENGINEERING-MISSION.md#L276) | Required | NOT STARTED | — | — | — | — |
 | MC-10-02 | عند إرسال رسالة باستخدام حساب بريد مستقل، يجب ألا يضيف التطبيق علامة NEXVARY التجارية أو نطاق Nexvary.com إلى الرسالة بصورة تلقائية. [§](ENGINEERING-MISSION.md#L278) | Required | NOT STARTED | — | — | — | — |
-| MC-10-03 | عدم فرض Nexvary.com في From. [§](ENGINEERING-MISSION.md#L282) | Required | NOT STARTED | — | — | — | — |
-| MC-10-04 | عدم فرض Nexvary.com في Reply-To. [§](ENGINEERING-MISSION.md#L283) | Required | NOT STARTED | — | — | — | — |
+| MC-10-03 | عدم فرض Nexvary.com في From. [§](ENGINEERING-MISSION.md#L282) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-10-04 | عدم فرض Nexvary.com في Reply-To. [§](ENGINEERING-MISSION.md#L283) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-10-05 | عدم إضافة شعار NEXVARY. [§](ENGINEERING-MISSION.md#L284) | Required | NOT STARTED | — | — | — | — |
 | MC-10-06 | عدم إضافة توقيع NEXVARY. [§](ENGINEERING-MISSION.md#L285) | Required | NOT STARTED | — | — | — | — |
 | MC-10-07 | عدم إضافة عبارة Powered by NEXVARY. [§](ENGINEERING-MISSION.md#L286) | Required | NOT STARTED | — | — | — | — |
@@ -252,15 +254,15 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-11-01 | أنشئ Privacy Preview Center يسمح بفحص الرسالة قبل الإرسال. [§](ENGINEERING-MISSION.md#L303) | Required | NOT STARTED | — | — | — | — |
-| MC-11-02 | عنوان المرسل. [§](ENGINEERING-MISSION.md#L307) | Required | NOT STARTED | — | — | — | — |
-| MC-11-03 | عنوان استقبال الردود. [§](ENGINEERING-MISSION.md#L308) | Required | NOT STARTED | — | — | — | — |
-| MC-11-04 | التوقيع. [§](ENGINEERING-MISSION.md#L309) | Required | NOT STARTED | — | — | — | — |
-| MC-11-05 | محتوى الرسالة. [§](ENGINEERING-MISSION.md#L310) | Required | NOT STARTED | — | — | — | — |
-| MC-11-06 | روابط الرسالة. [§](ENGINEERING-MISSION.md#L311) | Required | NOT STARTED | — | — | — | — |
+| MC-11-02 | عنوان المرسل. [§](ENGINEERING-MISSION.md#L307) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-11-03 | عنوان استقبال الردود. [§](ENGINEERING-MISSION.md#L308) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-11-04 | التوقيع. [§](ENGINEERING-MISSION.md#L309) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-11-05 | محتوى الرسالة. [§](ENGINEERING-MISSION.md#L310) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-11-06 | روابط الرسالة. [§](ENGINEERING-MISSION.md#L311) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-11-07 | مصادر الصور. [§](ENGINEERING-MISSION.md#L312) | Required | NOT STARTED | — | — | — | — |
 | MC-11-08 | ترويسات البريد التي يتحكم فيها التطبيق. [§](ENGINEERING-MISSION.md#L313) | Required | NOT STARTED | — | — | — | — |
-| MC-11-09 | الإشارات غير المقصودة إلى العلامة التجارية NEXVARY. [§](ENGINEERING-MISSION.md#L314) | Required | NOT STARTED | — | — | — | — |
-| MC-11-10 | البيانات الشخصية الحساسة. [§](ENGINEERING-MISSION.md#L315) | Required | NOT STARTED | — | — | — | — |
+| MC-11-09 | الإشارات غير المقصودة إلى العلامة التجارية NEXVARY. [§](ENGINEERING-MISSION.md#L314) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-11-10 | البيانات الشخصية الحساسة. [§](ENGINEERING-MISSION.md#L315) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-11-11 | المرفقات وبياناتها الوصفية عند الإمكان. [§](ENGINEERING-MISSION.md#L316) | Required | NOT STARTED | — | — | — | — |
 | MC-11-12 | اعرض تنبيهات واضحة قبل الإرسال. [§](ENGINEERING-MISSION.md#L318) | Required | NOT STARTED | — | — | — | — |
 | MC-11-13 | أنشئ Raw Email Header Viewer لعرض الترويسات الفعلية المتاحة للرسائل. [§](ENGINEERING-MISSION.md#L320) | Required | NOT STARTED | — | — | — | — |
@@ -763,8 +765,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-29-12 | Scheduling Tests. [§](ENGINEERING-MISSION.md#L942) | Required | NOT STARTED | — | — | — | — |
 | MC-29-13 | Retry Tests. [§](ENGINEERING-MISSION.md#L943) | Required | NOT STARTED | — | — | — | — |
 | MC-29-14 | Duplicate Prevention Tests. [§](ENGINEERING-MISSION.md#L944) | Required | NOT STARTED | — | — | — | — |
-| MC-29-15 | Sender Identity Tests. [§](ENGINEERING-MISSION.md#L945) | Required | NOT STARTED | — | — | — | — |
-| MC-29-16 | Privacy Preview Tests. [§](ENGINEERING-MISSION.md#L946) | Required | NOT STARTED | — | — | — | — |
+| MC-29-15 | Sender Identity Tests. [§](ENGINEERING-MISSION.md#L945) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-29-16 | Privacy Preview Tests. [§](ENGINEERING-MISSION.md#L946) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-29-17 | Raw Email Header Tests. [§](ENGINEERING-MISSION.md#L947) | Required | NOT STARTED | — | — | — | — |
 | MC-29-18 | Security Tests. [§](ENGINEERING-MISSION.md#L948) | Required | NOT STARTED | — | — | — | — |
 | MC-29-19 | Accessibility Tests. [§](ENGINEERING-MISSION.md#L949) | Required | NOT STARTED | — | — | — | — |
@@ -980,8 +982,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-38-05 | Phase 05 — Gmail Integration. [§](ENGINEERING-MISSION.md#L1233) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-38-06 | Phase 06 — Microsoft Integration. [§](ENGINEERING-MISSION.md#L1235) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-38-07 | Phase 07 — SMTP & IMAP. [§](ENGINEERING-MISSION.md#L1237) | Required | NOT STARTED | — | — | — | — |
-| MC-38-08 | Phase 08 — Sender Identity Management. [§](ENGINEERING-MISSION.md#L1239) | Required | NOT STARTED | — | — | — | — |
-| MC-38-09 | Phase 09 — Privacy & Header Verification. [§](ENGINEERING-MISSION.md#L1241) | Required | NOT STARTED | — | — | — | — |
+| MC-38-08 | Phase 08 — Sender Identity Management. [§](ENGINEERING-MISSION.md#L1239) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-38-09 | Phase 09 — Privacy & Header Verification. [§](ENGINEERING-MISSION.md#L1241) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-38-10 | Phase 10 — Email Composer. [§](ENGINEERING-MISSION.md#L1243) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
 | MC-38-11 | Phase 11 — Mailbox Management. [§](ENGINEERING-MISSION.md#L1245) | Required | NOT STARTED | — | — | — | — |
 | MC-38-12 | Phase 12 — Incoming Mail Synchronization. [§](ENGINEERING-MISSION.md#L1247) | Required | NOT STARTED | — | — | — | — |
@@ -1019,8 +1021,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-39-02 | Source Code Implementation: VERIFIED. [§](ENGINEERING-MISSION.md#L1307) | Required | NOT STARTED | — | — | — | — |
 | MC-39-03 | Database Migrations: VERIFIED. [§](ENGINEERING-MISSION.md#L1308) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-39-04 | Owner Authorization: VERIFIED. [§](ENGINEERING-MISSION.md#L1309) | Required | NOT STARTED | — | — | — | — |
-| MC-39-05 | Sender Identity Separation: VERIFIED. [§](ENGINEERING-MISSION.md#L1310) | Required | NOT STARTED | — | — | — | — |
-| MC-39-06 | Email Privacy Controls: VERIFIED. [§](ENGINEERING-MISSION.md#L1311) | Required | NOT STARTED | — | — | — | — |
+| MC-39-05 | Sender Identity Separation: VERIFIED. [§](ENGINEERING-MISSION.md#L1310) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
+| MC-39-06 | Email Privacy Controls: VERIFIED. [§](ENGINEERING-MISSION.md#L1311) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-39-07 | Email Provider Integrations: VERIFIED وفق الاختبارات الفعلية. [§](ENGINEERING-MISSION.md#L1312) | Required | BLOCKED | — | — | No authorized live provider credentials in the development environment | Implementation and mock tests can proceed |
 | MC-39-08 | Message Composer: VERIFIED. [§](ENGINEERING-MISSION.md#L1313) | Required | NOT STARTED | — | — | — | — |
 | MC-39-09 | Mailbox Management: VERIFIED. [§](ENGINEERING-MISSION.md#L1314) | Required | NOT STARTED | — | — | — | — |
