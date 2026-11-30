@@ -34,3 +34,14 @@ The update harness compared the installed database before activation, preserved 
 The original `1.0.815` archives were present and readable. The two archive SHA-256 values and ZIP checks matched the table above. A second readback verified the update manifest identity and all 8,515 entry digests. A content-addressed copy under the private task workspace's `mail-candidate/retained/1.0.815/<update-sha256>/` includes both archives, `SHA256SUMS`, `NEXVARY-UPDATE.json`, `dependencies.json` and `provenance.json`. The bundle contains 99 installed production Composer packages. The inventory also records 369 entries from the build's npm lockfile. Inventory SHA-256 is `7c8d632d59c4f074fc3491c648345f9a9b7c3bd404f6d9302dcf10d7bbbaa849`.
 
 Retention copies use private workspace directories and files with modes `0700` and `0600` respectively. The verified copies are available within the task workspace lifetime. A durable internal storage location and its retention policy still require designation. The official tag and public update channel remain on `v1.0.814`.
+
+## Rebuilt internal candidate
+
+The original archive bytes were unavailable in the recovery workspace. A clean worktree at `29fa672946b820b756316c9dc90a14d9796aa210` produced a new, unpublished internal build of `1.0.815` using the official packaging scripts. Identify this build by its new digests.
+
+| Archive | Size in bytes | SHA-256 |
+| --- | ---: | --- |
+| `NEXVARY-update.zip` | 26,765,961 | `00b9063aa8a2dd695170c8d7611202a99ea6d173e45a0eedb2920ee788a77a25` |
+| `NEXVARY-cPanel-Ready.zip` | 27,108,687 | `57e1d9f38ebbeee1b58d49f9c14509ff47036125a3378c8985f338fd27e131f8` |
+
+The production dependency platform check passed on PHP 8.4.27. The cPanel verifier checked 8,543 packaged files. Both ZIPs passed CRC checks, and all 8,515 update entry digests and bytes matched the cPanel bundle. The actual rebuilt update passed installation, separate Mail Center activation, bilingual public smoke tests and rollback against the official `v1.0.814` and `v1.0.808` cPanel baselines. The private provenance package records the exact manifest, hashes, toolchain, 99 installed production Composer packages and 369 npm lockfile entries. The existing [Release Gate](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/46470186392) qualifies the same application commit.

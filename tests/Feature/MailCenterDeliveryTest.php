@@ -17,6 +17,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class MailCenterDeliveryTest extends TestCase
@@ -208,6 +209,89 @@ final class MailCenterDeliveryTest extends TestCase
             ->where('view', 'sent')->has('deliveries.data', 1)->where('deliveries.data.0.id', $delivery->id)
             ->where('deliveries.data.0.activityAt', $delivery->updated_at->toIso8601String())
             ->where('deliveries.data.0.cancelUrl', null)->missing('deliveries.data.0.bcc'));
+    }
+
+    public static function dispatchTimings(): array
+    {
+        return [
+            'one-minute cron' => [1, 2, 59],
+            'five-minute cron' => [0, 5, 239],
+            'missed five-minute execution' => [0, 10, 539],
+            'recovery after extended downtime' => [0, 25, 1439],
+        ];
+    }
+
+    #[DataProvider('dispatchTimings')]
+    public function test_dispatch_recovers_due_delivery_at_the_next_tick(int $previousTickMinutes, int $nextTickMinutes, int $delaySeconds): void
+    {
+        $start = now()->toImmutable()->startOfMinute();
+        $this->travelTo($start);
+        Http::fake([self::GMAIL_SEND => Http::response(['id' => 'accepted'])]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $due = $start->addSeconds(61);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity) + [
+            'dispatch_at' => $due->format('Y-m-d\\TH:i:sP'),
+        ])->assertSessionHasNoErrors();
+
+        $this->travelTo($start->addMinutes($previousTickMinutes));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertNothingSent();
+
+        $this->travelTo($start->addMinutes($nextTickMinutes));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $delivery = MailDelivery::query()->sole();
+        $this->assertSame('accepted', $delivery->state);
+        $this->assertSame(1, $delivery->attempts);
+        $this->assertSame($delaySeconds, $delivery->updated_at->getTimestamp() - $due->getTimestamp());
+        Http::assertSentCount(1);
+    }
+
+    public function test_overdue_delivery_can_be_cancelled_before_the_next_tick(): void
+    {
+        $start = now()->toImmutable()->startOfMinute();
+        $this->travelTo($start);
+        Http::fake();
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity) + [
+            'dispatch_at' => $start->addMinute()->format('Y-m-d\\TH:i:sP'),
+        ])->assertSessionHasNoErrors();
+        $delivery = MailDelivery::query()->sole();
+
+        $this->travelTo($start->addMinutes(3));
+        $this->delete(route('admin.mail-center.outbox.cancel', $delivery))->assertRedirect();
+        $this->travelTo($start->addMinutes(5));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('cancelled', $delivery->refresh()->state);
+        Http::assertNothingSent();
+    }
+
+    public function test_five_minute_ticks_respect_retry_after_and_do_not_replay_an_ambiguous_result(): void
+    {
+        $start = now()->toImmutable()->startOfMinute();
+        $this->travelTo($start);
+        Http::fake([self::GMAIL_SEND => Http::sequence()->push([], 429, ['Retry-After' => '360'])->push([], 503)]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $this->actingAs($owner);
+        $this->post(route('admin.mail-center.outbox.queue', $draft), $this->confirmation($draft, $identity))
+            ->assertSessionHasNoErrors();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $delivery = MailDelivery::query()->sole();
+        $this->assertSame($start->addMinutes(6)->getTimestamp(), $delivery->dispatch_at->getTimestamp());
+
+        $this->travelTo($start->addMinutes(5));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->assertSame('queued', $delivery->refresh()->state);
+
+        $this->travelTo($start->addMinutes(10));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->travelTo($start->addMinutes(15));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        $this->assertSame('deferred', $delivery->refresh()->state);
+        Http::assertSentCount(2);
     }
 
     public function test_provider_throttling_reschedules_once_and_ambiguous_result_does_not_retry(): void
