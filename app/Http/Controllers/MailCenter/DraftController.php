@@ -73,6 +73,9 @@ final class DraftController
             ])
             ->withPath(route('admin.mail-center.index', absolute: false));
 
+        $confidential = config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')
+            && app('router')->has('admin.mail-center.confidential.index');
+
         return Inertia::render('admin/mail-center/drafts', [
             'drafts' => $drafts,
             'draft' => $draft?->only(['id', 'recipients', 'recipient_groups', 'subject', 'body', 'body_format']),
@@ -87,6 +90,8 @@ final class DraftController
             'templates' => MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), 'templates')->latest('id')->limit(30)->get()
                 ->map($this->templateData(...)),
             'selectedTemplate' => $template === null ? null : $this->templateData($template),
+            'confidentialUrl' => $confidential ? route('admin.mail-center.confidential.index', absolute: false) : null,
+            'confidentialStoreUrl' => $draft && $confidential ? route('admin.mail-center.confidential.store', $draft, false) : null,
             'attachmentUrl' => $draft ? route('admin.mail-center.attachments.store', $draft, absolute: false) : null,
             'dashboardUrl' => route('admin.mail-center.dashboard', absolute: false),
             'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),

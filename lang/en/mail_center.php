@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'confidential_plain_draft' => 'Save a draft with message text and no attachments to create a reader link.',
     'message_body' => 'message body',
     'postmark_sender_domain' => 'Publish and verify the Mail Center ownership record for this sender domain.',
     'postmark_connection_failed' => 'Postmark did not accept the server token.',

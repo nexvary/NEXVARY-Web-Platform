@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\MailCenter;
+
+use App\MailCenter\Composition\FormattedBody;
+use App\MailCenter\Confidential\ConfidentialMessage;
+use App\MailCenter\Confidential\ConfidentialMessages;
+use App\Models\MailDraft;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+final class ConfidentialOwnerController
+{
+    public function index(Request $request): InertiaResponse
+    {
+        $origin = $this->origin($request);
+        $owner = (int) $request->user()->getAuthIdentifier();
+        $now = now()->timestamp;
+
+        return Inertia::render('admin/mail-center/confidential', [
+            'records' => ConfidentialMessage::query()->where('user_id', $owner)->latest('id')->simplePaginate(25)
+                ->through(function (ConfidentialMessage $message) use ($now): array {
+                    $expires = $message->expires_at ?? $message->absolute_expiry;
+                    $state = match (true) {
+                        $message->revoked_at !== null => 'revoked',
+                        $expires <= $now => 'expired',
+                        $message->open_limit !== null && $message->open_count >= $message->open_limit => 'exhausted',
+                        $message->open_count > 0 => 'opened',
+                        default => 'unopened',
+                    };
+
+                    return [
+                        'id' => $message->id,
+                        'status' => $state,
+                        'opens' => $message->open_count,
+                        'expires' => $expires,
+                        'revokeUrl' => route('admin.mail-center.confidential.revoke', $message, false),
+                    ];
+                }),
+            'composerUrl' => route('admin.mail-center.index', absolute: false),
+            'issued' => ($encrypted = $request->session()->pull('mail.confidential.issued')) !== null
+                ? $origin.route('mail-center.confidential.read', absolute: false).'#'.Crypt::decryptString($encrypted)
+                : null,
+        ]);
+    }
+
+    public function store(Request $request, int $draft, ConfidentialMessages $messages, FormattedBody $formatter): RedirectResponse
+    {
+        $this->origin($request);
+        $owner = (int) $request->user()->getAuthIdentifier();
+        $data = $request->validate([
+            'minutes' => ['required', 'integer', 'between:1,43200'],
+            'start_on_open' => ['required', 'boolean'],
+            'one_time' => ['required', 'boolean'],
+        ]);
+        $source = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
+        $html = $formatter->draftHtml($source);
+        $body = $html === null ? $source->body : $formatter->text($html);
+        if (blank($body) || $source->attachments()->exists()) {
+            return back(303)->withErrors(['confidential' => __('mail_center.confidential_plain_draft')]);
+        }
+
+        $issued = $messages->create($owner, $source->subject ?? '', $body, (int) $data['minutes'] * 60,
+            $request->boolean('start_on_open'), $request->boolean('one_time') ? 1 : null);
+        $request->session()->flash('mail.confidential.issued', Crypt::encryptString($issued['token']));
+
+        return to_route('admin.mail-center.confidential.index', status: 303);
+    }
+
+    public function revoke(Request $request, int $id, ConfidentialMessages $messages): RedirectResponse
+    {
+        $this->origin($request);
+        $messages->revoke((int) $request->user()->getAuthIdentifier(), $id);
+
+        return back(303);
+    }
+
+    private function origin(Request $request): string
+    {
+        $origin = rtrim((string) config('app.url'), '/');
+        abort_unless(config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')
+            && $request->isSecure() && $origin === $request->getSchemeAndHttpHost(), 404);
+
+        return $origin;
+    }
+}

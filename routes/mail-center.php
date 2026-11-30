@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\MailCenter\AccountController;
 use App\Http\Controllers\MailCenter\AccountSettingsController;
 use App\Http\Controllers\MailCenter\AttachmentController;
+use App\Http\Controllers\MailCenter\ConfidentialOwnerController;
 use App\Http\Controllers\MailCenter\ContactCsvController;
 use App\Http\Controllers\MailCenter\CustomAccountController;
 use App\Http\Controllers\MailCenter\DashboardController;
@@ -34,6 +35,13 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
 
         Route::middleware(RequireMailSchema::class)->group(function (): void {
             Route::get('/', [DraftController::class, 'index'])->name('index');
+            if (config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')) {
+                Route::get('/confidential', [ConfidentialOwnerController::class, 'index'])->name('confidential.index');
+                Route::post('/confidential/drafts/{draft}', [ConfidentialOwnerController::class, 'store'])
+                    ->whereNumber('draft')->middleware('throttle:8,1,confidential-issue-')->name('confidential.store');
+                Route::delete('/confidential/{id}', [ConfidentialOwnerController::class, 'revoke'])
+                    ->whereNumber('id')->name('confidential.revoke');
+            }
             Route::get('/library/contacts/export', [ContactCsvController::class, 'export'])->name('library.contacts.export');
             Route::post('/library/contacts/import', [ContactCsvController::class, 'import'])->name('library.contacts.import');
             Route::get('/library/{kind}', [LibraryController::class, 'index'])->whereIn('kind', ['contacts', 'templates'])->name('library.index');
