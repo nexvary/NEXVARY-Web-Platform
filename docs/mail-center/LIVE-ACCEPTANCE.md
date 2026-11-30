@@ -62,6 +62,10 @@ Namecheap's cPanel hosting server passed TLS hostname and chain verification fro
 
 The public staging hostname now serves Mail Center Standalone 2.0.0. The original owner and application key were retained in an independently checked SQLite copy. The legacy timer and FPM container were stopped before the new timer started. No linked mail accounts or deliveries were present at cutover. The approved recipient allowlist was retained. Provider authentication, delivery, receipt and Gmail and Microsoft consent have no new live evidence. See [Montreal deployment evidence](STANDALONE-ACCEPTANCE.md#montreal-deployment-evidence-2026-11-30).
 
+### Owner-panel update verification
+
+Montreal now runs Standalone 2.0.1 after a successful Owner-panel cycle of install, rollback to 2.0.0 and reinstallation. SQLite integrity, original key, draft decryption, HTTPS and scheduler were verified. The SMTP/IMAP test account was not yet connected when cycle evidence was captured. Gmail and Microsoft staging credentials and consent still require authorized configuration. Delivered sender headers remain unverified. [Owner-panel cycle](STANDALONE-ACCEPTANCE.md#montreal-live-owner-update-cycle)
+
 ## Provider acceptance matrices
 
 ### Gmail / Google Workspace
