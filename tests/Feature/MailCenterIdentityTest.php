@@ -98,6 +98,45 @@ final class MailCenterIdentityTest extends TestCase
         $this->actingAs($this->owner('two'))->get($url)->assertNotFound();
     }
 
+    public function test_standalone_inspector_masks_attachment_names_and_warns_about_another_linked_account(): void
+    {
+        config(['nexvary.edition' => 'mail-center', 'mail-center.privacy_inspector' => true]);
+        $owner = $this->owner('inspector');
+        $from = $this->account($owner, 'personal@example.test');
+        $reply = $this->account($owner, 'reply@example.test');
+        $alternate = $this->account($owner, 'alternate@example.test');
+        $other = $this->account($this->owner('other'), 'foreign@example.test');
+        $this->actingAs($owner)->post(route('admin.mail-center.identities.store'), $this->identityData($from, $reply))->assertRedirect();
+        $draft = new MailDraft(['subject' => 'Research', 'body' => $reply->address.' '.$other->address]);
+        $draft->user_id = $owner->id;
+        $draft->save();
+
+        $url = route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => MailIdentity::query()->sole()->id]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('otherAccountReference', false));
+
+        $draft->update(['body' => 'Contact '.strtoupper($alternate->address).'.']);
+        $file = $draft->attachments()->create([
+            'name' => 'password=private-fixture.pdf',
+            'media_type' => 'application/pdf',
+            'size' => 42,
+            'contents' => 'Fixture contents',
+        ]);
+
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('otherAccountReference', true)
+            ->where('attachmentInfo.0.name', 'password=••••')
+            ->where('attachmentWarnings.0', $file->id)
+            ->missing('attachmentInfo.0.contents'))
+            ->assertDontSee('private-fixture');
+        $this->assertSame('password=private-fixture.pdf', $file->fresh()->name);
+
+        config(['mail-center.privacy_inspector' => false]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('otherAccountReference', false)
+            ->has('attachmentWarnings', 0)
+            ->where('preview.from', $from->address));
+    }
+
     private function owner(string $label): User
     {
         return User::query()->create([

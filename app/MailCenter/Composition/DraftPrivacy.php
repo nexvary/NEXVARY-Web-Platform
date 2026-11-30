@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MailCenter\Composition;
 
+use App\Models\MailAccount;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
 
@@ -66,6 +67,32 @@ final class DraftPrivacy
                 'identifiers' => preg_match(self::IDENTIFIER, $content) === 1 || ($formatted && preg_match(self::IDENTIFIER, $draft->body ?? '') === 1),
             ],
         ];
+    }
+
+    public function inspectAttachmentName(string $name): array
+    {
+        $redacted = $this->redact($name);
+
+        return [
+            'name' => $redacted,
+            'warning' => $redacted !== $name || stripos($name, 'nexvary') !== false,
+        ];
+    }
+
+    public function referencesAnotherAccount(MailIdentity $identity, MailDraft $draft): bool
+    {
+        $selected = array_map(mb_strtolower(...), array_filter([$identity->mailbox->address, $identity->replyMailbox?->address]));
+        $content = mb_strtolower(implode("\n", [$identity->display_name, $identity->signature, $draft->subject, $draft->body]));
+
+        foreach (MailAccount::query()->where('user_id', $draft->user_id)->select('id', 'address')->lazyById() as $account) {
+            $address = mb_strtolower($account->address);
+            if (! in_array($address, $selected, true)
+                && preg_match('~(?<![\p{L}\p{N}._+@-])'.preg_quote($address, '~').'(?![\p{L}\p{N}_+@-]|\.[\p{L}\p{N}])~u', $content) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param list<int> $attachmentIds */

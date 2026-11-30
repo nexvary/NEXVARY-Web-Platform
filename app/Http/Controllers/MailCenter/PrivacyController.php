@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DraftPrivacy;
 use App\Models\MailAccount;
+use App\Models\MailAttachment;
 use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
@@ -30,11 +31,28 @@ final class PrivacyController
         $canQueue = $delivery === null || $delivery->canRequeue();
         $attachments = $mail->attachments()->orderBy('id')->get(['id', 'name', 'media_type', 'size']);
 
+        $inspect = config('nexvary.edition') === 'mail-center' && config('mail-center.privacy_inspector');
+        $attachmentWarnings = [];
+        $attachmentInfo = $attachments->map(function (MailAttachment $file) use ($inspect, $privacy, &$attachmentWarnings): array {
+            $entry = $file->toArray();
+            if ($inspect) {
+                $review = $privacy->inspectAttachmentName($file->name);
+                $entry['name'] = $review['name'];
+                if ($review['warning']) {
+                    $attachmentWarnings[] = $file->id;
+                }
+            }
+
+            return $entry;
+        });
+
         return Inertia::render('admin/mail-center/privacy', [
             'identities' => $identities->map(fn (MailIdentity $identity): array => ['id' => $identity->id, 'label' => $identity->label]),
             'selected' => $selected?->id,
             'preview' => $selected ? $privacy->inspect($selected, $mail) : null,
-            'attachmentInfo' => $attachments,
+            'attachmentInfo' => $attachmentInfo,
+            'attachmentWarnings' => $attachmentWarnings,
+            'otherAccountReference' => $inspect && $selected && $privacy->referencesAnotherAccount($selected, $mail),
             'deliveryToken' => $selected && $canQueue ? $privacy->deliveryToken($mail, $selected, $attachments->modelKeys(), $delivery?->reviewRevision()) : null,
             'requeue' => $delivery?->canRequeue() ?? false,
             'outboxUrl' => route('admin.mail-center.outbox.index', absolute: false),
