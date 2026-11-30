@@ -15,7 +15,7 @@ MATRIX = ROOT / "docs/mail-center/ACCEPTANCE-MATRIX.md"
 MISSION = MATRIX.with_name("ENGINEERING-MISSION.md")
 ID = re.compile(r"MC-(\d{2})-(\d{2})")
 LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
-STATUSES = ("VERIFIED", "IN PROGRESS", "NOT STARTED", "BLOCKED")
+STATUSES = ("VERIFIED", "IN PROGRESS", "NOT STARTED", "BLOCKED", "IMPLEMENTED", "FAILED")
 
 
 @lru_cache
@@ -96,8 +96,10 @@ def check_matrix(text):
             errors.append(f"{key}: requirement or source line differs from the mission")
         if priority != "Required" or status not in STATUSES:
             errors.append(f"{key}: unsupported priority or status")
-        if status in ("VERIFIED", "IN PROGRESS", "BLOCKED") and proof in ("", "—"):
-            errors.append(f"{key}: missing verification evidence or blocker")
+        if status in ("VERIFIED", "IN PROGRESS", "BLOCKED", "FAILED") and proof in ("", "—"):
+            errors.append(f"{key}: missing verification evidence, failure, or blocker")
+        if status == "IMPLEMENTED" and source in ("", "—"):
+            errors.append(f"{key}: implemented requirement needs a source reference")
         if status == "VERIFIED" and source in ("", "—") and tests in ("", "—") and match[1] != "39":
             errors.append(f"{key}: verified requirement needs a source or test reference")
         for column in columns[1:]:
