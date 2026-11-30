@@ -6,7 +6,9 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Mailbox\FolderDirectory;
 use App\MailCenter\Mailbox\InboundAttachments;
+use App\MailCenter\Mailbox\InboxActions;
 use App\MailCenter\Mailbox\InboxMessage;
+use App\MailCenter\Mailbox\MessageAction;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
@@ -20,29 +22,49 @@ use Symfony\Component\HttpFoundation\Response as DownloadResponse;
 
 final class FoldersController
 {
+    private const FOLDER_FIELDS = ['id' => true, 'name' => true, 'children' => true, 'open' => true, 'cursor' => true];
+
     public function __invoke(Request $request, FolderDirectory $directory, int $account): Response
     {
         $mailbox = $this->mailbox($request, $account);
         $context = $request->query('folder') === null ? null : $this->open($request, $mailbox, 'folder');
+        $directoryPage = $request->query('directory') === null ? null : $this->open($request, $mailbox, 'directory');
+        abort_if($directoryPage !== null && ($mailbox->provider !== 'microsoft'
+            || $directoryPage['parent'] !== ($context['children'] ?? null)), 404);
         $result = ['folders' => [], 'limited' => false];
         $messages = ['messages' => [], 'limited' => false];
         $failed = false;
         try {
             if ($context === null || $context['children'] !== null) {
-                $result = $directory->read($mailbox, $context['children'] ?? null);
-            }
-            if ($context !== null && $context['open']) {
-                $messages = $directory->messages($mailbox, $context['id']);
+                $result = $directory->read($mailbox, $context['children'] ?? null, $directoryPage['cursor'] ?? null);
             }
         } catch (ProviderAuthorizationFailed) {
             $failed = true;
         }
+        $messagesFailed = false;
+        try {
+            if ($context !== null && $context['open']) {
+                $messages = $directory->messages($mailbox, $context['id'], $context['cursor'] ?? null);
+            }
+        } catch (ProviderAuthorizationFailed) {
+            $messagesFailed = true;
+        }
+        $firstFolder = $context === null ? null : array_diff_key($context, ['cursor' => true]);
+        $folderRoute = ['account' => $mailbox] + ($firstFolder === null ? [] : [
+            'folder' => $this->seal($mailbox, 'folder', $firstFolder),
+        ]);
 
         return Inertia::render('admin/mail-center/folders', [
             'address' => $mailbox->address,
             'labelDirectory' => $mailbox->provider === 'google',
+            'readOnlyMessages' => $mailbox->provider === 'custom',
+            'messagesFailed' => $messagesFailed,
             'requestFailed' => $failed,
             'limited' => $result['limited'],
+            'nextDirectoryUrl' => isset($result['next']) ? route('admin.mail-center.inbox.folders', $folderRoute + [
+                'directory' => $this->seal($mailbox, 'directory', ['parent' => $context['children'] ?? null, 'cursor' => $result['next']]),
+            ], false) : null,
+            'firstDirectoryUrl' => $directoryPage === null ? null : route('admin.mail-center.inbox.folders', $folderRoute, false),
             'folders' => array_map(fn (array $folder): array => [
                 'name' => $folder['name'],
                 'unread' => $folder['unread'],
@@ -60,6 +82,10 @@ final class FoldersController
                 'url' => $this->messageUrl($mailbox, $context, $message),
             ], $messages['messages']),
             'moreMessages' => $messages['limited'],
+            'nextMessagesUrl' => isset($messages['next'])
+                ? $this->folderUrl($mailbox, array_replace($context, ['cursor' => $messages['next']])) : null,
+            'firstMessagesUrl' => isset($context['cursor']) ? $this->folderUrl($mailbox, $firstFolder) : null,
+            'actionResult' => $request->session()->get('mail.inbox.action'),
             'createUrl' => ($context === null || $mailbox->provider === 'microsoft')
                 ? route('admin.mail-center.folders.create', ['account' => $mailbox] + ($context === null ? [] : ['folder' => $request->query('folder')]), false)
                 : null,
@@ -112,14 +138,69 @@ final class FoldersController
                     ], false),
                 ], $details['attachments'] ?? []),
                 'providerAvailable' => $details !== null,
+                'hasAttachments' => $details['hasAttachments'] ?? false,
+                'unread' => $details['unread'] ?? null,
             ],
             'composeActions' => [],
-            'stateActions' => [],
-            'actionResult' => null,
+            'stateActions' => collect($this->messageActions($mailbox, $context, $details))->mapWithKeys(fn (MessageAction $action): array => [
+                $action->value => route('admin.mail-center.folders.state', [
+                    'account' => $mailbox, 'action' => $action->value, 'message' => $request->query('message'),
+                ], false),
+            ]),
+            'actionResult' => $request->session()->get('mail.inbox.action'),
+            'readOnlyFolder' => $mailbox->provider === 'custom',
+            'archiveNeedsInbox' => $mailbox->provider === 'google' && $context['id'] !== 'INBOX',
             'conversation' => [],
             'backToFolder' => true,
             'inboxUrl' => $this->folderUrl($mailbox, $context),
         ]);
+    }
+
+    public function changeState(Request $request, InboxActions $actions, int $account, MessageAction $action): RedirectResponse
+    {
+        $mailbox = $this->mailbox($request, $account);
+        $context = $this->open($request, $mailbox, 'message');
+        abort_unless(in_array($action, $this->folderActions($mailbox, $context), true), 404);
+        $status = $actions->applyToRemote($mailbox, $context['remote'], $action);
+        $destination = $action->movesMessage() && $status === 'succeeded'
+            ? $this->folderUrl($mailbox, array_diff_key($context, ['cursor' => true]))
+            : route('admin.mail-center.folders.message', ['account' => $mailbox, 'message' => $request->query('message')]);
+
+        return redirect()->to($destination, 303)->with('mail.inbox.action', [
+            'status' => $status,
+            'message' => __('mail_center.mailbox_action_'.$status),
+        ]);
+    }
+
+    /** @return list<MessageAction> */
+    private function folderActions(MailAccount $mailbox, array $context): array
+    {
+        return match ($mailbox->provider) {
+            'microsoft' => MessageAction::cases(),
+            'google' => match ($context['id']) {
+                'INBOX' => MessageAction::cases(),
+                'SPAM' => [MessageAction::MarkRead, MessageAction::MarkUnread, MessageAction::Star, MessageAction::Unstar, MessageAction::Trash],
+                'TRASH' => [MessageAction::MarkRead, MessageAction::MarkUnread, MessageAction::Star, MessageAction::Unstar],
+                default => [MessageAction::MarkRead, MessageAction::MarkUnread, MessageAction::Star, MessageAction::Unstar, MessageAction::Spam, MessageAction::Trash],
+            },
+            default => [],
+        };
+    }
+
+    /** @return list<MessageAction> */
+    private function messageActions(MailAccount $mailbox, array $context, ?array $details): array
+    {
+        if ($details === null) {
+            return [];
+        }
+
+        return array_filter($this->folderActions($mailbox, $context), static fn (MessageAction $action): bool => match ($action) {
+            MessageAction::MarkRead => ($details['unread'] ?? null) === true,
+            MessageAction::MarkUnread => ($details['unread'] ?? null) === false,
+            MessageAction::Star => ($details['starred'] ?? null) === false,
+            MessageAction::Unstar => ($details['starred'] ?? null) === true,
+            default => true,
+        });
     }
 
     public function attachment(Request $request, InboundAttachments $attachments, int $account, string $key): DownloadResponse
@@ -144,7 +225,7 @@ final class FoldersController
 
     private function folderUrl(MailAccount $mailbox, array $folder): string
     {
-        $context = array_intersect_key($folder, array_flip(['id', 'name', 'children', 'open']));
+        $context = array_intersect_key($folder, self::FOLDER_FIELDS);
 
         return route('admin.mail-center.inbox.folders', [
             'account' => $mailbox, 'folder' => $this->seal($mailbox, 'folder', $context),
@@ -154,8 +235,8 @@ final class FoldersController
     private function messageUrl(MailAccount $mailbox, array $folder, InboxMessage $message): string
     {
         return route('admin.mail-center.folders.message', [
-            'account' => $mailbox, 'message' => $this->seal($mailbox, 'message', $folder + [
-                'remote' => $message->remoteId, 'subject' => mb_substr($message->subject, 0, 255), 'sender' => mb_substr($message->sender, 0, 160),
+            'account' => $mailbox, 'message' => $this->seal($mailbox, 'message', array_intersect_key($folder, self::FOLDER_FIELDS) + [
+                'remote' => $message->remoteId, 'subject' => mb_strcut($message->subject, 0, 255, 'UTF-8'), 'sender' => mb_strcut($message->sender, 0, 160, 'UTF-8'),
             ]),
         ], false);
     }
@@ -165,7 +246,7 @@ final class FoldersController
         return Crypt::encryptString(json_encode([
             'kind' => $kind, 'account' => $mailbox->id, 'owner' => $mailbox->user_id, 'provider' => $mailbox->provider,
             'expires' => now()->addMinutes(30)->getTimestamp(), 'item' => $item,
-        ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE));
+        ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     private function open(Request $request, MailAccount $mailbox, string $kind): array

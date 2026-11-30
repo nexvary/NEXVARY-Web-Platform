@@ -15,6 +15,8 @@ type Props = {
     attachments: { key: string; name: string; size: number; url: string }[];
     headers: { name: string; value: string }[];
     providerAvailable: boolean;
+    hasAttachments: boolean;
+    unread?: boolean | null;
   };
   composeActions: Partial<Record<ComposeMode, string>>;
   stateActions: Partial<Record<StateAction, string>>;
@@ -22,9 +24,12 @@ type Props = {
   conversation: { id: number; subject: string; sender: string; receivedAt: string; url: string }[];
   inboxUrl: string;
   backToFolder?: boolean;
+  readOnlyFolder?: boolean;
+  imapInbox?: boolean;
+  archiveNeedsInbox?: boolean;
 };
 
-export default function MailCenterMessage({ message, composeActions, stateActions, actionResult, conversation, inboxUrl, backToFolder = false }: Props) {
+export default function MailCenterMessage({ message, composeActions, stateActions, actionResult, conversation, inboxUrl, backToFolder = false, readOnlyFolder = false, imapInbox = false, archiveNeedsInbox = false }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const form = useForm<{ attachment_keys: string[] }>({ attachment_keys: [] });
@@ -55,18 +60,28 @@ export default function MailCenterMessage({ message, composeActions, stateAction
           <Link className="mail-center__button" href={inboxUrl}>{backToFolder ? t('Back to folder', 'العودة إلى المجلد') : t('Inbox', 'البريد الوارد')}</Link>
         </header>
         <article className="mail-center__panel">
-          <p>{t('From', 'من')} <bdi>{message.sender}</bdi></p>
+          <p>{t('From', 'من')} <bdi>{message.sender}</bdi>
+            {typeof message.unread === 'boolean' && <> · {message.unread ? t('Unread', 'غير مقروءة') : t('Read', 'مقروءة')}</>}
+          </p>
+          {readOnlyFolder && <p>{t('IMAP folder messages are read-only.', 'رسائل مجلدات IMAP للقراءة فقط.')}</p>}
+          {archiveNeedsInbox && <p>{t('In Gmail, archive is available from the Inbox label.', 'في Gmail، تتوفر الأرشفة من تصنيف البريد الوارد.')}</p>}
+          {backToFolder && <p>{t('Reply and Forward are available for synchronized Inbox messages.', 'يتوفر الرد وإعادة التوجيه للرسائل المتزامنة في البريد الوارد.')}</p>}
+          {imapInbox && <p>{t('Moves are unavailable for IMAP mailboxes.', 'نقل الرسائل غير متاح لصناديق بريد IMAP.')}</p>}
           {!message.providerAvailable && <p role="status">{backToFolder ? t('The provider details are unavailable.', 'تفاصيل المزود غير متاحة.') : t('The provider details are unavailable. Showing the saved summary.', 'تفاصيل المزود غير متاحة. يظهر الملخص المحفوظ.')}</p>}
           {message.providerAvailable && message.body === null && <p>{t('A readable message body is unavailable. Showing the saved summary.', 'نص الرسالة غير متاح للقراءة. يظهر الملخص المحفوظ.')}</p>}
           <div className="mail-center__message-body whitespace-pre-wrap" dir="auto">{message.body ?? message.snippet}</div>
-          {message.attachments.length > 0 && <section>
+          {(message.hasAttachments || message.attachments.length > 0) && <section>
             <h2>{t('Attachments', 'المرفقات')}</h2>
-            <ul>
+            {message.attachments.length > 0 && <ul>
               {message.attachments.map(file => <li key={file.url}>
                 <a href={file.url} download><bdi>{file.name}</bdi></a>
                 {' · '}{Math.ceil(file.size / 1024)} KiB
               </li>)}
-            </ul>
+            </ul>}
+            <p>{t(
+              'Only supported files within Mail Center limits can be downloaded. Open the original in your provider’s mailbox for other attachments.',
+              'يمكن تنزيل الملفات المدعومة ضمن حدود مركز البريد فقط. افتح الرسالة الأصلية في صندوق البريد لدى المزوّد للوصول إلى المرفقات الأخرى.',
+            )}</p>
           </section>}
           {Object.keys(composeActions).length > 0 && <div>
             <div className="mail-center__actions" role="group" aria-label={t('Compose from message', 'إنشاء مسودة من الرسالة')}>

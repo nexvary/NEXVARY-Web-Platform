@@ -45,6 +45,8 @@ final class MessageController
                     'url' => route('admin.mail-center.inbox.attachment', ['message' => $item, 'key' => $attachment['key']], false),
                 ], $details['attachments'] ?? []),
                 'providerAvailable' => $details !== null,
+                'hasAttachments' => $details['hasAttachments'] ?? false,
+                'unread' => $item->unread,
             ],
             'composeActions' => collect($composer->available($mailbox, $item, $details))->mapWithKeys(fn (string $mode): array => [
                 $mode => route('admin.mail-center.inbox.compose', ['message' => $item, 'mode' => $mode], false),
@@ -60,6 +62,7 @@ final class MessageController
                 'receivedAt' => $related->received_at->toIso8601String(),
                 'url' => route('admin.mail-center.inbox.message', $related, false),
             ]),
+            'imapInbox' => $mailbox->provider === 'custom',
             'inboxUrl' => route('admin.mail-center.inbox.index', ['account' => $item->mail_account_id], false),
         ]);
     }

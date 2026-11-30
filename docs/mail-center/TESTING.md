@@ -4,6 +4,8 @@ Run `php artisan test` with the automated test environment and the repository's 
 
 Use the repository's existing loopback HTTPS browser fixture with `NEXVARY_VISUAL_TESTS=1`. Run `npx playwright test tests/visual/mail-center-drafts.spec.ts tests/visual/admin-shell.spec.ts` for desktop and mobile Chromium checks. Build the frontend before running real browser tests.
 
+For the daily workflow test, set `NEXVARY_VISUAL_TESTS=1 NEXVARY_VISUAL_MAIL_PROVIDER=1` when seeding with `php scripts/prepare-admin-visual-fixture.php`, starting `scripts/audit-router.php` through the PHP development server, and running Playwright. Use a disposable SQLite database and the loopback HTTPS proxy with `PLAYWRIGHT_BASE_URL=https://localhost:8443`. In the desktop and Android Chromium projects, the test reads and downloads a Gmail fixture, checks the downloaded bytes, verifies reply-all recipients and confirms an edited forward before running the scheduled dispatch command with the simulated provider. It then checks the updated read state and the Archive destination. The fixture intercepts outbound HTTP client calls and uses no live provider credentials.
+
 Run `php scripts/test-update-artifact.php update.zip baseline-cpanel.zip previous-version` with a verified previous cPanel bundle to test a split-root upgrade, scoped schema activation and rollback. This command takes a disposable copy of the installation and never requests production access.
 
 Live provider validation needs authorized test mailboxes and external app registrations. Mock results do not establish live provider compatibility.

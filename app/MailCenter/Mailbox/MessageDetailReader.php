@@ -25,7 +25,10 @@ final class MessageDetailReader
         if ($account->provider === 'custom') {
             $raw = $this->imap->raw($account, $remote, $imapFolder);
 
-            return ImapMessageContent::read($raw) + ['attachments' => $this->attachments->imapList($raw)];
+            return ImapMessageContent::read($raw) + [
+                'attachments' => $this->attachments->imapList($raw),
+                'hasAttachments' => strlen($raw) >= ImapMessageContent::LIMIT || preg_match('/^Content-Disposition:[ \t]*attachment\b/im', $raw) === 1,
+            ];
         }
 
         $provider = Provider::tryFrom($account->provider) ?? throw new ProviderAuthorizationFailed;
@@ -40,11 +43,11 @@ final class MessageDetailReader
             $response = match ($provider) {
                 Provider::Google => $client->get('https://gmail.googleapis.com/gmail/v1/users/me/messages/'.rawurlencode($remote), [
                     'format' => 'full',
-                    'fields' => 'payload,threadId',
+                    'fields' => 'payload,threadId,labelIds',
                 ]),
                 Provider::Microsoft => $client->withHeaders(['Prefer' => 'outlook.body-content-type="text", IdType="ImmutableId"'])
                     ->get('https://graph.microsoft.com/v1.0/me/messages/'.rawurlencode($remote), [
-                        '$select' => 'body,internetMessageHeaders,hasAttachments',
+                        '$select' => 'body,internetMessageHeaders,hasAttachments,isRead,flag',
                     ]),
                 default => throw new ProviderAuthorizationFailed,
             };
@@ -59,11 +62,16 @@ final class MessageDetailReader
         if ($provider === Provider::Google) {
             $payload = (array) ($data['payload'] ?? []);
 
+            $labels = $data['labelIds'] ?? null;
+
             return [
+                'unread' => is_array($labels) ? in_array('UNREAD', $labels, true) : null,
+                'starred' => is_array($labels) ? in_array('STARRED', $labels, true) : null,
                 'body' => $this->bodyPart($payload, 'text/plain') ?? $this->bodyPart($payload, 'text/html'),
                 'headers' => $this->headers((array) ($payload['headers'] ?? [])),
                 'threadId' => $data['threadId'] ?? null,
                 'attachments' => $this->attachments->list($account, $remote, $payload),
+                'hasAttachments' => $this->hasGmailAttachments($payload),
             ];
         }
 
@@ -71,6 +79,8 @@ final class MessageDetailReader
         $type = $data['body']['contentType'] ?? '';
 
         return [
+            'unread' => is_bool($data['isRead'] ?? null) ? ! $data['isRead'] : null,
+            'starred' => isset($data['flag']['flagStatus']) ? $data['flag']['flagStatus'] === 'flagged' : null,
             'body' => is_string($body) && is_string($type) ? match (strtolower($type)) {
                 'text' => mb_substr($body, 0, 100000),
                 'html' => HtmlMessageText::read($body),
@@ -78,7 +88,22 @@ final class MessageDetailReader
             } : null,
             'headers' => $this->headers((array) ($data['internetMessageHeaders'] ?? [])),
             'attachments' => ($data['hasAttachments'] ?? false) === true ? $this->graphAttachments($account, $remote) : [],
+            'hasAttachments' => ($data['hasAttachments'] ?? false) === true,
         ];
+    }
+
+    private function hasGmailAttachments(array $part, int $depth = 0): bool
+    {
+        if (filled($part['filename'] ?? null) || isset($part['body']['attachmentId'])) {
+            return true;
+        }
+        foreach ($depth < 8 ? array_slice((array) ($part['parts'] ?? []), 0, 32) : [] as $child) {
+            if (is_array($child) && $this->hasGmailAttachments($child, $depth + 1)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function graphAttachments(MailAccount $account, string $remote): array

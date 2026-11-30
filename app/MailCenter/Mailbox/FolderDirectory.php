@@ -27,7 +27,7 @@ final class FolderDirectory
         private readonly GraphInboxSync $graph,
     ) {}
 
-    public function read(MailAccount $account, ?string $parent = null): array
+    public function read(MailAccount $account, ?string $parent = null, ?string $cursor = null): array
     {
         if ($account->provider === 'custom') {
             return ['folders' => $this->imap->folders($account, $parent ?? ''), 'limited' => false];
@@ -41,13 +41,21 @@ final class FolderDirectory
             ], 'value', 'displayName'],
             default => throw new ProviderAuthorizationFailed,
         };
-        $data = $this->get($this->client($account), $url, $query);
+        $data = $this->get($this->client($account), $url, $cursor === null ? $query : $cursor);
         if (! is_array($data[$rows] ?? null)) {
             throw new ProviderAuthorizationFailed;
         }
 
         $folders = [];
-        foreach (array_slice($data[$rows], 0, self::MAX_FOLDERS) as $entry) {
+        $entries = array_slice($data[$rows], 0, self::MAX_FOLDERS);
+        if ($account->provider === 'google') {
+            foreach (array_slice($data[$rows], self::MAX_FOLDERS) as $entry) {
+                if (in_array($entry['id'] ?? null, ['INBOX', 'SENT', 'SPAM', 'TRASH'], true)) {
+                    $entries[] = $entry;
+                }
+            }
+        }
+        foreach ($entries as $entry) {
             $value = is_array($entry) ? ($entry[$name] ?? null) : null;
             $id = $entry['id'] ?? null;
             if (! is_string($value) || trim($value) === '' || ! is_string($id)
@@ -69,11 +77,17 @@ final class FolderDirectory
             $folders[] = ['id' => '@archive', 'name' => __('mail_center.folder_archive'), 'unread' => null, 'hasChildren' => false, 'children' => null, 'open' => true];
         }
 
-        return ['folders' => $folders, 'limited' => count($data[$rows]) > self::MAX_FOLDERS || isset($data['@odata.nextLink'])];
+        $next = $account->provider === 'microsoft' ? $this->graphCursor($data['@odata.nextLink'] ?? null, $url) : null;
+
+        return [
+            'folders' => $folders,
+            'limited' => count($data[$rows]) > count($entries) || isset($data['@odata.nextLink']),
+            'next' => $next === $cursor ? null : $next,
+        ];
     }
 
-    /** @return array{messages: list<InboxMessage>, limited: bool} */
-    public function messages(MailAccount $account, string $folder): array
+    /** @return array{messages: list<InboxMessage>, limited: bool, next?: ?string} */
+    public function messages(MailAccount $account, string $folder, ?string $cursor = null): array
     {
         if ($account->provider === 'custom') {
             return $this->imap->folderMessages($account, $folder);
@@ -88,28 +102,36 @@ final class FolderDirectory
                 $filter = $folder === '@archive'
                     ? ['q' => '-in:inbox -in:spam -in:trash -in:drafts']
                     : ['labelIds' => $folder, ...(in_array($folder, ['TRASH', 'SPAM'], true) ? ['includeSpamTrash' => 'true'] : [])];
-                $page = $this->get($client, self::GMAIL.'/messages', $filter + ['maxResults' => 5]);
+                $page = $this->get($client, self::GMAIL.'/messages', $filter + ['maxResults' => 5]
+                    + ($cursor === null ? [] : ['pageToken' => $cursor]));
                 $entries = $page['messages'] ?? [];
                 if (! is_array($entries)) {
                     throw new ProviderAuthorizationFailed;
                 }
                 foreach (array_slice($entries, 0, 5) as $entry) {
                     $id = $entry['id'] ?? null;
-                    if (is_string($id) && ($summary = $this->gmail->summary($client, $id, requireInbox: false)) !== null) {
+                    if (is_string($id) && ($summary = $this->gmail->summary($client, $id, $folder)) !== null) {
                         $messages[] = $summary;
                     }
                 }
 
-                return ['messages' => $messages, 'limited' => isset($page['nextPageToken']) || count($entries) > 5];
+                $next = $page['nextPageToken'] ?? null;
+
+                return [
+                    'messages' => $messages,
+                    'limited' => $next !== null || count($entries) > 5,
+                    'next' => is_string($next) && $next !== $cursor && strlen($next) <= 2048 && preg_match('/^[\x21-\x7e]+$/D', $next) ? $next : null,
+                ];
             }
             if ($account->provider !== 'microsoft') {
                 throw new ProviderAuthorizationFailed;
             }
-            $page = $this->get($client, self::GRAPH.'/'.$this->graphId($folder).'/messages', [
+            $url = self::GRAPH.'/'.$this->graphId($folder).'/messages';
+            $page = $this->get($client, $url, $cursor === null ? [
                 '$select' => GraphInboxSync::FIELDS,
                 '$orderby' => 'receivedDateTime desc',
                 '$top' => 20,
-            ]);
+            ] : $cursor);
             if (! is_array($page['value'] ?? null)) {
                 throw new ProviderAuthorizationFailed;
             }
@@ -120,7 +142,13 @@ final class FolderDirectory
                 }
             }
 
-            return ['messages' => $messages, 'limited' => isset($page['@odata.nextLink']) || count($page['value']) > 20];
+            $next = $this->graphCursor($page['@odata.nextLink'] ?? null, $url);
+
+            return [
+                'messages' => $messages,
+                'limited' => isset($page['@odata.nextLink']) || count($page['value']) > 20,
+                'next' => $next === $cursor ? null : $next,
+            ];
         } catch (ConnectionException) {
             throw new ProviderAuthorizationFailed;
         }
@@ -152,6 +180,28 @@ final class FolderDirectory
         }
     }
 
+    private function graphCursor(mixed $link, string $expected): ?string
+    {
+        if (! is_string($link) || strlen($link) > 4096 || preg_match('/[^\x21-\x7e]/', $link)) {
+            return null;
+        }
+        $parts = parse_url($link);
+        $path = rawurldecode($parts['path'] ?? '');
+        // Graph can represent the same folder as mailFolders/{id} or mailFolders('{id}').
+        $path = preg_replace("~^(/v1\\.0/me/mailfolders)\\('([^']+)'\\)~i", '$1/$2', $path);
+        $expectedPath = rawurldecode(parse_url($expected, PHP_URL_PATH));
+        $canonical = static fn (string $value): string => preg_replace('~^/v1\\.0/me/mailfolders~i', '/v1.0/me/mailFolders', $value);
+        $query = $parts['query'] ?? '';
+        if (($parts['scheme'] ?? '') !== 'https' || strcasecmp($parts['host'] ?? '', 'graph.microsoft.com') !== 0
+            || array_intersect_key($parts ?: [], array_flip(['user', 'pass', 'port', 'fragment']))
+            || $canonical($path) !== $expectedPath || strlen($query) > 2048
+            || ! preg_match('/(?:^|&)(?:\$|%24)skip(?:token)?=[^&]+/i', $query)) {
+            return null;
+        }
+
+        return $query;
+    }
+
     private function graphId(string $id): string
     {
         if (! preg_match('~^[A-Za-z0-9_+=/-]{1,512}$~D', $id)) {
@@ -173,10 +223,10 @@ final class FolderDirectory
             }]);
     }
 
-    private function get(PendingRequest $client, string $url, array $query): array
+    private function get(PendingRequest $client, string $url, array|string $query): array
     {
         try {
-            $response = $client->get($url, $query);
+            $response = is_string($query) ? $client->get($url.'?'.$query) : $client->get($url, $query);
         } catch (ConnectionException) {
             throw new ProviderAuthorizationFailed;
         }

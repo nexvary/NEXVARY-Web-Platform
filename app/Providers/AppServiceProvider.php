@@ -27,9 +27,12 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('admin', function (Request $request): array {
             $identity = (string) ($request->user()?->id ?? $request->ip());
+            $mailCenter = $request->routeIs('admin.mail-center.*');
 
             return [
-                Limit::perMinute(30)->by('admin-minute:'.$identity),
+                $mailCenter
+                    ? Limit::perMinute(60)->by('mail-center-minute:'.$identity)
+                    : Limit::perMinute(30)->by('admin-minute:'.$identity),
                 Limit::perHour(300)->by('admin-hour:'.$identity),
             ];
         });

@@ -33,7 +33,17 @@ final class InboxActions
 
     public function apply(MailAccount $mailbox, MailMessage $message, MessageAction $action): string
     {
-        if ((self::available($mailbox, $message) === []) || ($mailbox->provider === 'custom' && $action->movesMessage())) {
+        if (self::available($mailbox, $message) === []) {
+            return 'failed';
+        }
+
+        return $this->applyToRemote($mailbox, $message->remote_id, $action);
+    }
+
+    public function applyToRemote(MailAccount $mailbox, string $remoteId, MessageAction $action): string
+    {
+        if (! $mailbox->enabled || ! in_array($mailbox->provider, ['google', 'microsoft', 'custom'], true)
+            || ($mailbox->provider === 'custom' && $action->movesMessage())) {
             return 'failed';
         }
         $lock = Cache::lock('mailbox-action:'.$mailbox->id, 45);
@@ -42,9 +52,9 @@ final class InboxActions
         }
 
         try {
-            $this->provider($mailbox, $message->remote_id, $action);
+            $this->provider($mailbox, $remoteId, $action);
 
-            return DB::transaction(function () use ($mailbox, $message, $action): string {
+            return DB::transaction(function () use ($mailbox, $remoteId, $action): string {
                 $current = MailAccount::query()->where('user_id', $mailbox->user_id)->where('enabled', true)
                     ->where('provider', $mailbox->provider)->lockForUpdate()->find($mailbox->id);
                 if (! $current || ($current->provider === 'custom' && $current->getRawOriginal('credentials') !== $mailbox->getRawOriginal('credentials'))) {
@@ -52,7 +62,7 @@ final class InboxActions
                 }
                 $current->increment('mailbox_revision');
                 $cached = MailMessage::query()->where('mail_account_id', $current->id)
-                    ->where('remote_id_hash', $message->remote_id_hash)->find($message->id);
+                    ->where('remote_id_hash', hash('sha256', $remoteId))->first();
                 if ($action->movesMessage()) {
                     $cached?->delete();
                 } else {

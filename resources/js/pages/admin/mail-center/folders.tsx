@@ -9,6 +9,13 @@ type Props = {
   inboxUrl: string;
   labelDirectory: boolean;
   requestFailed: boolean;
+  messagesFailed: boolean;
+  readOnlyMessages: boolean;
+  nextDirectoryUrl: string | null;
+  firstDirectoryUrl: string | null;
+  nextMessagesUrl: string | null;
+  firstMessagesUrl: string | null;
+  actionResult: { status: string; message: string } | null;
   limited: boolean;
   rootUrl: string;
   createUrl: string | null;
@@ -19,7 +26,11 @@ type Props = {
   folders: { name: string; unread: number | null; hasChildren: boolean; url: string | null }[];
 };
 
-export default function MailCenterFolders({ address, draftsUrl, inboxUrl, rootUrl, createUrl, folderResult, labelDirectory, requestFailed, limited, folders, selectedFolder, messages, moreMessages }: Props) {
+export default function MailCenterFolders({
+  address, draftsUrl, inboxUrl, rootUrl, createUrl, folderResult, labelDirectory, requestFailed, messagesFailed, limited,
+  readOnlyMessages, folders, selectedFolder, messages, moreMessages, nextDirectoryUrl, firstDirectoryUrl,
+  nextMessagesUrl, firstMessagesUrl, actionResult,
+}: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const creation = useForm({ mail_folder_name: '' });
@@ -40,6 +51,10 @@ export default function MailCenterFolders({ address, draftsUrl, inboxUrl, rootUr
         </header>
         <section className="mail-center__panel">
           <p><bdi>{address}</bdi></p>
+          {readOnlyMessages && <p>{t(
+            'IMAP folder messages are read-only. Open a synchronized Inbox message to change its read status or star.',
+            'رسائل مجلدات IMAP للقراءة فقط. افتح رسالة متزامنة من البريد الوارد لتغيير حالة القراءة أو النجمة.',
+          )}</p>}
           {createUrl && <form onSubmit={event => {
             event.preventDefault();
             creation.post(createUrl, { preserveScroll: true });
@@ -52,10 +67,8 @@ export default function MailCenterFolders({ address, draftsUrl, inboxUrl, rootUr
             {creation.errors.mail_folder_name && <p role="alert" className="mail-center__errors">{creation.errors.mail_folder_name}</p>}
           </form>}
           {folderResult && <p role={folderResult.ok ? 'status' : 'alert'}>{folderResult.message}</p>}
-          {requestFailed && <p role="alert">{selectedFolder
-            ? t('The provider’s folder contents are unavailable.', 'محتويات المجلد لدى المزوّد غير متاحة.')
-            : t('The provider’s folder list is unavailable.', 'قائمة مجلدات المزوّد غير متاحة.')}</p>}
-          {limited && <p role="status">{t('Showing the first 50 entries.', 'عرض أول 50 عنصرًا.')}</p>}
+          {requestFailed && <p role="alert">{t('The provider’s folder list is unavailable.', 'قائمة مجلدات المزوّد غير متاحة.')}</p>}
+          {limited && !nextDirectoryUrl && <p>{t('The folder list is limited. More entries are available in your provider’s mailbox.', 'قائمة المجلدات محدودة. تتوفر عناصر أخرى في صندوق البريد لدى المزوّد.')}</p>}
           {!selectedFolder && !requestFailed && folders.length === 0 && <p>{t('The provider returned no entries.', 'لم يُرجع المزوّد أي عناصر.')}</p>}
           {folders.length > 0 && <ul className="mail-center__drafts">
             {folders.map((folder, index) => <li key={index}>
@@ -64,11 +77,19 @@ export default function MailCenterFolders({ address, draftsUrl, inboxUrl, rootUr
               {folder.hasChildren && <small>{t('Contains subfolders', 'يحتوي على مجلدات فرعية')}</small>}
             </li>)}
           </ul>}
+          {(firstDirectoryUrl || nextDirectoryUrl) && <nav className="mail-center__actions" aria-label={t('Folder pages', 'صفحات المجلدات')}>
+            {firstDirectoryUrl && <Link className="mail-center__button" href={firstDirectoryUrl}>{t('First folder page', 'أول صفحة للمجلدات')}</Link>}
+            {nextDirectoryUrl && <Link className="mail-center__button" href={nextDirectoryUrl}>{t('More folders', 'مزيد من المجلدات')}</Link>}
+          </nav>}
         </section>
         {selectedFolder?.canRead && <section className="mail-center__panel" aria-labelledby="folder-messages">
           <h2 id="folder-messages">{t('Messages', 'الرسائل')}</h2>
-          {moreMessages && <p role="status">{t('Showing the most recent messages returned in the first batch.', 'تُعرض أحدث الرسائل التي أعادها المزوّد في الدفعة الأولى.')}</p>}
-          {!requestFailed && messages.length === 0 && <p>{t('This folder has no messages.', 'هذا المجلد فارغ.')}</p>}
+          {actionResult && <p role={actionResult.status === 'succeeded' ? 'status' : 'alert'}>{actionResult.message}</p>}
+          {messagesFailed && <p role="alert">{t('The provider’s folder contents are unavailable.', 'محتويات المجلد لدى المزوّد غير متاحة.')}</p>}
+          {moreMessages && !nextMessagesUrl && <p>{readOnlyMessages
+            ? t('Showing up to five recent messages. Open your provider’s mailbox for more.', 'تُعرض حتى خمس رسائل حديثة. افتح صندوق البريد لدى المزوّد لعرض المزيد.')
+            : t('More messages are available in your provider’s mailbox.', 'تتوفر رسائل أخرى في صندوق البريد لدى المزوّد.')}</p>}
+          {!messagesFailed && messages.length === 0 && <p>{t('No messages on this page.', 'لا توجد رسائل في هذه الصفحة.')}</p>}
           {messages.length > 0 && <ul className="mail-center__drafts">
             {messages.map(message => <li key={message.url}>
               <Link href={message.url}><bdi>{message.subject || t('(No subject)', '(بلا موضوع)')}</bdi></Link>
@@ -77,6 +98,10 @@ export default function MailCenterFolders({ address, draftsUrl, inboxUrl, rootUr
               {message.snippet && <p dir="auto">{message.snippet}</p>}
             </li>)}
           </ul>}
+          {(firstMessagesUrl || nextMessagesUrl) && <nav className="mail-center__actions" aria-label={t('Message pages', 'صفحات الرسائل')}>
+            {firstMessagesUrl && <Link className="mail-center__button" href={firstMessagesUrl}>{t('First message page', 'أول صفحة للرسائل')}</Link>}
+            {nextMessagesUrl && <Link className="mail-center__button" href={nextMessagesUrl}>{t('More messages', 'مزيد من الرسائل')}</Link>}
+          </nav>}
         </section>}
       </div>
     </MailCenterPage>

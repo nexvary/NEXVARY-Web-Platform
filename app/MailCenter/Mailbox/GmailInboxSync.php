@@ -119,7 +119,7 @@ final class GmailInboxSync
         );
     }
 
-    public function summary(PendingRequest $client, string $id, bool $requireInbox = true): ?InboxMessage
+    public function summary(PendingRequest $client, string $id, string $folder = 'INBOX'): ?InboxMessage
     {
         if (! $this->validId($id)) {
             throw new ProviderAuthorizationFailed;
@@ -133,7 +133,12 @@ final class GmailInboxSync
         if (! is_array($labels)) {
             throw new ProviderAuthorizationFailed;
         }
-        if ($requireInbox && ! in_array('INBOX', $labels, true)) {
+        $inFolder = match ($folder) {
+            '@archive' => array_intersect(['INBOX', 'SPAM', 'TRASH', 'DRAFT'], $labels) === [],
+            'SPAM', 'TRASH' => in_array($folder, $labels, true),
+            default => in_array($folder, $labels, true) && array_intersect(['SPAM', 'TRASH'], $labels) === [],
+        };
+        if (! $inFolder) {
             return null;
         }
         $timestamp = (string) ($details['internalDate'] ?? '');

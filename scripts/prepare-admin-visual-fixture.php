@@ -56,3 +56,25 @@ foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
         }
     }
 }
+
+if (getenv('NEXVARY_VISUAL_MAIL_PROVIDER') === '1') {
+    foreach (['desktop', 'android15'] as $project) {
+        $owner = User::query()->updateOrCreate(['email' => 'mail-daily-'.$project.'@example.test'], [
+            'name' => 'Visual QA Owner', 'password' => 'visual-fixture-only-password',
+            'email_verified_at' => now(), 'is_admin' => true, 'role' => 'owner',
+        ]);
+        $mailbox = MailAccount::query()->updateOrCreate([
+            'user_id' => $owner->id, 'provider' => 'google', 'remote_id_hash' => hash('sha256', 'visual-daily'),
+        ], [
+            'address' => $owner->email, 'credentials' => ['access_token' => 'visual-daily-'.bin2hex(random_bytes(16))],
+            'access_expires_at' => now()->addHour(),
+        ]);
+        $mailbox->enabled = true;
+        $mailbox->gmail_inbox_cursor = null;
+        $mailbox->save();
+        MailMessage::query()->where('mail_account_id', $mailbox->id)->delete();
+        MailIdentity::query()->firstOrCreate(['mail_account_id' => $mailbox->id], [
+            'label' => 'Daily visual sender', 'locale' => 'en', 'active' => true,
+        ]);
+    }
+}

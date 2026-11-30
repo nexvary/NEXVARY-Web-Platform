@@ -49,29 +49,31 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::get('/sent', [DeliveryController::class, 'index'])->name('outbox.sent');
             Route::get('/scheduled', [DeliveryController::class, 'index'])->name('outbox.scheduled');
             Route::post('/outbox/{draft}', [DeliveryController::class, 'queue'])->whereNumber('draft')
-                ->middleware('throttle:10,1')->name('outbox.queue');
+                ->middleware('throttle:10,1,mail-center-queue-')->name('outbox.queue');
             Route::delete('/outbox/{delivery}', [DeliveryController::class, 'cancel'])->whereNumber('delivery')->name('outbox.cancel');
             Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
-            Route::post('/inbox/search', [InboxController::class, 'search'])->middleware('throttle:12,1')->name('inbox.search');
+            Route::post('/inbox/search', [InboxController::class, 'search'])->middleware('throttle:12,1,mail-center-search-')->name('inbox.search');
             Route::delete('/inbox/search', [InboxController::class, 'clearSearch'])->name('inbox.search.clear');
             Route::get('/inbox/{account}/folders', FoldersController::class)->whereNumber('account')
-                ->middleware('throttle:12,1')->name('inbox.folders');
+                ->middleware('throttle:12,1,mail-center-folder-list-')->name('inbox.folders');
             Route::post('/inbox/{account}/folders', [FoldersController::class, 'create'])->whereNumber('account')
-                ->middleware('throttle:6,1')->name('folders.create');
+                ->middleware('throttle:6,1,mail-center-folder-create-')->name('folders.create');
             Route::get('/inbox/{account}/folders/message', [FoldersController::class, 'message'])->whereNumber('account')
-                ->middleware('throttle:12,1')->name('folders.message');
+                ->middleware('throttle:12,1,mail-center-folder-message-')->name('folders.message');
+            Route::post('/inbox/{account}/folders/state/{action}', [FoldersController::class, 'changeState'])->whereNumber('account')
+                ->middleware('throttle:10,1,mail-center-message-state-')->name('folders.state');
             Route::get('/inbox/{account}/folders/attachment/{key}', [FoldersController::class, 'attachment'])->whereNumber('account')
-                ->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1')->name('folders.attachment');
+                ->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1,mail-center-download-')->name('folders.attachment');
             Route::get('/inbox/messages/{message}/attachments/{key}', [MessageController::class, 'attachment'])
-                ->whereNumber('message')->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1')->name('inbox.attachment');
+                ->whereNumber('message')->where('key', '[a-f0-9]{64}')->middleware('throttle:12,1,mail-center-download-')->name('inbox.attachment');
             Route::post('/inbox/messages/{message}/compose/{mode}', [MessageController::class, 'compose'])
                 ->whereNumber('message')->whereIn('mode', ['reply', 'reply-all', 'forward'])
-                ->middleware('throttle:10,1')->name('inbox.compose');
+                ->middleware('throttle:10,1,mail-center-compose-')->name('inbox.compose');
             Route::post('/inbox/messages/{message}/state/{action}', [MessageController::class, 'changeState'])
-                ->whereNumber('message')->middleware('throttle:10,1')->name('inbox.state');
+                ->whereNumber('message')->middleware('throttle:10,1,mail-center-message-state-')->name('inbox.state');
             Route::get('/inbox/messages/{message}', [MessageController::class, 'show'])->whereNumber('message')->name('inbox.message');
             Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
-                ->block(50)->middleware('throttle:5,1')->name('inbox.sync');
+                ->block(50)->middleware('throttle:5,1,mail-center-sync-')->name('inbox.sync');
             Route::get('/data-export', DataExportController::class)
                 ->middleware(['password.confirm', 'throttle:3,1'])->name('data.export');
             Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 
 test('owner can edit and delete a draft in the bilingual Mail Center', async ({ page }, info) => {
   test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
@@ -348,4 +350,97 @@ test('owner opens an editable reply from a cached inbox message', async ({ page 
   await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Re: Isolated inbox message');
   await expect(page.getByLabel('BCC', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('Message', { exact: true })).toHaveValue('');
+});
+
+
+test('owner syncs, reads and forwards an attachment, then updates a later folder page', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_MAIL_PROVIDER !== '1', 'Disposable Gmail simulation required');
+  const address = 'mail-daily-' + info.project.name + '@example.test';
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill(address);
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center/inbox?lang=en');
+  await page.getByRole('combobox', { name: 'Mailbox', exact: true }).selectOption({ label: address });
+  const source = page.getByRole('link', { name: 'Daily workflow message', exact: true });
+  await expect(source).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sync Inbox', exact: true }).click();
+  await expect(source).toBeVisible();
+  await page.getByRole('button', { name: 'Sync Inbox', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Inbox synchronized.');
+  await expect(source).toHaveCount(1);
+  await source.click();
+  await expect(page.getByText('Received through the owner Inbox.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Only supported files within Mail Center limits/)).toBeVisible();
+  await expect(page.getByText('too-large.txt')).toHaveCount(0);
+
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'daily-note.txt', exact: true }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('daily-note.txt');
+  expect(await readFile(await download.path(), 'utf8')).toBe('Daily mailbox fixture attachment.\n');
+
+  await page.getByRole('button', { name: 'Reply all', exact: true }).click();
+  await expect(page.getByLabel('Recipients', { exact: true })).toHaveValue('reply@example.test');
+  await expect(page.getByLabel('CC', { exact: true })).toHaveValue('copy@example.test');
+  await expect(page.getByLabel('BCC', { exact: true })).toHaveValue('');
+  await page.goBack();
+  await page.getByRole('checkbox', { name: 'Include the listed attachments when forwarding' }).check();
+  await page.getByRole('button', { name: 'Forward', exact: true }).click();
+  await expect(page.getByLabel('Recipients', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Fwd: Daily workflow message');
+  await expect(page.getByRole('link', { name: /daily-note\.txt/ })).toBeVisible();
+  const sentSubject = 'Fwd: Daily workflow message ' + crypto.randomUUID();
+  await page.getByLabel('Subject', { exact: true }).fill(sentSubject);
+  await page.getByLabel('Recipients', { exact: true }).fill('recipient@example.test');
+  await page.getByLabel('Message', { exact: true }).fill('Edited by the owner.');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Draft saved.');
+  await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
+  await expect(page.getByText('Edited by the owner.', { exact: true })).toBeVisible();
+  const queue = page.getByRole('button', { name: 'Queue delivery', exact: true });
+  await expect(queue).toBeDisabled();
+  await page.getByRole('checkbox', { name: /authorize delivery/ }).check();
+  await queue.click();
+  const delivery = page.getByRole('listitem').filter({ hasText: sentSubject });
+  await expect(delivery).toContainText(/Queued|Accepted by the provider/);
+  execFileSync('php', ['tests/Fixtures/mail-visual-provider.php']);
+  await page.reload();
+  await expect(delivery).toContainText('Accepted by the provider');
+
+  await page.getByRole('link', { name: 'Drafts', exact: true }).click();
+  await page.getByRole('link', { name: 'Inbox', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Mailbox', exact: true }).selectOption({ label: address });
+  await page.getByRole('link', { name: 'Browse folders' }).click();
+  await page.getByRole('link', { name: 'Inbox', exact: true }).last().click();
+  const next = page.getByRole('link', { name: 'More messages', exact: true });
+  if (info.project.name === 'android15') {
+    await next.waitFor();
+    await page.goto(page.url() + '&lang=ar');
+    await expect(page.getByRole('main')).toHaveAttribute('dir', 'rtl');
+    await expect(page.getByRole('link', { name: 'مزيد من الرسائل', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+    await page.goto(page.url().replace('lang=ar', 'lang=en'));
+  }
+  await next.click();
+  await expect(page.getByRole('link', { name: 'First message page', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Older folder message', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark read', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mark unread', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Mark unread', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to folder', exact: true }).click();
+  const older = page.getByRole('listitem').filter({ hasText: 'Older folder message' });
+  await expect(older).toBeVisible();
+  await expect(older).not.toContainText('Unread');
+  await older.getByRole('link').click();
+  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('The provider confirmed the message change.');
+  await page.reload();
+  await expect(older).toHaveCount(0);
+  await page.getByRole('link', { name: 'Folder directory', exact: true }).click();
+  await page.getByRole('link', { name: 'Archive', exact: true }).click();
+  await expect(older).toBeVisible();
+  await expect(older).not.toContainText('Unread');
 });
