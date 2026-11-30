@@ -137,7 +137,7 @@ final class MailCenterDeliveryTest extends TestCase
         ])->assertSessionHasNoErrors();
         $draft->refresh();
 
-        $preview = $this->get(route('admin.mail-center.privacy', $draft))->assertOk();
+        $preview = $this->withoutVite()->get(route('admin.mail-center.privacy', $draft))->assertOk();
         $this->assertStringContainsString('<u>Rich</u> Guide', $preview->inertiaProps('preview.htmlBody'));
         $this->assertSame([
             'id' => $draft->attachments()->sole()->id,
