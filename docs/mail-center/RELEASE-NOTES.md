@@ -17,6 +17,7 @@
 - Gmail and Microsoft linking, access refresh, and recent inbox summary imports.
 - Plain-text inbound message reading and provider header viewing, with remote content left unloaded.
 - Independent sender identities from linked accounts.
+- Mark inbox messages read or unread, update stars, and filter starred inbox messages. Gmail and Graph support confirmed archive, spam and trash moves.
 - Owner-scoped reply, reply-all and forward drafts. Replies preserve validated conversation references, and forward can copy explicitly selected supported attachments.
 - Optional formatted email with Markdown editing controls, safe links, bilingual preview, and a plain-text MIME alternative for Gmail and SMTP.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.

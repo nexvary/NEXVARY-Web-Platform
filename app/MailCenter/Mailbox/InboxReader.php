@@ -7,6 +7,7 @@ namespace App\MailCenter\Mailbox;
 use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
+use App\Models\MailMessage;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
@@ -22,7 +23,10 @@ final class InboxReader
     public function sync(MailAccount $account): InboxBatch
     {
         if ($account->provider === 'custom') {
-            return $this->imap->sync($account);
+            $cached = MailMessage::query()->where('mail_account_id', $account->id)->latest('received_at')->latest('id')->limit(20)
+                ->get(['remote_id'])->pluck('remote_id')->filter()->values()->all();
+
+            return $this->imap->sync($account, $cached);
         }
 
         $token = $this->access->token($account);

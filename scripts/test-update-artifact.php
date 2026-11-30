@@ -93,6 +93,8 @@ if (Illuminate\Support\Facades\Schema::hasColumn('mail_messages', 'remote_id') !
     || Illuminate\Support\Facades\Schema::hasColumn('mail_drafts', 'recipient_groups') !== $expected
     || Illuminate\Support\Facades\Schema::hasColumn('mail_drafts', 'body_format') !== $expected
     || Illuminate\Support\Facades\Schema::hasColumn('mail_drafts', 'reply_context') !== $expected
+    || Illuminate\Support\Facades\Schema::hasColumn('mail_messages', 'starred') !== $expected
+    || Illuminate\Support\Facades\Schema::hasColumn('mail_accounts', 'mailbox_revision') !== $expected
     || Illuminate\Support\Facades\Schema::hasColumn('mail_accounts', 'smtp_verified_at') !== $expected
     || Illuminate\Support\Facades\Schema::hasColumn('mail_accounts', 'imap_sync_cursor') !== $expected
     || Illuminate\Support\Facades\Schema::hasColumn('mail_accounts', 'last_synced_at') !== $expected

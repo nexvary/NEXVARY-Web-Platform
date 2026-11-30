@@ -4,7 +4,7 @@ import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Account = { id: number; address: string; syncUrl: string | null; foldersUrl: string | null };
-type Message = { id: number; accountId: number; url: string; sender: string; subject: string; snippet: string; receivedAt: string; unread: boolean };
+type Message = { id: number; accountId: number; url: string; sender: string; subject: string; snippet: string; receivedAt: string; unread: boolean; starred: boolean };
 type SearchForm = {
   mail_search_sender: string;
   mail_search_subject: string;
@@ -16,6 +16,8 @@ type Props = {
   accounts: Account[];
   selected: number | null;
   read: 'all' | 'unread' | 'read';
+  starred: boolean;
+  actionResult: { status: string; message: string } | null;
   sort: 'newest' | 'oldest';
   messages: { data: Message[]; prev_page_url: string | null; next_page_url: string | null };
   search: Partial<SearchForm> | null;
@@ -28,19 +30,20 @@ type Props = {
   accountsUrl: string;
 };
 
-export default function MailCenterInbox({ accounts, selected, read, sort, messages, search, searchKey, searchLimited, searchUrl, syncResult, indexUrl, draftsUrl, accountsUrl }: Props) {
+export default function MailCenterInbox({ accounts, selected, read, starred, actionResult, sort, messages, search, searchKey, searchLimited, searchUrl, syncResult, indexUrl, draftsUrl, accountsUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Inbox', 'البريد الوارد');
   const sync = useForm({});
   const account = accounts.find(item => item.id === selected);
   const syncUrl = account?.syncUrl;
-  const params = (criteria: { account?: number | string | null; read?: string; sort?: string } = {}) => {
-    const next = { account: selected ?? '', read, sort, ...criteria };
+  const params = (criteria: { account?: number | string | null; read?: string; sort?: string; star?: boolean } = {}) => {
+    const next = { account: selected ?? '', read, sort, star: starred, ...criteria };
     return {
       ...(next.account ? { account: String(next.account) } : {}),
       ...(next.read !== 'all' ? { read: next.read } : {}),
       ...(next.sort !== 'newest' ? { sort: next.sort } : {}),
+      ...(next.star ? { star: '1' } : {}),
     };
   };
   const filter = (criteria: Parameters<typeof params>[0]) => {
@@ -79,6 +82,12 @@ export default function MailCenterInbox({ accounts, selected, read, sort, messag
                   <option value="oldest">{t('Oldest first', 'الأقدم أولًا')}</option>
                 </select>
               </label>
+              <label>{t('Star status', 'حالة النجمة')}
+                <select value={starred ? 'starred' : 'all'} disabled={sync.processing} onChange={event => filter({ star: event.target.value === 'starred' })}>
+                  <option value="all">{t('All messages', 'جميع الرسائل')}</option>
+                  <option value="starred">{t('Starred only', 'المميزة بنجمة فقط')}</option>
+                </select>
+              </label>
               {syncUrl && <button type="button" className="mail-center__button mail-center__button--primary" disabled={sync.processing} onClick={() => sync.post(syncUrl)}>
                 {sync.processing ? t('Syncing…', 'جارٍ المزامنة…') : t('Sync Inbox', 'مزامنة البريد الوارد')}
               </button>}
@@ -87,6 +96,7 @@ export default function MailCenterInbox({ accounts, selected, read, sort, messag
             </div>
           ) : <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>}
           {accounts.length > 0 && <InboxSearch key={searchKey ?? 'new-search'} value={search} url={searchUrl} filters={params()} clear={() => router.delete(searchUrl + '?' + new URLSearchParams({ ...params(), search: searchKey ?? '' }).toString(), { preserveScroll: true })} t={t} />}
+          {actionResult && <p role={actionResult.status === 'succeeded' ? 'status' : 'alert'}>{actionResult.message}</p>}
           {searchLimited && <p role="status">{t('Only the first 1,000 messages in this order were searched. Narrow the date range or select a mailbox.', 'اقتصر البحث على أول ١٬٠٠٠ رسالة بحسب هذا الترتيب. ضيّق النطاق الزمني أو اختر صندوق بريد.')}</p>}
           {syncResult === 'succeeded' && <p role="status">{t('Inbox synchronized.', 'تمت مزامنة البريد الوارد.')}</p>}
           {syncResult === 'more' && <p role="status">{t('Batch synchronized. Select Sync again to continue.', 'تمت مزامنة الدفعة. اختر المزامنة مجددًا للمتابعة.')}</p>}
@@ -98,7 +108,7 @@ export default function MailCenterInbox({ accounts, selected, read, sort, messag
                 <li key={message.id} className="mail-center__panel">
                   <h2 dir="auto"><Link href={message.url}>{message.subject || t('(No subject)', '(بلا موضوع)')}</Link></h2>
                   <p><bdi>{message.sender}</bdi> · <time dateTime={message.receivedAt}>{dates.format(new Date(message.receivedAt))}</time></p>
-                  <p>{message.unread ? t('Unread', 'غير مقروء') : t('Read', 'مقروء')} · <bdi>{accounts.find(item => item.id === message.accountId)?.address}</bdi></p>
+                  <p>{message.unread ? t('Unread', 'غير مقروء') : t('Read', 'مقروء')}{message.starred && <> · {t('Starred', 'مميزة بنجمة')}</>} · <bdi>{accounts.find(item => item.id === message.accountId)?.address}</bdi></p>
                   <p dir="auto">{message.snippet}</p>
                 </li>
               ))}

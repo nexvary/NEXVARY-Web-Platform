@@ -20,7 +20,7 @@ final class ImapMailboxReader
 
     public function __construct(private readonly MailEndpointResolver $resolver) {}
 
-    public function sync(MailAccount $account): InboxBatch
+    public function sync(MailAccount $account, array $cached = []): InboxBatch
     {
         $imap = $this->open($account);
 
@@ -28,7 +28,18 @@ final class ImapMailboxReader
             [$validity, $total, $next] = $this->selectInbox($imap);
             $cursor = $account->imap_sync_cursor;
             if ($next !== null && ($cursor['validity'] ?? null) === $validity) {
-                return $this->since($imap, $validity, $cursor['last'], $next - 1);
+                $batch = $this->since($imap, $validity, $cursor['last'], $next - 1);
+                $uids = [];
+                foreach (array_slice($cached, 0, 20) as $remoteId) {
+                    if (preg_match('/^imap:'.preg_quote($validity, '/').':([1-9]\d{0,9})$/D', $remoteId, $match)) {
+                        $uids[] = $match[1];
+                    }
+                }
+
+                return new InboxBatch(
+                    $batch->messages, $batch->imapCursor, $batch->hasMore,
+                    flagUpdates: $this->readFlags($imap, $validity, array_values(array_unique($uids))),
+                );
             }
 
             $messages = [];
@@ -82,6 +93,60 @@ final class ImapMailboxReader
         $last = count($uids) > self::BATCH_SIZE ? end($batch) : $end;
 
         return new InboxBatch($messages, ['validity' => $validity, 'last' => $last], $last < $highest);
+    }
+
+    public function setFlag(MailAccount $account, string $remoteId, MessageAction $action): void
+    {
+        if (! preg_match('/^imap:([1-9]\d{0,9}):([1-9]\d{0,9})$/D', $remoteId, $ids) || $action->movesMessage()) {
+            throw new ProviderAuthorizationFailed;
+        }
+        $desired = $action->flags();
+        $flag = match ($action) {
+            MessageAction::MarkRead => '+FLAGS.SILENT (\Seen)',
+            MessageAction::MarkUnread => '-FLAGS.SILENT (\Seen)',
+            MessageAction::Star => '+FLAGS.SILENT (\Flagged)',
+            MessageAction::Unstar => '-FLAGS.SILENT (\Flagged)',
+        };
+
+        $imap = $this->open($account);
+        try {
+            [$validity] = $this->selectInbox($imap, writable: true);
+            if ($validity !== $ids[1]) {
+                throw new ProviderAuthorizationFailed;
+            }
+            $imap->command('UID STORE '.$ids[2].' '.$flag);
+            $actual = $this->readFlags($imap, $validity, [$ids[2]])[$remoteId] ?? [];
+            if (array_intersect_key($actual, $desired) !== $desired) {
+                throw new ProviderAuthorizationFailed;
+            }
+        } finally {
+            $imap->close();
+        }
+    }
+
+    private function readFlags(ImapSession $imap, string $validity, array $uids): array
+    {
+        if ($uids === []) {
+            return [];
+        }
+        $response = $imap->command('UID FETCH '.implode(',', $uids).' (UID FLAGS)');
+        $updates = [];
+        foreach ($response['lines'] as $line) {
+            if (preg_match('/^\* \d+ FETCH /i', $line)
+                && preg_match('/\bUID ([1-9]\d{0,9})\b/i', $line, $uid) && in_array($uid[1], $uids, true)
+                && preg_match('/\bFLAGS \(([^)]*)\)/i', $line, $flags)) {
+                $updates['imap:'.$validity.':'.$uid[1]] = $this->flags($flags[1]);
+            }
+        }
+
+        return $updates;
+    }
+
+    private function flags(string $flagList): array
+    {
+        $flags = preg_split('/\s+/', strtolower(trim($flagList))) ?: [];
+
+        return ['unread' => ! in_array('\seen', $flags, true), 'starred' => in_array('\flagged', $flags, true)];
     }
 
     public function folders(MailAccount $account): array
@@ -161,9 +226,9 @@ final class ImapMailboxReader
     }
 
     /** @return array{string, int, ?int} */
-    private function selectInbox(ImapSession $imap): array
+    private function selectInbox(ImapSession $imap, bool $writable = false): array
     {
-        $selected = implode("\n", $imap->command('EXAMINE INBOX')['lines']);
+        $selected = implode("\n", $imap->command($writable ? 'SELECT INBOX' : 'EXAMINE INBOX')['lines']);
         if (! preg_match('/^\* (\d{1,10}) EXISTS$/m', $selected, $number)
             || ! preg_match('/\[UIDVALIDITY ([1-9]\d{0,9})\]/i', $selected, $validity)) {
             throw new ProviderAuthorizationFailed;
@@ -190,15 +255,17 @@ final class ImapMailboxReader
         preg_match('/^From:[ \t]*([^\r\n]*)/im', $unfolded, $from);
         preg_match('/^Subject:[ \t]*([^\r\n]*)/im', $unfolded, $subject);
         preg_match('/\bFLAGS \(([^)]*)\)/i', $metadata, $flags);
+        $state = $this->flags($flags[1] ?? '');
 
         return new InboxMessage(
             'imap:'.$validity.':'.$id[1],
             $this->decode($from[1] ?? ''),
             $this->decode($subject[1] ?? ''),
             '',
-            ! in_array('\\seen', preg_split('/\s+/', strtolower(trim($flags[1] ?? ''))) ?: [], true),
+            $state['unread'],
             CarbonImmutable::createFromTimestamp($unix, 'UTC'),
             ImapThreadReference::root($unfolded),
+            $state['starred'],
         );
     }
 

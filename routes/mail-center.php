@@ -60,6 +60,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::post('/inbox/messages/{message}/compose/{mode}', [MessageController::class, 'compose'])
                 ->whereNumber('message')->whereIn('mode', ['reply', 'reply-all', 'forward'])
                 ->middleware('throttle:10,1')->name('inbox.compose');
+            Route::post('/inbox/messages/{message}/state/{action}', [MessageController::class, 'changeState'])
+                ->whereNumber('message')->middleware('throttle:10,1')->name('inbox.state');
             Route::get('/inbox/messages/{message}', [MessageController::class, 'show'])->whereNumber('message')->name('inbox.message');
             Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
                 ->block(50)->middleware('throttle:5,1')->name('inbox.sync');

@@ -20,5 +20,6 @@ final readonly class InboxBatch
         public array $removedIds = [],
         public bool $resetInbox = false,
         public ?array $gmailCursor = null,
+        public array $flagUpdates = [],
     ) {}
 }

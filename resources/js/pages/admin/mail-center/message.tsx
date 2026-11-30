@@ -4,6 +4,7 @@ import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type ComposeMode = 'reply' | 'reply-all' | 'forward';
+type StateAction = 'read' | 'unread' | 'star' | 'unstar' | 'archive' | 'spam' | 'trash';
 
 type Props = {
   message: {
@@ -16,14 +17,24 @@ type Props = {
     providerAvailable: boolean;
   };
   composeActions: Partial<Record<ComposeMode, string>>;
+  stateActions: Partial<Record<StateAction, string>>;
+  actionResult: { status: string; message: string } | null;
   conversation: { id: number; subject: string; sender: string; receivedAt: string; url: string }[];
   inboxUrl: string;
 };
 
-export default function MailCenterMessage({ message, composeActions, conversation, inboxUrl }: Props) {
+export default function MailCenterMessage({ message, composeActions, stateActions, actionResult, conversation, inboxUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const form = useForm<{ attachment_keys: string[] }>({ attachment_keys: [] });
+  const state = useForm({});
+  const busy = state.processing || form.processing;
+  const actionLabels: Record<StateAction, string> = {
+    read: t('Mark read', 'تحديد كمقروءة'), unread: t('Mark unread', 'تحديد كغير مقروءة'),
+    star: t('Star', 'وضع نجمة'), unstar: t('Remove star', 'إزالة النجمة'),
+    archive: t('Archive', 'أرشفة'), spam: t('Move to spam', 'نقل إلى البريد المزعج'),
+    trash: t('Move to trash', 'نقل إلى المهملات'),
+  };
   const error = usePage<{ errors: { compose?: string } }>().props.errors.compose;
   const name: Record<ComposeMode, string> = {
     reply: t('Reply', 'رد'),
@@ -60,17 +71,28 @@ export default function MailCenterMessage({ message, composeActions, conversatio
             <div className="mail-center__actions" role="group" aria-label={t('Compose from message', 'إنشاء مسودة من الرسالة')}>
               {(Object.keys(name) as ComposeMode[]).map(mode => {
                 const url = composeActions[mode];
-                return url && <button key={mode} type="button" className="mail-center__button" disabled={form.processing} onClick={() => form.post(url)}>
+                return url && <button key={mode} type="button" className="mail-center__button" disabled={busy} onClick={() => form.post(url)}>
                   {name[mode]}
                 </button>;
               })}
             </div>
             {composeActions.forward && message.attachments.length > 0 && <label>
-              <input className="mail-center__checkbox" type="checkbox" disabled={form.processing} checked={form.data.attachment_keys.length > 0} onChange={event => form.setData('attachment_keys', event.target.checked ? message.attachments.map(file => file.key) : [])} />
+              <input className="mail-center__checkbox" type="checkbox" disabled={busy} checked={form.data.attachment_keys.length > 0} onChange={event => form.setData('attachment_keys', event.target.checked ? message.attachments.map(file => file.key) : [])} />
               {' '}{t('Include the listed attachments when forwarding', 'أدرج المرفقات المعروضة عند إعادة التوجيه')}
             </label>}
             {error && <p role="alert" className="mail-center__errors">{error}</p>}
           </div>}
+          {Object.keys(stateActions).length > 0 && <div className="mail-center__actions" role="group" aria-label={t('Manage message', 'إدارة الرسالة')}>
+            {(Object.keys(actionLabels) as StateAction[]).map(action => {
+              const url = stateActions[action];
+              return url && <button key={action} type="button" className="mail-center__button" disabled={busy} onClick={() => {
+                if (action === 'spam' && !window.confirm(t('Move this message to spam?', 'هل تريد نقل هذه الرسالة إلى البريد المزعج؟'))) return;
+                if (action === 'trash' && !window.confirm(t('Move this message to trash?', 'هل تريد نقل هذه الرسالة إلى المهملات؟'))) return;
+                state.post(url, { preserveScroll: true });
+              }}>{actionLabels[action]}</button>;
+            })}
+          </div>}
+          {actionResult && <p role={actionResult.status === 'succeeded' ? 'status' : 'alert'}>{actionResult.message}</p>}
           <details>
             <summary>{t('Provider message headers', 'ترويسات الرسالة من المزود')}</summary>
             {message.headers.length ? <dl className="mail-center__preview">

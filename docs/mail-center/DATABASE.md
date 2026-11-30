@@ -9,3 +9,5 @@ Code rollback preserves Mail Center's tables and data so that a later reinstalla
 Drafts carry a text or Markdown format flag. The additive format migration defaults existing drafts to text. The body stays in the existing encrypted column. Mail Center keeps the confirmed text and, when selected, the sanitized HTML in the existing encrypted delivery snapshot.
 
 Replies created from a readable message can store a nullable, encrypted reference on the draft. Existing drafts have an empty reference and keep their prior delivery behavior. A confirmed reply carries its reference in the encrypted outbox snapshot.
+
+Cached Inbox messages store a star flag. Confirmed mailbox actions advance a per-mailbox revision so a stale synchronization snapshot cannot overwrite the confirmed state. Both changes are additive and their defaults preserve existing mail records.

@@ -44,6 +44,11 @@ final class InboxSynchronization
                     ->delete();
             }
 
+            foreach ($batch->flagUpdates as $remoteId => $flags) {
+                MailMessage::query()->where('mail_account_id', $locked->id)
+                    ->where('remote_id_hash', hash('sha256', $remoteId))->update($flags);
+            }
+
             foreach ($batch->messages as $message) {
                 $thread = $message->threadId;
                 $threadAttributes = $thread !== null && $thread !== '' && strlen($thread) <= 1024
@@ -58,6 +63,7 @@ final class InboxSynchronization
                     'snippet' => $message->snippet,
                     'received_at' => $message->receivedAt,
                     'unread' => $message->unread,
+                    ...($message->starred === null ? [] : ['starred' => $message->starred]),
                 ] + $threadAttributes);
             }
             if ($batch->imapCursor !== null) {
@@ -88,7 +94,8 @@ final class InboxSynchronization
     {
         $current = MailAccount::query()->whereKey($mailbox->id)
             ->where('user_id', $mailbox->user_id)->where('enabled', true)->lockForUpdate()->first();
-        if (! $current || $current->graph_inbox_cursor !== $mailbox->graph_inbox_cursor
+        if (! $current || $current->mailbox_revision !== $mailbox->mailbox_revision
+            || $current->graph_inbox_cursor !== $mailbox->graph_inbox_cursor
             || $current->gmail_inbox_cursor !== $mailbox->gmail_inbox_cursor
             || ($mailbox->provider === 'custom' && (
                 $current->getRawOriginal('credentials') !== $mailbox->getRawOriginal('credentials')

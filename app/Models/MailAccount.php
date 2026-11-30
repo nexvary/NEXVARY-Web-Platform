@@ -32,6 +32,7 @@ final class MailAccount extends Model
         return [
             'address' => 'encrypted',
             'enabled' => 'boolean',
+            'mailbox_revision' => 'integer',
             'smtp_verified_at' => 'immutable_datetime',
             'imap_sync_cursor' => 'encrypted:array',
             'graph_inbox_cursor' => 'encrypted',

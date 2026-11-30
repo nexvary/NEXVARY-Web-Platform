@@ -28,12 +28,14 @@ final class InboxController
 
         $filters = $this->filters($request);
         $read = $filters['read'] ?? 'all';
+        $starred = isset($filters['star']);
         $sort = $filters['sort'] ?? 'newest';
         $direction = $sort === 'oldest' ? 'asc' : 'desc';
 
         $criteria = $this->searchCriteria($request);
         $query = MailMessage::query()->whereIn('mail_account_id', $accountId ? [$accountId] : $accounts->modelKeys())
             ->when($read !== 'all', fn (Builder $messages) => $messages->where('unread', $read === 'unread'))
+            ->when($starred, fn (Builder $messages) => $messages->where('starred', true))
             ->orderBy('received_at', $direction)->orderBy('id', $direction);
 
         $limited = false;
@@ -56,6 +58,7 @@ final class InboxController
                 'snippet' => $message->snippet,
                 'receivedAt' => $message->received_at->toIso8601String(),
                 'unread' => $message->unread,
+                'starred' => $message->starred,
             ]);
 
         return Inertia::render('admin/mail-center/inbox', [
@@ -67,6 +70,8 @@ final class InboxController
             ]),
             'selected' => $accountId ?: null,
             'read' => $read,
+            'starred' => $starred,
+            'actionResult' => $request->session()->get('mail.inbox.action'),
             'sort' => $sort,
             'messages' => $messages,
             'search' => $criteria,
@@ -156,6 +161,7 @@ final class InboxController
             'search' => is_string($search) && preg_match('/^[A-Za-z0-9]{32}$/D', $search) ? $search : null,
             'read' => in_array($read, ['read', 'unread'], true) ? $read : null,
             'sort' => $request->query('sort') === 'oldest' ? 'oldest' : null,
+            'star' => $request->query('star') === '1' ? '1' : null,
         ]);
     }
 

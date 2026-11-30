@@ -121,6 +121,7 @@ class Imap(socketserver.StreamRequestHandler):
             self.wfile.write(b'N1 NO bad auth\r\n')
             return
         self.wfile.write(b'N1 OK authenticated\r\n')
+        writable = False
         while command := self.rfile.readline(2048).strip():
             tag, action = command.split(b' ', 1)
             if action == b'LOGOUT':
@@ -131,12 +132,13 @@ class Imap(socketserver.StreamRequestHandler):
                                  b'* LIST (\\HasChildren) "/" "&ZeVnLIqe-"\r\n'
                                  + tag + b' OK listed\r\n')
                 continue
-            if action == b'EXAMINE INBOX':
+            if action in (b'EXAMINE INBOX', b'SELECT INBOX'):
+                writable = action == b'SELECT INBOX'
                 changed = os.path.isfile('/tmp/mail-imap-burst')
                 self.wfile.write((b'* 7 EXISTS\r\n' if changed else b'* 1 EXISTS\r\n')
                                  + b'* OK [UIDVALIDITY 31] mailbox id\r\n'
                                  + (b'* OK [UIDNEXT 31] next uid\r\n' if changed else b'* OK [UIDNEXT 24] next uid\r\n')
-                                 + tag + b' OK [READ-ONLY] opened\r\n')
+                                 + tag + (b' OK [READ-WRITE]' if writable else b' OK [READ-ONLY]') + b' opened\r\n')
                 continue
             if action == b'FETCH 1 (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID REFERENCES IN-REPLY-TO)])':
                 headers = (b'From: sender@example.test\r\nSubject: TLS inbox fixture\r\n'
@@ -145,6 +147,26 @@ class Imap(socketserver.StreamRequestHandler):
                                  b'BODY[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID REFERENCES IN-REPLY-TO)] {' + str(len(headers)).encode() + b'}\r\n'
                                  + headers + b')\r\n' + tag + b' OK fetched\r\n')
                 continue
+            flag_paths = {b'\\Seen': '/tmp/mail-imap-seen-', b'\\Flagged': '/tmp/mail-imap-flagged-'}
+            if action.startswith(b'UID FETCH ') and action.endswith(b' (UID FLAGS)'):
+                for uid in action.split()[2].split(b','):
+                    if uid not in (b'23', b'24', b'25', b'27', b'28', b'29', b'30'):
+                        continue
+                    flags = [flag for flag, path in flag_paths.items() if os.path.isfile(path + uid.decode())]
+                    self.wfile.write(b'* 1 FETCH (UID ' + uid + b' FLAGS (' + b' '.join(flags) + b'))\r\n')
+                self.wfile.write(tag + b' OK flags\r\n')
+                continue
+            if writable and action.startswith(b'UID STORE '):
+                fields = action.split()
+                if len(fields) == 5 and fields[2] == b'24' and fields[3] in (b'+FLAGS.SILENT', b'-FLAGS.SILENT'):
+                    path = flag_paths.get(fields[4][1:-1])
+                    if path is not None:
+                        if fields[3].startswith(b'+'):
+                            open(path + '24', 'w').close()
+                        elif os.path.isfile(path + '24'):
+                            os.unlink(path + '24')
+                        self.wfile.write(tag + b' OK stored\r\n')
+                        continue
             if action == b'UID SEARCH UID 24:30':
                 self.wfile.write(b'* SEARCH 24 25 27 28 29 30\r\n' + tag + b' OK searched\r\n')
                 continue

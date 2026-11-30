@@ -50,7 +50,7 @@ foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
                     'mail_account_id' => $mailbox->id, 'remote_id_hash' => hash('sha256', 'visual-reply'),
                 ], [
                     'subject' => 'Isolated related reply', 'sender' => 'reply@example.test', 'snippet' => '',
-                    'received_at' => now()->subHour(), 'unread' => false, 'thread_key' => hash('sha256', 'visual-conversation'),
+                    'received_at' => now()->subHour(), 'unread' => false, 'starred' => true, 'thread_key' => hash('sha256', 'visual-conversation'),
                 ]);
             }
         }

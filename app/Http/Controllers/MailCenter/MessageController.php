@@ -6,7 +6,9 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\CorrespondenceDraft;
 use App\MailCenter\Mailbox\InboundAttachments;
+use App\MailCenter\Mailbox\InboxActions;
 use App\MailCenter\Mailbox\InboxConversation;
+use App\MailCenter\Mailbox\MessageAction;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
@@ -48,6 +50,10 @@ final class MessageController
             'composeActions' => collect($composer->available($mailbox, $item, $details))->mapWithKeys(fn (string $mode): array => [
                 $mode => route('admin.mail-center.inbox.compose', ['message' => $item, 'mode' => $mode], false),
             ]),
+            'stateActions' => collect(InboxActions::available($mailbox, $item))->mapWithKeys(fn (MessageAction $action): array => [
+                $action->value => route('admin.mail-center.inbox.state', ['message' => $item, 'action' => $action->value], false),
+            ]),
+            'actionResult' => $request->session()->get('mail.inbox.action'),
             'conversation' => $conversations->relatedTo($item)->map(fn (MailMessage $related): array => [
                 'id' => $related->id,
                 'subject' => $related->subject,
@@ -96,6 +102,21 @@ final class MessageController
         });
 
         return to_route('admin.mail-center.drafts.edit', $draft, 303);
+    }
+
+    public function changeState(Request $request, InboxActions $actions, int $message, MessageAction $action): RedirectResponse
+    {
+        $item = $this->ownedMessage($request, $message);
+        $mailbox = MailAccount::query()->findOrFail($item->mail_account_id);
+        $status = $actions->apply($mailbox, $item, $action);
+        $next = $action->movesMessage() && $status === 'succeeded'
+            ? to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id], 303)
+            : to_route('admin.mail-center.inbox.message', $item, 303);
+
+        return $next->with('mail.inbox.action', [
+            'status' => $status,
+            'message' => __('mail_center.mailbox_action_'.$status),
+        ]);
     }
 
     public function attachment(Request $request, InboundAttachments $attachments, int $message, string $key): DownloadResponse

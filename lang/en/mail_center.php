@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'mailbox_action_succeeded' => 'The provider confirmed the message change.',
+    'mailbox_action_failed' => 'The provider did not confirm the message change. Synchronize the mailbox before retrying.',
+    'mailbox_action_changed' => 'Another mailbox change is in progress or the connection changed. Synchronize the mailbox before retrying.',
     'compose_source_changed' => 'The original message is unavailable or its recipients cannot be read. Reload it and try again.',
     'forward_attachments_failed' => 'The listed files could not be copied within the draft attachment limits. Forward the text or download and attach the files you need.',
     'forwarded_message' => 'Forwarded message',

@@ -12,8 +12,10 @@ use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Mailbox\ImapMailboxReader;
 use App\MailCenter\Mailbox\ImapMessageContent;
 use App\MailCenter\Mailbox\InboundAttachments;
+use App\MailCenter\Mailbox\InboxActions;
 use App\MailCenter\Mailbox\InboxConversation;
 use App\MailCenter\Mailbox\InboxSynchronization;
+use App\MailCenter\Mailbox\MessageAction;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
@@ -153,7 +155,7 @@ if ($batch->messages !== [] || $batch->hasMore) {
 }
 echo "PASS IMAP incremental UID batches, skipped gaps and a no-op after catching up\n";
 
-config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+config(['cache.default' => 'array', 'database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
 DB::purge('sqlite');
 if (Artisan::call('migrate', ['--force' => true]) !== 0
     || Artisan::call('migrate', ['--path' => MailSchema::MIGRATIONS, '--force' => true]) !== 0) {
@@ -200,6 +202,31 @@ if ($related->count() !== 1 || $related->sole()->subject !== 'Incremental 25'
     throw new RuntimeException('IMAP conversation did not retain the correct root');
 }
 echo "PASS IMAP threading groups a folded References header with its imported parent\n";
+
+$actions = $app->make(InboxActions::class);
+foreach ([MessageAction::MarkRead, MessageAction::Star, MessageAction::MarkUnread, MessageAction::Unstar] as $action) {
+    if ($actions->apply($mailbox->refresh(), $root, $action) !== 'succeeded') {
+        throw new RuntimeException('IMAP flag change was not confirmed');
+    }
+    foreach ($action->flags() as $field => $value) {
+        if ($root->refresh()->{$field} !== $value) {
+            throw new RuntimeException('IMAP flag change was not saved after confirmation');
+        }
+    }
+}
+touch('/tmp/mail-imap-seen-24');
+touch('/tmp/mail-imap-flagged-24');
+$inbox->sync($syncRequest, $synchronization, $mailbox->id);
+if ($root->refresh()->unread || ! $root->starred || $mailbox->refresh()->imap_sync_cursor['last'] !== 30) {
+    throw new RuntimeException('IMAP sync did not reconcile changed flags without advancing the UID cursor');
+}
+try {
+    $imap->setFlag($mailbox, 'imap:30:24', MessageAction::Star);
+    throw new RuntimeException('IMAP attempted to update a UID from an old UIDVALIDITY');
+} catch (ProviderAuthorizationFailed) {
+    // UIDVALIDITY is checked before any flag update.
+}
+echo "PASS IMAP writes read and star flags over verified TLS, confirms them, and reconciles external flag changes\n";
 
 $dns = new class($owner->id) extends DnsLookup
 {

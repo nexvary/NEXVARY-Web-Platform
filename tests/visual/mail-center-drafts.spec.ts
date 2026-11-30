@@ -130,6 +130,10 @@ test('owner filters the unified inbox and opens the selected folder directory', 
   await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
   await page.waitForURL(/secure-control/);
   await page.goto('/secure-control/mail-center/inbox?lang=en');
+  await page.getByLabel('Star status').selectOption('starred');
+  await expect(page.getByRole('link', { name: 'Isolated related reply' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Isolated inbox message' })).toHaveCount(0);
+  await page.getByLabel('Star status').selectOption('all');
   await page.getByLabel('Read status').selectOption('read');
   await expect(page.getByRole('link', { name: 'Isolated related reply' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Isolated inbox message' })).toHaveCount(0);

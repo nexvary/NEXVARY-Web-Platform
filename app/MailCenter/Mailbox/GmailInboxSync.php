@@ -152,6 +152,7 @@ final class GmailInboxSync
             in_array('UNREAD', $labels, true),
             CarbonImmutable::createFromTimestampMs($timestamp, 'UTC'),
             is_string($details['threadId'] ?? null) ? $details['threadId'] : null,
+            in_array('STARRED', $labels, true),
         );
     }
 
