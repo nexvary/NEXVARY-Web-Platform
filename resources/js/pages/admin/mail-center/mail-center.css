@@ -178,3 +178,13 @@
 .mail-center__preview dd {
   overflow-wrap: anywhere;
 }
+
+.mail-center__attachments {
+  margin-block-start: 16px;
+}
+.mail-center__drop-target {
+  display: block;
+  border: 1px dashed var(--mail-line);
+  border-radius: 8px;
+  padding: 12px;
+}

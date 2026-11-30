@@ -4,9 +4,12 @@ import { AdminNav } from '../../../components/admin/admin-nav';
 import './mail-center.css';
 
 type Draft = { id: number; recipients: string[]; subject: string | null; body: string | null };
+type Attachment = { id: number; name: string; size: number; url: string };
 type Summary = { id: number; subject: string | null; updatedAt: string; url: string };
 type Props = {
   draft: Draft | null;
+  attachments: Attachment[];
+  attachmentUrl: string | null;
   drafts: { data: Summary[]; prev_page_url: string | null; next_page_url: string | null };
   indexUrl: string;
   accountsUrl: string;
@@ -23,7 +26,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -79,7 +82,10 @@ export default function MailCenterDrafts({ draft, drafts, accountsUrl, identitie
               </nav>
             )}
           </section>
-          <DraftEditor key={draft?.id ?? 'new'} draft={draft} saveUrl={saveUrl} privacyUrl={privacyUrl} t={t} />
+          <div>
+            <DraftEditor key={draft?.id ?? 'new'} draft={draft} saveUrl={saveUrl} privacyUrl={privacyUrl} t={t} />
+            {attachmentUrl && <AttachmentPanel key={attachmentUrl} url={attachmentUrl} files={attachments} t={t} />}
+          </div>
         </div>
       </div>
     </main>
@@ -130,6 +136,45 @@ function DraftEditor({ draft, saveUrl, privacyUrl, t }: { draft: Draft | null; s
           )}
         </div>
       </form>
+    </section>
+  );
+}
+
+
+function AttachmentPanel({ url, files, t }: { url: string; files: Attachment[]; t: Translate }) {
+  const form = useForm<{ file: File | null }>({ file: null });
+  const removal = useForm({});
+  const upload = (file: File) => {
+    form.transform(() => ({ file }));
+    form.post(url, { forceFormData: true, preserveScroll: true, onFinish: () => form.reset() });
+  };
+
+  return (
+    <section className="mail-center__panel mail-center__attachments">
+      <h2>{t('Attachments', 'المرفقات')}</h2>
+      <label className="mail-center__drop-target" onDragOver={event => event.preventDefault()} onDrop={event => {
+        event.preventDefault();
+        const dropped = event.dataTransfer.files[0];
+        if (dropped && !form.processing) upload(dropped);
+      }}>
+        {t('Choose or drop one file', 'اختر ملفًا أو أفلته هنا')}
+        <input type="file" disabled={form.processing} accept=".pdf,.png,.jpg,.jpeg,.txt,.csv,.docx,.xlsx,.pptx" onChange={event => {
+          const selected = event.target.files?.[0];
+          if (selected) upload(selected);
+          event.target.value = '';
+        }} />
+      </label>
+      <small>{t('Up to 10 files, 2 MiB total.', 'حتى 10 ملفات، بمجموع 2 ميبيبايت.')}</small>
+      {form.processing && <p role="status">{t('Uploading attachment…', 'جارٍ رفع المرفق…')}</p>}
+      {form.errors.file && <p role="alert" className="mail-center__errors">{form.errors.file}</p>}
+      <ul className="mail-center__drafts">
+        {files.map(file => <li key={file.id} className="mail-center__actions">
+          <a className="mail-center__button" href={file.url} download><bdi>{file.name}</bdi> <small>({Math.ceil(file.size / 1024)} KiB)</small></a>
+          <button type="button" className="mail-center__button mail-center__button--danger" disabled={removal.processing} onClick={() => removal.delete(file.url, { preserveScroll: true })}>
+            {t('Remove', 'إزالة')} <span className="sr-only">{file.name}</span>
+          </button>
+        </li>)}
+      </ul>
     </section>
   );
 }

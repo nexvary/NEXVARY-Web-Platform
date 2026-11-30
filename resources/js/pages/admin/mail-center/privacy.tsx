@@ -18,11 +18,12 @@ type Props = {
   preview: Preview | null;
   previewUrl: string;
   queueUrl: string;
+  attachmentInfo: { id: number; name: string; media_type: string; size: number }[];
   draftUrl: string;
   identitiesUrl: string;
 };
 
-export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, draftUrl, identitiesUrl }: Props) {
+export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, attachmentInfo, draftUrl, identitiesUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Privacy preview', 'معاينة الخصوصية');
@@ -54,6 +55,10 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
                 <dt>{t('Links in the draft and signature', 'روابط المسودة والتوقيع')}</dt>
                 <dd>{preview.links.length ? <ul>{preview.links.map(link => <li key={link}><bdi>{link}</bdi></li>)}</ul> : '—'}</dd>
               </dl>
+              {attachmentInfo.length > 0 && <section>
+                <h3>{t('Attachment details', 'تفاصيل المرفقات')}</h3>
+                <ul>{attachmentInfo.map(file => <li key={file.id}><bdi>{file.name} · {file.media_type} · {Math.ceil(file.size / 1024)} KiB</bdi></li>)}</ul>
+              </section>}
               {preview.flags.platformReference && <p role="status">{t('Review references to NEXVARY in the selected sender or draft.', 'راجع الإشارات إلى NEXVARY في الهوية أو المسودة.')}</p>}
               {preview.flags.credentials && <p role="status">{t('The draft or signature may contain a credential. Review it before sending.', 'قد تتضمن المسودة أو التوقيع بيانات اعتماد. راجعها قبل الإرسال.')}</p>}
               <p>{t('This preview covers the draft and chosen identity. The mail provider adds transport and authentication headers.', 'تغطي هذه المعاينة المسودة والهوية المختارة. يضيف مزود البريد ترويسات النقل والمصادقة.')}</p>

@@ -32,6 +32,13 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await page.getByLabel('Message').fill('Draft in English');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
+  await page.getByLabel('Choose or drop one file').setInputFiles({
+    name: 'draft-note.txt', mimeType: 'text/plain', buffer: Buffer.from('A private draft note'),
+  });
+  const attachment = page.getByRole('link', { name: /draft-note\.txt/ });
+  await expect(attachment).toBeVisible();
+  await page.getByRole('button', { name: 'Remove draft-note.txt' }).click();
+  await expect(attachment).toHaveCount(0);
 
   await page.goto(page.url() + '?lang=ar');
   const workspace = page.getByRole('main');

@@ -51,6 +51,8 @@ final class MailCenterDeliveryTest extends TestCase
             $this->assertStringContainsString('From: Independent Researcher <independent@example.test>', $message);
             $this->assertStringContainsString('To: recipient@example.test', $message);
             $this->assertStringContainsString('Personal signature', $message);
+            $this->assertStringContainsString('Content-Disposition: attachment', $message);
+            $this->assertMatchesRegularExpression('/filename="?notes\.txt"?/i', $message);
             $this->assertStringNotContainsStringIgnoringCase('nexvary', $message);
 
             return $request->url() === self::GMAIL_SEND;
@@ -83,7 +85,9 @@ final class MailCenterDeliveryTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request): bool => $request->url() === self::GRAPH_SEND
             && $request['message']['from']['emailAddress']['address'] === 'independent@example.test'
-            && $request['message']['body']['contentType'] === 'Text');
+            && $request['message']['body']['contentType'] === 'Text'
+            && $request['message']['attachments'][0]['name'] === 'notes.txt'
+            && $request['message']['attachments'][0]['contentBytes'] === base64_encode('A note'));
         $this->assertSame('accepted', $delivery->refresh()->state);
     }
 
@@ -145,6 +149,13 @@ final class MailCenterDeliveryTest extends TestCase
         ]);
         $draft->user_id = $owner->id;
         $draft->save();
+
+        $draft->attachments()->create([
+            'name' => 'notes.txt',
+            'media_type' => 'text/plain',
+            'size' => strlen('A note'),
+            'contents' => base64_encode('A note'),
+        ]);
 
         return [$owner, $draft, $identity];
     }

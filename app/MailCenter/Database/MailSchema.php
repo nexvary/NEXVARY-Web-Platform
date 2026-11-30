@@ -16,6 +16,7 @@ final class MailSchema
             && Schema::hasColumns('mail_accounts', ['id', 'user_id', 'provider', 'remote_id_hash', 'address', 'credentials', 'access_expires_at'])
             && Schema::hasColumns('mail_identities', ['id', 'mail_account_id', 'reply_account_id', 'label', 'signature', 'locale', 'active'])
             && Schema::hasColumns('mail_messages', ['id', 'mail_account_id', 'remote_id_hash', 'sender', 'subject', 'snippet', 'received_at', 'unread'])
-            && Schema::hasColumns('mail_deliveries', ['id', 'mail_account_id', 'draft_id', 'message', 'state', 'attempts', 'dispatch_at']);
+            && Schema::hasColumns('mail_deliveries', ['id', 'mail_account_id', 'draft_id', 'message', 'state', 'attempts', 'dispatch_at'])
+            && Schema::hasColumns('mail_attachments', ['id', 'mail_draft_id', 'name', 'media_type', 'size', 'contents']);
     }
 }

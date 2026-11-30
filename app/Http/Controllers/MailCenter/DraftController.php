@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\Models\MailAttachment;
 use App\Models\MailDraft;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +64,13 @@ final class DraftController
         return Inertia::render('admin/mail-center/drafts', [
             'drafts' => $drafts,
             'draft' => $draft?->only(['id', 'recipients', 'subject', 'body']),
+            'attachments' => $draft?->attachments()->orderBy('id')->get(['id', 'name', 'size'])->map(fn (MailAttachment $file): array => [
+                'id' => $file->id,
+                'name' => $file->name,
+                'size' => $file->size,
+                'url' => route('admin.mail-center.attachments.show', ['draft' => $draft, 'attachment' => $file], absolute: false),
+            ]) ?? [],
+            'attachmentUrl' => $draft ? route('admin.mail-center.attachments.store', $draft, absolute: false) : null,
             'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),
             'outboxUrl' => route('admin.mail-center.outbox.index', absolute: false),
             'inboxUrl' => route('admin.mail-center.inbox.index', absolute: false),

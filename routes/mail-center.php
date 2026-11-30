@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\MailCenter\AccountController;
+use App\Http\Controllers\MailCenter\AttachmentController;
 use App\Http\Controllers\MailCenter\CustomAccountController;
 use App\Http\Controllers\MailCenter\DeliveryController;
 use App\Http\Controllers\MailCenter\DomainController;
@@ -46,6 +47,11 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::put('/identities/{identity}', [IdentityController::class, 'update'])->whereNumber('identity')->name('identities.update');
             Route::delete('/identities/{identity}', [IdentityController::class, 'destroy'])->whereNumber('identity')->name('identities.destroy');
             Route::get('/drafts/{draft}/privacy', PrivacyController::class)->whereNumber('draft')->name('privacy');
+            Route::post('/drafts/{draft}/attachments', [AttachmentController::class, 'store'])->whereNumber('draft')->name('attachments.store');
+            Route::get('/drafts/{draft}/attachments/{attachment}', [AttachmentController::class, 'show'])
+                ->whereNumber('draft')->whereNumber('attachment')->name('attachments.show');
+            Route::delete('/drafts/{draft}/attachments/{attachment}', [AttachmentController::class, 'destroy'])
+                ->whereNumber('draft')->whereNumber('attachment')->name('attachments.destroy');
             Route::post('/drafts', [DraftController::class, 'store'])->name('drafts.store');
             Route::get('/drafts/{draft}', [DraftController::class, 'edit'])->whereNumber('draft')->name('drafts.edit');
             Route::put('/drafts/{draft}', [DraftController::class, 'update'])->whereNumber('draft')->name('drafts.update');

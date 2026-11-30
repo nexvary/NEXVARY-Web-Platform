@@ -74,6 +74,10 @@ final class ProviderSender
             $mime->replyTo($message['replyTo']);
         }
 
+        foreach ($message['attachments'] ?? [] as $file) {
+            $mime->attach(base64_decode($file['contentBytes'], true), $file['name'], $file['contentType']);
+        }
+
         return ['raw' => rtrim(strtr(base64_encode($mime->toString()), '+/', '-_'), '=')];
     }
 
@@ -90,6 +94,10 @@ final class ProviderSender
                 'subject' => $message['subject'],
                 'body' => ['contentType' => 'Text', 'content' => $message['body']],
                 'toRecipients' => array_map(fn (string $address): array => ['emailAddress' => ['address' => $address]], $message['to']),
+                'attachments' => array_map(fn (array $file): array => [
+                    '@odata.type' => '#microsoft.graph.fileAttachment',
+                    ...$file,
+                ], $message['attachments'] ?? []),
                 'replyTo' => $message['replyTo'] ? [['emailAddress' => ['address' => $message['replyTo']]]] : [],
             ],
             'saveToSentItems' => true,

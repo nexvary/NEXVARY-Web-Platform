@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Delivery\DeliveryState;
+use App\Models\MailAttachment;
 use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
@@ -62,6 +63,11 @@ final class DeliveryController
             'to' => $draft->recipients,
             'subject' => $draft->subject,
             'body' => $body,
+            'attachments' => $draft->attachments()->orderBy('id')->get()->map(fn (MailAttachment $file): array => [
+                'name' => $file->name,
+                'contentType' => $file->media_type,
+                'contentBytes' => $file->contents,
+            ])->all(),
         ];
         $dispatchAt = isset($data['dispatch_at']) ? CarbonImmutable::parse($data['dispatch_at'])->utc() : now()->utc();
         $delivery = MailDelivery::query()->firstOrCreate(['draft_id' => $draft->id], [

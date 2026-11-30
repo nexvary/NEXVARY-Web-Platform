@@ -6,6 +6,7 @@ Routes use the configured admin prefix, followed by `/mail-center`. They use Lar
 | --- | --- |
 | `GET /` | List private draft summaries and show the composer. |
 | `POST /drafts`, `GET /drafts/{id}`, `PUT /drafts/{id}`, `DELETE /drafts/{id}` | Create, open, update, or delete a scoped draft. |
+| `POST /drafts/{id}/attachments`, `GET /drafts/{id}/attachments/{attachment}`, `DELETE /drafts/{id}/attachments/{attachment}` | Save eligible files with content-based checks, download a scoped file, or remove it. |
 | `GET /setup`, `POST /setup` | Display activation status and apply the exact additive Mail Center migrations after owner password confirmation. |
 | `GET /accounts` | Show connected mailboxes and configured providers without credentials. |
 | `POST /accounts/custom` | Validate TLS and authentication for both custom endpoints, then save encrypted credentials after owner password confirmation. |
