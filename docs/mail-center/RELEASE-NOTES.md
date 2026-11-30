@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Follow related cached messages in the same Gmail or Microsoft mailbox.
 - Resume Gmail History changes across bounded Inbox updates with an encrypted cursor.
 - Resume Microsoft Graph inbox delta pages and apply message removals and read-state changes.
 - Download supported attachments from complete IMAP messages below the bounded wire-size limit.

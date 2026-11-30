@@ -15,5 +15,6 @@ final readonly class InboxMessage
         public string $snippet,
         public bool $unread,
         public CarbonImmutable $receivedAt,
+        public ?string $threadId = null,
     ) {}
 }

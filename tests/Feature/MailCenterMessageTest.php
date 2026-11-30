@@ -156,6 +156,45 @@ final class MailCenterMessageTest extends TestCase
         Http::assertSentCount(7);
     }
 
+    public function test_related_messages_are_scoped_to_the_open_message_mailbox(): void
+    {
+        [$owner, $message] = $this->fixture('thread-head', 'google');
+        [$other, $otherMessage] = $this->fixture('other-owner', 'google');
+        $thread = hash('sha256', 'provider-conversation');
+        $message->update(['remote_id' => null, 'thread_key' => $thread]);
+        $otherMessage->update(['thread_key' => $thread, 'subject' => 'Other owner secret']);
+        $related = MailMessage::query()->create([
+            'mail_account_id' => $message->mail_account_id,
+            'remote_id_hash' => hash('sha256', 'thread-reply'),
+            'sender' => 'reply@example.test', 'subject' => 'Related reply', 'snippet' => '',
+            'received_at' => now()->subMinute(), 'unread' => false, 'thread_key' => $thread,
+        ]);
+        MailMessage::query()->create([
+            'mail_account_id' => $message->mail_account_id,
+            'remote_id_hash' => hash('sha256', 'similar-subject'),
+            'sender' => $message->sender, 'subject' => $message->subject, 'snippet' => '',
+            'received_at' => now(), 'unread' => true,
+        ]);
+        $secondAccount = MailAccount::query()->create([
+            'user_id' => $owner->id, 'provider' => 'google', 'remote_id_hash' => hash('sha256', 'second-mailbox'),
+            'address' => 'another@example.test', 'credentials' => [],
+        ]);
+        MailMessage::query()->create([
+            'mail_account_id' => $secondAccount->id, 'remote_id_hash' => hash('sha256', 'other-mailbox'),
+            'sender' => 'second@example.test', 'subject' => 'Other mailbox secret', 'snippet' => '',
+            'received_at' => now(), 'unread' => false, 'thread_key' => $thread,
+        ]);
+
+        $url = route('admin.mail-center.inbox.message', $message);
+        $this->actingAs($other)->get($url)->assertNotFound();
+        $this->actingAs($owner)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->has('conversation', 1)->where('conversation.0.id', $related->id)
+            ->where('conversation.0.subject', 'Related reply')
+            ->missing('conversation.0.thread_key'))
+            ->assertDontSee('Other owner secret')->assertDontSee('Other mailbox secret')->assertDontSee($thread);
+        Http::assertNothingSent();
+    }
+
     private function fixture(string $remoteId, string $provider): array
     {
         $owner = User::query()->create([

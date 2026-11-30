@@ -13,13 +13,15 @@ type Props = {
     headers: { name: string; value: string }[];
     providerAvailable: boolean;
   };
+  conversation: { id: number; subject: string; sender: string; receivedAt: string; url: string }[];
   inboxUrl: string;
 };
 
-export default function MailCenterMessage({ message, inboxUrl }: Props) {
+export default function MailCenterMessage({ message, conversation, inboxUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const subject = message.subject || t('(No subject)', '(بلا موضوع)');
+  const timestamps = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <MailCenterPage>
@@ -55,6 +57,15 @@ export default function MailCenterMessage({ message, inboxUrl }: Props) {
             </dl> : <p>{t('No provider headers are available for this message.', 'لا تتوفر ترويسات من المزود لهذه الرسالة.')}</p>}
           </details>
         </article>
+        {conversation.length > 0 && <section className="mail-center__panel" aria-labelledby="mail-conversation">
+          <h2 id="mail-conversation">{t('Related messages', 'الرسائل المرتبطة')}</h2>
+          <ul className="mail-center__drafts">
+            {conversation.map(related => <li key={related.id}>
+              <Link href={related.url}><bdi>{related.subject || t('(No subject)', '(بلا موضوع)')}</bdi></Link>
+              <div><bdi>{related.sender}</bdi>{' · '}<time dateTime={related.receivedAt}>{timestamps.format(new Date(related.receivedAt))}</time></div>
+            </li>)}
+          </ul>
+        </section>}
       </div>
     </MailCenterPage>
   );

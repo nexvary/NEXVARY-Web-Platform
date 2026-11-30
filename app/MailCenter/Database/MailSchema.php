@@ -16,7 +16,7 @@ final class MailSchema
             && Schema::hasColumns('mail_accounts', ['id', 'user_id', 'provider', 'remote_id_hash', 'address', 'credentials', 'access_expires_at', 'enabled', 'smtp_verified_at', 'imap_sync_cursor', 'last_synced_at', 'sync_failed', 'graph_inbox_cursor', 'gmail_inbox_cursor'])
             && Schema::hasColumns('mail_account_preferences', ['user_id', 'mail_account_id'])
             && Schema::hasColumns('mail_identities', ['id', 'mail_account_id', 'reply_account_id', 'label', 'signature', 'locale', 'active'])
-            && Schema::hasColumns('mail_messages', ['id', 'mail_account_id', 'remote_id_hash', 'remote_id', 'sender', 'subject', 'snippet', 'received_at', 'unread'])
+            && Schema::hasColumns('mail_messages', ['id', 'mail_account_id', 'remote_id_hash', 'remote_id', 'sender', 'subject', 'snippet', 'received_at', 'unread', 'thread_key'])
             && Schema::hasColumns('mail_deliveries', ['id', 'mail_account_id', 'draft_id', 'message', 'state', 'attempts', 'dispatch_at'])
             && Schema::hasColumns('mail_attachments', ['id', 'mail_draft_id', 'name', 'media_type', 'size', 'contents'])
             && Schema::hasColumns('mail_library_items', ['id', 'user_id', 'kind', 'fingerprint', 'suppressed', 'entry']);

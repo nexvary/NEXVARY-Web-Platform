@@ -45,6 +45,9 @@ final class InboxSynchronization
             }
 
             foreach ($batch->messages as $message) {
+                $thread = $message->threadId;
+                $threadAttributes = $thread !== null && $thread !== '' && strlen($thread) <= 1024
+                    ? ['thread_key' => hash('sha256', $thread)] : [];
                 MailMessage::query()->updateOrCreate([
                     'mail_account_id' => $mailbox->id,
                     'remote_id_hash' => hash('sha256', $message->remoteId),
@@ -55,7 +58,7 @@ final class InboxSynchronization
                     'snippet' => $message->snippet,
                     'received_at' => $message->receivedAt,
                     'unread' => $message->unread,
-                ]);
+                ] + $threadAttributes);
             }
             if ($batch->imapCursor !== null) {
                 $locked->imap_sync_cursor = $batch->imapCursor;

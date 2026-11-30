@@ -15,7 +15,7 @@ final class GraphInboxSync
 
     private const DELTA = 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta';
 
-    private const FIELDS = 'id,from,subject,bodyPreview,isRead,receivedDateTime';
+    private const FIELDS = 'id,from,subject,bodyPreview,isRead,receivedDateTime,conversationId';
 
     private const PAGE_SIZE = 25;
 
@@ -120,6 +120,7 @@ final class GraphInboxSync
             $this->text($item['bodyPreview'] ?? null),
             ! $item['isRead'],
             CarbonImmutable::createFromTimestamp($timestamp, 'UTC'),
+            is_string($item['conversationId'] ?? null) ? $item['conversationId'] : null,
         );
     }
 

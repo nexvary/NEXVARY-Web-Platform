@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Mailbox\InboundAttachments;
+use App\MailCenter\Mailbox\InboxConversation;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response as DownloadResponse;
 
 final class MessageController
 {
-    public function show(Request $request, MessageDetailReader $reader, int $message): Response
+    public function show(Request $request, MessageDetailReader $reader, InboxConversation $conversations, int $message): Response
     {
         $item = $this->ownedMessage($request, $message);
         $details = null;
@@ -43,6 +44,13 @@ final class MessageController
                 ], $details['attachments'] ?? []),
                 'providerAvailable' => $details !== null,
             ],
+            'conversation' => $conversations->relatedTo($item)->map(fn (MailMessage $related): array => [
+                'id' => $related->id,
+                'subject' => $related->subject,
+                'sender' => $related->sender,
+                'receivedAt' => $related->received_at->toIso8601String(),
+                'url' => route('admin.mail-center.inbox.message', $related, false),
+            ]),
             'inboxUrl' => route('admin.mail-center.inbox.index', ['account' => $item->mail_account_id], false),
         ]);
     }

@@ -9,10 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 final class MailMessage extends Model
 {
     protected $fillable = [
-        'mail_account_id', 'remote_id_hash', 'remote_id', 'sender', 'subject', 'snippet', 'received_at', 'unread',
+        'mail_account_id', 'remote_id_hash', 'remote_id', 'sender', 'subject', 'snippet', 'received_at', 'unread', 'thread_key',
     ];
 
-    protected $hidden = ['remote_id_hash', 'remote_id'];
+    protected $hidden = ['remote_id_hash', 'remote_id', 'thread_key'];
 
     protected function casts(): array
     {

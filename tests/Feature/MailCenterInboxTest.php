@@ -34,6 +34,7 @@ final class MailCenterInboxTest extends TestCase
             'https://gmail.googleapis.com/gmail/v1/users/me/history?*' => Http::response(['historyId' => '101']),
             $fixture.'/abc*' => Http::response([
                 'internalDate' => '1780000000000',
+                'threadId' => 'gmail-private-thread',
                 'labelIds' => ['INBOX', 'UNREAD'],
                 'snippet' => 'Mail body summary',
                 'payload' => ['headers' => [
@@ -56,6 +57,7 @@ final class MailCenterInboxTest extends TestCase
 
         $message = MailMessage::query()->sole();
         $this->assertTrue($message->unread);
+        $this->assertSame(hash('sha256', 'gmail-private-thread'), $message->thread_key);
         $this->assertSame('Private subject', $message->subject);
         $this->assertStringNotContainsString('Mail body summary', DB::table('mail_messages')->value('snippet'));
         $this->get($inbox)->assertInertia(fn (Assert $page) => $page
@@ -128,6 +130,7 @@ final class MailCenterInboxTest extends TestCase
         Http::fake([
             'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages*' => Http::response(['@odata.deltaLink' => 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta?$deltatoken=sample', 'value' => [[
                 'id' => 'graph-a1',
+                'conversationId' => 'graph-private-conversation',
                 'receivedDateTime' => '2026-11-28T12:00:00Z',
                 'from' => ['emailAddress' => ['address' => 'graph-sender@example.test']],
                 'subject' => 'Graph subject',
@@ -141,6 +144,7 @@ final class MailCenterInboxTest extends TestCase
         $this->actingAs($owner)->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Prefer', 'IdType="ImmutableId", odata.maxpagesize=25'));
         $this->assertFalse(MailMessage::query()->sole()->unread);
+        $this->assertSame(hash('sha256', 'graph-private-conversation'), MailMessage::query()->sole()->thread_key);
 
         $successfulSync = $mailbox->refresh()->last_synced_at->toIso8601String();
         $this->get(route('admin.mail-center.accounts.index'))->assertInertia(fn (Assert $page) => $page

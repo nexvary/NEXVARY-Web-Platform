@@ -151,6 +151,7 @@ final class GmailInboxSync
             is_string($details['snippet'] ?? null) ? mb_substr($details['snippet'], 0, 1024) : '',
             in_array('UNREAD', $labels, true),
             CarbonImmutable::createFromTimestampMs($timestamp, 'UTC'),
+            is_string($details['threadId'] ?? null) ? $details['threadId'] : null,
         );
     }
 

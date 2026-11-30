@@ -43,7 +43,16 @@ foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
             ], [
                 'subject' => 'Isolated inbox message', 'sender' => 'sender@example.test',
                 'snippet' => '<img src="https://example.test/blocked-pixel">', 'received_at' => now(), 'unread' => true,
+                'thread_key' => hash('sha256', 'visual-conversation'),
             ]);
+            if ($prefix === 'mail-nav-') {
+                MailMessage::query()->updateOrCreate([
+                    'mail_account_id' => $mailbox->id, 'remote_id_hash' => hash('sha256', 'visual-reply'),
+                ], [
+                    'subject' => 'Isolated related reply', 'sender' => 'reply@example.test', 'snippet' => '',
+                    'received_at' => now()->subHour(), 'unread' => false, 'thread_key' => hash('sha256', 'visual-conversation'),
+                ]);
+            }
         }
     }
 }

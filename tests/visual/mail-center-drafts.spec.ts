@@ -92,6 +92,9 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await expect(page.locator('img[src="https://example.test/blocked-pixel"]')).toHaveCount(0);
   await page.getByText('Provider message headers').click();
   await expect(page.getByText('No provider headers are available for this message.')).toBeVisible();
+  const conversation = page.getByRole('region', { name: 'Related messages' });
+  await expect(conversation.getByRole('link', { name: 'Isolated related reply' })).toHaveAttribute('href', /inbox\/messages\/\d+$/);
+
   await page.getByRole('link', { name: 'Inbox', exact: true }).click();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByRole('link', { name: 'Outbox', exact: true }).click();
