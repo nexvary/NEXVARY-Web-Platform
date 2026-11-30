@@ -92,8 +92,8 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 
 | Scope | Verified | Total | Acceptance |
 | --- | ---: | ---: | ---: |
-| Functional product | 24 | 401 | 5.99% |
-| Overall | 33 | 913 | 3.61% |
+| Functional product | 30 | 401 | 7.48% |
+| Overall | 42 | 913 | 4.60% |
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -127,9 +127,9 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-02-01 | **Official Repository:** https://github.com/nexvary/NEXVARY-Web-Platform [§](ENGINEERING-MISSION.md#L41) | Required | NOT STARTED | — | — | — | — |
 | MC-02-02 | **Official Website:** https://nexvary.com [§](ENGINEERING-MISSION.md#L43) | Required | NOT STARTED | — | — | — | — |
 | MC-02-03 | **Owner Control Panel:** https://nexvary.com/secure-control [§](ENGINEERING-MISSION.md#L45) | Required | NOT STARTED | — | — | — | — |
-| MC-02-04 | **Project Name:** NEXVARY Mail Center [§](ENGINEERING-MISSION.md#L47) | Required | NOT STARTED | — | — | — | — |
-| MC-02-05 | **Proposed Module Route:** /secure-control/mail-center [§](ENGINEERING-MISSION.md#L49) | Required | NOT STARTED | — | — | — | — |
-| MC-02-06 | يجب دمج النظام داخل منصة NEXVARY الحالية، وعدم إنشاء تطبيق منفصل عنها دون ضرورة هندسية موثقة. [§](ENGINEERING-MISSION.md#L51) | Required | NOT STARTED | — | — | — | — |
+| MC-02-04 | **Project Name:** NEXVARY Mail Center [§](ENGINEERING-MISSION.md#L47) | Required | VERIFIED | [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [Draft feature tests](../../tests/Feature/MailCenterDraftTest.php), [Chromium flow](../../tests/visual/mail-center-drafts.spec.ts) | Owner application and browser flow use NEXVARY Mail Center. | — |
+| MC-02-05 | **Proposed Module Route:** /secure-control/mail-center [§](ENGINEERING-MISSION.md#L49) | Required | VERIFIED | [Integrated owner routes](../../routes/mail-center.php) | [Draft feature tests](../../tests/Feature/MailCenterDraftTest.php), [Chromium flow](../../tests/visual/mail-center-drafts.spec.ts) | The default owner route mounts the Mail Center inside the application. | — |
+| MC-02-06 | يجب دمج النظام داخل منصة NEXVARY الحالية، وعدم إنشاء تطبيق منفصل عنها دون ضرورة هندسية موثقة. [§](ENGINEERING-MISSION.md#L51) | Required | VERIFIED | [Owner authorization](../../app/Providers/AppServiceProvider.php), [Integrated owner routes](../../routes/mail-center.php) | [Draft feature tests](../../tests/Feature/MailCenterDraftTest.php), [Chromium flow](../../tests/visual/mail-center-drafts.spec.ts) | The module uses the existing Laravel application and owner access controls. | — |
 
 ## 03. الهدف الاستراتيجي للمشروع
 
@@ -138,14 +138,14 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-03-01 | إنشاء منصة بريد إلكتروني احترافية ومتكاملة داخل لوحة تحكم مالك موقع NEXVARY، تعمل باعتبارها مركزًا ذكيًا لإدارة المراسلات والحسابات البريدية والهويات المستقلة. [§](ENGINEERING-MISSION.md#L57) | Required | NOT STARTED | — | — | — | — |
 | MC-03-02 | إرسال واستقبال البريد الإلكتروني. [§](ENGINEERING-MISSION.md#L61) | Required | NOT STARTED | — | — | — | — |
 | MC-03-03 | إدارة عدة حسابات بريد إلكتروني. [§](ENGINEERING-MISSION.md#L62) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
-| MC-03-04 | استخدام هويات إرسال مستقلة ومصرح بها. [§](ENGINEERING-MISSION.md#L63) | Required | NOT STARTED | — | — | — | — |
+| MC-03-04 | استخدام هويات إرسال مستقلة ومصرح بها. [§](ENGINEERING-MISSION.md#L63) | Required | IN PROGRESS | [Sender identities](../../app/Http/Controllers/MailCenter/IdentityController.php), [Privacy preview](../../app/MailCenter/Composition/DraftPrivacy.php) | [Identity tests](../../tests/Feature/MailCenterIdentityTest.php), [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | Send and Reply-To addresses are constrained to enabled, authorized owner mailboxes. | Live provider verification is pending. |
 | MC-03-05 | اختيار حساب الإرسال لكل رسالة. [§](ENGINEERING-MISSION.md#L64) | Required | NOT STARTED | — | — | — | — |
 | MC-03-06 | إدارة المراسلات الشخصية والتجارية والبحثية. [§](ENGINEERING-MISSION.md#L65) | Required | NOT STARTED | — | — | — | — |
-| MC-03-07 | إدارة جهات الاتصال. [§](ENGINEERING-MISSION.md#L66) | Required | NOT STARTED | — | — | — | — |
+| MC-03-07 | إدارة جهات الاتصال. [§](ENGINEERING-MISSION.md#L66) | Required | IN PROGRESS | [Owner contacts library](../../app/Http/Controllers/MailCenter/LibraryController.php) | [Library tests](../../tests/Feature/MailCenterLibraryTest.php) | Owner-scoped contact storage, filtering and CSV import/export are implemented. | A per-contact correspondence history is pending. |
 | MC-03-08 | جدولة الرسائل. [§](ENGINEERING-MISSION.md#L67) | Required | NOT STARTED | — | — | — | — |
 | MC-03-09 | إدارة المرفقات. [§](ENGINEERING-MISSION.md#L68) | Required | NOT STARTED | — | — | — | — |
 | MC-03-10 | الاستفادة من الذكاء الاصطناعي. [§](ENGINEERING-MISSION.md#L69) | Required | NOT STARTED | — | — | — | — |
-| MC-03-11 | متابعة حالة الرسائل. [§](ENGINEERING-MISSION.md#L70) | Required | NOT STARTED | — | — | — | — |
+| MC-03-11 | متابعة حالة الرسائل. [§](ENGINEERING-MISSION.md#L70) | Required | IN PROGRESS | [Outbox status](../../app/Http/Controllers/MailCenter/DeliveryController.php) | [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | The owner sees queued, scheduled, accepted, deferred and failed entries. | Recipient delivery events remain pending. |
 | MC-03-12 | إدارة إعدادات الخصوصية والأمان. [§](ENGINEERING-MISSION.md#L71) | Required | NOT STARTED | — | — | — | — |
 | MC-03-13 | إدارة جميع هذه الوظائف من لوحة تحكم واحدة. [§](ENGINEERING-MISSION.md#L72) | Required | NOT STARTED | — | — | — | — |
 | MC-03-14 | الهدف هو إنشاء نظام بريد إلكتروني حقيقي بمستوى احترافي مستوحى من أفضل منصات البريد الإلكتروني العالمية، وليس مجرد نموذج إرسال رسائل. [§](ENGINEERING-MISSION.md#L74) | Required | NOT STARTED | — | — | — | — |
@@ -407,7 +407,7 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-13-15 | Templates. [§](ENGINEERING-MISSION.md#L384) | Required | NOT STARTED | — | — | — | — |
 | MC-13-16 | Sender Identities. [§](ENGINEERING-MISSION.md#L385) | Required | NOT STARTED | — | — | — | — |
 | MC-13-17 | Settings. [§](ENGINEERING-MISSION.md#L386) | Required | NOT STARTED | — | — | — | — |
-| MC-13-18 | البحث المتقدم. [§](ENGINEERING-MISSION.md#L390) | Required | NOT STARTED | — | — | — | — |
+| MC-13-18 | البحث المتقدم. [§](ENGINEERING-MISSION.md#L390) | Required | IN PROGRESS | [Owner-scoped search](../../app/MailCenter/Mailbox/InboxSearch.php), [Inbox filters](../../resources/js/pages/admin/mail-center/inbox.tsx) | [Search feature tests](../../tests/Feature/MailCenterSearchTest.php), [Chromium flow](../../tests/visual/mail-center-drafts.spec.ts) | Query the owner’s synchronized sender, subject and preview, with dates, mailbox and read-state filters. | Full remote bodies and provider-side search are outside the current implementation. |
 | MC-13-19 | التصفية. [§](ENGINEERING-MISSION.md#L391) | Required | VERIFIED | [Unified inbox](../../resources/js/pages/admin/mail-center/inbox.tsx), [Inbox controller](../../app/Http/Controllers/MailCenter/InboxController.php) | [Inbox tests](../../tests/Feature/MailCenterInboxTest.php), [Browser tests](../../tests/visual/mail-center-drafts.spec.ts) | The owner sees cached messages across linked mailboxes and can filter by read state and mailbox, and sort by date. | Advanced search and full remote mailbox management have separate rows. |
 | MC-13-20 | ترتيب الرسائل. [§](ENGINEERING-MISSION.md#L392) | Required | VERIFIED | [Unified inbox](../../resources/js/pages/admin/mail-center/inbox.tsx), [Inbox controller](../../app/Http/Controllers/MailCenter/InboxController.php) | [Inbox tests](../../tests/Feature/MailCenterInboxTest.php), [Browser tests](../../tests/visual/mail-center-drafts.spec.ts) | The owner sees cached messages across linked mailboxes and can filter by read state and mailbox, and sort by date. | Advanced search and full remote mailbox management have separate rows. |
 | MC-13-21 | المحادثات المترابطة. [§](ENGINEERING-MISSION.md#L393) | Required | IN PROGRESS | [Conversation query](../../app/MailCenter/Mailbox/InboxConversation.php), [Message page](../../resources/js/pages/admin/mail-center/message.tsx) | [Message tests](../../tests/Feature/MailCenterMessageTest.php), [Inbox tests](../../tests/Feature/MailCenterInboxTest.php) | Gmail and Graph group cached Inbox messages by provider identifiers within one mailbox. | Full remote conversation history, IMAP threading, and provider mailbox verification remain open. |
@@ -529,10 +529,10 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-18-12 | التواصل مع مراكز الأبحاث. [§](ENGINEERING-MISSION.md#L531) | Required | NOT STARTED | — | — | — | — |
 | MC-18-13 | التواصل مع المؤسسات الدولية. [§](ENGINEERING-MISSION.md#L532) | Required | NOT STARTED | — | — | — | — |
 | MC-18-14 | توقيعات متعددة. [§](ENGINEERING-MISSION.md#L536) | Required | NOT STARTED | — | — | — | — |
-| MC-18-15 | توقيع مستقل لكل هوية. [§](ENGINEERING-MISSION.md#L537) | Required | NOT STARTED | — | — | — | — |
+| MC-18-15 | توقيع مستقل لكل هوية. [§](ENGINEERING-MISSION.md#L537) | Required | VERIFIED | [Sender identities](../../app/Http/Controllers/MailCenter/IdentityController.php), [Privacy preview](../../app/MailCenter/Composition/DraftPrivacy.php) | [Identity tests](../../tests/Feature/MailCenterIdentityTest.php), [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | Signatures belong to individual sending identities. The selected identity determines the queued signature. | — |
 | MC-18-16 | توقيعات عربية وإنجليزية. [§](ENGINEERING-MISSION.md#L538) | Required | NOT STARTED | — | — | — | — |
 | MC-18-17 | الصور والشعارات الاختيارية. [§](ENGINEERING-MISSION.md#L539) | Required | NOT STARTED | — | — | — | — |
-| MC-18-18 | معاينة التوقيع. [§](ENGINEERING-MISSION.md#L540) | Required | NOT STARTED | — | — | — | — |
+| MC-18-18 | معاينة التوقيع. [§](ENGINEERING-MISSION.md#L540) | Required | VERIFIED | [Sender identities](../../app/Http/Controllers/MailCenter/IdentityController.php), [Privacy preview](../../app/MailCenter/Composition/DraftPrivacy.php) | [Identity tests](../../tests/Feature/MailCenterIdentityTest.php), [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | The privacy preview displays the selected sender signature and applies the same secret redaction rules. | — |
 | MC-18-19 | لا تضف هوية NEXVARY أو شعارها إلا باختيار المستخدم. [§](ENGINEERING-MISSION.md#L542) | Required | NOT STARTED | — | — | — | — |
 
 ## 19. مساعد الذكاء الاصطناعي
@@ -709,8 +709,8 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-24-01 | قائمة جانبية للحسابات وصناديق البريد. [§](ENGINEERING-MISSION.md#L777) | Required | NOT STARTED | — | — | — | — |
-| MC-24-02 | زر إنشاء رسالة جديدة. [§](ENGINEERING-MISSION.md#L778) | Required | NOT STARTED | — | — | — | — |
-| MC-24-03 | شريط بحث متقدم. [§](ENGINEERING-MISSION.md#L779) | Required | NOT STARTED | — | — | — | — |
+| MC-24-02 | زر إنشاء رسالة جديدة. [§](ENGINEERING-MISSION.md#L778) | Required | VERIFIED | [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [Draft feature tests](../../tests/Feature/MailCenterDraftTest.php), [Chromium flow](../../tests/visual/mail-center-drafts.spec.ts) | New draft opens the mail editor, which can save owner-authored messages. | — |
+| MC-24-03 | شريط بحث متقدم. [§](ENGINEERING-MISSION.md#L779) | Required | VERIFIED | [Owner-scoped search](../../app/MailCenter/Mailbox/InboxSearch.php), [Inbox filters](../../resources/js/pages/admin/mail-center/inbox.tsx) | [Search feature tests](../../tests/Feature/MailCenterSearchTest.php), [Chromium flow](../../tests/visual/mail-center-drafts.spec.ts) | Bilingual search form exposes sender, subject, preview and date filters within the Inbox. | — |
 | MC-24-04 | قائمة المحادثات. [§](ENGINEERING-MISSION.md#L780) | Required | IN PROGRESS | [Conversation query](../../app/MailCenter/Mailbox/InboxConversation.php), [Message page](../../resources/js/pages/admin/mail-center/message.tsx) | [Message tests](../../tests/Feature/MailCenterMessageTest.php), [Inbox tests](../../tests/Feature/MailCenterInboxTest.php) | Gmail and Graph group cached Inbox messages by provider identifiers within one mailbox. | Full remote conversation history, IMAP threading, and provider mailbox verification remain open. |
 | MC-24-05 | لوحة معاينة الرسالة. [§](ENGINEERING-MISSION.md#L781) | Required | NOT STARTED | — | — | — | — |
 | MC-24-06 | لوحة اختيار هوية المرسل. [§](ENGINEERING-MISSION.md#L782) | Required | NOT STARTED | — | — | — | — |
@@ -720,9 +720,9 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-24-10 | مركز الإعدادات. [§](ENGINEERING-MISSION.md#L786) | Required | NOT STARTED | — | — | — | — |
 | MC-24-11 | شريط أدوات للمراسلات. [§](ENGINEERING-MISSION.md#L787) | Required | NOT STARTED | — | — | — | — |
 | MC-24-12 | وفر أوضاع عرض متعددة تناسب حجم الشاشة. [§](ENGINEERING-MISSION.md#L789) | Required | NOT STARTED | — | — | — | — |
-| MC-24-13 | يجب أن يستطيع المستخدم الانتقال بين الحسابات بسهولة. [§](ENGINEERING-MISSION.md#L791) | Required | NOT STARTED | — | — | — | — |
+| MC-24-13 | يجب أن يستطيع المستخدم الانتقال بين الحسابات بسهولة. [§](ENGINEERING-MISSION.md#L791) | Required | VERIFIED | [Unified Inbox](../../resources/js/pages/admin/mail-center/inbox.tsx) | [Inbox tests](../../tests/Feature/MailCenterInboxTest.php), [Chromium flow](../../tests/visual/mail-center-drafts.spec.ts) | The mailbox picker switches between linked mailboxes and the unified inbox. | — |
 | MC-24-14 | اعرض شعار كل مزود بجانب حسابه البريدي. [§](ENGINEERING-MISSION.md#L793) | Required | NOT STARTED | — | — | — | — |
-| MC-24-15 | اعرض اسم وعنوان الحساب النشط قبل الإرسال لتجنب استخدام هوية غير مقصودة. [§](ENGINEERING-MISSION.md#L795) | Required | NOT STARTED | — | — | — | — |
+| MC-24-15 | اعرض اسم وعنوان الحساب النشط قبل الإرسال لتجنب استخدام هوية غير مقصودة. [§](ENGINEERING-MISSION.md#L795) | Required | VERIFIED | [Sender identities](../../app/Http/Controllers/MailCenter/IdentityController.php), [Privacy preview](../../app/MailCenter/Composition/DraftPrivacy.php) | [Identity tests](../../tests/Feature/MailCenterIdentityTest.php), [Delivery tests](../../tests/Feature/MailCenterDeliveryTest.php) | The confirmation screen shows the selected sender display name and verified mailbox address before queuing. | — |
 
 ## 25. الأمن السيبراني
 

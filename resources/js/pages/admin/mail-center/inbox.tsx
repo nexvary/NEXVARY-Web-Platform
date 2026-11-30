@@ -5,32 +5,46 @@ import './mail-center.css';
 
 type Account = { id: number; address: string; syncUrl: string | null; foldersUrl: string | null };
 type Message = { id: number; accountId: number; url: string; sender: string; subject: string; snippet: string; receivedAt: string; unread: boolean };
+type SearchForm = {
+  mail_search_sender: string;
+  mail_search_subject: string;
+  mail_search_preview: string;
+  mail_search_after: string;
+  mail_search_before: string;
+};
 type Props = {
   accounts: Account[];
   selected: number | null;
   read: 'all' | 'unread' | 'read';
   sort: 'newest' | 'oldest';
   messages: { data: Message[]; prev_page_url: string | null; next_page_url: string | null };
+  search: Partial<SearchForm> | null;
+  searchKey: string | null;
+  searchLimited: boolean;
+  searchUrl: string;
   syncResult: 'succeeded' | 'failed' | 'changed' | 'more' | null;
   indexUrl: string;
   draftsUrl: string;
   accountsUrl: string;
 };
 
-export default function MailCenterInbox({ accounts, selected, read, sort, messages, syncResult, indexUrl, draftsUrl, accountsUrl }: Props) {
+export default function MailCenterInbox({ accounts, selected, read, sort, messages, search, searchKey, searchLimited, searchUrl, syncResult, indexUrl, draftsUrl, accountsUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Inbox', 'البريد الوارد');
   const sync = useForm({});
   const account = accounts.find(item => item.id === selected);
   const syncUrl = account?.syncUrl;
-  const filter = (criteria: { account?: number | string | null; read?: string; sort?: string }) => {
+  const params = (criteria: { account?: number | string | null; read?: string; sort?: string } = {}) => {
     const next = { account: selected ?? '', read, sort, ...criteria };
-    router.get(indexUrl, {
-      ...(next.account ? { account: next.account } : {}),
+    return {
+      ...(next.account ? { account: String(next.account) } : {}),
       ...(next.read !== 'all' ? { read: next.read } : {}),
       ...(next.sort !== 'newest' ? { sort: next.sort } : {}),
-    }, { preserveScroll: true });
+    };
+  };
+  const filter = (criteria: Parameters<typeof params>[0]) => {
+    router.get(indexUrl, { ...params(criteria), ...(searchKey ? { search: searchKey } : {}) }, { preserveScroll: true });
   };
   const dates = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -72,6 +86,8 @@ export default function MailCenterInbox({ accounts, selected, read, sort, messag
               {account && !syncUrl && <p>{t('This account is disabled.', 'هذا الحساب معطّل.')}</p>}
             </div>
           ) : <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>}
+          {accounts.length > 0 && <InboxSearch key={searchKey ?? 'new-search'} value={search} url={searchUrl} filters={params()} clear={() => router.delete(searchUrl + '?' + new URLSearchParams({ ...params(), search: searchKey ?? '' }).toString(), { preserveScroll: true })} t={t} />}
+          {searchLimited && <p role="status">{t('Only the first 1,000 messages in this order were searched. Narrow the date range or select a mailbox.', 'اقتصر البحث على أول ١٬٠٠٠ رسالة بحسب هذا الترتيب. ضيّق النطاق الزمني أو اختر صندوق بريد.')}</p>}
           {syncResult === 'succeeded' && <p role="status">{t('Inbox synchronized.', 'تمت مزامنة البريد الوارد.')}</p>}
           {syncResult === 'more' && <p role="status">{t('Batch synchronized. Select Sync again to continue.', 'تمت مزامنة الدفعة. اختر المزامنة مجددًا للمتابعة.')}</p>}
           {syncResult === 'changed' && <p role="status">{t('The mailbox changed during synchronization. Try again.', 'تغيّر صندوق البريد أثناء المزامنة. حاول مجددًا.')}</p>}
@@ -87,7 +103,9 @@ export default function MailCenterInbox({ accounts, selected, read, sort, messag
                 </li>
               ))}
             </ul>
-          ) : <p>{t('No synchronized messages on this page.', 'لا توجد رسائل متزامنة في هذه الصفحة.')}</p>}
+          ) : <p>{search
+            ? t('No synchronized messages match these filters.', 'لا توجد رسائل متزامنة تطابق عوامل البحث.')
+            : t('No synchronized messages on this page.', 'لا توجد رسائل متزامنة في هذه الصفحة.')}</p>}
           {(messages.prev_page_url || messages.next_page_url) && <nav className="mail-center__actions" aria-label={t('Inbox pages', 'صفحات البريد الوارد')}>
             {messages.prev_page_url && <Link className="mail-center__button" href={messages.prev_page_url}>{t('Previous', 'السابق')}</Link>}
             {messages.next_page_url && <Link className="mail-center__button" href={messages.next_page_url}>{t('Next', 'التالي')}</Link>}
@@ -95,5 +113,50 @@ export default function MailCenterInbox({ accounts, selected, read, sort, messag
         </section>
       </div>
     </MailCenterPage>
+  );
+}
+
+function InboxSearch({ value, url, filters, clear, t }: {
+  value: Partial<SearchForm> | null;
+  url: string;
+  filters: Record<string, string | number>;
+  clear: () => void;
+  t: (en: string, ar: string) => string;
+}) {
+  const form = useForm<SearchForm>({
+    mail_search_sender: value?.mail_search_sender ?? '',
+    mail_search_subject: value?.mail_search_subject ?? '',
+    mail_search_preview: value?.mail_search_preview ?? '',
+    mail_search_after: value?.mail_search_after ?? '',
+    mail_search_before: value?.mail_search_before ?? '',
+  });
+  const fields: { key: keyof SearchForm; label: string; type: 'text' | 'date' }[] = [
+    { key: 'mail_search_sender', label: t('Sender contains', 'اسم المرسل أو عنوانه يتضمن'), type: 'text' },
+    { key: 'mail_search_subject', label: t('Subject contains', 'الموضوع يتضمن'), type: 'text' },
+    { key: 'mail_search_preview', label: t('Preview contains', 'المقتطف يتضمن'), type: 'text' },
+    { key: 'mail_search_after', label: t('From date (UTC)', 'من تاريخ (UTC)'), type: 'date' },
+    { key: 'mail_search_before', label: t('Through date (UTC)', 'حتى تاريخ (UTC)'), type: 'date' },
+  ];
+
+  return (
+    <details className="mail-center__search" open={value !== null || undefined}>
+      <summary>{t('Advanced search', 'بحث متقدم')}</summary>
+      <form onSubmit={event => {
+        event.preventDefault();
+        const query = new URLSearchParams();
+        Object.entries(filters).forEach(([key, current]) => query.set(key, String(current)));
+        form.post(query.size ? url + '?' + query.toString() : url, { preserveScroll: true });
+      }}>
+        {fields.map(field => <label key={field.key}>
+          {field.label}
+          <input type={field.type} dir={field.type === 'text' ? 'auto' : 'ltr'} maxLength={120} value={form.data[field.key]} onChange={event => form.setData(field.key, event.target.value)} />
+          {form.errors[field.key] && <small className="mail-center__errors" role="alert">{form.errors[field.key]}</small>}
+        </label>)}
+        <div className="mail-center__actions">
+          <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || !Object.values(form.data).some(item => item.trim())}>{t('Search synchronized messages', 'ابحث في الرسائل المتزامنة')}</button>
+          {value && <button className="mail-center__button" type="button" onClick={clear}>{t('Clear search', 'امسح البحث')}</button>}
+        </div>
+      </form>
+    </details>
   );
 }

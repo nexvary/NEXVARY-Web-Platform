@@ -18,3 +18,7 @@ Use **Mail accounts → Download my data** and confirm your password to download
 The composer saves text or Markdown. On the server, CommonMark and a tag and attribute allowlist generate formatted HTML. User HTML, remote images and executable content are excluded from generated markup. URLs in outbound links must be HTTP(S) and without embedded credentials. The owner preview renders formatted content with inactive links. Detected secrets and personal identifiers in formatted text cause the preview to use redacted text. Signatures remain plain text and are escaped in HTML. Changing the body format invalidates the previous delivery confirmation.
 
 Gmail and SMTP receive mail with both plain and HTML MIME parts. Microsoft Graph receives the selected text or HTML format. Provider-side handling must be verified with authorized staging mailboxes.
+
+## Inbox search
+
+Search combines sender, subject and synchronized preview text with account, read state and inclusive UTC date filters. The browser submits terms in a request body. Pagination uses an opaque key. The server keeps the latest criteria encrypted in the owner session, usable for 15 minutes. Clearing the search removes those criteria. Searching reads up to 1,000 candidates in the chosen order, with a visible notice if it reaches the limit. It does not query a provider or create a plaintext index.

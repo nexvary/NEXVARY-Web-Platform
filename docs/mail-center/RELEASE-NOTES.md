@@ -26,6 +26,7 @@
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.
 - Contact and template libraries, CSV round trips, and suppression checks before delivery.
 - Persistent appearance controls and licensed Fluent UI color icons.
+- Advanced local search for synchronized inbox summaries by sender, subject, preview and UTC dates. Search terms stay out of URLs.
 - Local inbox, outbox and account counts with seven-day inbox statistics.
 - DNS record checks and a TXT challenge for domain ownership.
 - Owner-authorized setup after the existing cPanel file-only installation.

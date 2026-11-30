@@ -133,6 +133,15 @@ test('owner filters the unified inbox and opens the selected folder directory', 
   await page.getByLabel('Read status').selectOption('read');
   await expect(page.getByRole('link', { name: 'Isolated related reply' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Isolated inbox message' })).toHaveCount(0);
+  await page.getByText('Advanced search', { exact: true }).click();
+  await page.getByLabel('Subject contains').fill('RELATED REPLY');
+  await page.getByRole('button', { name: 'Search synchronized messages' }).click();
+  await expect(page).toHaveURL(/search=[0-9A-Za-z]{32}/);
+  expect(page.url()).not.toContain('RELATED');
+  await expect(page.getByRole('link', { name: 'Isolated related reply' })).toBeVisible();
+  await expect(page.getByLabel('Read status')).toHaveValue('read');
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page).not.toHaveURL(/search=/);
   await page.getByRole('combobox', { name: 'Mailbox', exact: true }).selectOption({ label: address });
   await expect(page.getByLabel('Read status')).toHaveValue('read');
   await page.getByRole('link', { name: 'Browse folders' }).click();

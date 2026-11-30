@@ -51,6 +51,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->middleware('throttle:10,1')->name('outbox.queue');
             Route::delete('/outbox/{delivery}', [DeliveryController::class, 'cancel'])->whereNumber('delivery')->name('outbox.cancel');
             Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+            Route::post('/inbox/search', [InboxController::class, 'search'])->middleware('throttle:12,1')->name('inbox.search');
+            Route::delete('/inbox/search', [InboxController::class, 'clearSearch'])->name('inbox.search.clear');
             Route::get('/inbox/{account}/folders', FoldersController::class)->whereNumber('account')
                 ->middleware('throttle:12,1')->name('inbox.folders');
             Route::get('/inbox/messages/{message}/attachments/{key}', [MessageController::class, 'attachment'])
