@@ -13,6 +13,8 @@ final class MailDraft extends Model
 
     public const FORMATTED = 'markdown';
 
+    public const FORMATS = [self::PLAIN_TEXT, self::FORMATTED];
+
     protected $attributes = ['body_format' => self::PLAIN_TEXT];
 
     protected $fillable = ['recipients', 'recipient_groups', 'subject', 'body', 'body_format'];

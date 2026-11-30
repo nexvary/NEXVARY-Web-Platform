@@ -242,3 +242,36 @@ test('owner reconfirms their password before disconnecting an isolated mailbox',
   await expect(page.getByRole('alert')).toContainText('Local data was removed.');
   await expect(page.getByText('No accounts connected.')).toBeVisible();
 });
+
+
+test('owner can reuse a formatted template as an editable draft', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  const title = 'Formatted template ' + crypto.randomUUID();
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-template-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center/library/templates?lang=en');
+
+  const template = page.locator('section').filter({ has: page.getByRole('heading', { name: 'New template', exact: true }) });
+  await template.getByRole('combobox', { name: 'Category', exact: true }).selectOption('research');
+  await template.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ar');
+  await template.getByRole('button', { name: 'Start from a sample' }).click();
+  await expect(template.getByLabel('Subject', { exact: true })).toHaveValue('استفسار بحثي');
+  await template.getByLabel('Template title', { exact: true }).fill(title);
+  await template.getByLabel('Subject', { exact: true }).fill('Template subject');
+  await template.getByRole('combobox', { name: 'Template format', exact: true }).selectOption('markdown');
+  await template.getByRole('textbox', { name: 'Message', exact: true }).fill('**Reusable template**');
+  await template.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText(title, { exact: true }).click();
+  await page.getByRole('link', { name: 'Compose with this template' }).click();
+  await expect(page.getByLabel('Message format', { exact: true })).toHaveValue('markdown');
+  await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Template subject');
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('**Reusable template**');
+  await page.getByLabel('Message', { exact: true }).fill('**Edited draft**');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('**Edited draft**');
+});

@@ -37,6 +37,7 @@ for (const locale of ['en', 'ar', 'tr', 'ru', 'de', 'it', 'es']) {
     await expect(page).toHaveURL(/\?lang=de$/);
     await page.locator('.nc-footer a[href="/services?lang=de"]').click();
     await expect(page.locator('h1')).toContainText('Entwicklung');
+    await expect(page.locator('.nc-footer .nc-footer-card').first()).toHaveCSS('display', 'flex');
     const result = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
     await page.goto(`/${locale === 'en' ? '' : '?lang=' + locale}`, { waitUntil: 'networkidle' });

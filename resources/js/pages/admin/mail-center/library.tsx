@@ -5,6 +5,7 @@ import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
 type Kind = 'contacts' | 'templates';
+type TemplateSamples = Record<'en' | 'ar', Record<string, { subject: string; body: string }>>;
 type Entry = {
   title: string;
   mail_contact_email?: string;
@@ -15,15 +16,17 @@ type Entry = {
   consent?: string;
   mail_subject?: string;
   mail_body?: string;
+  mail_body_format?: 'text' | 'markdown';
   locale?: string;
   category?: string;
 };
-type Item = { id: number; entry: Entry; url: string };
+type Item = { id: number; entry: Entry; url: string; composeUrl: string | null };
 type Csv = { exportUrl: string; importUrl: string; imported: number | null; skipped: number | null };
 type Props = {
   kind: Kind;
   items: { data: Item[]; prev_page_url: string | null; next_page_url: string | null };
   categoryOptions: string[];
+  samples: TemplateSamples | null;
   createUrl: string;
   draftsUrl: string;
   alternateUrl: string;
@@ -46,7 +49,7 @@ const categories: Record<string, [string, string]> = {
   international: ['International organization', 'مؤسسات دولية'],
 };
 
-export default function MailLibrary({ kind, items, categoryOptions, createUrl, draftsUrl, alternateUrl, csv }: Props) {
+export default function MailLibrary({ kind, items, categoryOptions, samples, createUrl, draftsUrl, alternateUrl, csv }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const contacts = kind === 'contacts';
@@ -69,9 +72,9 @@ export default function MailLibrary({ kind, items, categoryOptions, createUrl, d
           </nav>
         </header>
         <div className="mail-center__layout">
-          <section className="mail-center__panel">
-            <h2>{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
-            <LibraryForm key={kind} kind={kind} categoriesList={categoryOptions} url={createUrl} t={t} />
+          <section className="mail-center__panel" aria-labelledby="mail-library-new">
+            <h2 id="mail-library-new">{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
+            <LibraryForm key={kind} kind={kind} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
             {csv && <CsvTools csv={csv} t={t} />}
           </section>
           <section className="mail-center__panel">
@@ -80,6 +83,7 @@ export default function MailLibrary({ kind, items, categoryOptions, createUrl, d
             {results.length === 0 && <p>{t('No matching entries on this page.', 'لا توجد نتائج مطابقة في هذه الصفحة.')}</p>}
             {results.map(item => <details key={item.id}>
               <summary>{item.entry.title}{item.entry.mail_contact_email && <> · <bdi>{item.entry.mail_contact_email}</bdi></>}</summary>
+              {item.composeUrl && <Link href={item.composeUrl} className="mail-center__button">{t('Compose with this template', 'اكتب رسالة بهذا القالب')}</Link>}
               <LibraryForm kind={kind} categoriesList={categoryOptions} url={item.url} entry={item.entry} t={t} />
             </details>)}
             {(items.prev_page_url || items.next_page_url) && <nav className="mail-center__actions" aria-label={t('Library pages', 'صفحات المكتبة')}>
@@ -93,7 +97,9 @@ export default function MailLibrary({ kind, items, categoryOptions, createUrl, d
   );
 }
 
-function LibraryForm({ kind, categoriesList, url, entry, t }: { kind: Kind; categoriesList: string[]; url: string; entry?: Entry; t: Translate }) {
+function LibraryForm({ kind, categoriesList, url, entry, samples, defaultLocale = 'en', t }: {
+  kind: Kind; categoriesList: string[]; url: string; entry?: Entry; samples?: TemplateSamples | null; defaultLocale?: 'en' | 'ar'; t: Translate;
+}) {
   const contacts = kind === 'contacts';
   const form = useForm({
     title: entry?.title ?? '',
@@ -105,10 +111,12 @@ function LibraryForm({ kind, categoriesList, url, entry, t }: { kind: Kind; cate
     consent: entry?.consent ?? 'unknown',
     mail_subject: entry?.mail_subject ?? '',
     mail_body: entry?.mail_body ?? '',
-    locale: entry?.locale ?? 'en',
+    mail_body_format: entry?.mail_body_format ?? 'text',
+    locale: entry?.locale ?? defaultLocale,
     category: entry?.category ?? 'business',
   });
   const removal = useForm({});
+  const sample = samples?.[form.data.locale === 'ar' ? 'ar' : 'en'][form.data.category];
 
   return (
     <form onSubmit={event => {
@@ -138,7 +146,18 @@ function LibraryForm({ kind, categoriesList, url, entry, t }: { kind: Kind; cate
         <label>{t('Language', 'اللغة')}
           <select value={form.data.locale} onChange={event => form.setData('locale', event.target.value)}><option value="en">English</option><option value="ar">العربية</option></select>
         </label>
+        {!entry && sample && <button type="button" className="mail-center__button" onClick={() => {
+          if ((form.data.title || form.data.mail_subject || form.data.mail_body) &&
+            !window.confirm(t('Replace the title, subject and message with this sample?', 'هل تريد استبدال العنوان والموضوع ونص الرسالة بهذا النموذج؟'))) return;
+          form.setData(data => ({ ...data, title: sample.subject, mail_subject: sample.subject, mail_body: sample.body, mail_body_format: 'text' }));
+        }}>{t('Start from a sample', 'ابدأ من نموذج')}</button>}
         <label>{t('Subject', 'الموضوع')}<input required maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} /></label>
+        <label>{t('Template format', 'تنسيق القالب')}
+          <select value={form.data.mail_body_format} onChange={event => form.setData('mail_body_format', event.target.value === 'markdown' ? 'markdown' : 'text')}>
+            <option value="text">{t('Plain text', 'نص عادي')}</option>
+            <option value="markdown">{t('Formatted email (Markdown)', 'بريد منسّق (Markdown)')}</option>
+          </select>
+        </label>
         <label>{t('Message', 'الرسالة')}<textarea required dir="auto" maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} /></label>
       </>}
       {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">{Object.values(form.errors).map((error, i) => <li key={i}>{error}</li>)}</ul>}

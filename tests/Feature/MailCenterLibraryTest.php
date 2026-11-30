@@ -64,13 +64,65 @@ final class MailCenterLibraryTest extends TestCase
         $this->get($drafts)->assertInertia(fn (Assert $page) => $page
             ->where('templates.0.title', $data['title'])
             ->where('templates.0.subject', $data['mail_subject'])
-            ->where('templates.0.body', $data['mail_body']));
+            ->where('templates.0.body', $data['mail_body'])
+            ->where('templates.0.format', 'text'));
         $this->actingAs($other)->get($drafts)->assertInertia(fn (Assert $page) => $page->has('templates', 0));
         $item = MailLibraryItem::query()->sole();
         $delete = route('admin.mail-center.library.destroy', ['templates', $item]);
         $this->deleteJson($delete)->assertNotFound();
         $this->actingAs($owner)->delete($delete)->assertRedirect();
         $this->assertModelMissing($item);
+    }
+
+    public function test_formatted_templates_prefill_only_for_the_owner_without_creating_a_draft(): void
+    {
+        $this->withoutVite();
+        $owner = $this->owner('one');
+        $other = $this->owner('two');
+        $kind = 'templates';
+        $url = route('admin.mail-center.library.store', $kind);
+        $data = [
+            'title' => 'تنسيق الرسالة',
+            'mail_subject' => 'قالب بحث',
+            'mail_body' => '**Private formatted template**',
+            'category' => 'research',
+            'locale' => 'ar',
+        ];
+        $this->actingAs($owner)->postJson($url, $data + ['mail_body_format' => 'html'])
+            ->assertUnprocessable()->assertJsonValidationErrors('mail_body_format');
+        $this->post($url, $data + ['mail_body_format' => 'markdown'])->assertSessionHasNoErrors();
+        $template = MailLibraryItem::query()->sole();
+        $compose = route('admin.mail-center.index', ['template' => $template->id], false);
+        $this->assertStringNotContainsString('Private formatted template', DB::table('mail_library_items')->value('entry'));
+        $this->get(route('admin.mail-center.library.index', $kind))->assertInertia(fn (Assert $page) => $page
+            ->where('items.data.0.composeUrl', $compose)
+            ->where('items.data.0.entry.mail_body_format', 'markdown')
+            ->where('samples.en.research.subject', 'Research inquiry')
+            ->where('samples.ar.research.subject', 'استفسار بحثي')
+            ->has('samples.en', 13)
+            ->has('samples.ar', 13));
+        $this->put(route('admin.mail-center.library.update', [$kind, $template]), $data)->assertSessionHasNoErrors();
+        $this->get($compose)->assertInertia(fn (Assert $page) => $page
+            ->where('draft', null)
+            ->where('selectedTemplate.subject', $data['mail_subject'])
+            ->where('selectedTemplate.body', $data['mail_body'])
+            ->where('selectedTemplate.format', 'markdown'));
+        $this->assertDatabaseCount('mail_drafts', 0);
+        $this->actingAs($other)->get($compose)->assertNotFound();
+    }
+
+    public function test_every_template_category_has_an_editable_bilingual_starter(): void
+    {
+        $categories = MailLibraryItem::TEMPLATE_CATEGORIES;
+        foreach (['en', 'ar'] as $locale) {
+            $samples = __('mail_templates', locale: $locale);
+            $this->assertSame($categories, array_keys($samples));
+            foreach ($samples as $sample) {
+                $this->assertNotEmpty($sample['subject']);
+                $this->assertStringContainsString("\n\n", $sample['body']);
+                $this->assertStringNotContainsStringIgnoringCase('nexvary', $sample['body']);
+            }
+        }
     }
 
     public function test_csv_round_trip_skips_duplicates_and_escapes_spreadsheet_formulas(): void

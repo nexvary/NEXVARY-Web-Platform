@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,12 @@ final class LibraryController
                     'id' => $item->id,
                     'entry' => $item->entry,
                     'url' => route('admin.mail-center.library.update', [$kind, $item], false),
+                    'composeUrl' => $kind === 'templates' ? route('admin.mail-center.index', ['template' => $item->id], false) : null,
                 ]),
+            'samples' => $kind === 'templates' ? [
+                'en' => __('mail_templates', locale: 'en'),
+                'ar' => __('mail_templates', locale: 'ar'),
+            ] : null,
             'categoryOptions' => MailLibraryItem::TEMPLATE_CATEGORIES,
             'createUrl' => route('admin.mail-center.library.store', $kind, absolute: false),
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
@@ -79,12 +85,15 @@ final class LibraryController
             : $request->validate($shared + [
                 'mail_subject' => ['required', 'string', 'max:255', 'not_regex:/[\r\n]/'],
                 'mail_body' => ['required', 'string', 'max:50000'],
+                'mail_body_format' => ['sometimes', 'required', Rule::in(MailDraft::FORMATS)],
                 'locale' => ['required', Rule::in(['ar', 'en'])],
                 'category' => ['required', Rule::in(MailLibraryItem::TEMPLATE_CATEGORIES)],
             ]);
 
         if ($kind === 'contacts') {
             $data['excluded'] = $request->boolean('excluded');
+        } else {
+            $data['mail_body_format'] ??= $item->entry['mail_body_format'] ?? MailDraft::PLAIN_TEXT;
         }
 
         $item->entry = $data;

@@ -79,6 +79,7 @@
 }
 .mail-center form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .mail-center form label {
@@ -92,6 +93,10 @@
   background: var(--mail-panel);
   border: 1px solid var(--mail-line);
   border-radius: 8px;
+}
+.mail-center :is(input, textarea, select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 .mail-center :is(input, textarea) {
   width: 100%;

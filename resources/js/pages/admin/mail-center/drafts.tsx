@@ -6,7 +6,7 @@ import './mail-center.css';
 
 type BodyFormat = 'text' | 'markdown';
 type Draft = { id: number; recipients: string[] | null; recipient_groups: { cc: string[]; bcc: string[] } | null; subject: string | null; body: string | null; body_format: BodyFormat };
-type Template = { id: number; title: string; subject: string; body: string };
+type Template = { id: number; title: string; subject: string; body: string; format: BodyFormat };
 type Attachment = { id: number; name: string; size: number; url: string };
 type Summary = { id: number; subject: string | null; updatedAt: string; url: string };
 type Props = {
@@ -16,6 +16,7 @@ type Props = {
   contactsUrl: string;
   templatesUrl: string;
   templates: Template[];
+  selectedTemplate: Template | null;
   drafts: { data: Summary[]; prev_page_url: string | null; next_page_url: string | null };
   indexUrl: string;
   accountsUrl: string;
@@ -33,7 +34,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, templates, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -81,7 +82,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
             )}
           </section>
           <div>
-            <DraftEditor key={draft?.id ?? 'new'} draft={draft} templates={templates} saveUrl={saveUrl} privacyUrl={privacyUrl} t={t} />
+            <DraftEditor key={draft?.id ?? `new-${selectedTemplate?.id ?? 'blank'}`} draft={draft} templates={templates} selectedTemplate={selectedTemplate} saveUrl={saveUrl} privacyUrl={privacyUrl} t={t} />
             {attachmentUrl && <AttachmentPanel key={attachmentUrl} url={attachmentUrl} files={attachments} t={t} />}
           </div>
         </div>
@@ -90,14 +91,14 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
   );
 }
 
-function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draft | null; templates: Template[]; saveUrl: string; privacyUrl: string | null; t: Translate }) {
+function DraftEditor({ draft, templates, selectedTemplate, saveUrl, privacyUrl, t }: { draft: Draft | null; templates: Template[]; selectedTemplate: Template | null; saveUrl: string; privacyUrl: string | null; t: Translate }) {
   const form = useForm({
     mail_recipients: draft?.recipients?.join(', ') ?? '',
     mail_cc: draft?.recipient_groups?.cc.join(', ') ?? '',
     mail_bcc: draft?.recipient_groups?.bcc.join(', ') ?? '',
-    mail_subject: draft?.subject ?? '',
-    mail_body: draft?.body ?? '',
-    mail_body_format: draft?.body_format ?? 'text' as BodyFormat,
+    mail_subject: draft?.subject ?? selectedTemplate?.subject ?? '',
+    mail_body: draft?.body ?? selectedTemplate?.body ?? '',
+    mail_body_format: draft?.body_format ?? selectedTemplate?.format ?? 'text' as BodyFormat,
   });
   const message = useRef<HTMLTextAreaElement>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -154,7 +155,7 @@ function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draf
           <select value="" onChange={event => {
             const template = templates.find(item => item.id.toString() === event.target.value);
             if (template && (!form.data.mail_subject && !form.data.mail_body || window.confirm(t('Replace the subject and message with the selected template?', 'هل تريد استبدال الموضوع والرسالة بالقالب المحدد؟')))) {
-              form.setData(data => ({ ...data, mail_subject: template.subject, mail_body: template.body, mail_body_format: 'text' }));
+              form.setData(data => ({ ...data, mail_subject: template.subject, mail_body: template.body, mail_body_format: template.format }));
             }
           }}>
             <option value="">{t('Select a template', 'اختر قالبًا')}</option>

@@ -24,7 +24,8 @@
 - Sent and Scheduled views for messages dispatched from Mail Center.
 - Read-only incremental IMAP inbox imports, message headers and bounded plain-text readback over verified TLS.
 - Encrypted draft attachments with MIME checks, authorized downloads and Gmail/Graph send serialization.
-- Contact and template libraries, CSV round trips, and suppression checks before delivery.
+- Contact library with CSV round trips and suppression checks before delivery.
+- Editable Arabic and English starters for all 13 template categories. Saved plain or formatted templates open in an owner-scoped draft.
 - Persistent appearance controls and licensed Fluent UI color icons.
 - Advanced local search for synchronized inbox summaries by sender, subject, preview and UTC dates. Search terms stay out of URLs.
 - Local inbox, outbox and account counts with seven-day inbox statistics.

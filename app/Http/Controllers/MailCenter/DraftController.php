@@ -19,7 +19,14 @@ final class DraftController
 {
     public function index(Request $request): Response
     {
-        return $this->page($request);
+        $templateId = $request->query('template');
+        $template = null;
+        if ($templateId !== null) {
+            abort_unless(is_string($templateId) && ctype_digit($templateId) && strlen($templateId) <= 18, 404);
+            $template = MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), 'templates')->findOrFail($templateId);
+        }
+
+        return $this->page($request, template: $template);
     }
 
     public function edit(Request $request, int $draft): Response
@@ -51,7 +58,7 @@ final class DraftController
         return to_route('admin.mail-center.index', status: 303);
     }
 
-    private function page(Request $request, ?MailDraft $draft = null): Response
+    private function page(Request $request, ?MailDraft $draft = null, ?MailLibraryItem $template = null): Response
     {
         $drafts = $this->drafts($request)
             ->latest('updated_at')
@@ -77,12 +84,8 @@ final class DraftController
             'contactsUrl' => route('admin.mail-center.library.index', 'contacts', absolute: false),
             'templatesUrl' => route('admin.mail-center.library.index', 'templates', absolute: false),
             'templates' => MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), 'templates')->latest('id')->limit(30)->get()
-                ->map(fn (MailLibraryItem $item): array => [
-                    'id' => $item->id,
-                    'title' => $item->entry['title'],
-                    'subject' => $item->entry['mail_subject'],
-                    'body' => $item->entry['mail_body'],
-                ]),
+                ->map($this->templateData(...)),
+            'selectedTemplate' => $template === null ? null : $this->templateData($template),
             'attachmentUrl' => $draft ? route('admin.mail-center.attachments.store', $draft, absolute: false) : null,
             'dashboardUrl' => route('admin.mail-center.dashboard', absolute: false),
             'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),
@@ -96,6 +99,19 @@ final class DraftController
                 ? route('admin.mail-center.drafts.update', $draft, absolute: false)
                 : route('admin.mail-center.drafts.store', absolute: false),
         ]);
+    }
+
+    private function templateData(MailLibraryItem $item): array
+    {
+        $entry = $item->entry;
+
+        return [
+            'id' => $item->id,
+            'title' => $entry['title'],
+            'subject' => $entry['mail_subject'],
+            'body' => $entry['mail_body'],
+            'format' => $entry['mail_body_format'] ?? MailDraft::PLAIN_TEXT,
+        ];
     }
 
     /** @return Builder<MailDraft> */
@@ -115,7 +131,7 @@ final class DraftController
             'mail_bcc' => ['sometimes', 'array', 'list', 'max:50'],
             'mail_bcc.*' => $addressRule,
             'mail_subject' => ['present', 'nullable', 'string', 'max:255', 'not_regex:/[\r\n]/'],
-            'mail_body_format' => ['sometimes', 'required', Rule::in([MailDraft::PLAIN_TEXT, MailDraft::FORMATTED])],
+            'mail_body_format' => ['sometimes', 'required', Rule::in(MailDraft::FORMATS)],
             'mail_body' => ['present', 'nullable', 'string', 'max:50000'],
         ]);
 
