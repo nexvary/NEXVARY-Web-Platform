@@ -31,7 +31,7 @@ $resolver = new class extends MailEndpointResolver
 {
     public function resolve(string $host): string
     {
-        return '127.0.0.1';
+        return $host === 'clear.fixture.test' ? '127.0.0.2' : '127.0.0.1';
     }
 };
 $probe = new CustomMailProbe($resolver, new SmtpSessionFactory($resolver));
@@ -44,8 +44,11 @@ $settings = [
 ];
 $probe->verify('owner@example.test', $settings);
 echo "PASS TLS SMTP AUTH and TLS IMAP LOGIN\n";
+$probe->verify('owner@example.test', ['smtp_port' => 587] + $settings);
+echo "PASS SMTP STARTTLS and authenticated submission on port 587\n";
 foreach ([
     ['smtp_host' => 'wrong.fixture.test'],
+    ['smtp_host' => 'clear.fixture.test', 'smtp_port' => 587],
     ['smtp_password' => 'wrong-secret'],
     ['imap_password' => 'wrong-secret'],
 ] as $invalid) {
@@ -55,7 +58,10 @@ foreach ([
     } catch (ProviderAuthorizationFailed) {
     }
 }
-echo "PASS hostname and credentials rejected\n";
+if (is_file('/tmp/mail-clear-auth')) {
+    throw new RuntimeException('SMTP credentials were sent without TLS');
+}
+echo "PASS hostname, credentials and plaintext SMTP authentication rejected\n";
 
 $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
@@ -163,10 +169,13 @@ if ($delivery->refresh()->state !== 'failed' || is_file('/tmp/mail-smtp-accepted
 echo "PASS SMTP dispatch blocked by missing DNS ownership proof\n";
 
 $dns->published = true;
-$delivery->update(['state' => 'queued']);
-$dispatch();
-$dispatch();
-if ($delivery->refresh()->state !== 'accepted' || @file_get_contents('/tmp/mail-smtp-accepted') !== "accepted\n") {
-    throw new RuntimeException('SMTP acceptance or single SMTP transaction mismatch');
+foreach ([465, 587] as $index => $port) {
+    $mailbox->update(['credentials' => ['smtp_port' => $port] + $settings]);
+    $delivery->update(['state' => 'queued']);
+    $dispatch();
+    $dispatch();
+    if ($delivery->refresh()->state !== 'accepted' || @file_get_contents('/tmp/mail-smtp-accepted') !== str_repeat("accepted\n", $index + 1)) {
+        throw new RuntimeException('SMTP acceptance or single SMTP transaction mismatch');
+    }
 }
-echo "PASS real TLS SMTP dispatch, explicit envelope recipients, private Bcc, Reply-To and MIME attachment\n";
+echo "PASS real SMTP dispatch on ports 465 and 587, explicit envelope recipients, private Bcc, Reply-To and MIME attachment\n";

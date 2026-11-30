@@ -21,14 +21,25 @@ final class DeliveryController
 {
     public function index(Request $request): Response
     {
-        $deliveries = MailDelivery::forOwner((int) $request->user()->getAuthIdentifier())
-            ->latest('id')->simplePaginate(25)
+        $view = match (true) {
+            $request->routeIs('admin.mail-center.outbox.sent') => 'sent',
+            $request->routeIs('admin.mail-center.outbox.scheduled') => 'scheduled',
+            default => 'outbox',
+        };
+        $deliveries = MailDelivery::forOwner((int) $request->user()->getAuthIdentifier());
+        match ($view) {
+            'sent' => $deliveries->where('state', DeliveryState::Accepted->value)->latest('updated_at')->latest('id'),
+            'scheduled' => $deliveries->where('state', DeliveryState::Queued->value)->where('attempts', 0)->where('dispatch_at', '>', now())->orderBy('dispatch_at')->orderBy('id'),
+            default => $deliveries->latest('id'),
+        };
+
+        $deliveries = $deliveries->simplePaginate(25)
             ->through(fn (MailDelivery $delivery): array => [
                 'id' => $delivery->id,
                 'subject' => $delivery->message['subject'],
                 'from' => $delivery->message['from'],
                 'state' => $delivery->state,
-                'dispatchAt' => $delivery->dispatch_at->toIso8601String(),
+                'activityAt' => ($delivery->state === DeliveryState::Accepted->value ? $delivery->updated_at : $delivery->dispatch_at)->toIso8601String(),
                 'cancelUrl' => $delivery->state === DeliveryState::Queued->value
                     ? route('admin.mail-center.outbox.cancel', $delivery->id, absolute: false)
                     : null,
@@ -36,6 +47,12 @@ final class DeliveryController
 
         return Inertia::render('admin/mail-center/outbox', [
             'deliveries' => $deliveries,
+            'view' => $view,
+            'views' => [
+                'outbox' => route('admin.mail-center.outbox.index', absolute: false),
+                'sent' => route('admin.mail-center.outbox.sent', absolute: false),
+                'scheduled' => route('admin.mail-center.outbox.scheduled', absolute: false),
+            ],
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
         ]);
     }

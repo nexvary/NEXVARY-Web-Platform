@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 final class MailCenterDeliveryTest extends TestCase
@@ -76,6 +77,12 @@ final class MailCenterDeliveryTest extends TestCase
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         Http::assertNothingSent();
 
+        $this->withoutVite();
+        $this->get(route('admin.mail-center.outbox.scheduled'))->assertInertia(fn (Assert $page) => $page
+            ->where('view', 'scheduled')->has('deliveries.data', 1)->where('deliveries.data.0.id', $delivery->id)
+            ->where('deliveries.data.0.cancelUrl', route('admin.mail-center.outbox.cancel', $delivery, false))
+            ->missing('deliveries.data.0.bcc'));
+        $this->get(route('admin.mail-center.outbox.sent'))->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 0));
         $this->delete(route('admin.mail-center.outbox.cancel', $delivery))->assertRedirect();
         $this->assertSame('cancelled', $delivery->refresh()->state);
         $this->travel(2)->hours();
@@ -94,6 +101,11 @@ final class MailCenterDeliveryTest extends TestCase
             && $request['message']['attachments'][0]['name'] === 'notes.txt'
             && $request['message']['attachments'][0]['contentBytes'] === base64_encode('A note'));
         $this->assertSame('accepted', $delivery->refresh()->state);
+        $this->get(route('admin.mail-center.outbox.scheduled'))->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 0));
+        $this->get(route('admin.mail-center.outbox.sent'))->assertInertia(fn (Assert $page) => $page
+            ->where('view', 'sent')->has('deliveries.data', 1)->where('deliveries.data.0.id', $delivery->id)
+            ->where('deliveries.data.0.activityAt', $delivery->updated_at->toIso8601String())
+            ->where('deliveries.data.0.cancelUrl', null)->missing('deliveries.data.0.bcc'));
     }
 
     public function test_provider_throttling_reschedules_once_and_ambiguous_result_does_not_retry(): void
@@ -108,6 +120,8 @@ final class MailCenterDeliveryTest extends TestCase
         $delivery = MailDelivery::query()->sole();
         $this->assertSame('queued', $delivery->state);
         $this->assertTrue($delivery->dispatch_at->isFuture());
+        $this->withoutVite()->get(route('admin.mail-center.outbox.scheduled'))
+            ->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 0));
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         Http::assertSentCount(1);
 

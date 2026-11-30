@@ -6,9 +6,11 @@ import threading
 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain('/tmp/mail-tls-cert.pem', '/tmp/mail-tls-key.pem')
 
-class Server(socketserver.ThreadingTCPServer):
+class PlainServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
+    daemon_threads = True
 
+class Server(PlainServer):
     def get_request(self):
         conn, addr = super().get_request()
         conn.settimeout(5)
@@ -17,6 +19,9 @@ class Server(socketserver.ThreadingTCPServer):
 class Smtp(socketserver.StreamRequestHandler):
     def handle(self):
         self.wfile.write(b'220 qa fixture\r\n')
+        self.smtp_session()
+
+    def smtp_session(self):
         expected = base64.b64encode(b'owner@example.test\x00owner@example.test\x00smtp-fixture')
         authenticated = False
         sender = None
@@ -65,6 +70,34 @@ class Smtp(socketserver.StreamRequestHandler):
                 self.wfile.write(b'535 unexpected command\r\n')
                 return
 
+class StartTls(Smtp):
+    def handle(self):
+        self.connection.settimeout(5)
+        self.wfile.write(b'220 qa fixture\r\n')
+        if not self.rfile.readline(2048).startswith(b'EHLO '):
+            return
+        self.wfile.write(b'250-qa-fixture\r\n250 STARTTLS\r\n')
+        if self.rfile.readline(2048) != b'STARTTLS\r\n':
+            return
+        self.wfile.write(b'220 switch to TLS\r\n')
+        self.finish()
+        with tls.wrap_socket(self.connection, server_side=True) as secured:
+            self.request = secured
+            self.setup()
+            try:
+                self.smtp_session()
+            finally:
+                self.finish()
+
+class UnencryptedSmtp(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.connection.settimeout(5)
+        self.wfile.write(b'220 qa fixture\r\n')
+        if self.rfile.readline(2048).startswith(b'EHLO '):
+            self.wfile.write(b'250-qa-fixture\r\n250 AUTH PLAIN\r\n')
+        if self.rfile.readline(2048).startswith(b'AUTH '):
+            open('/tmp/mail-clear-auth', 'w').close()
+
 class Imap(socketserver.StreamRequestHandler):
     def handle(self):
         self.wfile.write(b'* OK qa fixture\r\n')
@@ -100,7 +133,13 @@ class Imap(socketserver.StreamRequestHandler):
                 continue
             self.wfile.write(tag + b' BAD unknown command\r\n')
 
-with Server(('127.0.0.1', 465), Smtp) as smtp, Server(('127.0.0.1', 993), Imap) as imap:
-    threading.Thread(target=smtp.serve_forever, daemon=True).start()
-    open('/tmp/mail-tls-ready','w').close()
+with (
+    Server(('127.0.0.1', 465), Smtp) as smtp,
+    PlainServer(('127.0.0.1', 587), StartTls) as starttls,
+    PlainServer(('127.0.0.2', 587), UnencryptedSmtp) as clear,
+    Server(('127.0.0.1', 993), Imap) as imap,
+):
+    for server in (smtp, starttls, clear):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    open('/tmp/mail-tls-ready', 'w').close()
     imap.serve_forever()

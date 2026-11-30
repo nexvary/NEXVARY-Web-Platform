@@ -43,6 +43,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::get('/domains', [DomainController::class, 'index'])->name('domains.index');
             Route::post('/domains', [DomainController::class, 'scan'])->middleware('throttle:8,1')->name('domains.scan');
             Route::get('/outbox', [DeliveryController::class, 'index'])->name('outbox.index');
+            Route::get('/sent', [DeliveryController::class, 'index'])->name('outbox.sent');
+            Route::get('/scheduled', [DeliveryController::class, 'index'])->name('outbox.scheduled');
             Route::post('/outbox/{draft}', [DeliveryController::class, 'queue'])->whereNumber('draft')
                 ->middleware('throttle:10,1')->name('outbox.queue');
             Route::delete('/outbox/{delivery}', [DeliveryController::class, 'cancel'])->whereNumber('delivery')->name('outbox.cancel');

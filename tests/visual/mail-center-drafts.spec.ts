@@ -96,6 +96,11 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await page.getByRole('link', { name: 'Outbox', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Outbox' })).toBeVisible();
   await expect(page.getByText('No messages in the outbox.')).toBeVisible();
+  await page.getByRole('link', { name: 'Sent', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sent', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sent', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Scheduled', exact: true }).click();
+  await expect(page.getByText('No messages are scheduled.')).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByRole('link', { name: 'Domains', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mail domain verification' })).toBeVisible();
