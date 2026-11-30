@@ -2,7 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import './mail-center.css';
 
-type Account = { id: number; address: string; syncUrl: string };
+type Account = { id: number; address: string; syncUrl: string | null };
 type Message = { id: number; accountId: number; url: string; sender: string; subject: string; snippet: string; receivedAt: string; unread: boolean };
 type Props = {
   accounts: Account[];
@@ -20,6 +20,7 @@ export default function MailCenterInbox({ accounts, selected, messages, syncResu
   const title = t('Inbox', 'البريد الوارد');
   const sync = useForm({});
   const account = accounts.find(item => item.id === selected);
+  const syncUrl = account?.syncUrl;
   const dates = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
@@ -40,9 +41,10 @@ export default function MailCenterInbox({ accounts, selected, messages, syncResu
                   {accounts.map(item => <option key={item.id} value={item.id}>{item.address}</option>)}
                 </select>
               </label>
-              {account && <button type="button" className="mail-center__button mail-center__button--primary" disabled={sync.processing} onClick={() => sync.post(account.syncUrl)}>
+              {syncUrl && <button type="button" className="mail-center__button mail-center__button--primary" disabled={sync.processing} onClick={() => sync.post(syncUrl)}>
                 {sync.processing ? t('Syncing…', 'جارٍ المزامنة…') : t('Sync recent messages', 'مزامنة الرسائل الحديثة')}
               </button>}
+              {account && !syncUrl && <p>{t('This account is disabled.', 'هذا الحساب معطّل.')}</p>}
             </div>
           ) : <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>}
           {syncResult === 'succeeded' && <p role="status">{t('Recent messages synchronized.', 'تمت مزامنة الرسائل الحديثة.')}</p>}

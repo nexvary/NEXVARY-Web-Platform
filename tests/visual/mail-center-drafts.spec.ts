@@ -69,6 +69,12 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await page.getByRole('link', { name: 'Mail accounts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mail accounts' })).toBeVisible();
   await expect(page.getByText('Provider setup required')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Make default' }).click();
+  await expect(page.getByText('Default account', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /Disable account/ }).click();
+  await expect(page.getByRole('button', { name: /Enable account/ })).toBeVisible();
+  await page.getByRole('button', { name: /Enable account/ }).click();
+  await expect(page.getByRole('button', { name: 'Make default' })).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByRole('link', { name: 'Inbox', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Inbox', level: 1, exact: true })).toBeVisible();

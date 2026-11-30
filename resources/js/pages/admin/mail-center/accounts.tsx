@@ -3,7 +3,10 @@ import { AdminNav } from '../../../components/admin/admin-nav';
 import './mail-center.css';
 
 type Provider = { id: string; name: string; connectUrl: string | null };
-type Account = { id: number; provider: string; address: string; accessExpired: boolean; custom: boolean };
+type Account = {
+  id: number; provider: string; address: string; accessExpired: boolean; custom: boolean;
+  enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string;
+};
 type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | null; draftsUrl: string; customUrl: string };
 
 export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, customUrl }: Props) {
@@ -44,8 +47,9 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
             {accounts.length > 0 ? <ul className="mail-center__drafts">
               {accounts.map(account => <li key={account.id}>
                 <p dir="ltr">{account.address}</p>
-                <small>{account.provider} · {account.custom ? t('SMTP and IMAP logins verified', 'تم التحقق من تسجيل الدخول عبر SMTP وIMAP')
+                <small>{account.provider} · {!account.enabled ? t('Disabled', 'معطّل') : account.custom ? t('SMTP and IMAP logins verified', 'تم التحقق من تسجيل الدخول عبر SMTP وIMAP')
                   : account.accessExpired ? t('Access token expired', 'انتهت صلاحية رمز الوصول') : t('Connected', 'متصل')}</small>
+                <AccountActions account={account} t={t} />
               </li>)}
             </ul> : <p>{t('No accounts connected.', 'لا توجد حسابات مرتبطة.')}</p>}
           </section>
@@ -82,5 +86,25 @@ function CustomAccountForm({ url, t }: { url: string; t: (en: string, ar: string
         </button>
       </form>
     </details>
+  );
+}
+
+
+function AccountActions({ account, t }: { account: Account; t: (en: string, ar: string) => string }) {
+  const state = useForm({ enabled: account.enabled });
+  const preferred = useForm({});
+  const pending = state.processing || preferred.processing;
+  return (
+    <div className="mail-center__actions">
+      <button type="button" aria-label={t(account.enabled ? 'Disable account' : 'Enable account', account.enabled ? 'تعطيل الحساب' : 'تفعيل الحساب') + ' ' + account.address}
+        className="mail-center__button" disabled={pending} onClick={() => {
+          state.transform(() => ({ enabled: !account.enabled }));
+          state.patch(account.enabledUrl, { preserveScroll: true });
+        }}>{account.enabled ? t('Disable', 'تعطيل') : t('Enable', 'تفعيل')}</button>
+      {account.isDefault ? <small>{t('Default account', 'الحساب الافتراضي')}</small> : account.enabled && !account.custom &&
+        <button type="button" className="mail-center__button" disabled={pending} onClick={() => preferred.post(account.defaultUrl, { preserveScroll: true })}>
+          {t('Make default', 'تعيين كافتراضي')}
+        </button>}
+    </div>
   );
 }

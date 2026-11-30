@@ -6,6 +6,7 @@ use App\Models\MailAccount;
 use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
 
 if (PHP_SAPI !== 'cli' || getenv('NEXVARY_VISUAL_TESTS') !== '1') {
     exit(1);
@@ -28,6 +29,9 @@ foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
             ], [
                 'address' => $user->email, 'credentials' => [], 'access_expires_at' => null,
             ]);
+            $mailbox->enabled = true;
+            $mailbox->save();
+            DB::table('mail_account_preferences')->where('user_id', $user->id)->delete();
             MailMessage::query()->updateOrCreate([
                 'mail_account_id' => $mailbox->id, 'remote_id_hash' => hash('sha256', 'visual-message'),
             ], [

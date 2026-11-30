@@ -20,7 +20,7 @@ final class InboxController
 {
     public function index(Request $request): Response
     {
-        $accounts = $this->accounts($request)->orderBy('id')->get(['id', 'address']);
+        $accounts = $this->accounts($request)->orderBy('id')->get(['id', 'address', 'enabled']);
         $accountId = $request->integer('account');
         abort_if($accountId && ! $accounts->contains('id', $accountId), 404);
 
@@ -41,7 +41,7 @@ final class InboxController
             'accounts' => $accounts->map(fn (MailAccount $account): array => [
                 'id' => $account->id,
                 'address' => $account->address,
-                'syncUrl' => route('admin.mail-center.inbox.sync', $account, absolute: false),
+                'syncUrl' => $account->enabled ? route('admin.mail-center.inbox.sync', $account, absolute: false) : null,
             ]),
             'selected' => $accountId ?: null,
             'messages' => $messages,
@@ -54,7 +54,7 @@ final class InboxController
 
     public function sync(Request $request, InboxReader $reader, int $account): RedirectResponse
     {
-        $mailbox = $this->accounts($request)->findOrFail($account);
+        $mailbox = $this->accounts($request)->where('enabled', true)->findOrFail($account);
 
         try {
             $messages = $reader->latest($mailbox);

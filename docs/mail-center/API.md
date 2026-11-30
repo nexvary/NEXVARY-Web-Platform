@@ -9,6 +9,7 @@ Routes use the configured admin prefix, followed by `/mail-center`. They use Lar
 | `POST /drafts/{id}/attachments`, `GET /drafts/{id}/attachments/{attachment}`, `DELETE /drafts/{id}/attachments/{attachment}` | Save eligible files with content-based checks, download a scoped file, or remove it. |
 | `GET /setup`, `POST /setup` | Display activation status and apply the exact additive Mail Center migrations after owner password confirmation. |
 | `GET /accounts` | Show connected mailboxes and configured providers without credentials. |
+| `PATCH /accounts/{id}/enabled`, `POST /accounts/{id}/default` | Enable or disable an owned account and select an eligible enabled account as the owner’s default. |
 | `POST /accounts/custom` | Validate TLS and authentication for both custom endpoints, then save encrypted credentials after owner password confirmation. |
 | `POST /accounts/{provider}/connect` | Begin OAuth with password confirmation, PKCE and single-use state. |
 | `GET /accounts/{provider}/callback` | Validate the flow and connect a verified account. |

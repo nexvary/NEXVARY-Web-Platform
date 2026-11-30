@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DraftPrivacy;
+use App\Models\MailAccount;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
 use Illuminate\Http\Request;
@@ -18,8 +19,11 @@ final class PrivacyController
         $owner = (int) $request->user()->getAuthIdentifier();
         $mail = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
         $identityId = $request->integer('identity');
-        $identities = MailIdentity::forOwner($owner)->where('active', true)->orderBy('id')->get();
-        $selected = $identityId ? $identities->findOrFail($identityId) : $identities->first();
+        $identities = MailIdentity::forOwner($owner)->where('active', true)
+            ->whereHas('mailbox', fn ($mailbox) => $mailbox->where('enabled', true))->orderBy('id')->get();
+        $preferred = MailAccount::defaultId($owner);
+        $selected = $identityId ? $identities->findOrFail($identityId)
+            : ($identities->firstWhere('mail_account_id', $preferred) ?? $identities->first());
 
         return Inertia::render('admin/mail-center/privacy', [
             'identities' => $identities->map(fn (MailIdentity $identity): array => ['id' => $identity->id, 'label' => $identity->label]),

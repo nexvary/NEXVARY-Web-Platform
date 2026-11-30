@@ -25,12 +25,17 @@ final class AccountController
                 : null,
         ], Provider::cases());
 
+        $default = MailAccount::defaultId((int) $request->user()->getAuthIdentifier());
         $accounts = MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
             ->orderBy('provider')->orderBy('id')
-            ->get(['id', 'provider', 'address', 'access_expires_at'])
+            ->get(['id', 'provider', 'address', 'access_expires_at', 'enabled'])
             ->map(fn (MailAccount $account): array => [
                 'id' => $account->id,
                 'provider' => Provider::tryFrom($account->provider)?->label() ?? 'SMTP / IMAP',
+                'enabled' => $account->enabled,
+                'isDefault' => $account->getKey() === $default,
+                'enabledUrl' => route('admin.mail-center.accounts.enabled', $account, absolute: false),
+                'defaultUrl' => route('admin.mail-center.accounts.default', $account, absolute: false),
                 'custom' => $account->provider === 'custom',
                 'address' => $account->address,
                 'accessExpired' => $account->access_expires_at?->isPast() ?? true,

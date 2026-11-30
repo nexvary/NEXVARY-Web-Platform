@@ -49,7 +49,8 @@ final class DeliveryController
         ]);
         $owner = (int) $request->user()->getAuthIdentifier();
         $draft = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
-        $identity = MailIdentity::forOwner($owner)->where('active', true)->with(['mailbox', 'replyMailbox'])
+        $identity = MailIdentity::forOwner($owner)->where('active', true)
+            ->whereHas('mailbox', fn ($mailbox) => $mailbox->where('enabled', true))->with(['mailbox', 'replyMailbox'])
             ->findOrFail($data['identity']);
         $to = $draft->recipients ?? [];
         $cc = $draft->recipient_groups['cc'] ?? [];

@@ -13,7 +13,8 @@ final class MailSchema
     public static function ready(): bool
     {
         return Schema::hasColumns('mail_drafts', ['id', 'user_id', 'recipients', 'recipient_groups', 'subject', 'body', 'updated_at'])
-            && Schema::hasColumns('mail_accounts', ['id', 'user_id', 'provider', 'remote_id_hash', 'address', 'credentials', 'access_expires_at'])
+            && Schema::hasColumns('mail_accounts', ['id', 'user_id', 'provider', 'remote_id_hash', 'address', 'credentials', 'access_expires_at', 'enabled'])
+            && Schema::hasColumns('mail_account_preferences', ['user_id', 'mail_account_id'])
             && Schema::hasColumns('mail_identities', ['id', 'mail_account_id', 'reply_account_id', 'label', 'signature', 'locale', 'active'])
             && Schema::hasColumns('mail_messages', ['id', 'mail_account_id', 'remote_id_hash', 'remote_id', 'sender', 'subject', 'snippet', 'received_at', 'unread'])
             && Schema::hasColumns('mail_deliveries', ['id', 'mail_account_id', 'draft_id', 'message', 'state', 'attempts', 'dispatch_at'])

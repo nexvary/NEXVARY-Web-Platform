@@ -14,6 +14,9 @@ final class AccountAccess
 {
     public function token(MailAccount $account): string
     {
+        if (! $account->enabled) {
+            throw new ProviderAuthorizationFailed;
+        }
         $token = $this->usableAccessToken($account);
         if ($token !== null) {
             return $token;
@@ -22,7 +25,7 @@ final class AccountAccess
         try {
             return Cache::lock('mail-account-refresh:'.$account->getKey(), 25)->block(5, function () use ($account): string {
                 $mailbox = $account->fresh();
-                if (! $mailbox) {
+                if (! $mailbox?->enabled) {
                     throw new ProviderAuthorizationFailed;
                 }
                 $token = $this->usableAccessToken($mailbox);

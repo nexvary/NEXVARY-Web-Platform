@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\MailCenter\AccountController;
+use App\Http\Controllers\MailCenter\AccountSettingsController;
 use App\Http\Controllers\MailCenter\AttachmentController;
 use App\Http\Controllers\MailCenter\ContactCsvController;
 use App\Http\Controllers\MailCenter\CustomAccountController;
@@ -50,6 +51,10 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
                 ->block(50)->middleware('throttle:5,1')->name('inbox.sync');
             Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
+            Route::patch('/accounts/{account}/enabled', [AccountSettingsController::class, 'enabled'])
+                ->whereNumber('account')->name('accounts.enabled');
+            Route::post('/accounts/{account}/default', [AccountSettingsController::class, 'default'])
+                ->whereNumber('account')->name('accounts.default');
             Route::post('/accounts/custom', [CustomAccountController::class, 'store'])
                 ->middleware(['password.confirm', 'throttle:5,1'])->name('accounts.custom.store');
             Route::post('/accounts/{provider}/connect', [AccountController::class, 'connect'])
