@@ -71,7 +71,7 @@ final class InboxController
 
         $saved = DB::transaction(function () use ($mailbox, $batch): bool {
             $locked = MailAccount::query()->whereKey($mailbox->id)->where('enabled', true)->lockForUpdate()->first();
-            if (! $locked || ($mailbox->provider === 'custom' && (
+            if (! $locked || $locked->graph_inbox_cursor !== $mailbox->graph_inbox_cursor || ($mailbox->provider === 'custom' && (
                 $locked->getRawOriginal('credentials') !== $mailbox->getRawOriginal('credentials')
                 || $locked->imap_sync_cursor !== $mailbox->imap_sync_cursor
             ))) {
@@ -80,6 +80,15 @@ final class InboxController
             if ($batch->imapCursor !== null && $locked->imap_sync_cursor !== null
                 && $locked->imap_sync_cursor['validity'] !== $batch->imapCursor['validity']) {
                 MailMessage::query()->where('mail_account_id', $locked->id)->delete();
+            }
+
+            if ($batch->resetGraphInbox) {
+                MailMessage::query()->where('mail_account_id', $locked->id)->delete();
+            }
+            if ($batch->removedIds !== []) {
+                MailMessage::query()->where('mail_account_id', $locked->id)
+                    ->whereIn('remote_id_hash', array_map(static fn (string $id): string => hash('sha256', $id), $batch->removedIds))
+                    ->delete();
             }
 
             foreach ($batch->messages as $message) {
@@ -97,6 +106,9 @@ final class InboxController
             }
             if ($batch->imapCursor !== null) {
                 $locked->imap_sync_cursor = $batch->imapCursor;
+            }
+            if ($batch->graphCursor !== null) {
+                $locked->graph_inbox_cursor = $batch->graphCursor;
             }
             $locked->last_synced_at = now();
             $locked->sync_failed = false;

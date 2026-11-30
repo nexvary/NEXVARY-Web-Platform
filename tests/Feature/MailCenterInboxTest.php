@@ -69,7 +69,7 @@ final class MailCenterInboxTest extends TestCase
     public function test_graph_reads_inbox_using_immutable_ids_and_expired_access_does_not_send_requests(): void
     {
         Http::fake([
-            'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages*' => Http::response(['value' => [[
+            'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages*' => Http::response(['@odata.deltaLink' => 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta?$deltatoken=sample', 'value' => [[
                 'id' => 'graph-a1',
                 'receivedDateTime' => '2026-11-28T12:00:00Z',
                 'from' => ['emailAddress' => ['address' => 'graph-sender@example.test']],
@@ -82,7 +82,7 @@ final class MailCenterInboxTest extends TestCase
         $mailbox = $this->account($owner, 'microsoft');
         $sync = route('admin.mail-center.inbox.sync', $mailbox);
         $this->actingAs($owner)->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
-        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Prefer', 'IdType="ImmutableId"'));
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Prefer', 'IdType="ImmutableId", odata.maxpagesize=25'));
         $this->assertFalse(MailMessage::query()->sole()->unread);
 
         $successfulSync = $mailbox->refresh()->last_synced_at->toIso8601String();
@@ -94,6 +94,62 @@ final class MailCenterInboxTest extends TestCase
         $this->get(route('admin.mail-center.accounts.index'))->assertInertia(fn (Assert $page) => $page
             ->where('accounts.0.lastSyncedAt', $successfulSync)->where('accounts.0.syncFailed', true)
             ->missing('accounts.0.credentials'));
+        Http::assertSentCount(1);
+    }
+
+    public function test_graph_delta_resumes_pages_applies_deletions_and_recovers_an_expired_cursor(): void
+    {
+        $base = 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta';
+        $canonical = "https://graph.microsoft.com/v1.0/me/mailFolders('folder=')/messages/delta";
+        $next = $canonical.'?$skiptoken=page-2';
+        $delta = $canonical.'?$deltatoken=resume';
+        $expired = $canonical.'?$deltatoken=expired';
+        $newCursor = $canonical.'?$deltatoken=restarted';
+        $item = static fn (string $id, bool $read = false) => [
+            'id' => $id, 'subject' => $id, 'isRead' => $read, 'receivedDateTime' => '2026-11-28T12:00:00Z',
+        ];
+        Http::fake([
+            $next => Http::response(['@odata.deltaLink' => $delta, 'value' => [
+                ['id' => 'initial', '@removed' => ['reason' => 'deleted']], $item('page-two'),
+            ]]),
+            $delta => Http::response(['@odata.deltaLink' => $expired, 'value' => [['id' => 'page-two', 'isRead' => true]]]),
+            'https://graph.microsoft.com/v1.0/me/messages/page-two?*' => Http::response($item('page-two', true)),
+            $expired => Http::response([], 410),
+            $base.'?*' => Http::sequence()
+                ->push(['@odata.nextLink' => $next, 'value' => [$item('initial')]])
+                ->push(['@odata.deltaLink' => $newCursor, 'value' => [$item('fresh')]]),
+        ]);
+
+        $owner = $this->owner('delta');
+        $mailbox = $this->account($owner, 'microsoft');
+        $sync = route('admin.mail-center.inbox.sync', $mailbox);
+        $this->actingAs($owner)->post($sync)->assertSessionHas('mail.inbox.result', 'more');
+        $this->assertSame($next, $mailbox->fresh()->graph_inbox_cursor);
+        $this->assertStringNotContainsString('page-2', DB::table('mail_accounts')->value('graph_inbox_cursor'));
+        $this->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->assertSame('page-two', MailMessage::query()->sole()->remote_id);
+        $this->assertSame($delta, $mailbox->fresh()->graph_inbox_cursor);
+        $this->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->assertFalse(MailMessage::query()->sole()->unread);
+        $this->post($sync)->assertSessionHas('mail.inbox.result', 'succeeded');
+        $this->assertSame('fresh', MailMessage::query()->sole()->remote_id);
+        $this->assertSame($newCursor, $mailbox->fresh()->graph_inbox_cursor);
+        Http::assertSentCount(6);
+    }
+
+    public function test_graph_rejects_non_graph_continuations_without_saving_partial_results(): void
+    {
+        $owner = $this->owner('invalid-cursor');
+        $mailbox = $this->account($owner, 'microsoft');
+        Http::fake([
+            'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta?*' => Http::response([
+                '@odata.nextLink' => 'https://example.test/mail?token=fixture',
+                'value' => [['id' => 'discarded', 'isRead' => false, 'receivedDateTime' => '2026-11-28T12:00:00Z']],
+            ]),
+        ]);
+        $this->actingAs($owner)->post(route('admin.mail-center.inbox.sync', $mailbox))->assertSessionHas('mail.inbox.result', 'failed');
+        $this->assertDatabaseCount('mail_messages', 0);
+        $this->assertNull($mailbox->fresh()->graph_inbox_cursor);
         Http::assertSentCount(1);
     }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Resume Microsoft Graph inbox delta pages and apply message removals and read-state changes.
 - Download supported attachments from complete IMAP messages below the bounded wire-size limit.
 - Show the last successful inbox sync time and a generic failure status for each account.
 - Recover interrupted outbox claims into Deferred for owner review, without resending.

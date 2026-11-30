@@ -16,11 +16,10 @@ final class InboxReader
 {
     private const GMAIL_MESSAGES = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 
-    private const GRAPH_INBOX = 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages';
-
     public function __construct(
         private readonly AccountAccess $access,
         private readonly ImapMailboxReader $imap,
+        private readonly GraphInboxSync $graph,
     ) {}
 
     public function sync(MailAccount $account): InboxBatch
@@ -32,11 +31,11 @@ final class InboxReader
         $token = $this->access->token($account);
         $client = Http::acceptJson()->withToken($token)->withoutRedirecting()->connectTimeout(3)->timeout(6);
         try {
-            return new InboxBatch(match (Provider::tryFrom($account->provider)) {
-                Provider::Google => $this->gmail($client),
-                Provider::Microsoft => $this->graph($client),
+            return match (Provider::tryFrom($account->provider)) {
+                Provider::Google => new InboxBatch($this->gmail($client)),
+                Provider::Microsoft => $this->graph->read($client, $account->graph_inbox_cursor),
                 default => throw new ProviderAuthorizationFailed,
-            });
+            };
         } catch (ConnectionException) {
             throw new ProviderAuthorizationFailed;
         }
@@ -71,43 +70,6 @@ final class InboxReader
                 $this->text($details['snippet'] ?? ''),
                 in_array('UNREAD', (array) ($details['labelIds'] ?? []), true),
                 CarbonImmutable::createFromTimestampMs($timestamp, 'UTC'),
-            );
-        }
-
-        return $results;
-    }
-
-    /** @return list<InboxMessage> */
-    private function graph(PendingRequest $client): array
-    {
-        $client = $client->withHeaders(['Prefer' => 'IdType="ImmutableId"']);
-        $data = $this->json($client, self::GRAPH_INBOX, [
-            '$top' => 25,
-            '$select' => 'id,from,subject,bodyPreview,isRead,receivedDateTime',
-            '$orderby' => 'receivedDateTime desc',
-        ]);
-
-        $results = [];
-        foreach (array_slice((array) ($data['value'] ?? []), 0, 25) as $message) {
-            $id = $message['id'] ?? null;
-            $received = $message['receivedDateTime'] ?? null;
-            if (! is_string($id) || $id === '' || strlen($id) > 1024 || ! is_string($received)
-                || ! preg_match('/^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/D', $received)) {
-                continue;
-            }
-            $stamp = strtotime($received);
-            if ($stamp === false) {
-                continue;
-            }
-            $date = CarbonImmutable::createFromTimestamp($stamp, 'UTC');
-            $address = $message['from']['emailAddress']['address'] ?? '';
-            $results[] = new InboxMessage(
-                $id,
-                $this->text($address),
-                $this->text($message['subject'] ?? ''),
-                $this->text($message['bodyPreview'] ?? ''),
-                ($message['isRead'] ?? null) === false,
-                $date,
             );
         }
 
