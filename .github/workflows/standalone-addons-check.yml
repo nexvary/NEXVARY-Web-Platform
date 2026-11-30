@@ -25,6 +25,8 @@ jobs:
       QUEUE_CONNECTION: sync
       NEXVARY_VISUAL_TESTS: '1'
       NEXVARY_VISUAL_STANDALONE: '1'
+      NEXVARY_VISUAL_CONFIDENTIAL: '1'
+      NEXVARY_MAIL_CONFIDENTIAL: 'true'
       PLAYWRIGHT_BASE_URL: https://localhost:8443
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -41,7 +43,7 @@ jobs:
       - run: npm ci && npm run build
       - run: python3 tests/standalone/scheduler-lock.py && python3 tests/standalone/confidential-race.py
       - run: npx playwright install --with-deps chromium firefox webkit
-      - name: Verify the owner template workflow over loopback TLS
+      - name: Verify owner and recipient workflows over loopback TLS
         run: |
           set -euo pipefail
           sudo apt-get install -y -qq apache2
@@ -56,5 +58,5 @@ jobs:
           tls_pid=$!
           trap 'kill "$php_pid" "$tls_pid" 2>/dev/null || true' EXIT
           curl -kfSs --retry 10 --retry-connrefused --retry-delay 1 https://localhost:8443/health > /dev/null
-          npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner creates a rich template'
-          npx playwright test --config=playwright.mail-center.config.ts -g 'Standalone owner creates a rich template'
+          npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner (creates a rich template|issues a link)'
+          npx playwright test --config=playwright.mail-center.config.ts -g 'Standalone owner (creates a rich template|issues a link)'
