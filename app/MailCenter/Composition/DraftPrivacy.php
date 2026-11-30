@@ -22,6 +22,8 @@ final class DraftPrivacy
             'displayName' => $identity->display_name,
             'replyTo' => $replyTo,
             'recipients' => $draft->recipients ?? [],
+            'cc' => $draft->recipient_groups['cc'] ?? [],
+            'bcc' => $draft->recipient_groups['bcc'] ?? [],
             'subject' => $draft->subject,
             'signature' => $identity->signature,
             'links' => $links,

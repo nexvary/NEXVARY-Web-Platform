@@ -10,6 +10,7 @@ use App\Models\MailLibraryItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,7 +37,8 @@ final class DraftController
 
     public function update(Request $request, int $draft): RedirectResponse
     {
-        $this->drafts($request)->findOrFail($draft)->update($this->draftData($request));
+        $existing = $this->drafts($request)->findOrFail($draft);
+        $existing->update($this->draftData($request, $existing));
 
         return to_route('admin.mail-center.drafts.edit', $draft, 303);
     }
@@ -64,7 +66,7 @@ final class DraftController
 
         return Inertia::render('admin/mail-center/drafts', [
             'drafts' => $drafts,
-            'draft' => $draft?->only(['id', 'recipients', 'subject', 'body']),
+            'draft' => $draft?->only(['id', 'recipients', 'recipient_groups', 'subject', 'body']),
             'attachments' => $draft?->attachments()->orderBy('id')->get(['id', 'name', 'size'])->map(fn (MailAttachment $file): array => [
                 'id' => $file->id,
                 'name' => $file->name,
@@ -101,16 +103,29 @@ final class DraftController
         return MailDraft::query()->where('user_id', $request->user()->getAuthIdentifier());
     }
 
-    private function draftData(Request $request): array
+    private function draftData(Request $request, ?MailDraft $existing = null): array
     {
+        $addressRule = ['required', 'string', 'email:rfc', 'max:254', 'distinct:ignore_case'];
         $data = $request->validate([
             'mail_recipients' => ['present', 'array', 'list', 'max:50'],
-            'mail_recipients.*' => ['required', 'string', 'email:rfc', 'max:254', 'distinct:ignore_case'],
+            'mail_recipients.*' => $addressRule,
+            'mail_cc' => ['sometimes', 'array', 'list', 'max:50'],
+            'mail_cc.*' => $addressRule,
+            'mail_bcc' => ['sometimes', 'array', 'list', 'max:50'],
+            'mail_bcc.*' => $addressRule,
             'mail_subject' => ['present', 'nullable', 'string', 'max:255', 'not_regex:/[\r\n]/'],
             'mail_body' => ['present', 'nullable', 'string', 'max:50000'],
         ]);
 
+        $cc = $data['mail_cc'] ?? $existing?->recipient_groups['cc'] ?? [];
+        $bcc = $data['mail_bcc'] ?? $existing?->recipient_groups['bcc'] ?? [];
+        $all = [...$data['mail_recipients'], ...$cc, ...$bcc];
+        if (count($all) > 50 || count(array_unique(array_map(mb_strtolower(...), $all))) !== count($all)) {
+            throw ValidationException::withMessages(['mail_recipients' => __('mail_center.recipient_groups')]);
+        }
+
         return [
+            'recipient_groups' => ['cc' => $cc, 'bcc' => $bcc],
             'recipients' => $data['mail_recipients'],
             'subject' => $data['mail_subject'],
             'body' => $data['mail_body'],

@@ -51,6 +51,8 @@ final class MailCenterDeliveryTest extends TestCase
             $message = base64_decode(strtr($request['raw'], '-_', '+/'), true);
             $this->assertStringContainsString('From: Independent Researcher <independent@example.test>', $message);
             $this->assertStringContainsString('To: recipient@example.test', $message);
+            $this->assertStringContainsString('Cc: cc@example.test', $message);
+            $this->assertStringContainsString('Bcc: private-copy@example.test', $message);
             $this->assertStringContainsString('Personal signature', $message);
             $this->assertStringContainsString('Content-Disposition: attachment', $message);
             $this->assertMatchesRegularExpression('/filename="?notes\.txt"?/i', $message);
@@ -87,6 +89,8 @@ final class MailCenterDeliveryTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->url() === self::GRAPH_SEND
             && $request['message']['from']['emailAddress']['address'] === 'independent@example.test'
             && $request['message']['body']['contentType'] === 'Text'
+            && $request['message']['ccRecipients'][0]['emailAddress']['address'] === 'cc@example.test'
+            && $request['message']['bccRecipients'][0]['emailAddress']['address'] === 'private-copy@example.test'
             && $request['message']['attachments'][0]['name'] === 'notes.txt'
             && $request['message']['attachments'][0]['contentBytes'] === base64_encode('A note'));
         $this->assertSame('accepted', $delivery->refresh()->state);
@@ -165,6 +169,7 @@ final class MailCenterDeliveryTest extends TestCase
         ]);
         $draft = new MailDraft([
             'recipients' => ['recipient@example.test'],
+            'recipient_groups' => ['cc' => ['cc@example.test'], 'bcc' => ['private-copy@example.test']],
             'subject' => 'Private delivery',
             'body' => 'Research invitation',
         ]);

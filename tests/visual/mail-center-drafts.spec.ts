@@ -13,6 +13,8 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   const firstResponse = await page.request.get('/secure-control/mail-center');
   expect(firstResponse.headers()['cache-control']).toContain('no-store');
   await page.getByLabel('Recipients').fill('recipient@example.test');
+  await page.getByLabel('CC', { exact: true }).fill('copy@example.test');
+  await page.getByLabel('BCC', { exact: true }).fill('blind@example.test');
   await page.getByLabel('Subject').fill(subject);
   await page.getByLabel('Message').fill('Draft in English');
   await page.getByRole('button', { name: 'Save draft' }).click();
@@ -33,6 +35,8 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await page.getByLabel('المظهر').selectOption('dark');
   await expect(workspace).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByLabel('الرسالة')).toHaveValue('Draft in English');
+  await expect(page.getByLabel('نسخة', { exact: true })).toHaveValue('copy@example.test');
+  await expect(page.getByLabel('نسخة مخفية', { exact: true })).toHaveValue('blind@example.test');
   await page.getByLabel('الرسالة').fill('مسودة بالعربية');
   await page.getByRole('button', { name: 'حفظ المسودة' }).click();
   await expect(page.getByRole('status')).toHaveText('حُفظت المسودة.');

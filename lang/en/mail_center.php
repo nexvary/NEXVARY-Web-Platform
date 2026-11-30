@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'recipient_groups' => 'Use at most 50 distinct addresses across To, CC and BCC.',
     'invalid_contacts_csv' => 'Use the exported seven-column CSV layout and include at most 500 valid contacts.',
     'duplicate_contact' => 'A contact with this address already exists.',
     'suppressed_recipient' => 'A recipient is on the exclusion list. Review the saved contact preferences.',

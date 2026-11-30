@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import './mail-center.css';
 
-type Draft = { id: number; recipients: string[]; subject: string | null; body: string | null };
+type Draft = { id: number; recipients: string[] | null; recipient_groups: { cc: string[]; bcc: string[] } | null; subject: string | null; body: string | null };
 type Template = { id: number; title: string; subject: string; body: string };
 type Attachment = { id: number; name: string; size: number; url: string };
 type Summary = { id: number; subject: string | null; updatedAt: string; url: string };
@@ -102,7 +102,9 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
 
 function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draft | null; templates: Template[]; saveUrl: string; privacyUrl: string | null; t: Translate }) {
   const form = useForm({
-    mail_recipients: draft?.recipients.join(', ') ?? '',
+    mail_recipients: draft?.recipients?.join(', ') ?? '',
+    mail_cc: draft?.recipient_groups?.cc.join(', ') ?? '',
+    mail_bcc: draft?.recipient_groups?.bcc.join(', ') ?? '',
     mail_subject: draft?.subject ?? '',
     mail_body: draft?.body ?? '',
   });
@@ -110,9 +112,12 @@ function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draf
   const errorList = Object.values(form.errors);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const addresses = (value: string) => value.split(/[,;،؛\n]+/).map(address => address.trim()).filter(Boolean);
     form.transform(data => ({
       ...data,
-      mail_recipients: data.mail_recipients.split(/[,;\n]+/).map(address => address.trim()).filter(Boolean),
+      mail_recipients: addresses(data.mail_recipients),
+      mail_cc: addresses(data.mail_cc),
+      mail_bcc: addresses(data.mail_bcc),
     }));
     form.submit(draft ? 'put' : 'post', saveUrl, { preserveScroll: true });
   };
@@ -135,6 +140,10 @@ function DraftEditor({ draft, templates, saveUrl, privacyUrl, t }: { draft: Draf
         <label htmlFor="mail-recipients">{t('Recipients', 'المستلمون')}</label>
         <input id="mail-recipients" dir="ltr" maxLength={12750} value={form.data.mail_recipients} aria-describedby="mail-recipient-hint" onChange={event => form.setData('mail_recipients', event.target.value)} />
         <small id="mail-recipient-hint">{t('Separate addresses with commas.', 'افصل بين العناوين بفواصل.')}</small>
+        <label htmlFor="mail-cc">{t('CC', 'نسخة')}</label>
+        <input id="mail-cc" dir="ltr" maxLength={12750} value={form.data.mail_cc} onChange={event => form.setData('mail_cc', event.target.value)} />
+        <label htmlFor="mail-bcc">{t('BCC', 'نسخة مخفية')}</label>
+        <input id="mail-bcc" dir="ltr" maxLength={12750} value={form.data.mail_bcc} onChange={event => form.setData('mail_bcc', event.target.value)} />
         <label htmlFor="mail-subject">{t('Subject', 'الموضوع')}</label>
         <input id="mail-subject" dir="auto" maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} />
         <label htmlFor="mail-body">{t('Message', 'الرسالة')}</label>

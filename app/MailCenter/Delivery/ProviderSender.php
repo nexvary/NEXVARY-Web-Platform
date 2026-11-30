@@ -24,7 +24,7 @@ final class ProviderSender
         $mailbox = $delivery->mailbox;
         $message = $delivery->message;
         if (! $mailbox || strcasecmp($mailbox->address, $message['from']) !== 0
-            || MailLibraryItem::anySuppressed((int) $mailbox->user_id, $message['to'])
+            || MailLibraryItem::anySuppressed((int) $mailbox->user_id, [...$message['to'], ...($message['cc'] ?? []), ...($message['bcc'] ?? [])])
             || ! User::query()->whereKey($mailbox->user_id)->where('role', 'owner')->where('is_admin', true)->exists()) {
             return new SendResult(DeliveryState::Failed);
         }
@@ -69,9 +69,14 @@ final class ProviderSender
     {
         $mime = (new Email)
             ->from(new Address($message['from'], $message['name'] ?? ''))
-            ->to(...$message['to'])
             ->subject($message['subject'])
             ->text($message['body']);
+        if ($message['to']) {
+            $mime->to(...$message['to']);
+        }
+        if (! empty($message['cc'])) {
+            $mime->cc(...$message['cc']);
+        }
         if ($message['replyTo']) {
             $mime->replyTo($message['replyTo']);
         }
@@ -80,7 +85,15 @@ final class ProviderSender
             $mime->attach(base64_decode($file['contentBytes'], true), $file['name'], $file['contentType']);
         }
 
-        return ['raw' => rtrim(strtr(base64_encode($mime->toString()), '+/', '-_'), '=')];
+        $headers = $mime->getPreparedHeaders();
+        if (! empty($message['bcc'])) {
+            // Gmail's send API takes envelope recipients from the submitted MIME headers.
+            $headers->addMailboxListHeader('Bcc', $message['bcc']);
+        }
+
+        $wire = $headers->toString().$mime->getBody()->toString();
+
+        return ['raw' => rtrim(strtr(base64_encode($wire), '+/', '-_'), '=')];
     }
 
     private function graph(array $message): array
@@ -90,12 +103,16 @@ final class ProviderSender
             $from['name'] = $message['name'];
         }
 
+        $recipients = static fn (array $addresses): array => array_map(fn (string $address): array => ['emailAddress' => ['address' => $address]], $addresses);
+
         return [
             'message' => [
                 'from' => ['emailAddress' => $from],
                 'subject' => $message['subject'],
                 'body' => ['contentType' => 'Text', 'content' => $message['body']],
-                'toRecipients' => array_map(fn (string $address): array => ['emailAddress' => ['address' => $address]], $message['to']),
+                'toRecipients' => $recipients($message['to']),
+                'ccRecipients' => $recipients($message['cc'] ?? []),
+                'bccRecipients' => $recipients($message['bcc'] ?? []),
                 'attachments' => array_map(fn (array $file): array => [
                     '@odata.type' => '#microsoft.graph.fileAttachment',
                     ...$file,

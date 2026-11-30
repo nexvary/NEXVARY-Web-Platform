@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class MailDraft extends Model
 {
-    protected $fillable = ['recipients', 'subject', 'body'];
+    protected $fillable = ['recipients', 'recipient_groups', 'subject', 'body'];
 
     public function attachments(): HasMany
     {
@@ -20,6 +20,7 @@ final class MailDraft extends Model
     {
         return [
             'recipients' => 'encrypted:array',
+            'recipient_groups' => 'encrypted:array',
             'subject' => 'encrypted',
             'body' => 'encrypted',
         ];

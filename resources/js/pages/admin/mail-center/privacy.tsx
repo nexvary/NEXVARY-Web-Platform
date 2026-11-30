@@ -7,6 +7,8 @@ type Preview = {
   displayName: string | null;
   replyTo: string | null;
   recipients: string[];
+  cc: string[];
+  bcc: string[];
   subject: string | null;
   signature: string | null;
   links: string[];
@@ -50,6 +52,8 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
                 <dt>{t('From', 'من')}</dt><dd><bdi>{preview.displayName ? preview.displayName + ' · ' : ''}{preview.from}</bdi></dd>
                 <dt>{t('Reply-To', 'عنوان الرد')}</dt><dd><bdi>{preview.replyTo ?? preview.from}</bdi></dd>
                 <dt>{t('To', 'إلى')}</dt><dd><bdi>{preview.recipients.join(', ') || '—'}</bdi></dd>
+                <dt>{t('CC', 'نسخة')}</dt><dd><bdi>{preview.cc.join(', ') || '—'}</bdi></dd>
+                <dt>{t('BCC', 'نسخة مخفية')}</dt><dd><bdi>{preview.bcc.join(', ') || '—'}</bdi></dd>
                 <dt>{t('Subject', 'الموضوع')}</dt><dd><bdi>{preview.subject ?? '—'}</bdi></dd>
                 <dt>{t('Signature', 'التوقيع')}</dt><dd className="whitespace-pre-wrap" dir="auto">{preview.signature ?? '—'}</dd>
                 <dt>{t('Links in the draft and signature', 'روابط المسودة والتوقيع')}</dt>

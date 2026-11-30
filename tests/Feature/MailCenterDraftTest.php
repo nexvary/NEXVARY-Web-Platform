@@ -28,6 +28,8 @@ final class MailCenterDraftTest extends TestCase
         $body = "  Private correspondence\n";
         $data = [
             'mail_recipients' => ['recipient@example.test'],
+            'mail_cc' => ['cc@example.test'],
+            'mail_bcc' => ['private-bcc@example.test'],
             'mail_subject' => 'Private subject',
             'mail_body' => $body,
             'user_id' => $owner->id + 1,
@@ -43,6 +45,7 @@ final class MailCenterDraftTest extends TestCase
         $raw = DB::table('mail_drafts')->where('id', $draft->id)->first();
         $this->assertStringNotContainsString(trim($body), $raw->body);
         $this->assertStringNotContainsString($data['mail_subject'], $raw->subject);
+        $this->assertStringNotContainsString($data['mail_bcc'][0], $raw->recipient_groups);
         $this->assertStringNotContainsString($data['mail_recipients'][0], $raw->recipients);
 
         $this->get(route('admin.mail-center.index'))
@@ -57,6 +60,8 @@ final class MailCenterDraftTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/mail-center/drafts')
                 ->where('draft.recipients', $data['mail_recipients'])
+                ->where('draft.recipient_groups.cc', $data['mail_cc'])
+                ->where('draft.recipient_groups.bcc', $data['mail_bcc'])
                 ->where('draft.body', $body));
 
         $this->put(route('admin.mail-center.drafts.update', $draft), ['mail_body' => 'Revised text'] + $data)
@@ -100,6 +105,12 @@ final class MailCenterDraftTest extends TestCase
             ->assertSessionMissing('_old_input.mail_subject')
             ->assertSessionMissing('_old_input.mail_body');
 
+        $this->postJson(route('admin.mail-center.drafts.store'), [
+            'mail_recipients' => ['recipient@example.test'],
+            'mail_bcc' => ['RECIPIENT@example.test'],
+            'mail_subject' => null,
+            'mail_body' => null,
+        ])->assertUnprocessable()->assertJsonValidationErrors('mail_recipients');
         $this->assertDatabaseCount('mail_drafts', 0);
     }
 

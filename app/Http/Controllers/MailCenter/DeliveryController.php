@@ -51,12 +51,16 @@ final class DeliveryController
         $draft = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
         $identity = MailIdentity::forOwner($owner)->where('active', true)->with(['mailbox', 'replyMailbox'])
             ->findOrFail($data['identity']);
-        if ($draft->recipients === [] || $draft->recipients === null || blank($draft->subject) || blank($draft->body)) {
+        $to = $draft->recipients ?? [];
+        $cc = $draft->recipient_groups['cc'] ?? [];
+        $bcc = $draft->recipient_groups['bcc'] ?? [];
+        $recipients = [...$to, ...$cc, ...$bcc];
+        if ($recipients === [] || blank($draft->subject) || blank($draft->body)) {
             throw ValidationException::withMessages([
                 'confirm_delivery' => __('mail_center.complete_draft'),
             ]);
         }
-        if (MailLibraryItem::anySuppressed($owner, $draft->recipients)) {
+        if (MailLibraryItem::anySuppressed($owner, $recipients)) {
             throw ValidationException::withMessages(['confirm_delivery' => __('mail_center.suppressed_recipient')]);
         }
         $body = $draft->body.($identity->signature ? "\n\n".$identity->signature : '');
@@ -64,7 +68,9 @@ final class DeliveryController
             'from' => $identity->mailbox->address,
             'name' => $identity->display_name,
             'replyTo' => $identity->replyMailbox?->address,
-            'to' => $draft->recipients,
+            'to' => $to,
+            'cc' => $cc,
+            'bcc' => $bcc,
             'subject' => $draft->subject,
             'body' => $body,
             'attachments' => $draft->attachments()->orderBy('id')->get()->map(fn (MailAttachment $file): array => [

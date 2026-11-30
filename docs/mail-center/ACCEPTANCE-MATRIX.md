@@ -26,6 +26,8 @@ The statistics milestone counts only the owner’s saved drafts, linked accounts
 
 The message reader milestone passes 129 Laravel tests and four Chromium scenarios. It renders supported provider plain text and actual available header values, blocks external content, and falls back to the locally saved summary.
 
+Recipient-group entry, encrypted storage, case-insensitive duplicate detection, translation and provider serialization pass the applicable tests. Blind-copy delivery still requires a real provider test to confirm the delivered headers.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -290,8 +292,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-12-01 | From. [§](ENGINEERING-MISSION.md#L330) | Required | NOT STARTED | — | — | — | — |
 | MC-12-02 | To. [§](ENGINEERING-MISSION.md#L331) | Required | VERIFIED | [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) and [Draft routes](../../routes/mail-center.php) and [controller](../../app/Http/Controllers/MailCenter/DraftController.php) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Laravel test on saved draft inputs | Draft editor scope |
-| MC-12-03 | CC. [§](ENGINEERING-MISSION.md#L332) | Required | NOT STARTED | — | — | — | — |
-| MC-12-04 | BCC. [§](ENGINEERING-MISSION.md#L333) | Required | NOT STARTED | — | — | — | — |
+| MC-12-03 | CC. [§](ENGINEERING-MISSION.md#L332) | Required | IN PROGRESS | [Draft and queue controls](../../app/Http/Controllers/MailCenter/DraftController.php) and [provider sender](../../app/MailCenter/Delivery/ProviderSender.php) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Recipient groups and mocked provider payload validated | Delivered BCC behavior needs authorized real mailbox tests. |
+| MC-12-04 | BCC. [§](ENGINEERING-MISSION.md#L333) | Required | IN PROGRESS | [Draft and queue controls](../../app/Http/Controllers/MailCenter/DraftController.php) and [provider sender](../../app/MailCenter/Delivery/ProviderSender.php) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Recipient groups and mocked provider payload validated | Delivered BCC behavior needs authorized real mailbox tests. |
 | MC-12-05 | Reply-To. [§](ENGINEERING-MISSION.md#L334) | Required | NOT STARTED | — | — | — | — |
 | MC-12-06 | Subject. [§](ENGINEERING-MISSION.md#L335) | Required | VERIFIED | [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) and [Draft routes](../../routes/mail-center.php) and [controller](../../app/Http/Controllers/MailCenter/DraftController.php) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Laravel test on saved draft inputs | Draft editor scope |
 | MC-12-07 | Rich Text Editor. [§](ENGINEERING-MISSION.md#L336) | Required | NOT STARTED | — | — | — | — |
