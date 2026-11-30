@@ -45,11 +45,21 @@ Open a synchronized Inbox message to mark it read or unread or to change its sta
 
 Gmail and Microsoft can archive Inbox messages or move them to spam or trash. The application removes the cached Inbox entry after the provider confirms the move. Browse the corresponding destination to review the moved message. The Gmail Archive view lists mail outside Inbox, drafts, spam and trash. Create a root label or folder from the directory, or create a subfolder within a Graph folder. Rename, delete and full folder pagination remain pending. The available IMAP operations are read and star flags. Sync the mailbox after an unconfirmed operation to recover its provider state.
 
+## Postmark transactional sending
+
+1. Use a staging or approved transactional server in Postmark and verify the sender signature or domain there. Publish the Mail Center domain ownership record shown in **Domains**.
+2. In **Mail accounts**, open **Postmark · Send only**. Enter the authorized sender address and the **Server API Token** after confirming the owner password. Mail Center validates the server and stores the credential encrypted. Store or rotate the token through the owner console and Postmark's own settings.
+3. Create or select the authorized sender identity, then approve a message to an authorized test recipient. The adapter uses the transactional outbound stream, disables open and click tracking, and checks the owner-bound DNS record again before dispatch.
+4. Confirm the message in the provider dashboard for staging. Tests use HTTP fakes. If you disconnect, rotate or revoke the credential in Postmark as well.
+
+[Postmark Server API](https://postmarkapp.com/developer/api/server-api) · [Postmark Email API](https://postmarkapp.com/developer/api/email-api) · [Postmark Terms](https://postmarkapp.com/terms-of-service)
+
 ## Owner handoff for staging and release
 
 1. Register separate Google OAuth and Microsoft Entra applications for the staging origin. Enable the Gmail API and the delegated Microsoft Graph permissions described above. Add the exact HTTPS callback URLs, authorize the staging test identities, and enter client IDs and secrets through the hosting environment's secret configuration. Complete Google consent review and any Entra tenant consent required by the target organizations.
 2. Provide a designated test mailbox on each provider and a separate receiving address whose owner has approved the test. For custom SMTP and IMAP, also arrange a staging domain you can update with the generated TXT record. Link mailboxes from the staging owner console, test inbound sync and outbound delivery, verify Bcc in the delivered message, check Reply All recipients and thread placement, and verify read and star changes and the archive, spam and trash destinations. Record sanitized results and tested commit. Use disposable messages and rotate or revoke test credentials at the end.
 3. Obtain approval for each official provider logo in the contexts where it will appear. Record the approved asset source and usage terms before including assets in a release. [Asset licenses](ASSET-LICENSES.md)
-4. Use a GitHub account authorized to dispatch **Release Gate** on the development branch. Capture the Actions run URL and tested commit. Follow normal branch review and protection when the release criteria pass. [Update channel](UPDATE-CHANNEL.md#release-gate-on-a-development-branch)
+4. For Postmark staging, provide the authorized Server API Token through the owner console, confirm the sender signature and Mail Center TXT record, and approve the test recipient. Confirm applicable provider terms and usage rights before enabling live delivery.
+5. Use a GitHub account authorized to dispatch **Release Gate** on the development branch. Capture the Actions run URL and tested commit. Follow normal branch review and protection when the release criteria pass. [Update channel](UPDATE-CHANNEL.md#release-gate-on-a-development-branch)
 
 Keep credentials, test message contents, and authorization tokens in their intended hosting or provider systems. Record only sanitized test results in the PR or acceptance matrix.

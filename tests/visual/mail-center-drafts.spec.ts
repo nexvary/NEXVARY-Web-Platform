@@ -76,6 +76,8 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await page.getByRole('link', { name: 'Mail accounts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mail accounts' })).toBeVisible();
   await expect(page.getByText('Provider setup required')).toHaveCount(2);
+  await page.getByText('Postmark · Send only', { exact: true }).click();
+  await expect(page.getByLabel('Server API Token')).toHaveAttribute('type', 'password');
   await expect(page.getByRole('link', { name: 'Download my data' })).toHaveAttribute('href', /data-export$/);
   await expect(page.getByText('No successful sync yet', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Make default' }).click();

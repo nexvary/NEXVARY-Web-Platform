@@ -17,6 +17,7 @@ use App\Http\Controllers\MailCenter\IdentityController;
 use App\Http\Controllers\MailCenter\InboxController;
 use App\Http\Controllers\MailCenter\LibraryController;
 use App\Http\Controllers\MailCenter\MessageController;
+use App\Http\Controllers\MailCenter\PostmarkAccountController;
 use App\Http\Controllers\MailCenter\PrivacyController;
 use App\Http\Controllers\MailCenter\SchemaController;
 use App\Http\Middleware\RequireMailSchema;
@@ -84,6 +85,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->whereNumber('account')->name('accounts.default');
             Route::post('/accounts/custom', [CustomAccountController::class, 'store'])
                 ->middleware(['password.confirm', 'throttle:5,1'])->name('accounts.custom.store');
+            Route::post('/accounts/postmark', PostmarkAccountController::class)
+                ->middleware(['password.confirm', 'throttle:5,1'])->name('accounts.postmark.store');
             Route::post('/accounts/{provider}/connect', [AccountController::class, 'connect'])
                 ->block(20)->middleware('password.confirm')->name('accounts.connect');
             Route::get('/accounts/{provider}/callback', [AccountController::class, 'callback'])

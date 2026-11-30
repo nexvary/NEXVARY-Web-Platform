@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'postmark_sender_domain' => 'Publish and verify the Mail Center ownership record for this sender domain.',
+    'postmark_connection_failed' => 'Postmark did not accept the server token.',
     'folder_created' => 'The provider created the folder or label.',
     'folder_create_failed' => 'The provider did not confirm creation. Reload the folder list before retrying.',
     'folder_archive' => 'Archive',

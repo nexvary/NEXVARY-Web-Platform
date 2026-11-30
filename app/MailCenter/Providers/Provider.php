@@ -17,6 +17,14 @@ enum Provider: string
         };
     }
 
+    public static function nameFor(string $provider): string
+    {
+        return self::tryFrom($provider)?->label() ?? match ($provider) {
+            PostmarkServer::PROVIDER => 'Postmark',
+            default => 'SMTP / IMAP',
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

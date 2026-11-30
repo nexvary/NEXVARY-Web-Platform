@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\MailCenter\Providers\PostmarkServer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ final class MailAccount extends Model
 
     public function scopeSendCapable(Builder $query): void
     {
-        $query->where(fn (Builder $account) => $account->whereIn('provider', ['google', 'microsoft'])
+        $query->where(fn (Builder $account) => $account->whereIn('provider', ['google', 'microsoft', PostmarkServer::PROVIDER])
             ->orWhere(fn (Builder $custom) => $custom->where('provider', 'custom')->whereNotNull('smtp_verified_at')));
     }
 

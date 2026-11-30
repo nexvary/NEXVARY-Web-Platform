@@ -6,6 +6,7 @@ namespace App\MailCenter\Delivery;
 
 use App\MailCenter\Domains\DomainDiagnostics;
 use App\MailCenter\Mailbox\AccountAccess;
+use App\MailCenter\Providers\PostmarkServer;
 use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\SmtpSessionFactory;
@@ -27,6 +28,7 @@ final class ProviderSender
         private readonly AccountAccess $access,
         private readonly SmtpSessionFactory $smtpSessions,
         private readonly DomainDiagnostics $domains,
+        private readonly PostmarkServer $postmark,
     ) {}
 
     public function send(MailDelivery $delivery): SendResult
@@ -37,6 +39,9 @@ final class ProviderSender
             || MailLibraryItem::anySuppressed((int) $mailbox->user_id, [...$message['to'], ...($message['cc'] ?? []), ...($message['bcc'] ?? [])])
             || ! User::query()->whereKey($mailbox->user_id)->where('role', 'owner')->where('is_admin', true)->exists()) {
             return new SendResult(DeliveryState::Failed);
+        }
+        if ($mailbox->provider === PostmarkServer::PROVIDER) {
+            return $this->postmark->send($mailbox, $message);
         }
         if ($mailbox->provider === 'custom') {
             return $this->smtp($mailbox, $message);
@@ -70,12 +75,7 @@ final class ProviderSender
             return new SendResult(DeliveryState::Accepted);
         }
         if ($response->status() === 429) {
-            $header = trim($response->header('Retry-After'));
-            $seconds = ctype_digit($header) ? (int) $header : max(0, (strtotime($header) ?: 0) - now()->getTimestamp());
-
-            return $seconds > 604800
-                ? new SendResult(DeliveryState::Deferred)
-                : new SendResult(DeliveryState::Queued, $seconds);
+            return SendResult::rateLimited($response->header('Retry-After'));
         }
 
         return new SendResult($response->serverError() || $response->successful() ? DeliveryState::Deferred : DeliveryState::Failed);

@@ -47,7 +47,7 @@ final class DashboardController
             }, range(0, 6)),
             'providers' => $accounts->groupBy('provider')->map(fn ($items, string $provider): array => [
                 'id' => $provider,
-                'label' => Provider::tryFrom($provider)?->label() ?? 'SMTP / IMAP',
+                'label' => Provider::nameFor($provider),
                 'accounts' => $items->count(),
                 'expired' => $items->filter(fn (MailAccount $item): bool => $item->access_expires_at?->isPast() ?? false)->count(),
             ])->values(),

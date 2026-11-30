@@ -15,6 +15,9 @@ final class AccountRevoker
         if ($provider === Provider::Microsoft->value) {
             return 'microsoft_manual_revoke';
         }
+        if ($provider === PostmarkServer::PROVIDER) {
+            return 'postmark_manual_revoke';
+        }
         if ($provider !== Provider::Google->value) {
             return 'disconnected';
         }

@@ -17,6 +17,7 @@
 - Gmail and Microsoft linking, access refresh, and recent inbox summary imports.
 - Plain-text inbound message reading and provider header viewing, with remote content left unloaded.
 - Independent sender identities from linked accounts.
+- Postmark transactional send-only accounts with owner-confirmed setup, encrypted tokens and domain proof.
 - Open and create Gmail labels and Graph or IMAP folders. Read bounded folder contents with owner-scoped message and attachment access. Graph and IMAP directories include nested folders.
 - Mark inbox messages read or unread, update stars, and filter starred inbox messages. Gmail and Graph support confirmed archive, spam and trash moves.
 - Owner-scoped reply, reply-all and forward drafts. Replies preserve validated conversation references, and forward can copy explicitly selected supported attachments.

@@ -6,13 +6,13 @@ import './mail-center.css';
 type Provider = { id: string; name: string; connectUrl: string | null };
 type Account = {
   lastSyncedAt: string | null; syncFailed: boolean;
-  senderVerified: boolean; verifySenderUrl: string | null;
+  sendOnly: boolean; senderVerified: boolean; verifySenderUrl: string | null;
   id: number; provider: string; address: string; accessExpired: boolean; custom: boolean;
   enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string; disconnectUrl: string;
 };
-type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | 'sender_verified' | 'sender_unverified' | null; draftsUrl: string; exportUrl: string; customUrl: string; domainsUrl: string };
+type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | 'postmark_manual_revoke' | 'sender_verified' | 'sender_unverified' | null; draftsUrl: string; exportUrl: string; customUrl: string; postmarkUrl: string; domainsUrl: string };
 
-export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, exportUrl, customUrl, domainsUrl }: Props) {
+export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, exportUrl, customUrl, postmarkUrl, domainsUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const linkForm = useForm({});
@@ -33,6 +33,7 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
         {result === 'revoked' && <p role="status">{t('The account was removed and Google confirmed revocation.', 'أُزيل الحساب وأكّد Google إلغاء التفويض.')}</p>}
         {result === 'revoke_unverified' && <p role="alert">{t('Local data was removed. Check the app grant in your Google Account.', 'أُزيلت البيانات المحلية. تحقق من تفويض التطبيق في حساب Google.')}</p>}
         {result === 'microsoft_manual_revoke' && <p role="status">{t('Local data was removed. Remove the application grant in your Microsoft account or organization portal.', 'أُزيلت البيانات المحلية. ألغِ تفويض التطبيق من حساب Microsoft أو بوابة المؤسسة.')}</p>}
+        {result === 'postmark_manual_revoke' && <p role="status">{t('Local data was removed. Rotate or revoke the token in Postmark.', 'أُزيلت البيانات المحلية. بدّل الرمز أو ألغِه في Postmark.')}</p>}
         {result === 'sender_verified' && <p role="status">{t('The sender domain is verified.', 'تم التحقق من نطاق المرسل.')}</p>}
         {result === 'sender_unverified' && <p role="alert">{t('The sender verification record could not be confirmed in DNS.', 'تعذر تأكيد سجل التحقق من المرسل في DNS.')}</p>}
         {result === 'failed' && <p className="mail-center__errors" role="alert">{t('The account could not be connected. Start a new connection and try again.', 'تعذر ربط الحساب. ابدأ عملية ربط جديدة وحاول مرة أخرى.')}</p>}
@@ -51,6 +52,7 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
               })}
             </ul>
             <CustomAccountForm url={customUrl} t={t} />
+            <PostmarkForm url={postmarkUrl} domainsUrl={domainsUrl} t={t} />
           </section>
           <section className="mail-center__panel">
             <h2>{t('Connected accounts', 'الحسابات المرتبطة')}</h2>
@@ -58,14 +60,14 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
               {accounts.map(account => <li key={account.id}>
                 <p dir="ltr">{account.address}</p>
                 <small>{account.provider} · {!account.enabled ? t('Disabled', 'معطّل') : account.custom ? t('SMTP and IMAP logins verified', 'تم التحقق من تسجيل الدخول عبر SMTP وIMAP')
-                  : account.accessExpired ? t('Access token expired', 'انتهت صلاحية رمز الوصول') : t('Connected', 'متصل')}</small>
-                <p>
+                  : account.sendOnly ? t('Send only', 'إرسال فقط') : account.accessExpired ? t('Access token expired', 'انتهت صلاحية رمز الوصول') : t('Connected', 'متصل')}</small>
+                {!account.sendOnly && <p>
                   {account.lastSyncedAt ? <>
                     {t('Last successful sync', 'آخر مزامنة ناجحة')}{' '}
                     <time dateTime={account.lastSyncedAt}>{syncTime.format(new Date(account.lastSyncedAt))}</time>
                   </> : t('No successful sync yet', 'لم تنجح أي مزامنة بعد')}
                   {account.syncFailed && <> · {t('The latest sync failed', 'تعذرت آخر محاولة مزامنة')}</>}
-                </p>
+                </p>}
                 {account.custom && <p>
                   {account.senderVerified ? t('Sender domain previously verified.', 'تم التحقق من نطاق المرسل سابقًا.') : t('Publish the sender verification TXT record before sending.', 'انشر سجل TXT للتحقق من المرسل قبل الإرسال.')}
                   {' '}<Link href={domainsUrl}>{t('Domain verification', 'التحقق من النطاق')}</Link>
@@ -85,6 +87,32 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
   );
 }
 
+
+function PostmarkForm({ url, domainsUrl, t }: { url: string; domainsUrl: string; t: (en: string, ar: string) => string }) {
+  const form = useForm({ address: '', mail_provider_token: '' });
+  return (
+    <details>
+      <summary>Postmark · {t('Send only', 'إرسال فقط')}</summary>
+      <p>{t('Use a Postmark Server API Token and an authorized sender on a domain you control.', 'استخدم رمز API لخادم Postmark وعنوان إرسال معتمدًا على نطاق تملكه.')}{' '}
+        <Link href={domainsUrl}>{t('Domain verification', 'التحقق من النطاق')}</Link></p>
+      <form onSubmit={event => {
+        event.preventDefault();
+        form.post(url, { preserveScroll: true, onFinish: () => form.reset('mail_provider_token') });
+      }}>
+        <label>{t('Sender email address', 'عنوان بريد المرسل')}
+          <input dir="ltr" type="email" maxLength={254} required value={form.data.address} onChange={event => form.setData('address', event.target.value)} />
+        </label>
+        <label>{t('Server API Token', 'رمز API للخادم')}
+          <input dir="ltr" type="password" autoComplete="off" maxLength={200} required value={form.data.mail_provider_token} onChange={event => form.setData('mail_provider_token', event.target.value)} />
+        </label>
+        {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">{Object.values(form.errors).map(error => <li key={error}>{error}</li>)}</ul>}
+        <div className="mail-center__actions">
+          <button className="mail-center__button" disabled={form.processing} type="submit">{t('Connect Postmark', 'ربط Postmark')}</button>
+        </div>
+      </form>
+    </details>
+  );
+}
 
 function CustomAccountForm({ url, t }: { url: string; t: (en: string, ar: string) => string }) {
   const form = useForm({ address: '', smtp_host: '', smtp_port: '465', smtp_password: '', imap_host: '', imap_password: '' });

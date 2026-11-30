@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'postmark_sender_domain' => 'انشر سجل ملكية مركز البريد لنطاق المرسل وتحقق منه.',
+    'postmark_connection_failed' => 'لم يقبل Postmark رمز الخادم.',
     'folder_created' => 'أنشأ المزوّد المجلد أو التصنيف.',
     'folder_create_failed' => 'لم يؤكد المزوّد الإنشاء. أعد تحميل دليل المجلدات قبل المحاولة مجددًا.',
     'folder_archive' => 'الأرشيف',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Providers\PostmarkServer;
 use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\Models\MailAccount;
@@ -31,7 +32,7 @@ final class AccountController
             ->get(['id', 'provider', 'address', 'access_expires_at', 'enabled', 'smtp_verified_at', 'last_synced_at', 'sync_failed'])
             ->map(fn (MailAccount $account): array => [
                 'id' => $account->id,
-                'provider' => Provider::tryFrom($account->provider)?->label() ?? 'SMTP / IMAP',
+                'provider' => Provider::nameFor($account->provider),
                 'enabled' => $account->enabled,
                 'lastSyncedAt' => $account->last_synced_at?->toIso8601String(),
                 'syncFailed' => $account->sync_failed,
@@ -43,6 +44,7 @@ final class AccountController
                 'verifySenderUrl' => $account->provider === 'custom'
                     ? route('admin.mail-center.accounts.verify-sender', $account, absolute: false)
                     : null,
+                'sendOnly' => $account->provider === PostmarkServer::PROVIDER,
                 'custom' => $account->provider === 'custom',
                 'address' => $account->address,
                 'accessExpired' => $account->access_expires_at?->isPast() ?? true,
@@ -54,6 +56,7 @@ final class AccountController
             'result' => $request->session()->get('mail.account.result'),
             'exportUrl' => route('admin.mail-center.data.export', absolute: false),
             'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),
+            'postmarkUrl' => route('admin.mail-center.accounts.postmark.store', absolute: false),
             'customUrl' => route('admin.mail-center.accounts.custom.store', absolute: false),
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
         ]);
