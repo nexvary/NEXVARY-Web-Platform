@@ -10,9 +10,9 @@ type Account = {
   id: number; provider: string; address: string; accessExpired: boolean; custom: boolean;
   enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string; disconnectUrl: string;
 };
-type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | 'sender_verified' | 'sender_unverified' | null; draftsUrl: string; customUrl: string; domainsUrl: string };
+type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | 'sender_verified' | 'sender_unverified' | null; draftsUrl: string; exportUrl: string; customUrl: string; domainsUrl: string };
 
-export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, customUrl, domainsUrl }: Props) {
+export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, exportUrl, customUrl, domainsUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const linkForm = useForm({});
@@ -75,6 +75,11 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
             </ul> : <p>{t('No accounts connected.', 'لا توجد حسابات مرتبطة.')}</p>}
           </section>
         </div>
+        <section className="mail-center__panel">
+          <h2>{t('Mail Center data', 'بيانات مركز البريد')}</h2>
+          <p>{t('The export contains personal mail data. Store the downloaded file securely.', 'يتضمن التصدير بيانات بريد شخصية. احفظ الملف المنزّل في مكان آمن.')}</p>
+          <a href={exportUrl} className="mail-center__button">{t('Download my data', 'تنزيل بياناتي')}</a>
+        </section>
       </div>
     </MailCenterPage>
   );

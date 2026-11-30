@@ -794,13 +794,13 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-27-01 | Encrypted Backups. [§](ENGINEERING-MISSION.md#L886) | Required | NOT STARTED | — | — | — | — |
-| MC-27-02 | Data Export. [§](ENGINEERING-MISSION.md#L887) | Required | NOT STARTED | — | — | — | — |
+| MC-27-02 | Data Export. [§](ENGINEERING-MISSION.md#L887) | Required | IN PROGRESS | [Owner export](../../app/MailCenter/Portability/OwnerMailExport.php) | [Export test](../../tests/Feature/MailCenterDataExportTest.php) | Password-confirmed streaming export includes owner drafts and attachments, account metadata, signatures, contacts, templates and cached inbox summaries. | Backup snapshot and complete portability round trip remain open. |
 | MC-27-03 | Configurable Retention Policies. [§](ENGINEERING-MISSION.md#L888) | Required | NOT STARTED | — | — | — | — |
 | MC-27-04 | Secure Account Disconnect. [§](ENGINEERING-MISSION.md#L889) | Required | IN PROGRESS | [Disconnect](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) and [Google revocation](../../app/MailCenter/Providers/AccountRevoker.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php) | Ownership, confirmation, safe local removal and mocked Google revoke tested | Live Google revoke and provider-side Microsoft consent removal still need verification. |
 | MC-27-05 | OAuth Token Revocation. [§](ENGINEERING-MISSION.md#L890) | Required | IN PROGRESS | [Disconnect](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) and [Google revocation](../../app/MailCenter/Providers/AccountRevoker.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php) | Ownership, confirmation, safe local removal and mocked Google revoke tested | Live Google revoke and provider-side Microsoft consent removal still need verification. |
 | MC-27-06 | Message Deletion. [§](ENGINEERING-MISSION.md#L891) | Required | NOT STARTED | — | — | — | — |
 | MC-27-07 | Attachment Cleanup. [§](ENGINEERING-MISSION.md#L892) | Required | NOT STARTED | — | — | — | — |
-| MC-27-08 | Disaster Recovery Documentation. [§](ENGINEERING-MISSION.md#L893) | Required | NOT STARTED | — | — | — | — |
+| MC-27-08 | Disaster Recovery Documentation. [§](ENGINEERING-MISSION.md#L893) | Required | IN PROGRESS | [Data recovery rehearsal](ROLLBACK.md) | [Update artifact test](../../scripts/test-update-artifact.php) | Documented key custody, isolation, recovery checks and post-restore queue reconciliation. | Full disaster-recovery rehearsal with an encrypted backup remains open. |
 | MC-27-09 | قلل تخزين البيانات الحساسة إلى الحد الضروري. [§](ENGINEERING-MISSION.md#L895) | Required | NOT STARTED | — | — | — | — |
 | MC-27-10 | حافظ على خصوصية المراسلات. [§](ENGINEERING-MISSION.md#L897) | Required | NOT STARTED | — | — | — | — |
 | MC-27-11 | لا تجمع بيانات تتبع غير لازمة. [§](ENGINEERING-MISSION.md#L899) | Required | NOT STARTED | — | — | — | — |

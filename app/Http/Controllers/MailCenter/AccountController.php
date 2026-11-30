@@ -52,6 +52,7 @@ final class AccountController
             'providers' => $providers,
             'accounts' => $accounts,
             'result' => $request->session()->get('mail.account.result'),
+            'exportUrl' => route('admin.mail-center.data.export', absolute: false),
             'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),
             'customUrl' => route('admin.mail-center.accounts.custom.store', absolute: false),
             'draftsUrl' => route('admin.mail-center.index', absolute: false),

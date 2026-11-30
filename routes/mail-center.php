@@ -8,6 +8,7 @@ use App\Http\Controllers\MailCenter\AttachmentController;
 use App\Http\Controllers\MailCenter\ContactCsvController;
 use App\Http\Controllers\MailCenter\CustomAccountController;
 use App\Http\Controllers\MailCenter\DashboardController;
+use App\Http\Controllers\MailCenter\DataExportController;
 use App\Http\Controllers\MailCenter\DeliveryController;
 use App\Http\Controllers\MailCenter\DomainController;
 use App\Http\Controllers\MailCenter\DraftController;
@@ -57,6 +58,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::get('/inbox/messages/{message}', [MessageController::class, 'show'])->whereNumber('message')->name('inbox.message');
             Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
                 ->block(50)->middleware('throttle:5,1')->name('inbox.sync');
+            Route::get('/data-export', DataExportController::class)
+                ->middleware(['password.confirm', 'throttle:3,1'])->name('data.export');
             Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
             Route::patch('/accounts/{account}/enabled', [AccountSettingsController::class, 'enabled'])
                 ->whereNumber('account')->name('accounts.enabled');

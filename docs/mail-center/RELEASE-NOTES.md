@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Export selected owner mail data after recent password confirmation, with a documented recovery rehearsal.
 - Filter and sort the unified inbox, and browse provider labels and top-level folders for a linked account.
 - Follow related cached messages in the same Gmail or Microsoft mailbox.
 - Resume Gmail History changes across bounded Inbox updates with an encrypted cursor.
