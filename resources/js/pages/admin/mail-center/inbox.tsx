@@ -3,7 +3,7 @@ import { AdminNav } from '../../../components/admin/admin-nav';
 import './mail-center.css';
 
 type Account = { id: number; address: string; syncUrl: string };
-type Message = { id: number; accountId: number; sender: string; subject: string; snippet: string; receivedAt: string; unread: boolean };
+type Message = { id: number; accountId: number; url: string; sender: string; subject: string; snippet: string; receivedAt: string; unread: boolean };
 type Props = {
   accounts: Account[];
   selected: number | null;
@@ -51,7 +51,7 @@ export default function MailCenterInbox({ accounts, selected, messages, syncResu
             <ul className="mail-center__drafts">
               {messages.data.map(message => (
                 <li key={message.id} className="mail-center__panel">
-                  <h2 dir="auto">{message.subject || t('(No subject)', '(بلا موضوع)')}</h2>
+                  <h2 dir="auto"><Link href={message.url}>{message.subject || t('(No subject)', '(بلا موضوع)')}</Link></h2>
                   <p><bdi>{message.sender}</bdi> · <time dateTime={message.receivedAt}>{dates.format(new Date(message.receivedAt))}</time></p>
                   <p>{message.unread ? t('Unread', 'غير مقروء') : t('Read', 'مقروء')} · <bdi>{accounts.find(item => item.id === message.accountId)?.address}</bdi></p>
                   <p dir="auto">{message.snippet}</p>

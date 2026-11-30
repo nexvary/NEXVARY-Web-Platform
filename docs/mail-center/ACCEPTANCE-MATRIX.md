@@ -24,6 +24,8 @@ The contacts and templates milestone tests private CRUD, duplicate detection, ex
 
 The statistics milestone counts only the owner’s saved drafts, linked accounts, inbox summaries and outbox states. Laravel passed 127 tests and the four desktop and Android browser checks passed.
 
+The message reader milestone passes 129 Laravel tests and four Chromium scenarios. It renders supported provider plain text and actual available header values, blocks external content, and falls back to the locally saved summary.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -279,7 +281,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-11-10 | البيانات الشخصية الحساسة. [§](ENGINEERING-MISSION.md#L315) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-11-11 | المرفقات وبياناتها الوصفية عند الإمكان. [§](ENGINEERING-MISSION.md#L316) | Required | NOT STARTED | — | — | — | — |
 | MC-11-12 | اعرض تنبيهات واضحة قبل الإرسال. [§](ENGINEERING-MISSION.md#L318) | Required | NOT STARTED | — | — | — | — |
-| MC-11-13 | أنشئ Raw Email Header Viewer لعرض الترويسات الفعلية المتاحة للرسائل. [§](ENGINEERING-MISSION.md#L320) | Required | NOT STARTED | — | — | — | — |
+| MC-11-13 | أنشئ Raw Email Header Viewer لعرض الترويسات الفعلية المتاحة للرسائل. [§](ENGINEERING-MISSION.md#L320) | Required | IN PROGRESS | [Message reader](../../app/MailCenter/Mailbox/MessageDetailReader.php) | [MailCenterMessageTest](../../tests/Feature/MailCenterMessageTest.php) and [browser test](../../tests/visual/mail-center-drafts.spec.ts) | Gmail and Graph available headers, fallback, and text rendering verified | Full original MIME and user-controlled HTML or remote image rendering pending. |
 | MC-11-14 | نفذ اختبارات باستخدام صناديق بريد اختبار مصرح بها، ووضح الفرق بين البيانات التي يتحكم فيها التطبيق وتلك التي يتحكم فيها مزود البريد. [§](ENGINEERING-MISSION.md#L322) | Required | NOT STARTED | — | — | — | — |
 
 ## 12. محرر البريد الإلكتروني الاحترافي
@@ -683,8 +685,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-25-20 | Secure Error Handling. [§](ENGINEERING-MISSION.md#L822) | Required | NOT STARTED | — | — | — | — |
 | MC-25-21 | نفذ ضوابط SSRF لحماية الخادم من إعدادات SMTP وIMAP غير المصرح بها، ومن الوصول غير المقصود إلى الشبكات الداخلية وخدمات metadata. [§](ENGINEERING-MISSION.md#L824) | Required | NOT STARTED | — | — | — | — |
 | MC-25-22 | تعامل مع محتوى HTML والروابط والمرفقات الواردة باعتبارها غير موثوقة. [§](ENGINEERING-MISSION.md#L826) | Required | NOT STARTED | — | — | — | — |
-| MC-25-23 | احظر تحميل الصور الخارجية تلقائيًا في الرسائل الواردة، مع توفير خيار واضح لتحميلها. [§](ENGINEERING-MISSION.md#L828) | Required | NOT STARTED | — | — | — | — |
-| MC-25-24 | استخدم عرضًا آمنًا لمحتوى البريد لمنع تنفيذ JavaScript أو الوصول إلى جلسة المالك. [§](ENGINEERING-MISSION.md#L830) | Required | NOT STARTED | — | — | — | — |
+| MC-25-23 | احظر تحميل الصور الخارجية تلقائيًا في الرسائل الواردة، مع توفير خيار واضح لتحميلها. [§](ENGINEERING-MISSION.md#L828) | Required | IN PROGRESS | [Message reader](../../app/MailCenter/Mailbox/MessageDetailReader.php) | [MailCenterMessageTest](../../tests/Feature/MailCenterMessageTest.php) and [browser test](../../tests/visual/mail-center-drafts.spec.ts) | Gmail and Graph available headers, fallback, and text rendering verified | Full original MIME and user-controlled HTML or remote image rendering pending. |
+| MC-25-24 | استخدم عرضًا آمنًا لمحتوى البريد لمنع تنفيذ JavaScript أو الوصول إلى جلسة المالك. [§](ENGINEERING-MISSION.md#L830) | Required | IN PROGRESS | [Message reader](../../app/MailCenter/Mailbox/MessageDetailReader.php) | [MailCenterMessageTest](../../tests/Feature/MailCenterMessageTest.php) and [browser test](../../tests/visual/mail-center-drafts.spec.ts) | Gmail and Graph available headers, fallback, and text rendering verified | Full original MIME and user-controlled HTML or remote image rendering pending. |
 | MC-25-25 | لا تحفظ كلمات المرور ورموز الوصول بصورة نصية مكشوفة. [§](ENGINEERING-MISSION.md#L832) | Required | NOT STARTED | — | — | — | — |
 | MC-25-26 | لا تضع الأسرار داخل المستودع أو حزم التحديث أو سجلات الاختبارات. [§](ENGINEERING-MISSION.md#L834) | Required | NOT STARTED | — | — | — | — |
 
@@ -781,7 +783,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-29-14 | Duplicate Prevention Tests. [§](ENGINEERING-MISSION.md#L944) | Required | IN PROGRESS | [Delivery service](../../app/MailCenter/Delivery) and [outbox setup](DEPLOYMENT.md) | [MailCenterDeliveryTest](../../tests/Feature/MailCenterDeliveryTest.php) | Owner-confirmed schedule, cancel, independent MIME and retry verified with mock providers | Live delivery, provider quotas, inbound bounces and further providers pending. |
 | MC-29-15 | Sender Identity Tests. [§](ENGINEERING-MISSION.md#L945) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-29-16 | Privacy Preview Tests. [§](ENGINEERING-MISSION.md#L946) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
-| MC-29-17 | Raw Email Header Tests. [§](ENGINEERING-MISSION.md#L947) | Required | NOT STARTED | — | — | — | — |
+| MC-29-17 | Raw Email Header Tests. [§](ENGINEERING-MISSION.md#L947) | Required | IN PROGRESS | [Message reader](../../app/MailCenter/Mailbox/MessageDetailReader.php) | [MailCenterMessageTest](../../tests/Feature/MailCenterMessageTest.php) and [browser test](../../tests/visual/mail-center-drafts.spec.ts) | Gmail and Graph available headers, fallback, and text rendering verified | Full original MIME and user-controlled HTML or remote image rendering pending. |
 | MC-29-18 | Security Tests. [§](ENGINEERING-MISSION.md#L948) | Required | NOT STARTED | — | — | — | — |
 | MC-29-19 | Accessibility Tests. [§](ENGINEERING-MISSION.md#L949) | Required | NOT STARTED | — | — | — | — |
 | MC-29-20 | Responsive UI Tests. [§](ENGINEERING-MISSION.md#L950) | Required | NOT STARTED | — | — | — | — |

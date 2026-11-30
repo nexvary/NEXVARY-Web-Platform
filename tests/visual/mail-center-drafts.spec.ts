@@ -67,8 +67,14 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await expect(page.getByText('Provider setup required')).toHaveCount(2);
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByRole('link', { name: 'Inbox', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible();
-  await expect(page.getByText('No synchronized messages on this page.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inbox', level: 1, exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Isolated inbox message', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Isolated inbox message', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByText('<img src="https://example.test/blocked-pixel">')).toBeVisible();
+  await expect(page.locator('img[src="https://example.test/blocked-pixel"]')).toHaveCount(0);
+  await page.getByText('Provider message headers').click();
+  await expect(page.getByText('No provider headers are available for this message.')).toBeVisible();
+  await page.getByRole('link', { name: 'Inbox', exact: true }).click();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByRole('link', { name: 'Outbox', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Outbox' })).toBeVisible();

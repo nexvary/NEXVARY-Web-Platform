@@ -89,6 +89,9 @@ foreach (['mail_accounts', 'mail_drafts', 'mail_identities', 'mail_messages', 'm
         exit(1);
     }
 }
+if (Illuminate\Support\Facades\Schema::hasColumn('mail_messages', 'remote_id') !== $expected) {
+    exit(2);
+}
 SCHEMA, $app, $expected ? 'present' : 'absent']);
         };
         $checkSchema(false);

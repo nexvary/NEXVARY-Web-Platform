@@ -19,6 +19,7 @@ Routes use the configured admin prefix, followed by `/mail-center`. They use Lar
 | `GET /library/contacts/export`, `POST /library/contacts/import` | Export CSV with spreadsheet-safe text and import capped, validated contact rows. |
 | `GET /statistics` | Show owner-only inbox and outbox counts, seven-day incoming history and known provider account status. |
 | `GET /domains`, `POST /domains` | Render and run validated MX/SPF/DKIM/DMARC lookup and DNS ownership challenge. |
+| `GET /inbox/messages/{id}` | Read a scoped message with text body and provider-returned headers when available. |
 | `GET /inbox`, `POST /inbox/{account}/sync` | List persisted inbox summaries or refresh the latest summaries from a linked inbox. |
 
 The implemented OAuth and inbox providers are Google and Microsoft. The inbox endpoints never accept a remote URL from the browser. Adapters use fixed official HTTPS origins and never download resources referenced in message previews.

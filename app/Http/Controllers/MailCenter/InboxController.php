@@ -29,6 +29,7 @@ final class InboxController
             ->through(fn (MailMessage $message): array => [
                 'id' => $message->id,
                 'accountId' => $message->mail_account_id,
+                'url' => route('admin.mail-center.inbox.message', $message, absolute: false),
                 'sender' => $message->sender,
                 'subject' => $message->subject,
                 'snippet' => $message->snippet,
@@ -68,6 +69,7 @@ final class InboxController
                     'mail_account_id' => $mailbox->id,
                     'remote_id_hash' => hash('sha256', $message->remoteId),
                 ], [
+                    'remote_id' => $message->remoteId,
                     'sender' => $message->sender,
                     'subject' => $message->subject,
                     'snippet' => $message->snippet,

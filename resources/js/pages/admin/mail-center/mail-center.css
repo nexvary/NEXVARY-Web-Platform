@@ -210,3 +210,11 @@
   width: 100%;
   accent-color: var(--mail-accent);
 }
+
+.mail-center__header-row {
+  display: contents;
+}
+.mail-center__message-body {
+  padding-block: 16px;
+  overflow-wrap: anywhere;
+}

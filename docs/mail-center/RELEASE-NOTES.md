@@ -4,6 +4,7 @@
 
 - Owner-only, encrypted drafts with Arabic and English controls.
 - Gmail and Microsoft linking, access refresh, and recent inbox summary imports.
+- Plain-text inbound message reading and provider header viewing, with remote content left unloaded.
 - Independent sender identities from linked accounts and a plain-text privacy preview.
 - A persistent outbox for explicitly confirmed messages, with schedule, cancellation and bounded retry.
 - Custom SMTP and IMAP credential validation over TLS without sending a message.

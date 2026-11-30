@@ -2,6 +2,8 @@
 
 // Explicitly opted-in, loopback-only CLI fixture. Never packaged or web-routable.
 declare(strict_types=1);
+use App\Models\MailAccount;
+use App\Models\MailMessage;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 
@@ -16,9 +18,22 @@ if (! in_array(parse_url(config('app.url'), PHP_URL_HOST), ['localhost', '127.0.
 }
 foreach (['desktop', 'android15', 'firefox', 'iphone-safari'] as $project) {
     foreach (['visual-', 'mail-visual-', 'mail-nav-'] as $prefix) {
-        User::query()->updateOrCreate(['email' => $prefix.$project.'@example.test'], [
+        $user = User::query()->updateOrCreate(['email' => $prefix.$project.'@example.test'], [
             'name' => 'Visual QA Owner', 'password' => 'visual-fixture-only-password',
             'email_verified_at' => now(), 'is_admin' => true, 'role' => 'owner',
         ]);
+        if ($prefix === 'mail-nav-') {
+            $mailbox = MailAccount::query()->updateOrCreate([
+                'user_id' => $user->id, 'provider' => 'google', 'remote_id_hash' => hash('sha256', 'visual-mailbox'),
+            ], [
+                'address' => $user->email, 'credentials' => [], 'access_expires_at' => null,
+            ]);
+            MailMessage::query()->updateOrCreate([
+                'mail_account_id' => $mailbox->id, 'remote_id_hash' => hash('sha256', 'visual-message'),
+            ], [
+                'subject' => 'Isolated inbox message', 'sender' => 'sender@example.test',
+                'snippet' => '<img src="https://example.test/blocked-pixel">', 'received_at' => now(), 'unread' => true,
+            ]);
+        }
     }
 }

@@ -1,0 +1,50 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+import { AdminNav } from '../../../components/admin/admin-nav';
+import './mail-center.css';
+
+type Props = {
+  message: {
+    subject: string;
+    sender: string;
+    snippet: string;
+    body: string | null;
+    headers: { name: string; value: string }[];
+    providerAvailable: boolean;
+  };
+  inboxUrl: string;
+};
+
+export default function MailCenterMessage({ message, inboxUrl }: Props) {
+  const arabic = usePage<{ locale: string }>().props.locale === 'ar';
+  const t = (en: string, ar: string) => arabic ? ar : en;
+  const subject = message.subject || t('(No subject)', '(بلا موضوع)');
+
+  return (
+    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+      <Head title={t('Read message', 'قراءة الرسالة')} />
+      <AdminNav active="Mail Center" />
+      <div className="mail-center__surface">
+        <header className="mail-center__header">
+          <h1 dir="auto">{subject}</h1>
+          <Link className="mail-center__button" href={inboxUrl}>{t('Inbox', 'البريد الوارد')}</Link>
+        </header>
+        <article className="mail-center__panel">
+          <p>{t('From', 'من')} <bdi>{message.sender}</bdi></p>
+          {!message.providerAvailable && <p role="status">{t('The provider details are unavailable. Showing the saved summary.', 'تفاصيل المزود غير متاحة. يظهر الملخص المحفوظ.')}</p>}
+          {message.providerAvailable && message.body === null && <p>{t('The provider did not return a plain-text body. Showing the saved summary.', 'لم يُرجع المزود نصًا عاديًا للرسالة. يظهر الملخص المحفوظ.')}</p>}
+          <div className="mail-center__message-body whitespace-pre-wrap" dir="auto">{message.body ?? message.snippet}</div>
+          <details>
+            <summary>{t('Provider message headers', 'ترويسات الرسالة من المزود')}</summary>
+            {message.headers.length ? <dl className="mail-center__preview">
+              {message.headers.map((header, i) => (
+                <div className="mail-center__header-row" key={i}>
+                  <dt dir="ltr">{header.name}</dt><dd dir="ltr" className="whitespace-pre-wrap">{header.value}</dd>
+                </div>
+              ))}
+            </dl> : <p>{t('No provider headers are available for this message.', 'لا تتوفر ترويسات من المزود لهذه الرسالة.')}</p>}
+          </details>
+        </article>
+      </div>
+    </main>
+  );
+}
