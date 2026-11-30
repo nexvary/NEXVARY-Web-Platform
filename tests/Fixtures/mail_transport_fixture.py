@@ -142,9 +142,14 @@ class Imap(socketserver.StreamRequestHandler):
                 continue
             if action == b'UID FETCH 23 (UID BODY.PEEK[]<0.24576>)':
                 content = (b'From: sender@example.test\r\nSubject: TLS inbox fixture\r\n'
-                           b'Content-Type: text/plain; charset="utf-8"\r\n'
+                           b'Content-Type: multipart/mixed; boundary=mailfixture\r\n\r\n'
+                           b'--mailfixture\r\nContent-Type: text/plain; charset="utf-8"\r\n'
                            b'Content-Transfer-Encoding: quoted-printable\r\n\r\n'
-                           b'Fixture body =E2=9C=93\r\n')
+                           b'Fixture body =E2=9C=93\r\n\r\n'
+                           b'--mailfixture\r\nContent-Type: text/plain\r\n'
+                           b'Content-Disposition: attachment; filename="loopback.txt"\r\n'
+                           b'Content-Transfer-Encoding: base64\r\n\r\n'
+                           + base64.b64encode(b'IMAP attachment fixture') + b'\r\n--mailfixture--\r\n')
                 self.wfile.write(b'* 1 FETCH (UID 23 BODY[]<0> {' + str(len(content)).encode() + b'}\r\n'
                                  + content + b')\r\n' + tag + b' OK fetched\r\n')
                 continue

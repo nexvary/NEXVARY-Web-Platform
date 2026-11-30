@@ -19,7 +19,10 @@ final class InboundAttachments
 
     private const MAX_RESPONSE = 3 * 1024 * 1024;
 
-    public function __construct(private readonly AccountAccess $access) {}
+    public function __construct(
+        private readonly AccountAccess $access,
+        private readonly ImapMailboxReader $imap,
+    ) {}
 
     public function list(MailAccount $account, string $remoteId, ?array $gmailPayload = null): array
     {
@@ -38,8 +41,42 @@ final class InboundAttachments
         ], $parts);
     }
 
+    public function imapList(string $raw): array
+    {
+        return array_map(static fn (array $file): array => [
+            'key' => $file['key'],
+            'name' => $file['name'],
+            'size' => strlen($file['contents']),
+        ], $this->imapFiles($raw));
+    }
+
+    private function imapFiles(string $raw): array
+    {
+        $files = [];
+        foreach (ImapMessageContent::attachments($raw) as $index => $file) {
+            $normalized = $this->validatedFile($file['name'], $file['contents']);
+            if ($normalized !== null) {
+                $files[] = $normalized + ['key' => hash('sha256', $index."\0".$file['name']."\0".$file['contents'])];
+                if (count($files) === MailAttachment::MAX_COUNT) {
+                    break;
+                }
+            }
+        }
+
+        return $files;
+    }
+
     public function download(MailAccount $account, string $remoteId, string $key): ?array
     {
+        if ($account->provider === 'custom') {
+            foreach ($this->imapFiles($this->imap->raw($account, $remoteId)) as $file) {
+                if (hash_equals($file['key'], $key)) {
+                    return $file;
+                }
+            }
+
+            return null;
+        }
         if (! in_array($account->provider, ['google', 'microsoft'], true)) {
             return null;
         }
@@ -61,16 +98,23 @@ final class InboundAttachments
             if (! is_string($contents) || strlen($contents) !== $part['size']) {
                 return null;
             }
-            $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($contents);
-            $extension = MailAttachment::FILE_TYPES[$mime] ?? null;
-            if ($extension === null) {
-                return null;
-            }
 
-            return ['contents' => $contents, 'name' => $this->filenameStem($part['name']).'.'.$extension, 'extension' => $extension];
+            return $this->validatedFile($part['name'], $contents);
         }
 
         return null;
+    }
+
+    private function validatedFile(string $name, string $contents): ?array
+    {
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($contents);
+        $extension = MailAttachment::FILE_TYPES[$mime] ?? null;
+        if ($extension === null) {
+            return null;
+        }
+        $name = preg_replace('/[^\pL\pN _.()-]/u', '', mb_scrub($name, 'UTF-8')) ?? '';
+
+        return ['contents' => $contents, 'name' => $this->filenameStem($name).'.'.$extension, 'extension' => $extension];
     }
 
     private function parts(PendingRequest $client, string $provider, string $message): array

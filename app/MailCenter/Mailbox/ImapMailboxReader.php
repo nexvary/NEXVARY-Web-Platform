@@ -84,7 +84,7 @@ final class ImapMailboxReader
         return new InboxBatch($messages, ['validity' => $validity, 'last' => $last], $last < $highest);
     }
 
-    public function detail(MailAccount $account, string $remoteId): array
+    public function raw(MailAccount $account, string $remoteId): string
     {
         if (! preg_match('/^imap:([1-9]\d{0,9}):([1-9]\d{0,9})$/D', $remoteId, $ids)) {
             throw new ProviderAuthorizationFailed;
@@ -105,7 +105,7 @@ final class ImapMailboxReader
                 throw new ProviderAuthorizationFailed;
             }
 
-            return ImapMessageContent::read($response['literals'][0]);
+            return $response['literals'][0];
         } finally {
             $imap->close();
         }

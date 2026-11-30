@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Download supported attachments from complete IMAP messages below the bounded wire-size limit.
 - Show the last successful inbox sync time and a generic failure status for each account.
 - Recover interrupted outbox claims into Deferred for owner review, without resending.
 - Owner-only inbound attachment downloads for Gmail and Microsoft Graph with MIME and size validation.

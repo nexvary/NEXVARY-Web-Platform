@@ -23,7 +23,9 @@ final class MessageDetailReader
     public function read(MailAccount $account, string $remote): array
     {
         if ($account->provider === 'custom') {
-            return $this->imap->detail($account, $remote);
+            $raw = $this->imap->raw($account, $remote);
+
+            return ImapMessageContent::read($raw) + ['attachments' => $this->attachments->imapList($raw)];
         }
 
         $provider = Provider::tryFrom($account->provider) ?? throw new ProviderAuthorizationFailed;

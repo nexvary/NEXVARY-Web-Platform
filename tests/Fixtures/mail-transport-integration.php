@@ -83,11 +83,22 @@ if (count($messages) !== 1 || $messages[0]->remoteId !== 'imap:31:23'
 echo "PASS real loopback IMAP EXAMINE, UIDVALIDITY, FETCH literal, sender, subject, timestamp and read state\n";
 
 $mailbox->provider = 'custom';
-$reader = new MessageDetailReader(new AccountAccess, new ImapMailboxReader($resolver), new InboundAttachments(new AccountAccess));
+$inboundFiles = new InboundAttachments(new AccountAccess, $imap);
+$reader = new MessageDetailReader(new AccountAccess, $imap, $inboundFiles);
 $detail = $reader->read($mailbox, $messages[0]->remoteId);
 if ($detail['body'] !== "Fixture body ✓\r\n" || $detail['headers'][0] !== ['name' => 'From', 'value' => 'sender@example.test']) {
     throw new RuntimeException('IMAP body or header mismatch');
 }
+$fileDetail = $detail['attachments'][0] ?? null;
+if ($fileDetail === null || $fileDetail['name'] !== 'loopback.txt' || isset($fileDetail['contents'])) {
+    throw new RuntimeException('IMAP attachment list leaked bytes or contains invalid metadata');
+}
+$file = $inboundFiles->download($mailbox, $messages[0]->remoteId, $fileDetail['key']);
+if (($file['contents'] ?? null) !== 'IMAP attachment fixture' || $file['extension'] !== 'txt') {
+    throw new RuntimeException('IMAP attachment download was not the matching MIME part');
+}
+echo "PASS IMAP attachment metadata and on-demand TLS download\n";
+
 foreach (['imap:32:23', 'imap:31:24', "imap:31:23\r\n"] as $id) {
     try {
         $reader->read($mailbox, $id);

@@ -28,4 +28,13 @@ final class ImapMessageContentTest extends TestCase
         self::assertNull(ImapMessageContent::read($message)['body']);
         self::assertSame('Hello', ImapMessageContent::read($message."--part--\r\n")['body']);
     }
+
+    public function test_attachment_extraction_ignores_truncated_or_embedded_messages(): void
+    {
+        $file = "Content-Disposition: attachment; filename=note.txt\r\nContent-Transfer-Encoding: base64\r\n\r\n";
+        self::assertSame([['name' => 'note.txt', 'contents' => 'Note']], ImapMessageContent::attachments($file.'Tm90ZQ=='));
+        self::assertSame([], ImapMessageContent::attachments($file.'!invalid'));
+        self::assertSame([], ImapMessageContent::attachments($file.str_repeat('A', ImapMessageContent::LIMIT)));
+        self::assertSame([], ImapMessageContent::attachments("Content-Type: message/rfc822\r\n".$file.'Tm90ZQ=='));
+    }
 }
