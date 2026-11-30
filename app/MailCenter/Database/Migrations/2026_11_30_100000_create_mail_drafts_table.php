@@ -10,21 +10,23 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('mail_accounts', function (Blueprint $table): void {
+        if (Schema::hasTable('mail_drafts')) {
+            return;
+        }
+
+        Schema::create('mail_drafts', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('provider', 32);
-            $table->string('remote_id_hash', 64);
-            $table->text('address');
-            $table->longText('credentials');
-            $table->timestamp('access_expires_at')->nullable();
+            $table->text('recipients')->nullable();
+            $table->text('subject')->nullable();
+            $table->longText('body')->nullable();
             $table->timestamps();
-            $table->unique(['user_id', 'provider', 'remote_id_hash']);
+            $table->index(['user_id', 'updated_at', 'id']);
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('mail_accounts');
+        Schema::dropIfExists('mail_drafts');
     }
 };

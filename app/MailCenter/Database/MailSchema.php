@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\MailCenter\Database;
+
+use Illuminate\Support\Facades\Schema;
+
+final class MailSchema
+{
+    public const MIGRATIONS = 'app/MailCenter/Database/Migrations';
+
+    public static function ready(): bool
+    {
+        return Schema::hasColumns('mail_drafts', ['id', 'user_id', 'recipients', 'subject', 'body', 'updated_at'])
+            && Schema::hasColumns('mail_accounts', ['id', 'user_id', 'provider', 'remote_id_hash', 'address', 'credentials', 'access_expires_at']);
+    }
+}

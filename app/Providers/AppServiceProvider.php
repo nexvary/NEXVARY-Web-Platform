@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\MailCenter\Database\MailSchema;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadMigrationsFrom(base_path(MailSchema::MIGRATIONS));
+
         RateLimiter::for('admin', function (Request $request): array {
             $identity = (string) ($request->user()?->id ?? $request->ip());
 

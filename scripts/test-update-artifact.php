@@ -9,9 +9,9 @@ use App\Support\CpanelReleaseInstaller;
 use Illuminate\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
-[$script, $archive, $cpanel] = $argv + [null, null, null];
+[$script, $archive, $cpanel, $previousVersion] = $argv + [null, null, null, null];
 if (! $archive || ! $cpanel) {
-    throw new RuntimeException('Usage: php scripts/test-update-artifact.php update.zip cpanel.zip');
+    throw new RuntimeException('Usage: php scripts/test-update-artifact.php update.zip cpanel.zip [previous-version]');
 }
 $root = sys_get_temp_dir().'/nexvary-artifact-'.bin2hex(random_bytes(6));
 mkdir($root, 0700);
@@ -24,6 +24,12 @@ try {
     $zip->close();
     $app = $root.'/nexvary_app';
     $web = $root.'/public_html';
+    if ($previousVersion !== null) {
+        if (! preg_match('/^\d+\.\d+\.\d+$/D', $previousVersion)) {
+            throw new RuntimeException('Invalid previous version marker');
+        }
+        file_put_contents($app.'/NEXVARY-RELEASE.json', json_encode(['version' => $previousVersion], JSON_THROW_ON_ERROR));
+    }
     $db = $app.'/database/database.sqlite';
     touch($db);
     file_put_contents($app.'/.env', 'APP_KEY=base64:'.base64_encode(random_bytes(32))."\nAPP_ENV=testing\nAPP_DEBUG=false\nAPP_URL=https://nexvary.com\nDB_CONNECTION=sqlite\nDB_DATABASE=$db\nSESSION_DRIVER=file\nCACHE_STORE=array\nQUEUE_CONNECTION=sync\n");
@@ -67,7 +73,34 @@ PROBE, $app]);
     if ($installer->version() !== $manifest['version']) {
         throw new RuntimeException('Version not installed');
     }
-    $installer->rollback();
+    if ($previousVersion !== null) {
+        if (! hash_equals($protected[0], hash_file('sha256', $db))) {
+            throw new RuntimeException('Code installation changed the baseline database');
+        }
+        $migrationPath = 'app/MailCenter/Database/Migrations';
+        $checkSchema = static function (bool $expected) use ($app, $run): void {
+            $run(['-r', <<<'SCHEMA'
+require $argv[1].'/vendor/autoload.php';
+$app = require $argv[1].'/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$expected = $argv[2] === 'present';
+foreach (['mail_accounts', 'mail_drafts'] as $name) {
+    if (Illuminate\Support\Facades\Schema::hasTable($name) !== $expected) {
+        exit(1);
+    }
+}
+SCHEMA, $app, $expected ? 'present' : 'absent']);
+        };
+        $checkSchema(false);
+        $run([$app.'/artisan', 'migrate', '--path='.$migrationPath, '--isolated', '--force']);
+        $checkSchema(true);
+        $protected[0] = hash_file('sha256', $db);
+    }
+
+    $rollback = $installer->rollback();
+    if ($previousVersion !== null && $rollback['installed_version'] !== $previousVersion) {
+        throw new RuntimeException('Previous release marker was not restored');
+    }
     foreach ([$db, $app.'/.env', $web.'/index.php'] as $i => $path) {
         if (! hash_equals($protected[$i], hash_file('sha256', $path))) {
             throw new RuntimeException('Protected input changed');
@@ -75,6 +108,10 @@ PROBE, $app]);
     }
     if (is_file($app.'/storage/framework/down')) {
         throw new RuntimeException('Maintenance not removed');
+    }
+    if ($previousVersion !== null) {
+        $checkSchema(true);
+        echo "PASS: upgraded from $previousVersion, activated Mail Center separately, and restored $previousVersion with mail tables retained.\n";
     }
     echo "PASS: actual update ZIP installed, fresh-process bilingual pages/robots/sitemap verified, rollback completed, protected inputs unchanged.\n";
 } finally {

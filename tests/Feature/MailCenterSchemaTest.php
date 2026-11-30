@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\MailCenter\Database\MailSchema;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class MailCenterSchemaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_upgraded_owner_must_explicitly_activate_the_additive_schema(): void
+    {
+        $this->withoutVite();
+        Schema::dropIfExists('mail_accounts');
+        Schema::dropIfExists('mail_drafts');
+        DB::table('migrations')->whereIn('migration', [
+            '2026_11_30_100000_create_mail_drafts_table',
+            '2026_11_30_100100_create_mail_accounts_table',
+        ])->delete();
+
+        $owner = $this->user('owner');
+        $admin = $this->user('admin');
+        $migrationsBefore = DB::table('migrations')->pluck('migration')->all();
+        $activate = route('admin.mail-center.setup.activate');
+        $setup = route('admin.mail-center.setup.index');
+        $mailCenter = route('admin.mail-center.index');
+        $this->get('/health')->assertOk();
+        $this->postJson($activate)->assertUnauthorized();
+        $this->actingAs($admin)->postJson($activate)->assertForbidden();
+        $this->actingAs($owner)->postJson($activate)->assertStatus(423);
+        $this->get($mailCenter)->assertRedirect($setup);
+        $this->get($setup)->assertInertia(fn (Assert $page) => $page
+            ->component('admin/mail-center/setup')
+            ->where('failed', false));
+        $this->assertFalse(MailSchema::ready());
+
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->post($activate)->assertRedirect($mailCenter);
+        $this->assertTrue(MailSchema::ready());
+        $activated = DB::table('migrations')->pluck('migration')->all();
+        $this->assertCount(count($migrationsBefore) + 2, $activated);
+        $this->assertSame([], array_diff($migrationsBefore, $activated));
+        $this->assertModelExists($owner);
+        $this->assertModelExists($admin);
+        $this->post($activate)->assertRedirect($mailCenter);
+        $this->assertSame($activated, DB::table('migrations')->pluck('migration')->all());
+    }
+
+    private function user(string $role): User
+    {
+        return User::query()->create([
+            'name' => 'Schema tester',
+            'email' => $role.'-schema@example.test',
+            'email_verified_at' => now(),
+            'password' => 'schema-test-password',
+            'role' => $role,
+            'is_admin' => true,
+        ]);
+    }
+}

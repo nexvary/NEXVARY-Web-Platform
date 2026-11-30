@@ -6,6 +6,8 @@ Draft checks passed on PHP 8.4 and SQLite (93 Laravel tests), and the bilingual 
 
 In the next milestone, 96 Laravel tests passed with frontend assets absent. Google and Microsoft account-link HTTP calls were mocked.
 
+The schema activation milestone passed 97 Laravel tests and four desktop and Android Chromium checks. A local development cPanel package installed and rolled back on isolated copies of both `1.0.814` and `1.0.808`. The file install preserved the original database before explicit Mail Center activation. The prior code was restored with the activated tables intact.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -697,12 +699,12 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-26-21 | الأسماء قابلة للتعديل وفق معايير المشروع. [§](ENGINEERING-MISSION.md#L864) | Required | NOT STARTED | — | — | — | — |
 | MC-26-22 | Database Indexes. [§](ENGINEERING-MISSION.md#L868) | Required | NOT STARTED | — | — | — | — |
 | MC-26-23 | Database Constraints. [§](ENGINEERING-MISSION.md#L869) | Required | NOT STARTED | — | — | — | — |
-| MC-26-24 | Safe Migrations. [§](ENGINEERING-MISSION.md#L870) | Required | NOT STARTED | — | — | — | — |
+| MC-26-24 | Safe Migrations. [§](ENGINEERING-MISSION.md#L870) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-26-25 | Transactional Operations عند الإمكان. [§](ENGINEERING-MISSION.md#L871) | Required | NOT STARTED | — | — | — | — |
 | MC-26-26 | Data Integrity. [§](ENGINEERING-MISSION.md#L872) | Required | NOT STARTED | — | — | — | — |
 | MC-26-27 | Data Isolation. [§](ENGINEERING-MISSION.md#L873) | Required | NOT STARTED | — | — | — | — |
 | MC-26-28 | Retention Policies. [§](ENGINEERING-MISSION.md#L874) | Required | NOT STARTED | — | — | — | — |
-| MC-26-29 | Migration Verification. [§](ENGINEERING-MISSION.md#L875) | Required | NOT STARTED | — | — | — | — |
+| MC-26-29 | Migration Verification. [§](ENGINEERING-MISSION.md#L875) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-26-30 | Rollback Procedures. [§](ENGINEERING-MISSION.md#L876) | Required | NOT STARTED | — | — | — | — |
 | MC-26-31 | لا تغير أو تحذف البيانات الحالية دون ضرورة هندسية. [§](ENGINEERING-MISSION.md#L878) | Required | NOT STARTED | — | — | — | — |
 
@@ -769,11 +771,11 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-29-20 | Responsive UI Tests. [§](ENGINEERING-MISSION.md#L950) | Required | NOT STARTED | — | — | — | — |
 | MC-29-21 | RTL Tests. [§](ENGINEERING-MISSION.md#L951) | Required | NOT STARTED | — | — | — | — |
 | MC-29-22 | Dark Mode Tests. [§](ENGINEERING-MISSION.md#L952) | Required | NOT STARTED | — | — | — | — |
-| MC-29-23 | Database Migration Tests. [§](ENGINEERING-MISSION.md#L953) | Required | NOT STARTED | — | — | — | — |
+| MC-29-23 | Database Migration Tests. [§](ENGINEERING-MISSION.md#L953) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-29-24 | Regression Tests. [§](ENGINEERING-MISSION.md#L954) | Required | NOT STARTED | — | — | — | — |
-| MC-29-25 | Update Package Tests. [§](ENGINEERING-MISSION.md#L955) | Required | NOT STARTED | — | — | — | — |
-| MC-29-26 | Upgrade Compatibility Tests. [§](ENGINEERING-MISSION.md#L956) | Required | NOT STARTED | — | — | — | — |
-| MC-29-27 | Rollback Tests. [§](ENGINEERING-MISSION.md#L957) | Required | NOT STARTED | — | — | — | — |
+| MC-29-25 | Update Package Tests. [§](ENGINEERING-MISSION.md#L955) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
+| MC-29-26 | Upgrade Compatibility Tests. [§](ENGINEERING-MISSION.md#L956) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
+| MC-29-27 | Rollback Tests. [§](ENGINEERING-MISSION.md#L957) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-29-28 | اختبر جميع الأزرار والروابط والقوائم والوظائف الفعلية. [§](ENGINEERING-MISSION.md#L959) | Required | NOT STARTED | — | — | — | — |
 | MC-29-29 | استخدم Mock Providers وSandbox وحسابات اختبار مصرح بها عند الحاجة. [§](ENGINEERING-MISSION.md#L961) | Required | NOT STARTED | — | — | — | — |
 | MC-29-30 | ميز بين الاختبارات المحاكية والتكاملات التي تم اختبارها فعليًا مع الخدمات الخارجية. [§](ENGINEERING-MISSION.md#L963) | Required | NOT STARTED | — | — | — | — |
@@ -885,7 +887,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-34-08 | ضمّن الأيقونات والشعارات المرخصة. [§](ENGINEERING-MISSION.md#L1104) | Required | NOT STARTED | — | — | — | — |
 | MC-34-09 | ضمّن الترجمات. [§](ENGINEERING-MISSION.md#L1105) | Required | NOT STARTED | — | — | — | — |
 | MC-34-10 | ضمّن الاعتماديات اللازمة. [§](ENGINEERING-MISSION.md#L1106) | Required | NOT STARTED | — | — | — | — |
-| MC-34-11 | ضمّن Database Migrations. [§](ENGINEERING-MISSION.md#L1107) | Required | NOT STARTED | — | — | — | — |
+| MC-34-11 | ضمّن Database Migrations. [§](ENGINEERING-MISSION.md#L1107) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-34-12 | ضمّن ملفات الإعداد المطلوبة دون أسرار. [§](ENGINEERING-MISSION.md#L1108) | Required | NOT STARTED | — | — | — | — |
 | MC-34-13 | تحقق من سلامة الحزمة. [§](ENGINEERING-MISSION.md#L1109) | Required | NOT STARTED | — | — | — | — |
 | MC-34-14 | أنشئ Checksum وفق الآلية المعتمدة. [§](ENGINEERING-MISSION.md#L1110) | Required | NOT STARTED | — | — | — | — |
@@ -973,7 +975,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-38-01 | Phase 01 — Repository Audit. [§](ENGINEERING-MISSION.md#L1225) | Required | VERIFIED | [Baseline review](ARCHITECTURE.md#verified-baseline) | — | Repository and release configuration inspected | Review runtime details before publication |
 | MC-38-02 | Phase 02 — Engineering Architecture. [§](ENGINEERING-MISSION.md#L1227) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
-| MC-38-03 | Phase 03 — Database & Infrastructure. [§](ENGINEERING-MISSION.md#L1229) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
+| MC-38-03 | Phase 03 — Database & Infrastructure. [§](ENGINEERING-MISSION.md#L1229) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-38-04 | Phase 04 — Provider Abstraction. [§](ENGINEERING-MISSION.md#L1231) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-38-05 | Phase 05 — Gmail Integration. [§](ENGINEERING-MISSION.md#L1233) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-38-06 | Phase 06 — Microsoft Integration. [§](ENGINEERING-MISSION.md#L1235) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
@@ -1001,7 +1003,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-38-28 | Phase 28 — Final Engineering Audit. [§](ENGINEERING-MISSION.md#L1279) | Required | NOT STARTED | — | — | — | — |
 | MC-38-29 | Phase 29 — GitHub Final Verification. [§](ENGINEERING-MISSION.md#L1281) | Required | NOT STARTED | — | — | — | — |
 | MC-38-30 | Phase 30 — Production Update Package Build. [§](ENGINEERING-MISSION.md#L1283) | Required | NOT STARTED | — | — | — | — |
-| MC-38-31 | Phase 31 — Upgrade & Rollback Verification. [§](ENGINEERING-MISSION.md#L1285) | Required | NOT STARTED | — | — | — | — |
+| MC-38-31 | Phase 31 — Upgrade & Rollback Verification. [§](ENGINEERING-MISSION.md#L1285) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-38-32 | Phase 32 — Official Update Channel Publishing. [§](ENGINEERING-MISSION.md#L1287) | Required | NOT STARTED | — | — | — | — |
 | MC-38-33 | Phase 33 — Owner Installation Readiness. [§](ENGINEERING-MISSION.md#L1289) | Required | NOT STARTED | — | — | — | — |
 | MC-38-34 | Phase 34 — Final Delivery Report. [§](ENGINEERING-MISSION.md#L1291) | Required | NOT STARTED | — | — | — | — |
@@ -1015,7 +1017,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MC-39-01 | Mandatory Release Acceptance Gates. [§](ENGINEERING-MISSION.md#L1303) | Required | NOT STARTED | — | — | — | — |
 | MC-39-02 | Source Code Implementation: VERIFIED. [§](ENGINEERING-MISSION.md#L1307) | Required | NOT STARTED | — | — | — | — |
-| MC-39-03 | Database Migrations: VERIFIED. [§](ENGINEERING-MISSION.md#L1308) | Required | NOT STARTED | — | — | — | — |
+| MC-39-03 | Database Migrations: VERIFIED. [§](ENGINEERING-MISSION.md#L1308) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-39-04 | Owner Authorization: VERIFIED. [§](ENGINEERING-MISSION.md#L1309) | Required | NOT STARTED | — | — | — | — |
 | MC-39-05 | Sender Identity Separation: VERIFIED. [§](ENGINEERING-MISSION.md#L1310) | Required | NOT STARTED | — | — | — | — |
 | MC-39-06 | Email Privacy Controls: VERIFIED. [§](ENGINEERING-MISSION.md#L1311) | Required | NOT STARTED | — | — | — | — |
@@ -1037,8 +1039,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-39-22 | GitHub Actions: PASSED. [§](ENGINEERING-MISSION.md#L1327) | Required | NOT STARTED | — | — | — | — |
 | MC-39-23 | Update Package: BUILT. [§](ENGINEERING-MISSION.md#L1328) | Required | NOT STARTED | — | — | — | — |
 | MC-39-24 | Package Integrity: VERIFIED. [§](ENGINEERING-MISSION.md#L1329) | Required | NOT STARTED | — | — | — | — |
-| MC-39-25 | Upgrade Compatibility: VERIFIED. [§](ENGINEERING-MISSION.md#L1330) | Required | NOT STARTED | — | — | — | — |
-| MC-39-26 | Rollback Procedure: VERIFIED. [§](ENGINEERING-MISSION.md#L1331) | Required | NOT STARTED | — | — | — | — |
+| MC-39-25 | Upgrade Compatibility: VERIFIED. [§](ENGINEERING-MISSION.md#L1330) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
+| MC-39-26 | Rollback Procedure: VERIFIED. [§](ENGINEERING-MISSION.md#L1331) | Required | IN PROGRESS | [Database design](DATABASE.md) | [MailCenterSchemaTest](../../tests/Feature/MailCenterSchemaTest.php) and [artifact check](../../scripts/test-update-artifact.php) | Local code upgrade and rollback passed against 1.0.814 and 1.0.808 with isolated SQLite fixtures | Full Mail Center schema and final package pending |
 | MC-39-27 | Official Release: PUBLISHED. [§](ENGINEERING-MISSION.md#L1332) | Required | NOT STARTED | — | — | — | — |
 | MC-39-28 | Official Update Channel: PUBLISHED. [§](ENGINEERING-MISSION.md#L1333) | Required | NOT STARTED | — | — | — | — |
 | MC-39-29 | Update Discovery: VERIFIED. [§](ENGINEERING-MISSION.md#L1334) | Required | NOT STARTED | — | — | — | — |
