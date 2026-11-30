@@ -49,13 +49,13 @@ try {
   await expect(page).toHaveURL(new RegExp(`${updates}$`));
   await page.getByRole('button', { name: 'Install update' }).click();
   await assertInstalled(page, releaseB);
-  await expect(page.getByText(/Install · Operation complete/)).toBeVisible();
+  await expect(page.getByText(/Install · Operation complete/).first()).toBeVisible();
   await page.goto('/secure-control/mail-center');
   await expect(page.getByText('Standalone synthetic draft', { exact: true })).toBeVisible();
   await page.goto(updates);
   await page.getByRole('button', { name: 'Restore previous release' }).click();
   await assertInstalled(page, releaseA);
-  await expect(page.getByText(/Rollback · Operation complete/)).toBeVisible();
+  await expect(page.getByText(/Rollback · Operation complete/).first()).toBeVisible();
   await page.goto('/secure-control/mail-center');
   await expect(page.getByText('Standalone synthetic draft', { exact: true })).toBeVisible();
   await desktop.close();

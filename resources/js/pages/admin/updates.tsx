@@ -35,9 +35,13 @@ export default function Updates({ status, checked, result, error, operation, his
   const processing = operation !== undefined && progress.has(operation);
   useEffect(() => {
     if (!processing) return;
-    const timer = window.setInterval(() => router.reload({
+    const timer = window.setInterval(() => router.get(window.location.href, {}, {
       only: ['status', 'checked', 'error', 'operation', 'history'],
-      onHttpException: () => false,
+      preserveState: true,
+      preserveScroll: true,
+      replace: true,
+      // A synchronous Inertia visit follows the location response when the asset version changes.
+      onHttpException: response => response.status === 503 ? false : undefined,
     }), 3500);
     return () => window.clearInterval(timer);
   }, [processing]);
