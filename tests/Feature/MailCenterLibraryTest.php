@@ -111,6 +111,37 @@ final class MailCenterLibraryTest extends TestCase
         $this->actingAs($other)->get($compose)->assertNotFound();
     }
 
+    public function test_standalone_rich_templates_are_sanitized_before_storage_and_composition(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.rich_templates' => true]);
+        $owner = $this->owner('rich');
+        $url = route('admin.mail-center.library.store', 'templates');
+        $data = [
+            'title' => 'Research summary',
+            'mail_subject' => 'ملخص البحث',
+            'mail_body' => '<p dir="rtl" onclick="bad()"><strong>ملخص البحث</strong><img src="https://example.test/image.gif"></p>',
+            'mail_body_format' => 'html',
+            'category' => 'research',
+            'locale' => 'ar',
+        ];
+        $this->actingAs($owner)->post($url, $data)->assertSessionHasNoErrors();
+        $template = MailLibraryItem::forOwner($owner->id, 'templates')->sole();
+        $body = '<p dir="auto"><strong>ملخص البحث</strong></p>';
+        $this->assertSame($body, $template->entry['mail_body']);
+        $this->get(route('admin.mail-center.index', ['template' => $template->id]))->assertInertia(fn (Assert $page) => $page
+            ->where('selectedTemplate.body', $body)
+            ->where('selectedTemplate.format', 'html'));
+        $this->postJson($url, ['mail_body' => '<iframe src="https://example.test"></iframe>'] + $data)
+            ->assertUnprocessable()->assertJsonValidationErrors('mail_body');
+
+        config(['mail-center.rich_templates' => false]);
+        $this->postJson($url, $data)->assertUnprocessable()->assertJsonValidationErrors('mail_body_format');
+        $this->get(route('admin.mail-center.library.index', 'templates'))->assertInertia(fn (Assert $page) => $page
+            ->where('richTemplates', false)
+            ->where('items.data.0.entry.mail_body', $body));
+    }
+
     public function test_every_template_category_has_an_editable_bilingual_starter(): void
     {
         $categories = MailLibraryItem::TEMPLATE_CATEGORIES;

@@ -1,8 +1,12 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
+import { plainTextFromRich, richTextFromPlain } from '../../../components/admin/mail-center-body-format';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
+
+const RichMailBody = lazy(() => import('../../../components/admin/mail-center-rich-body'));
+type BodyFormat = 'text' | 'markdown' | 'html';
 
 type Kind = 'contacts' | 'templates';
 type TemplateSamples = Record<'en' | 'ar', Record<string, { subject: string; body: string }>>;
@@ -16,7 +20,7 @@ type Entry = {
   consent?: string;
   mail_subject?: string;
   mail_body?: string;
-  mail_body_format?: 'text' | 'markdown';
+  mail_body_format?: BodyFormat;
   locale?: string;
   category?: string;
 };
@@ -26,6 +30,7 @@ type Props = {
   kind: Kind;
   items: { data: Item[]; prev_page_url: string | null; next_page_url: string | null };
   categoryOptions: string[];
+  richTemplates: boolean;
   samples: TemplateSamples | null;
   createUrl: string;
   draftsUrl: string;
@@ -49,7 +54,7 @@ const categories: Record<string, [string, string]> = {
   international: ['International organization', 'مؤسسات دولية'],
 };
 
-export default function MailLibrary({ kind, items, categoryOptions, samples, createUrl, draftsUrl, alternateUrl, csv }: Props) {
+export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, createUrl, draftsUrl, alternateUrl, csv }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const contacts = kind === 'contacts';
@@ -74,7 +79,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, cre
         <div className="mail-center__layout">
           <section className="mail-center__panel" aria-labelledby="mail-library-new">
             <h2 id="mail-library-new">{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
-            <LibraryForm key={kind} kind={kind} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
+            <LibraryForm key={kind} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
             {csv && <CsvTools csv={csv} t={t} />}
           </section>
           <section className="mail-center__panel">
@@ -84,7 +89,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, cre
             {results.map(item => <details key={item.id}>
               <summary>{item.entry.title}{item.entry.mail_contact_email && <> · <bdi>{item.entry.mail_contact_email}</bdi></>}</summary>
               {item.composeUrl && <Link href={item.composeUrl} className="mail-center__button">{t('Compose with this template', 'اكتب رسالة بهذا القالب')}</Link>}
-              <LibraryForm kind={kind} categoriesList={categoryOptions} url={item.url} entry={item.entry} t={t} />
+              <LibraryForm kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} url={item.url} entry={item.entry} t={t} />
             </details>)}
             {(items.prev_page_url || items.next_page_url) && <nav className="mail-center__actions" aria-label={t('Library pages', 'صفحات المكتبة')}>
               {items.prev_page_url && <Link className="mail-center__button" href={items.prev_page_url}>{t('Previous', 'السابق')}</Link>}
@@ -97,8 +102,8 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, cre
   );
 }
 
-function LibraryForm({ kind, categoriesList, url, entry, samples, defaultLocale = 'en', t }: {
-  kind: Kind; categoriesList: string[]; url: string; entry?: Entry; samples?: TemplateSamples | null; defaultLocale?: 'en' | 'ar'; t: Translate;
+function LibraryForm({ kind, categoriesList, url, entry, samples, richTemplates, defaultLocale = 'en', t }: {
+  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; samples?: TemplateSamples | null; defaultLocale?: 'en' | 'ar'; t: Translate;
 }) {
   const contacts = kind === 'contacts';
   const form = useForm({
@@ -116,6 +121,15 @@ function LibraryForm({ kind, categoriesList, url, entry, samples, defaultLocale 
     category: entry?.category ?? 'business',
   });
   const removal = useForm({});
+  const bodyId = useId();
+  const changeFormat = (format: BodyFormat) => {
+    const previous = form.data.mail_body_format;
+    if (form.data.mail_body && (previous === 'html' || (previous === 'markdown' && format === 'html'))
+      && !window.confirm(t('Change formats and keep the message as plain text?', 'هل تريد تغيير التنسيق والاحتفاظ بمحتوى الرسالة كنص عادي؟'))) return;
+
+    const body = previous === 'html' ? plainTextFromRich(form.data.mail_body) : form.data.mail_body;
+    form.setData(data => ({ ...data, mail_body_format: format, mail_body: format === 'html' ? richTextFromPlain(body) : body }));
+  };
   const sample = samples?.[form.data.locale === 'ar' ? 'ar' : 'en'][form.data.category];
 
   return (
@@ -153,12 +167,18 @@ function LibraryForm({ kind, categoriesList, url, entry, samples, defaultLocale 
         }}>{t('Start from a sample', 'ابدأ من نموذج')}</button>}
         <label>{t('Subject', 'الموضوع')}<input required maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} /></label>
         <label>{t('Template format', 'تنسيق القالب')}
-          <select value={form.data.mail_body_format} onChange={event => form.setData('mail_body_format', event.target.value === 'markdown' ? 'markdown' : 'text')}>
+          <select value={form.data.mail_body_format} onChange={event => changeFormat(event.target.value as BodyFormat)}>
             <option value="text">{t('Plain text', 'نص عادي')}</option>
             <option value="markdown">{t('Formatted email (Markdown)', 'بريد منسّق (Markdown)')}</option>
+            {(richTemplates || entry?.mail_body_format === 'html') && <option value="html">{t('Rich text', 'نص غني')}</option>}
           </select>
         </label>
-        <label>{t('Message', 'الرسالة')}<textarea required dir="auto" maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} /></label>
+        {form.data.mail_body_format === 'html' ? <>
+          <span id={`${bodyId}-label`}>{t('Message', 'الرسالة')}</span>
+          <Suspense fallback={<p role="status">{t('Loading editor…', 'جارٍ تحميل المحرر…')}</p>}>
+            <RichMailBody id={bodyId} value={form.data.mail_body} onChange={value => form.setData('mail_body', value)} t={t} />
+          </Suspense>
+        </> : <label>{t('Message', 'الرسالة')}<textarea required dir="auto" maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} /></label>}
       </>}
       {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">{Object.values(form.errors).map((error, i) => <li key={i}>{error}</li>)}</ul>}
       <div className="mail-center__actions">
