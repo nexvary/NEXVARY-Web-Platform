@@ -64,6 +64,9 @@ final class InboxController
         }
 
         DB::transaction(function () use ($mailbox, $messages): void {
+            if (! MailAccount::query()->whereKey($mailbox->id)->where('enabled', true)->lockForUpdate()->first()) {
+                return;
+            }
             foreach ($messages as $message) {
                 MailMessage::query()->updateOrCreate([
                     'mail_account_id' => $mailbox->id,

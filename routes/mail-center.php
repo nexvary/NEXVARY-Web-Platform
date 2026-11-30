@@ -53,6 +53,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
             Route::patch('/accounts/{account}/enabled', [AccountSettingsController::class, 'enabled'])
                 ->whereNumber('account')->name('accounts.enabled');
+            Route::delete('/accounts/{account}', [AccountSettingsController::class, 'destroy'])
+                ->whereNumber('account')->middleware('password.confirm')->name('accounts.destroy');
             Route::post('/accounts/{account}/default', [AccountSettingsController::class, 'default'])
                 ->whereNumber('account')->name('accounts.default');
             Route::post('/accounts/custom', [CustomAccountController::class, 'store'])

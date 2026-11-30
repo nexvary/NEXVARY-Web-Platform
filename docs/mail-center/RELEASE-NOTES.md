@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Owner-only, encrypted drafts with separate To, CC and BCC fields with Arabic and English controls.
-- Account defaults and per-account enable or disable controls.
+- Account defaults, enable and disable controls, and password-confirmed disconnect with Google grant revocation.
 - Gmail and Microsoft linking, access refresh, and recent inbox summary imports.
 - Plain-text inbound message reading and provider header viewing, with remote content left unloaded.
 - Independent sender identities from linked accounts and a plain-text privacy preview.

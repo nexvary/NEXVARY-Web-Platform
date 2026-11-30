@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Delivery\DeliveryState;
+use App\MailCenter\Providers\AccountRevoker;
 use App\Models\MailAccount;
+use App\Models\MailDelivery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class AccountSettingsController
 {
@@ -41,5 +45,25 @@ final class AccountSettingsController
         });
 
         return to_route('admin.mail-center.accounts.index', status: 303);
+    }
+
+    public function destroy(Request $request, AccountRevoker $revoker, int $account): RedirectResponse
+    {
+        $owner = $request->user()->getAuthIdentifier();
+        [$provider, $credentials] = DB::transaction(function () use ($owner, $account): array {
+            $mailbox = MailAccount::query()->where('user_id', $owner)->lockForUpdate()->findOrFail($account);
+            if ($mailbox->enabled || MailDelivery::query()->where('mail_account_id', $account)->where('state', DeliveryState::Sending->value)->exists()) {
+                throw ValidationException::withMessages(['disconnect' => __('mail_center.disconnect_pending')]);
+            }
+
+            $provider = $mailbox->provider;
+            $credentials = $mailbox->credentials;
+            $mailbox->delete();
+
+            return [$provider, $credentials];
+        });
+
+        return to_route('admin.mail-center.accounts.index', status: 303)
+            ->with('mail.account.result', $revoker->revoke($provider, $credentials));
     }
 }

@@ -6,9 +6,9 @@ import './mail-center.css';
 type Provider = { id: string; name: string; connectUrl: string | null };
 type Account = {
   id: number; provider: string; address: string; accessExpired: boolean; custom: boolean;
-  enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string;
+  enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string; disconnectUrl: string;
 };
-type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | null; draftsUrl: string; customUrl: string };
+type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | null; draftsUrl: string; customUrl: string };
 
 export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, customUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
@@ -26,6 +26,10 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
           <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
         </header>
         {result === 'linked' && <p role="status">{t('The mail account was connected.', 'تم ربط حساب البريد.')}</p>}
+        {result === 'disconnected' && <p role="status">{t('The account and its local mailbox data were removed.', 'أُزيل الحساب وبيانات صندوقه المحلية.')}</p>}
+        {result === 'revoked' && <p role="status">{t('The account was removed and Google confirmed revocation.', 'أُزيل الحساب وأكّد Google إلغاء التفويض.')}</p>}
+        {result === 'revoke_unverified' && <p role="alert">{t('Local data was removed. Check the app grant in your Google Account.', 'أُزيلت البيانات المحلية. تحقق من تفويض التطبيق في حساب Google.')}</p>}
+        {result === 'microsoft_manual_revoke' && <p role="status">{t('Local data was removed. Remove the application grant in your Microsoft account or organization portal.', 'أُزيلت البيانات المحلية. ألغِ تفويض التطبيق من حساب Microsoft أو بوابة المؤسسة.')}</p>}
         {result === 'failed' && <p className="mail-center__errors" role="alert">{t('The account could not be connected. Start a new connection and try again.', 'تعذر ربط الحساب. ابدأ عملية ربط جديدة وحاول مرة أخرى.')}</p>}
         <div className="mail-center__layout">
           <section className="mail-center__panel">
@@ -94,7 +98,8 @@ function CustomAccountForm({ url, t }: { url: string; t: (en: string, ar: string
 function AccountActions({ account, t }: { account: Account; t: (en: string, ar: string) => string }) {
   const state = useForm({ enabled: account.enabled });
   const preferred = useForm({});
-  const pending = state.processing || preferred.processing;
+  const removal = useForm({ disconnect: "" });
+  const pending = state.processing || preferred.processing || removal.processing;
   return (
     <div className="mail-center__actions">
       <button type="button" aria-label={t(account.enabled ? 'Disable account' : 'Enable account', account.enabled ? 'تعطيل الحساب' : 'تفعيل الحساب') + ' ' + account.address}
@@ -106,6 +111,13 @@ function AccountActions({ account, t }: { account: Account; t: (en: string, ar: 
         <button type="button" className="mail-center__button" disabled={pending} onClick={() => preferred.post(account.defaultUrl, { preserveScroll: true })}>
           {t('Make default', 'تعيين كافتراضي')}
         </button>}
+      {!account.enabled && <button type="button" className="mail-center__button mail-center__button--danger" disabled={pending} onClick={() => {
+        if (window.confirm(t('Remove this account, its cached messages and queued deliveries?', 'هل تريد إزالة الحساب ورسائله المخزنة وعمليات الإرسال المنتظرة؟'))) {
+          removal.transform(() => ({}));
+          removal.delete(account.disconnectUrl, { preserveScroll: true });
+        }
+      }}>{t('Disconnect account', 'قطع اتصال الحساب')}</button>}
+      {removal.errors.disconnect && <p role="alert" className="mail-center__errors">{removal.errors.disconnect}</p>}
     </div>
   );
 }

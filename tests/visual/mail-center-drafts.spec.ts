@@ -110,3 +110,26 @@ test('owner navigates linked Mail Center sections in the isolated QA console', a
   await expect(page.getByRole('heading', { name: 'Templates', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
 });
+
+test('owner reconfirms their password before disconnecting an isolated mailbox', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_TESTS !== '1', 'Disposable admin fixture required');
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-disconnect-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center/accounts?lang=en');
+  await page.getByRole('button', { name: /Disable account/ }).click();
+  await expect(page.getByRole('button', { name: 'Disconnect account' })).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Disconnect account' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirm your password' })).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Continue securely' }).click();
+  await page.waitForURL(url => !url.pathname.endsWith('confirm-password'));
+  await page.goto('/secure-control/mail-center/accounts?lang=en');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Disconnect account' }).click();
+  await expect(page.getByRole('alert')).toContainText('Local data was removed.');
+  await expect(page.getByText('No accounts connected.')).toBeVisible();
+});

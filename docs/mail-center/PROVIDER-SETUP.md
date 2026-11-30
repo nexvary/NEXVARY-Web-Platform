@@ -17,3 +17,10 @@ Mocked HTTP tests cover authorization and local account storage. The Inbox can i
 Use the account's email address as the username. Enter the SMTP hostname and either port 465 (TLS) or 587 (required STARTTLS), and the IMAP hostname (TLS port 993). The account requires the provider's supported app password or mailbox credential for each protocol.
 
 The connection check pins a globally routable DNS address and verifies the TLS certificate against the supplied hostname. Both logins must pass before storage. At this milestone these accounts verify credentials and remain separate from the currently supported Gmail/Graph sending and inbox synchronization.
+
+
+## Disconnecting OAuth accounts
+
+For Google, a successful revocation response is shown after the local account is removed. If provider revocation is unconfirmed, the owner can review the application's grant directly in their Google account. [Google account connections](https://myaccount.google.com/connections)
+
+For Outlook and Microsoft 365, disconnect removes only the application data and credentials. Use the Microsoft consent portal or the organization’s application administrator for the provider-side grant. [Microsoft work or school applications](https://myapplications.microsoft.com/) · [Microsoft personal account consent](https://account.live.com/consent/Manage)

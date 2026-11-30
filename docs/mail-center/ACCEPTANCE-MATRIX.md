@@ -32,6 +32,8 @@ Account settings tests cover owner-scoped enable/disable, selection of one defau
 
 The theme checkpoint uses thirteen verified, locally licensed Fluent color SVGs and a persistent appearance control across the module. Browser coverage includes axe checks for the RTL editor in light and dark mode. External product logos remain pending.
 
+Disconnect now requires both a disabled account and a recent owner password confirmation. Local credentials and cached messages are removed, Google revocation is attempted when a token is present, and Microsoft consent removal stays with the signed-in provider user.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -217,8 +219,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-08-11 | تجديد رموز الوصول. [§](ENGINEERING-MISSION.md#L226) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-08-12 | تفعيل الحساب. [§](ENGINEERING-MISSION.md#L227) | Required | VERIFIED | [Account settings](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) | [Settings test](../../tests/Feature/MailCenterAccountSettingsTest.php) | Owner scope, active preference, and disable behavior passed in the isolated app | Account revocation and provider-side removal remain distinct criteria. |
 | MC-08-13 | تعطيل الحساب. [§](ENGINEERING-MISSION.md#L228) | Required | VERIFIED | [Account settings](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) | [Settings test](../../tests/Feature/MailCenterAccountSettingsTest.php) | Owner scope, active preference, and disable behavior passed in the isolated app | Account revocation and provider-side removal remain distinct criteria. |
-| MC-08-14 | حذف الحساب. [§](ENGINEERING-MISSION.md#L229) | Required | NOT STARTED | — | — | — | — |
-| MC-08-15 | إلغاء التفويض. [§](ENGINEERING-MISSION.md#L230) | Required | NOT STARTED | — | — | — | — |
+| MC-08-14 | حذف الحساب. [§](ENGINEERING-MISSION.md#L229) | Required | IN PROGRESS | [Disconnect](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) and [Google revocation](../../app/MailCenter/Providers/AccountRevoker.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php) | Ownership, confirmation, safe local removal and mocked Google revoke tested | Live Google revoke and provider-side Microsoft consent removal still need verification. |
+| MC-08-15 | إلغاء التفويض. [§](ENGINEERING-MISSION.md#L230) | Required | IN PROGRESS | [Disconnect](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) and [Google revocation](../../app/MailCenter/Providers/AccountRevoker.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php) | Ownership, confirmation, safe local removal and mocked Google revoke tested | Live Google revoke and provider-side Microsoft consent removal still need verification. |
 | MC-08-16 | مراقبة حدود الإرسال. [§](ENGINEERING-MISSION.md#L231) | Required | NOT STARTED | — | — | — | — |
 | MC-08-17 | مراقبة أخطاء المزامنة. [§](ENGINEERING-MISSION.md#L232) | Required | NOT STARTED | — | — | — | — |
 | MC-08-18 | عرض آخر وقت للمزامنة. [§](ENGINEERING-MISSION.md#L233) | Required | NOT STARTED | — | — | — | — |
@@ -739,8 +741,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-27-01 | Encrypted Backups. [§](ENGINEERING-MISSION.md#L886) | Required | NOT STARTED | — | — | — | — |
 | MC-27-02 | Data Export. [§](ENGINEERING-MISSION.md#L887) | Required | NOT STARTED | — | — | — | — |
 | MC-27-03 | Configurable Retention Policies. [§](ENGINEERING-MISSION.md#L888) | Required | NOT STARTED | — | — | — | — |
-| MC-27-04 | Secure Account Disconnect. [§](ENGINEERING-MISSION.md#L889) | Required | NOT STARTED | — | — | — | — |
-| MC-27-05 | OAuth Token Revocation. [§](ENGINEERING-MISSION.md#L890) | Required | NOT STARTED | — | — | — | — |
+| MC-27-04 | Secure Account Disconnect. [§](ENGINEERING-MISSION.md#L889) | Required | IN PROGRESS | [Disconnect](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) and [Google revocation](../../app/MailCenter/Providers/AccountRevoker.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php) | Ownership, confirmation, safe local removal and mocked Google revoke tested | Live Google revoke and provider-side Microsoft consent removal still need verification. |
+| MC-27-05 | OAuth Token Revocation. [§](ENGINEERING-MISSION.md#L890) | Required | IN PROGRESS | [Disconnect](../../app/Http/Controllers/MailCenter/AccountSettingsController.php) and [Google revocation](../../app/MailCenter/Providers/AccountRevoker.php) | [Disconnect tests](../../tests/Feature/MailCenterDisconnectTest.php) | Ownership, confirmation, safe local removal and mocked Google revoke tested | Live Google revoke and provider-side Microsoft consent removal still need verification. |
 | MC-27-06 | Message Deletion. [§](ENGINEERING-MISSION.md#L891) | Required | NOT STARTED | — | — | — | — |
 | MC-27-07 | Attachment Cleanup. [§](ENGINEERING-MISSION.md#L892) | Required | NOT STARTED | — | — | — | — |
 | MC-27-08 | Disaster Recovery Documentation. [§](ENGINEERING-MISSION.md#L893) | Required | NOT STARTED | — | — | — | — |

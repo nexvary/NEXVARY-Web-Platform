@@ -5,3 +5,6 @@ A sender identity selects its From address from mailboxes linked by the same own
 The privacy preview uses the saved draft and the selected identity. It displays the From, Reply-To, recipients, subject, signature, detected links and warnings for explicit NEXVARY references or likely credential assignments. It never loads URLs from the draft. The current preview covers plain text, and cannot confirm absence of all personal data. Provider transport headers and delivery are outside the current preview; raw delivered headers need a received or sent message.
 
 Mail Center pages use the existing owner-only middleware and a no-referrer policy. Private fields use application-key encryption at rest. Mail Center does not store plaintext provider credentials in browser responses and does not connect to third-party AI or load external images.
+
+
+Disable an account before disconnecting it. The owner confirms removal and enters their current password. Local credentials, cached inbox rows, linked sender identities and queued delivery records are removed. Google grant revocation is requested when a token is available. The application reports unconfirmed revocation and leaves the provider account unchanged when permission removal must be completed in the provider portal.

@@ -35,6 +35,7 @@ final class AccountController
                 'enabled' => $account->enabled,
                 'isDefault' => $account->getKey() === $default,
                 'enabledUrl' => route('admin.mail-center.accounts.enabled', $account, absolute: false),
+                'disconnectUrl' => route('admin.mail-center.accounts.destroy', $account, absolute: false),
                 'defaultUrl' => route('admin.mail-center.accounts.default', $account, absolute: false),
                 'custom' => $account->provider === 'custom',
                 'address' => $account->address,

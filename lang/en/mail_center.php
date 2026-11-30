@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'disconnect_pending' => 'Disable the account and let any in-progress delivery finish before disconnecting.',
     'recipient_groups' => 'Use at most 50 distinct addresses across To, CC and BCC.',
     'invalid_contacts_csv' => 'Use the exported seven-column CSV layout and include at most 500 valid contacts.',
     'duplicate_contact' => 'A contact with this address already exists.',
