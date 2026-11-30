@@ -14,6 +14,8 @@ The draft routes live under the configured administration prefix. A controller v
 
 ## Provider boundary
 
+Google and Microsoft account linking uses provider-specific adapters with fixed endpoints, session-bound state and PKCE. The owner confirms their password before beginning authorization. The session lock bounds callback reuse. Credentials and addresses use encrypted casts, and the account view loads only mailbox summaries. See [provider setup](PROVIDER-SETUP.md).
+
 Provider adapters should expose their actual capabilities. Account credentials stay on the server in encrypted storage, and provider operations receive an authenticated account context. External endpoints and scopes are provider-specific. Outbound message dispatch, credential changes, synchronization and webhook ingestion require separate transaction and audit boundaries. The browser submits application IDs and never receives provider credentials.
 
 The [acceptance matrix](ACCEPTANCE-MATRIX.md) tracks remaining implementation and evidence.

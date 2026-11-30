@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\MailCenter\AccountController;
 use App\Http\Controllers\MailCenter\DraftController;
 use Illuminate\Support\Facades\Route;
 use Inertia\EncryptHistoryMiddleware;
@@ -11,6 +12,11 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
     ->middleware(['auth', 'verified', 'admin', 'can:manage-mail-center', 'throttle:admin', 'audit.admin', EncryptHistoryMiddleware::class])
     ->group(function (): void {
         Route::get('/', [DraftController::class, 'index'])->name('index');
+        Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
+        Route::post('/accounts/{provider}/connect', [AccountController::class, 'connect'])
+            ->block(20)->middleware('password.confirm')->name('accounts.connect');
+        Route::get('/accounts/{provider}/callback', [AccountController::class, 'callback'])
+            ->block(60)->name('accounts.callback');
         Route::post('/drafts', [DraftController::class, 'store'])->name('drafts.store');
         Route::get('/drafts/{draft}', [DraftController::class, 'edit'])->whereNumber('draft')->name('drafts.edit');
         Route::put('/drafts/{draft}', [DraftController::class, 'update'])->whereNumber('draft')->name('drafts.update');

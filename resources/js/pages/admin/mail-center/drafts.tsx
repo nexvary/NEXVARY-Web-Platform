@@ -9,6 +9,7 @@ type Props = {
   draft: Draft | null;
   drafts: { data: Summary[]; prev_page_url: string | null; next_page_url: string | null };
   indexUrl: string;
+  accountsUrl: string;
   saveUrl: string;
 };
 type Translate = (en: string, ar: string) => string;
@@ -17,7 +18,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, drafts, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, drafts, accountsUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -31,6 +32,7 @@ export default function MailCenterDrafts({ draft, drafts, indexUrl, saveUrl }: P
       <div className="mail-center__surface">
         <header className="mail-center__header">
           <h1><MailIcon name="mail" />{title}</h1>
+          <Link className="mail-center__button" href={accountsUrl}>{t('Mail accounts', 'حسابات البريد')}</Link>
           <label>
             {t('Appearance', 'المظهر')}
             <select value={theme} onChange={event => {

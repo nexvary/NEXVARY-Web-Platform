@@ -12,6 +12,10 @@ test('owner can edit and delete a draft in the bilingual Mail Center', async ({ 
   await page.goto('/secure-control/mail-center?lang=en');
   const firstResponse = await page.request.get('/secure-control/mail-center');
   expect(firstResponse.headers()['cache-control']).toContain('no-store');
+  await page.getByRole('link', { name: 'Mail accounts', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Mail accounts' })).toBeVisible();
+  await expect(page.getByText('Provider setup required')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Drafts', exact: true }).click();
   await page.getByLabel('Recipients').fill('recipient@example.test');
   await page.getByLabel('Subject').fill(subject);
   await page.getByLabel('Message').fill('Draft in English');

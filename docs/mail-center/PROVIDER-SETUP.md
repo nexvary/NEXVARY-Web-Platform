@@ -1,0 +1,12 @@
+# Mail provider setup
+
+The owner authorizes each mailbox from **Mail Center → Mail accounts**. Configure OAuth app credentials in the hosting environment outside the document root. The application uses encrypted account fields and presents only the mailbox address and token expiry status. OAuth callbacks require HTTPS outside local and test environments.
+
+| Provider | App setup | Redirect suffix | Environment variable names |
+| --- | --- | --- | --- |
+| Gmail and Google Workspace | Create a web OAuth client and enable Gmail API. Configure and verify the consent screen for the intended audience. The restricted Gmail scope may require Google review. | `/secure-control/mail-center/accounts/google/callback` | `NEXVARY_MAIL_GOOGLE_CLIENT_ID`, `NEXVARY_MAIL_GOOGLE_CLIENT_SECRET` |
+| Outlook and Microsoft 365 | Use an Entra web application, with supported account types matching the target tenant and personal-account use. Configure delegated permissions for Microsoft Graph. | `/secure-control/mail-center/accounts/microsoft/callback` | `NEXVARY_MAIL_MICROSOFT_CLIENT_ID`, `NEXVARY_MAIL_MICROSOFT_CLIENT_SECRET` |
+
+Prefix the callback with the configured HTTPS application origin and use the exact owner-console prefix when it differs from `secure-control`. The OAuth request uses an authorization code, S256 PKCE, an expiring per-provider state and a recent owner password confirmation. Google requests Gmail modify access and a verified mailbox identity; Microsoft requests delegated mail read/write and send access with offline access, and resolves the mailbox on Graph.
+
+Mocked HTTP tests cover authorization and local account storage. Live OAuth registries, tenant consent, provider verification, refresh, sending, receiving, disconnect and rate-limit handling still require separate work or verification. No external message is sent by the account linking flow.

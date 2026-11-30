@@ -46,6 +46,10 @@ final class SecurityHeaders
         $authPrefix = trim((string) config('fortify.prefix', 'secure-access'), '/');
         $isPrivateSurface = $request->is($adminPrefix, $adminPrefix.'/*', $authPrefix, $authPrefix.'/*');
 
+        if ($request->routeIs('admin.mail-center.*')) {
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+        }
+
         if ($isPrivateSurface) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
             $response->headers->set('Cache-Control', 'no-store, private, max-age=0');

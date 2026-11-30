@@ -15,6 +15,13 @@ final class MailCenterDraftTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+    }
+
     public function test_owner_can_save_edit_and_delete_an_encrypted_draft(): void
     {
         $owner = $this->user('owner');

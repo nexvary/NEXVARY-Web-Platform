@@ -4,6 +4,8 @@ Each criterion links to its origin in the approved engineering mission. Individu
 
 Draft checks passed on PHP 8.4 and SQLite (93 Laravel tests), and the bilingual draft flow passed in desktop and Android Chromium. TypeScript, ESLint, and the Vite build also passed.
 
+In the next milestone, 96 Laravel tests passed with frontend assets absent. Google and Microsoft account-link HTTP calls were mocked.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -163,8 +165,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-07-11 | Brevo. [§](ENGINEERING-MISSION.md#L191) | Required | NOT STARTED | — | — | — | — |
 | MC-07-12 | Postmark. [§](ENGINEERING-MISSION.md#L192) | Required | NOT STARTED | — | — | — | — |
 | MC-07-13 | Resend. [§](ENGINEERING-MISSION.md#L193) | Required | NOT STARTED | — | — | — | — |
-| MC-07-14 | Gmail API. [§](ENGINEERING-MISSION.md#L197) | Required | NOT STARTED | — | — | — | — |
-| MC-07-15 | Microsoft Graph API. [§](ENGINEERING-MISSION.md#L198) | Required | NOT STARTED | — | — | — | — |
+| MC-07-14 | Gmail API. [§](ENGINEERING-MISSION.md#L197) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
+| MC-07-15 | Microsoft Graph API. [§](ENGINEERING-MISSION.md#L198) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-07-16 | SMTP. [§](ENGINEERING-MISSION.md#L199) | Required | NOT STARTED | — | — | — | — |
 | MC-07-17 | IMAP. [§](ENGINEERING-MISSION.md#L200) | Required | NOT STARTED | — | — | — | — |
 | MC-07-18 | ثم استكمل بقية التكاملات وفق المعمارية الموحدة. [§](ENGINEERING-MISSION.md#L202) | Required | NOT STARTED | — | — | — | — |
@@ -176,16 +178,16 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MC-08-01 | إضافة حساب بريد إلكتروني. [§](ENGINEERING-MISSION.md#L216) | Required | NOT STARTED | — | — | — | — |
-| MC-08-02 | ربط الحساب باستخدام OAuth 2.0 عند توفره. [§](ENGINEERING-MISSION.md#L217) | Required | NOT STARTED | — | — | — | — |
+| MC-08-01 | إضافة حساب بريد إلكتروني. [§](ENGINEERING-MISSION.md#L216) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
+| MC-08-02 | ربط الحساب باستخدام OAuth 2.0 عند توفره. [§](ENGINEERING-MISSION.md#L217) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-08-03 | إضافة حسابات SMTP وIMAP. [§](ENGINEERING-MISSION.md#L218) | Required | NOT STARTED | — | — | — | — |
-| MC-08-04 | ربط أكثر من حساب. [§](ENGINEERING-MISSION.md#L219) | Required | NOT STARTED | — | — | — | — |
+| MC-08-04 | ربط أكثر من حساب. [§](ENGINEERING-MISSION.md#L219) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-08-05 | تحديد الحساب الافتراضي. [§](ENGINEERING-MISSION.md#L220) | Required | NOT STARTED | — | — | — | — |
 | MC-08-06 | اختبار الاتصال. [§](ENGINEERING-MISSION.md#L221) | Required | NOT STARTED | — | — | — | — |
 | MC-08-07 | اختبار إعدادات الإرسال والاستقبال. [§](ENGINEERING-MISSION.md#L222) | Required | NOT STARTED | — | — | — | — |
 | MC-08-08 | عرض حالة الحساب. [§](ENGINEERING-MISSION.md#L223) | Required | NOT STARTED | — | — | — | — |
 | MC-08-09 | عرض حالة المصادقة. [§](ENGINEERING-MISSION.md#L224) | Required | NOT STARTED | — | — | — | — |
-| MC-08-10 | إعادة المصادقة. [§](ENGINEERING-MISSION.md#L225) | Required | NOT STARTED | — | — | — | — |
+| MC-08-10 | إعادة المصادقة. [§](ENGINEERING-MISSION.md#L225) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-08-11 | تجديد رموز الوصول. [§](ENGINEERING-MISSION.md#L226) | Required | NOT STARTED | — | — | — | — |
 | MC-08-12 | تفعيل الحساب. [§](ENGINEERING-MISSION.md#L227) | Required | NOT STARTED | — | — | — | — |
 | MC-08-13 | تعطيل الحساب. [§](ENGINEERING-MISSION.md#L228) | Required | NOT STARTED | — | — | — | — |
@@ -194,7 +196,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-08-16 | مراقبة حدود الإرسال. [§](ENGINEERING-MISSION.md#L231) | Required | NOT STARTED | — | — | — | — |
 | MC-08-17 | مراقبة أخطاء المزامنة. [§](ENGINEERING-MISSION.md#L232) | Required | NOT STARTED | — | — | — | — |
 | MC-08-18 | عرض آخر وقت للمزامنة. [§](ENGINEERING-MISSION.md#L233) | Required | NOT STARTED | — | — | — | — |
-| MC-08-19 | يجب تشفير كلمات المرور وAccess Tokens وRefresh Tokens وأسرار الخدمات. [§](ENGINEERING-MISSION.md#L235) | Required | NOT STARTED | — | — | — | — |
+| MC-08-19 | يجب تشفير كلمات المرور وAccess Tokens وRefresh Tokens وأسرار الخدمات. [§](ENGINEERING-MISSION.md#L235) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-08-20 | لا تعرض الأسرار داخل واجهة المستخدم أو سجلات النظام. [§](ENGINEERING-MISSION.md#L237) | Required | NOT STARTED | — | — | — | — |
 
 ## 09. إدارة هويات المرسلين المستقلة
@@ -644,7 +646,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-25-01 | Owner-Only Access. [§](ENGINEERING-MISSION.md#L803) | Required | IN PROGRESS | [Draft routes](../../routes/mail-center.php) and [controller](../../app/Http/Controllers/MailCenter/DraftController.php) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Draft route, request and session tests passed | Expand across each Mail Center module |
 | MC-25-02 | Role-Based Access Control. [§](ENGINEERING-MISSION.md#L804) | Required | IN PROGRESS | [Draft routes](../../routes/mail-center.php) and [controller](../../app/Http/Controllers/MailCenter/DraftController.php) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Draft route, request and session tests passed | Expand across each Mail Center module |
 | MC-25-03 | Least Privilege. [§](ENGINEERING-MISSION.md#L805) | Required | NOT STARTED | — | — | — | — |
-| MC-25-04 | OAuth Token Encryption. [§](ENGINEERING-MISSION.md#L806) | Required | NOT STARTED | — | — | — | — |
+| MC-25-04 | OAuth Token Encryption. [§](ENGINEERING-MISSION.md#L806) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-25-05 | Secure Secrets Management. [§](ENGINEERING-MISSION.md#L807) | Required | NOT STARTED | — | — | — | — |
 | MC-25-06 | CSRF Protection. [§](ENGINEERING-MISSION.md#L808) | Required | NOT STARTED | — | — | — | — |
 | MC-25-07 | XSS Protection. [§](ENGINEERING-MISSION.md#L809) | Required | NOT STARTED | — | — | — | — |
@@ -750,7 +752,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-29-03 | End-to-End Tests. [§](ENGINEERING-MISSION.md#L933) | Required | NOT STARTED | — | — | — | — |
 | MC-29-04 | Authentication Tests. [§](ENGINEERING-MISSION.md#L934) | Required | NOT STARTED | — | — | — | — |
 | MC-29-05 | Authorization Tests. [§](ENGINEERING-MISSION.md#L935) | Required | NOT STARTED | — | — | — | — |
-| MC-29-06 | OAuth Tests. [§](ENGINEERING-MISSION.md#L936) | Required | NOT STARTED | — | — | — | — |
+| MC-29-06 | OAuth Tests. [§](ENGINEERING-MISSION.md#L936) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-29-07 | SMTP Tests. [§](ENGINEERING-MISSION.md#L937) | Required | NOT STARTED | — | — | — | — |
 | MC-29-08 | IMAP Tests. [§](ENGINEERING-MISSION.md#L938) | Required | NOT STARTED | — | — | — | — |
 | MC-29-09 | Provider API Tests. [§](ENGINEERING-MISSION.md#L939) | Required | NOT STARTED | — | — | — | — |
@@ -972,9 +974,9 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-38-01 | Phase 01 — Repository Audit. [§](ENGINEERING-MISSION.md#L1225) | Required | VERIFIED | [Baseline review](ARCHITECTURE.md#verified-baseline) | — | Repository and release configuration inspected | Review runtime details before publication |
 | MC-38-02 | Phase 02 — Engineering Architecture. [§](ENGINEERING-MISSION.md#L1227) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
 | MC-38-03 | Phase 03 — Database & Infrastructure. [§](ENGINEERING-MISSION.md#L1229) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
-| MC-38-04 | Phase 04 — Provider Abstraction. [§](ENGINEERING-MISSION.md#L1231) | Required | NOT STARTED | — | — | — | — |
-| MC-38-05 | Phase 05 — Gmail Integration. [§](ENGINEERING-MISSION.md#L1233) | Required | NOT STARTED | — | — | — | — |
-| MC-38-06 | Phase 06 — Microsoft Integration. [§](ENGINEERING-MISSION.md#L1235) | Required | NOT STARTED | — | — | — | — |
+| MC-38-04 | Phase 04 — Provider Abstraction. [§](ENGINEERING-MISSION.md#L1231) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
+| MC-38-05 | Phase 05 — Gmail Integration. [§](ENGINEERING-MISSION.md#L1233) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
+| MC-38-06 | Phase 06 — Microsoft Integration. [§](ENGINEERING-MISSION.md#L1235) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-38-07 | Phase 07 — SMTP & IMAP. [§](ENGINEERING-MISSION.md#L1237) | Required | NOT STARTED | — | — | — | — |
 | MC-38-08 | Phase 08 — Sender Identity Management. [§](ENGINEERING-MISSION.md#L1239) | Required | NOT STARTED | — | — | — | — |
 | MC-38-09 | Phase 09 — Privacy & Header Verification. [§](ENGINEERING-MISSION.md#L1241) | Required | NOT STARTED | — | — | — | — |
