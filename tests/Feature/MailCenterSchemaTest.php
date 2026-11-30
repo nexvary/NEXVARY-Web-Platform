@@ -19,6 +19,7 @@ final class MailCenterSchemaTest extends TestCase
     public function test_upgraded_owner_must_explicitly_activate_the_additive_schema(): void
     {
         $this->withoutVite();
+        Schema::dropIfExists('mail_messages');
         Schema::dropIfExists('mail_identities');
         Schema::dropIfExists('mail_accounts');
         Schema::dropIfExists('mail_drafts');
@@ -26,6 +27,7 @@ final class MailCenterSchemaTest extends TestCase
             '2026_11_30_100000_create_mail_drafts_table',
             '2026_11_30_100100_create_mail_accounts_table',
             '2026_11_30_100200_create_mail_identities_table',
+            '2026_11_30_100300_create_mail_messages_table',
         ])->delete();
 
         $owner = $this->user('owner');
@@ -48,7 +50,7 @@ final class MailCenterSchemaTest extends TestCase
             ->post($activate)->assertRedirect($mailCenter);
         $this->assertTrue(MailSchema::ready());
         $activated = DB::table('migrations')->pluck('migration')->all();
-        $this->assertCount(count($migrationsBefore) + 3, $activated);
+        $this->assertCount(count($migrationsBefore) + 4, $activated);
         $this->assertSame([], array_diff($migrationsBefore, $activated));
         $this->assertModelExists($owner);
         $this->assertModelExists($admin);

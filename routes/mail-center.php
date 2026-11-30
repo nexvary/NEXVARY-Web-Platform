@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\MailCenter\AccountController;
 use App\Http\Controllers\MailCenter\DraftController;
 use App\Http\Controllers\MailCenter\IdentityController;
+use App\Http\Controllers\MailCenter\InboxController;
 use App\Http\Controllers\MailCenter\PrivacyController;
 use App\Http\Controllers\MailCenter\SchemaController;
 use App\Http\Middleware\RequireMailSchema;
@@ -21,6 +22,9 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
 
         Route::middleware(RequireMailSchema::class)->group(function (): void {
             Route::get('/', [DraftController::class, 'index'])->name('index');
+            Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+            Route::post('/inbox/{account}/sync', [InboxController::class, 'sync'])->whereNumber('account')
+                ->block(50)->middleware('throttle:5,1')->name('inbox.sync');
             Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');
             Route::post('/accounts/{provider}/connect', [AccountController::class, 'connect'])
                 ->block(20)->middleware('password.confirm')->name('accounts.connect');

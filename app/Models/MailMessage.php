@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+final class MailMessage extends Model
+{
+    protected $fillable = [
+        'mail_account_id', 'remote_id_hash', 'sender', 'subject', 'snippet', 'received_at', 'unread',
+    ];
+
+    protected $hidden = ['remote_id_hash'];
+
+    protected function casts(): array
+    {
+        return [
+            'sender' => 'encrypted',
+            'subject' => 'encrypted',
+            'snippet' => 'encrypted',
+            'received_at' => 'immutable_datetime',
+            'unread' => 'boolean',
+        ];
+    }
+}

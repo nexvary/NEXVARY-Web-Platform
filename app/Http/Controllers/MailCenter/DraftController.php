@@ -63,6 +63,7 @@ final class DraftController
         return Inertia::render('admin/mail-center/drafts', [
             'drafts' => $drafts,
             'draft' => $draft?->only(['id', 'recipients', 'subject', 'body']),
+            'inboxUrl' => route('admin.mail-center.inbox.index', absolute: false),
             'identitiesUrl' => route('admin.mail-center.identities.index', absolute: false),
             'privacyUrl' => $draft ? route('admin.mail-center.privacy', $draft, absolute: false) : null,
             'accountsUrl' => route('admin.mail-center.accounts.index', absolute: false),

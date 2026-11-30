@@ -1,0 +1,70 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { AdminNav } from '../../../components/admin/admin-nav';
+import './mail-center.css';
+
+type Account = { id: number; address: string; syncUrl: string };
+type Message = { id: number; accountId: number; sender: string; subject: string; snippet: string; receivedAt: string; unread: boolean };
+type Props = {
+  accounts: Account[];
+  selected: number | null;
+  messages: { data: Message[]; prev_page_url: string | null; next_page_url: string | null };
+  syncResult: 'succeeded' | 'failed' | null;
+  indexUrl: string;
+  draftsUrl: string;
+  accountsUrl: string;
+};
+
+export default function MailCenterInbox({ accounts, selected, messages, syncResult, indexUrl, draftsUrl, accountsUrl }: Props) {
+  const arabic = usePage<{ locale: string }>().props.locale === 'ar';
+  const t = (en: string, ar: string) => arabic ? ar : en;
+  const title = t('Inbox', 'البريد الوارد');
+  const sync = useForm({});
+  const account = accounts.find(item => item.id === selected);
+  const dates = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
+
+  return (
+    <main className="mail-center" data-theme="system" dir={arabic ? 'rtl' : 'ltr'}>
+      <Head title={title} />
+      <AdminNav active="Mail Center" />
+      <div className="mail-center__surface">
+        <header className="mail-center__header">
+          <h1><img src="/assets/mail-center/mail.svg" width={24} height={24} alt="" />{title}</h1>
+          <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
+        </header>
+        <section className="mail-center__panel">
+          {accounts.length > 0 ? (
+            <div className="mail-center__actions">
+              <label>{t('Mailbox', 'صندوق البريد')}
+                <select value={selected ?? ''} disabled={sync.processing} onChange={event => router.get(indexUrl, event.target.value ? { account: event.target.value } : {})}>
+                  <option value="">{t('All linked accounts', 'جميع الحسابات المرتبطة')}</option>
+                  {accounts.map(item => <option key={item.id} value={item.id}>{item.address}</option>)}
+                </select>
+              </label>
+              {account && <button type="button" className="mail-center__button mail-center__button--primary" disabled={sync.processing} onClick={() => sync.post(account.syncUrl)}>
+                {sync.processing ? t('Syncing…', 'جارٍ المزامنة…') : t('Sync recent messages', 'مزامنة الرسائل الحديثة')}
+              </button>}
+            </div>
+          ) : <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>}
+          {syncResult === 'succeeded' && <p role="status">{t('Recent messages synchronized.', 'تمت مزامنة الرسائل الحديثة.')}</p>}
+          {syncResult === 'failed' && <p role="alert" className="mail-center__errors">{t('Sync failed. Reconnect the mailbox if its access has expired.', 'تعذرت المزامنة. أعد ربط الحساب إذا انتهت صلاحية الوصول.')}</p>}
+          {messages.data.length > 0 ? (
+            <ul className="mail-center__drafts">
+              {messages.data.map(message => (
+                <li key={message.id} className="mail-center__panel">
+                  <h2 dir="auto">{message.subject || t('(No subject)', '(بلا موضوع)')}</h2>
+                  <p><bdi>{message.sender}</bdi> · <time dateTime={message.receivedAt}>{dates.format(new Date(message.receivedAt))}</time></p>
+                  <p>{message.unread ? t('Unread', 'غير مقروء') : t('Read', 'مقروء')} · <bdi>{accounts.find(item => item.id === message.accountId)?.address}</bdi></p>
+                  <p dir="auto">{message.snippet}</p>
+                </li>
+              ))}
+            </ul>
+          ) : <p>{t('No synchronized messages on this page.', 'لا توجد رسائل متزامنة في هذه الصفحة.')}</p>}
+          {(messages.prev_page_url || messages.next_page_url) && <nav className="mail-center__actions" aria-label={t('Inbox pages', 'صفحات البريد الوارد')}>
+            {messages.prev_page_url && <Link className="mail-center__button" href={messages.prev_page_url}>{t('Previous', 'السابق')}</Link>}
+            {messages.next_page_url && <Link className="mail-center__button" href={messages.next_page_url}>{t('Next', 'التالي')}</Link>}
+          </nav>}
+        </section>
+      </div>
+    </main>
+  );
+}

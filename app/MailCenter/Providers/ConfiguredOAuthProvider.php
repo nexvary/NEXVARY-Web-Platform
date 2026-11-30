@@ -48,39 +48,55 @@ abstract class ConfiguredOAuthProvider implements OAuthProvider
     final public function exchange(string $callback, #[SensitiveParameter] string $code, #[SensitiveParameter] string $verifier): OAuthMailbox
     {
         try {
-            $response = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(5)->timeout(15)
-                ->post($this->tokenEndpoint(), [
-                    'client_id' => $this->clientSetting('client_id'),
-                    'client_secret' => $this->clientSetting('client_secret'),
-                    'grant_type' => 'authorization_code',
-                    'redirect_uri' => $callback,
-                    'code' => $code,
-                    'code_verifier' => $verifier,
-                ]);
-            $data = $response->successful() ? $response->json() : null;
-            if (! is_array($data)) {
-                throw new ProviderAuthorizationFailed;
-            }
-            $access = $data['access_token'] ?? null;
-            $refresh = $data['refresh_token'] ?? null;
-            $expires = filter_var($data['expires_in'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 86400]]);
-            if (! is_string($access) || blank($access) || strlen($access) > 16000 || preg_match('/[\x00-\x20\x7f]/', $access)
-                || ! is_string($refresh) || blank($refresh) || strlen($refresh) > 16000 || $expires === false
-                || ! is_string($data['token_type'] ?? null) || strcasecmp($data['token_type'], 'Bearer') !== 0) {
-                throw new ProviderAuthorizationFailed;
-            }
-            [$identifier, $address] = $this->mailbox($access);
+            $grant = $this->grant([
+                'grant_type' => 'authorization_code',
+                'redirect_uri' => $callback,
+                'code' => $code,
+                'code_verifier' => $verifier,
+            ]);
+            [$identifier, $address] = $this->mailbox($grant->accessToken);
             if (blank($identifier) || strlen($identifier) > 255 || strlen($address) > 254 || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
                 throw new ProviderAuthorizationFailed;
             }
 
-            return new OAuthMailbox($identifier, $address, [
-                'access_token' => $access,
-                'refresh_token' => $refresh,
-            ], $expires);
+            return new OAuthMailbox($identifier, $address, $grant->credentials(), $grant->expiresIn);
         } catch (ConnectionException) {
             throw new ProviderAuthorizationFailed;
         }
+    }
+
+    final public function refresh(#[SensitiveParameter] string $refreshToken): OAuthGrant
+    {
+        try {
+            return $this->grant(['grant_type' => 'refresh_token', 'refresh_token' => $refreshToken], $refreshToken);
+        } catch (ConnectionException) {
+            throw new ProviderAuthorizationFailed;
+        }
+    }
+
+    private function grant(#[SensitiveParameter] array $parameters, #[SensitiveParameter] ?string $fallbackRefresh = null): OAuthGrant
+    {
+        $response = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(5)->timeout(15)
+            ->post($this->tokenEndpoint(), [
+                'client_id' => $this->clientSetting('client_id'),
+                'client_secret' => $this->clientSetting('client_secret'),
+                ...$parameters,
+            ]);
+        $data = $response->successful() ? $response->json() : null;
+        if (! is_array($data)) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        $access = $data['access_token'] ?? null;
+        $refresh = $data['refresh_token'] ?? $fallbackRefresh;
+        $expires = filter_var($data['expires_in'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 86400]]);
+        if (! is_string($access) || blank($access) || strlen($access) > 16000 || preg_match('/[\x00-\x20\x7f]/', $access)
+            || ! is_string($refresh) || blank($refresh) || strlen($refresh) > 16000 || $expires === false
+            || ! is_string($data['token_type'] ?? null) || strcasecmp($data['token_type'], 'Bearer') !== 0) {
+            throw new ProviderAuthorizationFailed;
+        }
+
+        return new OAuthGrant($access, $refresh, $expires);
     }
 
     protected function profile(string $url, #[SensitiveParameter] string $token): array

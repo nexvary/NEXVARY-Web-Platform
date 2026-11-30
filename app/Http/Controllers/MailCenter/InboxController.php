@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\MailCenter;
+
+use App\MailCenter\Mailbox\InboxReader;
+use App\MailCenter\Providers\ProviderAuthorizationFailed;
+use App\Models\MailAccount;
+use App\Models\MailMessage;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class InboxController
+{
+    public function index(Request $request): Response
+    {
+        $accounts = $this->accounts($request)->orderBy('id')->get(['id', 'address']);
+        $accountId = $request->integer('account');
+        abort_if($accountId && ! $accounts->contains('id', $accountId), 404);
+
+        $messages = MailMessage::query()->whereIn('mail_account_id', $accountId ? [$accountId] : $accounts->modelKeys())
+            ->latest('received_at')->orderByDesc('id')->simplePaginate(25)->withQueryString()
+            ->through(fn (MailMessage $message): array => [
+                'id' => $message->id,
+                'accountId' => $message->mail_account_id,
+                'sender' => $message->sender,
+                'subject' => $message->subject,
+                'snippet' => $message->snippet,
+                'receivedAt' => $message->received_at->toIso8601String(),
+                'unread' => $message->unread,
+            ]);
+
+        return Inertia::render('admin/mail-center/inbox', [
+            'accounts' => $accounts->map(fn (MailAccount $account): array => [
+                'id' => $account->id,
+                'address' => $account->address,
+                'syncUrl' => route('admin.mail-center.inbox.sync', $account, absolute: false),
+            ]),
+            'selected' => $accountId ?: null,
+            'messages' => $messages,
+            'syncResult' => $request->session()->get('mail.inbox.result'),
+            'indexUrl' => route('admin.mail-center.inbox.index', absolute: false),
+            'draftsUrl' => route('admin.mail-center.index', absolute: false),
+            'accountsUrl' => route('admin.mail-center.accounts.index', absolute: false),
+        ]);
+    }
+
+    public function sync(Request $request, InboxReader $reader, int $account): RedirectResponse
+    {
+        $mailbox = $this->accounts($request)->findOrFail($account);
+
+        try {
+            $messages = $reader->latest($mailbox);
+        } catch (ProviderAuthorizationFailed) {
+            return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id], 303)
+                ->with('mail.inbox.result', 'failed');
+        }
+
+        DB::transaction(function () use ($mailbox, $messages): void {
+            foreach ($messages as $message) {
+                MailMessage::query()->updateOrCreate([
+                    'mail_account_id' => $mailbox->id,
+                    'remote_id_hash' => hash('sha256', $message->remoteId),
+                ], [
+                    'sender' => $message->sender,
+                    'subject' => $message->subject,
+                    'snippet' => $message->snippet,
+                    'received_at' => $message->receivedAt,
+                    'unread' => $message->unread,
+                ]);
+            }
+        });
+
+        return to_route('admin.mail-center.inbox.index', ['account' => $mailbox->id], 303)
+            ->with('mail.inbox.result', 'succeeded');
+    }
+
+    /** @return Builder<MailAccount> */
+    private function accounts(Request $request): Builder
+    {
+        return MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier());
+    }
+}

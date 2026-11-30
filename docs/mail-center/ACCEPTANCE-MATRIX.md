@@ -10,6 +10,8 @@ The schema activation milestone passed 97 Laravel tests and four desktop and And
 
 Sender identities and the plain-text privacy preview passed feature tests for linked address authorization, malicious header input, encrypted signatures, draft isolation, and brand or credential warnings. The Mail Center suite contains 99 passing Laravel tests, with the draft navigation passing on desktop and Android Chromium.
 
+The inbox and access-refresh milestone passed 102 Laravel tests. Google and Microsoft inbox and token HTTP cases use isolated mocks. The implemented import covers recent summaries, unread status, per-account filtering and deduplication.
+
 The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050dd4f13`. Verification in an isolated environment is recorded separately from live provider and production readiness.
 
 ## 01. الدور والمسؤولية التنفيذية
@@ -192,7 +194,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-08-08 | عرض حالة الحساب. [§](ENGINEERING-MISSION.md#L223) | Required | NOT STARTED | — | — | — | — |
 | MC-08-09 | عرض حالة المصادقة. [§](ENGINEERING-MISSION.md#L224) | Required | NOT STARTED | — | — | — | — |
 | MC-08-10 | إعادة المصادقة. [§](ENGINEERING-MISSION.md#L225) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
-| MC-08-11 | تجديد رموز الوصول. [§](ENGINEERING-MISSION.md#L226) | Required | NOT STARTED | — | — | — | — |
+| MC-08-11 | تجديد رموز الوصول. [§](ENGINEERING-MISSION.md#L226) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-08-12 | تفعيل الحساب. [§](ENGINEERING-MISSION.md#L227) | Required | NOT STARTED | — | — | — | — |
 | MC-08-13 | تعطيل الحساب. [§](ENGINEERING-MISSION.md#L228) | Required | NOT STARTED | — | — | — | — |
 | MC-08-14 | حذف الحساب. [§](ENGINEERING-MISSION.md#L229) | Required | NOT STARTED | — | — | — | — |
@@ -309,9 +311,9 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MC-13-01 | All Accounts. [§](ENGINEERING-MISSION.md#L370) | Required | NOT STARTED | — | — | — | — |
-| MC-13-02 | Unified Inbox. [§](ENGINEERING-MISSION.md#L371) | Required | NOT STARTED | — | — | — | — |
-| MC-13-03 | Inbox. [§](ENGINEERING-MISSION.md#L372) | Required | NOT STARTED | — | — | — | — |
+| MC-13-01 | All Accounts. [§](ENGINEERING-MISSION.md#L370) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
+| MC-13-02 | Unified Inbox. [§](ENGINEERING-MISSION.md#L371) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
+| MC-13-03 | Inbox. [§](ENGINEERING-MISSION.md#L372) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-13-04 | Sent. [§](ENGINEERING-MISSION.md#L373) | Required | NOT STARTED | — | — | — | — |
 | MC-13-05 | Drafts. [§](ENGINEERING-MISSION.md#L374) | Required | VERIFIED | [Draft routes](../../routes/mail-center.php) and [controller](../../app/Http/Controllers/MailCenter/DraftController.php) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Create, list, edit, delete, and enforce owner scope | Local plain-text drafts |
 | MC-13-06 | Outbox. [§](ENGINEERING-MISSION.md#L375) | Required | NOT STARTED | — | — | — | — |
@@ -375,16 +377,16 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 
 | Criterion ID | Requirement | Priority | Implementation Status | Source Code Reference | Test Reference | Verification Evidence | Known Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MC-15-01 | Gmail API Synchronization. [§](ENGINEERING-MISSION.md#L450) | Required | NOT STARTED | — | — | — | — |
-| MC-15-02 | Microsoft Graph Synchronization. [§](ENGINEERING-MISSION.md#L451) | Required | NOT STARTED | — | — | — | — |
+| MC-15-01 | Gmail API Synchronization. [§](ENGINEERING-MISSION.md#L450) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
+| MC-15-02 | Microsoft Graph Synchronization. [§](ENGINEERING-MISSION.md#L451) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-15-03 | IMAP Synchronization. [§](ENGINEERING-MISSION.md#L452) | Required | NOT STARTED | — | — | — | — |
 | MC-15-04 | Webhooks عند توفرها. [§](ENGINEERING-MISSION.md#L453) | Required | NOT STARTED | — | — | — | — |
 | MC-15-05 | Incremental Synchronization. [§](ENGINEERING-MISSION.md#L454) | Required | NOT STARTED | — | — | — | — |
 | MC-15-06 | Message Threading. [§](ENGINEERING-MISSION.md#L455) | Required | NOT STARTED | — | — | — | — |
 | MC-15-07 | Attachment Retrieval. [§](ENGINEERING-MISSION.md#L456) | Required | NOT STARTED | — | — | — | — |
-| MC-15-08 | Read/Unread Synchronization. [§](ENGINEERING-MISSION.md#L457) | Required | NOT STARTED | — | — | — | — |
+| MC-15-08 | Read/Unread Synchronization. [§](ENGINEERING-MISSION.md#L457) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-15-09 | Folder Synchronization. [§](ENGINEERING-MISSION.md#L458) | Required | NOT STARTED | — | — | — | — |
-| MC-15-10 | Duplicate Detection. [§](ENGINEERING-MISSION.md#L459) | Required | NOT STARTED | — | — | — | — |
+| MC-15-10 | Duplicate Detection. [§](ENGINEERING-MISSION.md#L459) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-15-11 | New Message Notifications. [§](ENGINEERING-MISSION.md#L460) | Required | NOT STARTED | — | — | — | — |
 | MC-15-12 | يجب التعامل مع انقطاع الاتصال وفشل المزامنة دون فقدان البيانات. [§](ENGINEERING-MISSION.md#L462) | Required | NOT STARTED | — | — | — | — |
 | MC-15-13 | اعرض حالة المزامنة بصورة حقيقية داخل لوحة التحكم. [§](ENGINEERING-MISSION.md#L464) | Required | NOT STARTED | — | — | — | — |
@@ -759,7 +761,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-29-06 | OAuth Tests. [§](ENGINEERING-MISSION.md#L936) | Required | IN PROGRESS | [OAuth adapters](../../app/MailCenter/Providers) and [account controller](../../app/Http/Controllers/MailCenter/AccountController.php) | [MailCenterOAuthTest](../../tests/Feature/MailCenterOAuthTest.php) | Google and Microsoft account-link tests passed with mocked HTTP | Live provider verification and mailbox operations pending |
 | MC-29-07 | SMTP Tests. [§](ENGINEERING-MISSION.md#L937) | Required | NOT STARTED | — | — | — | — |
 | MC-29-08 | IMAP Tests. [§](ENGINEERING-MISSION.md#L938) | Required | NOT STARTED | — | — | — | — |
-| MC-29-09 | Provider API Tests. [§](ENGINEERING-MISSION.md#L939) | Required | NOT STARTED | — | — | — | — |
+| MC-29-09 | Provider API Tests. [§](ENGINEERING-MISSION.md#L939) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-29-10 | Message Composition Tests. [§](ENGINEERING-MISSION.md#L940) | Required | NOT STARTED | — | — | — | — |
 | MC-29-11 | Attachment Tests. [§](ENGINEERING-MISSION.md#L941) | Required | NOT STARTED | — | — | — | — |
 | MC-29-12 | Scheduling Tests. [§](ENGINEERING-MISSION.md#L942) | Required | NOT STARTED | — | — | — | — |
@@ -985,8 +987,8 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-38-08 | Phase 08 — Sender Identity Management. [§](ENGINEERING-MISSION.md#L1239) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-38-09 | Phase 09 — Privacy & Header Verification. [§](ENGINEERING-MISSION.md#L1241) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-38-10 | Phase 10 — Email Composer. [§](ENGINEERING-MISSION.md#L1243) | Required | IN PROGRESS | [Architecture](ARCHITECTURE.md) and [Draft editor](../../resources/js/pages/admin/mail-center/drafts.tsx) | [MailCenterDraftTest](../../tests/Feature/MailCenterDraftTest.php) | Owner draft workspace foundation | Full phase criteria pending |
-| MC-38-11 | Phase 11 — Mailbox Management. [§](ENGINEERING-MISSION.md#L1245) | Required | NOT STARTED | — | — | — | — |
-| MC-38-12 | Phase 12 — Incoming Mail Synchronization. [§](ENGINEERING-MISSION.md#L1247) | Required | NOT STARTED | — | — | — | — |
+| MC-38-11 | Phase 11 — Mailbox Management. [§](ENGINEERING-MISSION.md#L1245) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
+| MC-38-12 | Phase 12 — Incoming Mail Synchronization. [§](ENGINEERING-MISSION.md#L1247) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-38-13 | Phase 13 — Delivery Engine. [§](ENGINEERING-MISSION.md#L1249) | Required | NOT STARTED | — | — | — | — |
 | MC-38-14 | Phase 14 — Scheduling. [§](ENGINEERING-MISSION.md#L1251) | Required | NOT STARTED | — | — | — | — |
 | MC-38-15 | Phase 15 — Attachment Management. [§](ENGINEERING-MISSION.md#L1253) | Required | NOT STARTED | — | — | — | — |
@@ -1025,7 +1027,7 @@ The verified starting point is `v1.0.814` at `7cbe9b74811c9ba2a20436124b768db050
 | MC-39-06 | Email Privacy Controls: VERIFIED. [§](ENGINEERING-MISSION.md#L1311) | Required | IN PROGRESS | [Identity and privacy controls](PRIVACY.md) | [MailCenterIdentityTest](../../tests/Feature/MailCenterIdentityTest.php) | Owner-linked address restrictions and privacy preview tested | Plain-text drafts and connected mailbox addresses only. Provider aliases, delivery and actual headers pending. |
 | MC-39-07 | Email Provider Integrations: VERIFIED وفق الاختبارات الفعلية. [§](ENGINEERING-MISSION.md#L1312) | Required | BLOCKED | — | — | No authorized live provider credentials in the development environment | Implementation and mock tests can proceed |
 | MC-39-08 | Message Composer: VERIFIED. [§](ENGINEERING-MISSION.md#L1313) | Required | NOT STARTED | — | — | — | — |
-| MC-39-09 | Mailbox Management: VERIFIED. [§](ENGINEERING-MISSION.md#L1314) | Required | NOT STARTED | — | — | — | — |
+| MC-39-09 | Mailbox Management: VERIFIED. [§](ENGINEERING-MISSION.md#L1314) | Required | IN PROGRESS | [Inbox imports and account access](../../app/MailCenter/Mailbox) | [MailCenterInboxTest](../../tests/Feature/MailCenterInboxTest.php) | Mocked Gmail and Graph import, read state, deduplication and refresh passed | Recent summaries only. Full bodies, incremental sync, folders and live tests pending. |
 | MC-39-10 | AI Assistant: VERIFIED أو موثق كميزة غير مفعلة عند غياب الإعدادات. [§](ENGINEERING-MISSION.md#L1315) | Required | NOT STARTED | — | — | — | — |
 | MC-39-11 | Professional Colored Icons: VERIFIED. [§](ENGINEERING-MISSION.md#L1316) | Required | NOT STARTED | — | — | — | — |
 | MC-39-12 | Official Provider Logos: VERIFIED. [§](ENGINEERING-MISSION.md#L1317) | Required | NOT STARTED | — | — | — | — |

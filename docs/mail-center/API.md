@@ -1,0 +1,17 @@
+# Mail Center web routes
+
+Routes use the configured admin prefix, followed by `/mail-center`. They use Laravel session authentication and CSRF protection. The owner gate and private response headers apply throughout.
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /` | List private draft summaries and show the composer. |
+| `POST /drafts`, `GET /drafts/{id}`, `PUT /drafts/{id}`, `DELETE /drafts/{id}` | Create, open, update, or delete a scoped draft. |
+| `GET /setup`, `POST /setup` | Display activation status and apply the exact additive Mail Center migrations after owner password confirmation. |
+| `GET /accounts` | Show connected mailboxes and configured providers without credentials. |
+| `POST /accounts/{provider}/connect` | Begin OAuth with password confirmation, PKCE and single-use state. |
+| `GET /accounts/{provider}/callback` | Validate the flow and connect a verified account. |
+| `GET /identities`, `POST /identities`, `PUT /identities/{id}`, `DELETE /identities/{id}` | Manage sender identities tied to owner-linked addresses. |
+| `GET /drafts/{id}/privacy` | Read privacy details for a saved draft and active sender identity. |
+| `GET /inbox`, `POST /inbox/{account}/sync` | List persisted inbox summaries or refresh the latest summaries from a linked inbox. |
+
+The implemented OAuth and inbox providers are Google and Microsoft. The inbox endpoints never accept a remote URL from the browser. Adapters use fixed official HTTPS origins and never download resources referenced in message previews.
