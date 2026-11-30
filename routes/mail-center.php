@@ -55,6 +55,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->whereNumber('account')->name('accounts.enabled');
             Route::delete('/accounts/{account}', [AccountSettingsController::class, 'destroy'])
                 ->whereNumber('account')->middleware('password.confirm')->name('accounts.destroy');
+            Route::post('/accounts/{account}/verify-sender', [AccountSettingsController::class, 'verifySender'])
+                ->whereNumber('account')->middleware(['password.confirm', 'throttle:8,1'])->name('accounts.verify-sender');
             Route::post('/accounts/{account}/default', [AccountSettingsController::class, 'default'])
                 ->whereNumber('account')->name('accounts.default');
             Route::post('/accounts/custom', [CustomAccountController::class, 'store'])

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -20,11 +21,18 @@ final class MailAccount extends Model
         return $account === null ? null : (int) $account;
     }
 
+    public function scopeSendCapable(Builder $query): void
+    {
+        $query->where(fn (Builder $account) => $account->whereIn('provider', ['google', 'microsoft'])
+            ->orWhere(fn (Builder $custom) => $custom->where('provider', 'custom')->whereNotNull('smtp_verified_at')));
+    }
+
     protected function casts(): array
     {
         return [
             'address' => 'encrypted',
             'enabled' => 'boolean',
+            'smtp_verified_at' => 'immutable_datetime',
             'credentials' => 'encrypted:array',
             'access_expires_at' => 'immutable_datetime',
         ];

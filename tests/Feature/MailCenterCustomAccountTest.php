@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\MailCenter\Domains\DnsLookup;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
 use App\MailCenter\Transport\MailEndpointResolver;
@@ -61,6 +62,50 @@ final class MailCenterCustomAccountTest extends TestCase
             ->assertSessionMissing('_old_input.smtp_password')
             ->assertSessionMissing('_old_input.imap_password');
         $this->assertDatabaseCount('mail_accounts', 0);
+    }
+
+    public function test_custom_sending_requires_owner_password_and_an_owner_bound_dns_record(): void
+    {
+        $this->withoutVite();
+        $owner = $this->owner();
+        $account = MailAccount::query()->create([
+            'user_id' => $owner->id,
+            'provider' => 'custom',
+            'remote_id_hash' => hash('sha256', 'custom-fixture'),
+            'address' => 'sender@Example.Test',
+            'credentials' => [],
+        ]);
+        $url = route('admin.mail-center.accounts.verify-sender', $account);
+        $default = route('admin.mail-center.accounts.default', $account);
+        $makeIdentity = route('admin.mail-center.identities.store');
+        $identity = [
+            'mail_account_id' => $account->id,
+            'label' => 'Verified SMTP',
+            'mail_signature' => null,
+            'locale' => 'en',
+            'active' => true,
+        ];
+        $token = 'nexvary-mail-verification='.hash_hmac('sha256', "domain:v1:$owner->id:example.test", (string) config('app.key'));
+        $dns = $this->mock(DnsLookup::class);
+        $dns->shouldReceive('records')->with('_nexvary-mail.example.test', DNS_TXT)->times(3)
+            ->andReturn([['txt' => 'wrong-token']], [['txt' => $token]], []);
+
+        $this->actingAs($owner)->postJson($url)->assertStatus(423);
+        $this->postJson($makeIdentity, $identity)->assertUnprocessable()->assertJsonValidationErrors('mail_account_id');
+        $this->post($default)->assertNotFound();
+        $this->withSession(['auth.password_confirmed_at' => time()])->post($url)->assertSessionHas('mail.account.result', 'sender_unverified');
+        $this->assertNull($account->refresh()->smtp_verified_at);
+
+        $this->post($url)->assertSessionHas('mail.account.result', 'sender_verified');
+        $this->assertNotNull($account->refresh()->smtp_verified_at);
+        $this->get(route('admin.mail-center.accounts.index'))->assertInertia(fn (Assert $page) => $page->where('accounts.0.senderVerified', true));
+        $this->post($makeIdentity, $identity)->assertValid();
+        $this->post($default)->assertRedirect();
+        $this->assertSame($account->id, MailAccount::defaultId($owner->id));
+
+        $this->post($url)->assertSessionHas('mail.account.result', 'sender_unverified');
+        $this->assertNull($account->refresh()->smtp_verified_at);
+        $this->assertNull(MailAccount::defaultId($owner->id));
     }
 
     private function owner(): User

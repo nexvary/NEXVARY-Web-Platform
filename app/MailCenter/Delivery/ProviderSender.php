@@ -4,30 +4,42 @@ declare(strict_types=1);
 
 namespace App\MailCenter\Delivery;
 
+use App\MailCenter\Domains\DomainDiagnostics;
 use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
+use App\MailCenter\Transport\SmtpSessionFactory;
+use App\Models\MailAccount;
 use App\Models\MailDelivery;
 use App\Models\MailLibraryItem;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
 final class ProviderSender
 {
-    public function __construct(private readonly AccountAccess $access) {}
+    public function __construct(
+        private readonly AccountAccess $access,
+        private readonly SmtpSessionFactory $smtpSessions,
+        private readonly DomainDiagnostics $domains,
+    ) {}
 
     public function send(MailDelivery $delivery): SendResult
     {
         $mailbox = $delivery->mailbox;
         $message = $delivery->message;
-        if (! $mailbox || strcasecmp($mailbox->address, $message['from']) !== 0
+        if (! $mailbox || ! $mailbox->enabled || strcasecmp($mailbox->address, $message['from']) !== 0
             || MailLibraryItem::anySuppressed((int) $mailbox->user_id, [...$message['to'], ...($message['cc'] ?? []), ...($message['bcc'] ?? [])])
             || ! User::query()->whereKey($mailbox->user_id)->where('role', 'owner')->where('is_admin', true)->exists()) {
             return new SendResult(DeliveryState::Failed);
         }
+        if ($mailbox->provider === 'custom') {
+            return $this->smtp($mailbox, $message);
+        }
+
         $provider = Provider::tryFrom($mailbox->provider);
         if (! $provider) {
             return new SendResult(DeliveryState::Failed);
@@ -65,7 +77,36 @@ final class ProviderSender
         return new SendResult($response->serverError() || $response->successful() ? DeliveryState::Deferred : DeliveryState::Failed);
     }
 
-    private function gmail(array $message): array
+    private function smtp(MailAccount $mailbox, array $message): SendResult
+    {
+        if (! $mailbox->smtp_verified_at || ! $this->domains->senderVerified((int) $mailbox->user_id, $mailbox->address)) {
+            return new SendResult(DeliveryState::Failed);
+        }
+
+        $mime = $this->mime($message);
+        if (! empty($message['bcc'])) {
+            $mime->bcc(...$message['bcc']);
+        }
+
+        try {
+            $transport = $this->smtpSessions->make($mailbox->address, $mailbox->credentials);
+            $transport->start();
+        } catch (TransportExceptionInterface|ProviderAuthorizationFailed) {
+            return new SendResult(DeliveryState::Failed);
+        }
+
+        try {
+            $transport->send($mime);
+
+            return new SendResult(DeliveryState::Accepted);
+        } catch (TransportExceptionInterface) {
+            return new SendResult(DeliveryState::Deferred);
+        } finally {
+            $transport->stop();
+        }
+    }
+
+    private function mime(array $message): Email
     {
         $mime = (new Email)
             ->from(new Address($message['from'], $message['name'] ?? ''))
@@ -85,6 +126,12 @@ final class ProviderSender
             $mime->attach(base64_decode($file['contentBytes'], true), $file['name'], $file['contentType']);
         }
 
+        return $mime;
+    }
+
+    private function gmail(array $message): array
+    {
+        $mime = $this->mime($message);
         $headers = $mime->getPreparedHeaders();
         if (! empty($message['bcc'])) {
             // Gmail's send API takes envelope recipients from the submitted MIME headers.

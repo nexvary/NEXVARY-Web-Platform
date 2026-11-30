@@ -8,11 +8,28 @@ final class DomainDiagnostics
 {
     public function __construct(private readonly DnsLookup $dns) {}
 
-    public function inspect(int $owner, string $domain, ?string $selector): array
+    public const DOMAIN = '/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/iD';
+
+    public function senderVerified(int $owner, string $address): bool
+    {
+        $separator = strrpos($address, '@');
+        $domain = $separator === false ? '' : strtolower(substr($address, $separator + 1));
+
+        return strlen($domain) <= 230 && preg_match(self::DOMAIN, $domain) === 1
+            && $this->ownership($owner, $domain)['verified'];
+    }
+
+    private function ownership(int $owner, string $domain): array
     {
         $challenge = 'nexvary-mail-verification='.hash_hmac('sha256', "domain:v1:$owner:$domain", (string) config('app.key'));
         $verificationHost = '_nexvary-mail.'.$domain;
-        $validation = $this->txt($verificationHost);
+        $records = $this->txt($verificationHost);
+
+        return ['verificationHost' => $verificationHost, 'challenge' => $challenge, 'verified' => in_array($challenge, $records ?? [], true)];
+    }
+
+    public function inspect(int $owner, string $domain, ?string $selector): array
+    {
         $dkimHost = $selector ? $selector.'._domainkey.'.$domain : null;
         $spf = $this->tagged($this->txt($domain), '/^v=spf1(?:\s|$)/i');
         $dmarc = $this->tagged($this->txt('_dmarc.'.$domain), '/^v=DMARC1(?:;|$)/i');
@@ -21,9 +38,7 @@ final class DomainDiagnostics
         return [
             'domain' => $domain,
             'selector' => $selector,
-            'verificationHost' => $verificationHost,
-            'challenge' => $challenge,
-            'verified' => $validation !== null && in_array($challenge, $validation, true),
+            ...$this->ownership($owner, $domain),
             'checks' => [
                 'mx' => $this->mx($domain),
                 'spf' => $this->result(

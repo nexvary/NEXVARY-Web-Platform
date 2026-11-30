@@ -90,7 +90,8 @@ foreach (['mail_accounts', 'mail_drafts', 'mail_identities', 'mail_messages', 'm
     }
 }
 if (Illuminate\Support\Facades\Schema::hasColumn('mail_messages', 'remote_id') !== $expected
-    || Illuminate\Support\Facades\Schema::hasColumn('mail_drafts', 'recipient_groups') !== $expected) {
+    || Illuminate\Support\Facades\Schema::hasColumn('mail_drafts', 'recipient_groups') !== $expected
+    || Illuminate\Support\Facades\Schema::hasColumn('mail_accounts', 'smtp_verified_at') !== $expected) {
     exit(2);
 }
 SCHEMA, $app, $expected ? 'present' : 'absent']);

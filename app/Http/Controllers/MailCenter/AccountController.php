@@ -28,7 +28,7 @@ final class AccountController
         $default = MailAccount::defaultId((int) $request->user()->getAuthIdentifier());
         $accounts = MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
             ->orderBy('provider')->orderBy('id')
-            ->get(['id', 'provider', 'address', 'access_expires_at', 'enabled'])
+            ->get(['id', 'provider', 'address', 'access_expires_at', 'enabled', 'smtp_verified_at'])
             ->map(fn (MailAccount $account): array => [
                 'id' => $account->id,
                 'provider' => Provider::tryFrom($account->provider)?->label() ?? 'SMTP / IMAP',
@@ -37,6 +37,10 @@ final class AccountController
                 'enabledUrl' => route('admin.mail-center.accounts.enabled', $account, absolute: false),
                 'disconnectUrl' => route('admin.mail-center.accounts.destroy', $account, absolute: false),
                 'defaultUrl' => route('admin.mail-center.accounts.default', $account, absolute: false),
+                'senderVerified' => $account->smtp_verified_at !== null,
+                'verifySenderUrl' => $account->provider === 'custom'
+                    ? route('admin.mail-center.accounts.verify-sender', $account, absolute: false)
+                    : null,
                 'custom' => $account->provider === 'custom',
                 'address' => $account->address,
                 'accessExpired' => $account->access_expires_at?->isPast() ?? true,
@@ -46,6 +50,7 @@ final class AccountController
             'providers' => $providers,
             'accounts' => $accounts,
             'result' => $request->session()->get('mail.account.result'),
+            'domainsUrl' => route('admin.mail-center.domains.index', absolute: false),
             'customUrl' => route('admin.mail-center.accounts.custom.store', absolute: false),
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
         ]);

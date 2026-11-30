@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Delivery\DeliveryState;
+use App\MailCenter\Domains\DomainDiagnostics;
 use App\MailCenter\Providers\AccountRevoker;
 use App\Models\MailAccount;
 use App\Models\MailDelivery;
@@ -36,7 +37,7 @@ final class AccountSettingsController
     {
         $owner = $request->user()->getAuthIdentifier();
         DB::transaction(function () use ($owner, $account): void {
-            $mailbox = MailAccount::query()->where('user_id', $owner)->where('enabled', true)->whereIn('provider', ['google', 'microsoft'])->lockForUpdate()->findOrFail($account);
+            $mailbox = MailAccount::query()->where('user_id', $owner)->where('enabled', true)->sendCapable()->lockForUpdate()->findOrFail($account);
             DB::table('mail_account_preferences')->upsert(
                 [['user_id' => $owner, 'mail_account_id' => $mailbox->id]],
                 ['user_id'],
@@ -45,6 +46,25 @@ final class AccountSettingsController
         });
 
         return to_route('admin.mail-center.accounts.index', status: 303);
+    }
+
+    public function verifySender(Request $request, DomainDiagnostics $diagnostics, int $account): RedirectResponse
+    {
+        $owner = (int) $request->user()->getAuthIdentifier();
+        $mailbox = MailAccount::query()->where('user_id', $owner)->where('provider', 'custom')->findOrFail($account);
+        $verified = $diagnostics->senderVerified($owner, $mailbox->address);
+
+        DB::transaction(function () use ($owner, $account, $verified): void {
+            $mailbox = MailAccount::query()->where('user_id', $owner)->where('provider', 'custom')->lockForUpdate()->findOrFail($account);
+            $mailbox->smtp_verified_at = $verified ? now() : null;
+            $mailbox->save();
+            if (! $verified) {
+                DB::table('mail_account_preferences')->where('user_id', $owner)->where('mail_account_id', $account)->delete();
+            }
+        });
+
+        return to_route('admin.mail-center.accounts.index', status: 303)
+            ->with('mail.account.result', $verified ? 'sender_verified' : 'sender_unverified');
     }
 
     public function destroy(Request $request, AccountRevoker $revoker, int $account): RedirectResponse

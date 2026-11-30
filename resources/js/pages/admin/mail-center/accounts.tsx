@@ -5,12 +5,13 @@ import './mail-center.css';
 
 type Provider = { id: string; name: string; connectUrl: string | null };
 type Account = {
+  senderVerified: boolean; verifySenderUrl: string | null;
   id: number; provider: string; address: string; accessExpired: boolean; custom: boolean;
   enabled: boolean; isDefault: boolean; enabledUrl: string; defaultUrl: string; disconnectUrl: string;
 };
-type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | null; draftsUrl: string; customUrl: string };
+type Props = { providers: Provider[]; accounts: Account[]; result: 'linked' | 'failed' | 'disconnected' | 'revoked' | 'revoke_unverified' | 'microsoft_manual_revoke' | 'sender_verified' | 'sender_unverified' | null; draftsUrl: string; customUrl: string; domainsUrl: string };
 
-export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, customUrl }: Props) {
+export default function MailCenterAccounts({ providers, accounts, result, draftsUrl, customUrl, domainsUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const linkForm = useForm({});
@@ -30,6 +31,8 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
         {result === 'revoked' && <p role="status">{t('The account was removed and Google confirmed revocation.', 'أُزيل الحساب وأكّد Google إلغاء التفويض.')}</p>}
         {result === 'revoke_unverified' && <p role="alert">{t('Local data was removed. Check the app grant in your Google Account.', 'أُزيلت البيانات المحلية. تحقق من تفويض التطبيق في حساب Google.')}</p>}
         {result === 'microsoft_manual_revoke' && <p role="status">{t('Local data was removed. Remove the application grant in your Microsoft account or organization portal.', 'أُزيلت البيانات المحلية. ألغِ تفويض التطبيق من حساب Microsoft أو بوابة المؤسسة.')}</p>}
+        {result === 'sender_verified' && <p role="status">{t('The sender domain is verified.', 'تم التحقق من نطاق المرسل.')}</p>}
+        {result === 'sender_unverified' && <p role="alert">{t('The sender verification record could not be confirmed in DNS.', 'تعذر تأكيد سجل التحقق من المرسل في DNS.')}</p>}
         {result === 'failed' && <p className="mail-center__errors" role="alert">{t('The account could not be connected. Start a new connection and try again.', 'تعذر ربط الحساب. ابدأ عملية ربط جديدة وحاول مرة أخرى.')}</p>}
         <div className="mail-center__layout">
           <section className="mail-center__panel">
@@ -54,6 +57,10 @@ export default function MailCenterAccounts({ providers, accounts, result, drafts
                 <p dir="ltr">{account.address}</p>
                 <small>{account.provider} · {!account.enabled ? t('Disabled', 'معطّل') : account.custom ? t('SMTP and IMAP logins verified', 'تم التحقق من تسجيل الدخول عبر SMTP وIMAP')
                   : account.accessExpired ? t('Access token expired', 'انتهت صلاحية رمز الوصول') : t('Connected', 'متصل')}</small>
+                {account.custom && <p>
+                  {account.senderVerified ? t('Sender domain previously verified.', 'تم التحقق من نطاق المرسل سابقًا.') : t('Publish the sender verification TXT record before sending.', 'انشر سجل TXT للتحقق من المرسل قبل الإرسال.')}
+                  {' '}<Link href={domainsUrl}>{t('Domain verification', 'التحقق من النطاق')}</Link>
+                </p>}
                 <AccountActions account={account} t={t} />
               </li>)}
             </ul> : <p>{t('No accounts connected.', 'لا توجد حسابات مرتبطة.')}</p>}
@@ -99,7 +106,9 @@ function AccountActions({ account, t }: { account: Account; t: (en: string, ar: 
   const state = useForm({ enabled: account.enabled });
   const preferred = useForm({});
   const removal = useForm({ disconnect: "" });
-  const pending = state.processing || preferred.processing || removal.processing;
+  const verification = useForm({});
+  const verifySenderUrl = account.verifySenderUrl;
+  const pending = state.processing || preferred.processing || removal.processing || verification.processing;
   return (
     <div className="mail-center__actions">
       <button type="button" aria-label={t(account.enabled ? 'Disable account' : 'Enable account', account.enabled ? 'تعطيل الحساب' : 'تفعيل الحساب') + ' ' + account.address}
@@ -107,10 +116,14 @@ function AccountActions({ account, t }: { account: Account; t: (en: string, ar: 
           state.transform(() => ({ enabled: !account.enabled }));
           state.patch(account.enabledUrl, { preserveScroll: true });
         }}>{account.enabled ? t('Disable', 'تعطيل') : t('Enable', 'تفعيل')}</button>
-      {account.isDefault ? <small>{t('Default account', 'الحساب الافتراضي')}</small> : account.enabled && !account.custom &&
+      {account.isDefault ? <small>{t('Default account', 'الحساب الافتراضي')}</small> : account.enabled && (!account.custom || account.senderVerified) &&
         <button type="button" className="mail-center__button" disabled={pending} onClick={() => preferred.post(account.defaultUrl, { preserveScroll: true })}>
           {t('Make default', 'تعيين كافتراضي')}
         </button>}
+      {verifySenderUrl && <button type="button" className="mail-center__button" disabled={pending}
+        onClick={() => verification.post(verifySenderUrl, { preserveScroll: true })}>
+        {t('Verify sender domain', 'التحقق من نطاق المرسل')}
+      </button>}
       {!account.enabled && <button type="button" className="mail-center__button mail-center__button--danger" disabled={pending} onClick={() => {
         if (window.confirm(t('Remove this account, its cached messages and queued deliveries?', 'هل تريد إزالة الحساب ورسائله المخزنة وعمليات الإرسال المنتظرة؟'))) {
           removal.transform(() => ({}));

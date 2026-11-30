@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 
+use App\MailCenter\Database\MailSchema;
+use App\MailCenter\Delivery\DispatchOutbox;
+use App\MailCenter\Domains\DnsLookup;
 use App\MailCenter\Mailbox\ImapMailboxReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
 use App\MailCenter\Transport\CustomMailProbe;
 use App\MailCenter\Transport\MailEndpointResolver;
+use App\MailCenter\Transport\SmtpSessionFactory;
 use App\Models\MailAccount;
+use App\Models\MailDelivery;
+use App\Models\MailDraft;
+use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 if (PHP_SAPI !== 'cli' || getenv('NEXVARY_MAIL_TRANSPORT_TESTS') !== '1') {
     exit(1);
@@ -22,7 +31,7 @@ $resolver = new class extends MailEndpointResolver
         return '127.0.0.1';
     }
 };
-$probe = new CustomMailProbe($resolver);
+$probe = new CustomMailProbe($resolver, new SmtpSessionFactory($resolver));
 $settings = [
     'smtp_host' => 'smtp.fixture.test',
     'imap_host' => 'imap.fixture.test',
@@ -56,3 +65,77 @@ if (count($messages) !== 1 || $messages[0]->remoteId !== 'imap:31:23'
     throw new RuntimeException('IMAP mailbox data mismatch');
 }
 echo "PASS real loopback IMAP EXAMINE, UIDVALIDITY, FETCH literal, sender, subject, timestamp and read state\n";
+
+config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+DB::purge('sqlite');
+if (Artisan::call('migrate', ['--force' => true]) !== 0
+    || Artisan::call('migrate', ['--path' => MailSchema::MIGRATIONS, '--force' => true]) !== 0) {
+    throw new RuntimeException('Could not create the SQLite transport fixture');
+}
+$owner = User::query()->create([
+    'name' => 'SMTP fixture owner',
+    'email' => 'admin@example.test',
+    'password' => 'isolated-fixture-password',
+    'role' => 'owner',
+    'is_admin' => true,
+]);
+$mailbox->user_id = $owner->id;
+$mailbox->provider = 'custom';
+$mailbox->remote_id_hash = hash('sha256', 'smtp-loopback');
+$mailbox->smtp_verified_at = now();
+$mailbox->save();
+$app->instance(MailEndpointResolver::class, $resolver);
+$dns = new class($owner->id) extends DnsLookup
+{
+    public bool $published = false;
+
+    public function __construct(private readonly int $owner) {}
+
+    public function records(string $host, int $type): ?array
+    {
+        if ($host !== '_nexvary-mail.example.test' || $type !== DNS_TXT) {
+            throw new RuntimeException('Unexpected DNS fixture lookup');
+        }
+
+        return $this->published
+            ? [['txt' => 'nexvary-mail-verification='.hash_hmac('sha256', "domain:v1:{$this->owner}:example.test", (string) config('app.key'))]]
+            : [];
+    }
+};
+$app->instance(DnsLookup::class, $dns);
+
+$draft = new MailDraft;
+$draft->user_id = $owner->id;
+$draft->save();
+$delivery = MailDelivery::query()->create([
+    'mail_account_id' => $mailbox->id,
+    'draft_id' => $draft->id,
+    'message' => [
+        'from' => $mailbox->address,
+        'name' => 'Fixture Sender',
+        'replyTo' => 'reply@example.test',
+        'to' => ['visible@example.test'],
+        'cc' => ['copy@example.test'],
+        'bcc' => ['blind@example.test'],
+        'subject' => 'TLS delivery fixture',
+        'body' => 'Plain text email',
+        'attachments' => [['name' => 'notes.txt', 'contentType' => 'text/plain', 'contentBytes' => base64_encode('Fixture attachment')]],
+    ],
+    'state' => 'queued',
+    'dispatch_at' => now(),
+]);
+$dispatch = $app->make(DispatchOutbox::class);
+$dispatch();
+if ($delivery->refresh()->state !== 'failed' || is_file('/tmp/mail-smtp-accepted')) {
+    throw new RuntimeException('SMTP delivery was not blocked when TXT proof was missing');
+}
+echo "PASS SMTP dispatch blocked by missing DNS ownership proof\n";
+
+$dns->published = true;
+$delivery->update(['state' => 'queued']);
+$dispatch();
+$dispatch();
+if ($delivery->refresh()->state !== 'accepted' || @file_get_contents('/tmp/mail-smtp-accepted') !== "accepted\n") {
+    throw new RuntimeException('SMTP acceptance or single SMTP transaction mismatch');
+}
+echo "PASS real TLS SMTP dispatch, explicit envelope recipients, private Bcc, Reply-To and MIME attachment\n";

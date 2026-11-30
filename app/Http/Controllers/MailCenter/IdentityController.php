@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
-use App\MailCenter\Providers\Provider;
 use App\Models\MailAccount;
 use App\Models\MailIdentity;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +31,7 @@ final class IdentityController
                 'updateUrl' => route('admin.mail-center.identities.update', $identity, false),
             ]);
 
-        $accounts = MailAccount::query()->where('user_id', $owner)->whereIn('provider', [Provider::Google->value, Provider::Microsoft->value])->orderBy('id')->get(['id', 'address']);
+        $accounts = MailAccount::query()->where('user_id', $owner)->sendCapable()->orderBy('id')->get(['id', 'address']);
 
         return Inertia::render('admin/mail-center/identities', [
             'identities' => $identities,
@@ -67,8 +66,8 @@ final class IdentityController
 
     private function payload(Request $request): array
     {
-        $account = Rule::exists('mail_accounts', 'id')->where('user_id', $request->user()->getAuthIdentifier())
-            ->whereIn('provider', [Provider::Google->value, Provider::Microsoft->value]);
+        $account = Rule::in(MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
+            ->sendCapable()->pluck('id')->all());
 
         $fields = $request->validate([
             'mail_account_id' => ['required', 'integer', $account],

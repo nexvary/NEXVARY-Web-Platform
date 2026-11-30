@@ -38,6 +38,7 @@ final class MailCenterSchemaTest extends TestCase
             '2026_11_30_100700_add_provider_id_to_mail_messages',
             '2026_11_30_100800_add_recipient_groups_to_mail_drafts',
             '2026_11_30_100900_add_mail_account_preferences',
+            '2026_11_30_101000_add_smtp_sender_verification',
         ])->delete();
 
         $owner = $this->user('owner');
@@ -60,7 +61,7 @@ final class MailCenterSchemaTest extends TestCase
             ->post($activate)->assertRedirect($mailCenter);
         $this->assertTrue(MailSchema::ready());
         $activated = DB::table('migrations')->pluck('migration')->all();
-        $this->assertCount(count($migrationsBefore) + 10, $activated);
+        $this->assertCount(count($migrationsBefore) + 11, $activated);
         $this->assertSame([], array_diff($migrationsBefore, $activated));
         $this->assertModelExists($owner);
         $this->assertModelExists($admin);

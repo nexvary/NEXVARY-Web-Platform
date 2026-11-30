@@ -18,11 +18,46 @@ class Smtp(socketserver.StreamRequestHandler):
     def handle(self):
         self.wfile.write(b'220 qa fixture\r\n')
         expected = base64.b64encode(b'owner@example.test\x00owner@example.test\x00smtp-fixture')
+        authenticated = False
+        sender = None
+        recipients = set()
         while command := self.rfile.readline(2048).strip():
             if command.startswith(b'EHLO '):
                 self.wfile.write(b'250-qa-fixture\r\n250 AUTH PLAIN\r\n')
             elif command == b'AUTH PLAIN ' + expected:
+                authenticated = True
                 self.wfile.write(b'235 authenticated\r\n')
+            elif authenticated and command.startswith(b'MAIL FROM:'):
+                sender = command
+                self.wfile.write(b'250 sender accepted\r\n')
+            elif sender and command.startswith(b'RCPT TO:'):
+                recipients.add(command)
+                self.wfile.write(b'250 recipient accepted\r\n')
+            elif recipients and command == b'DATA':
+                self.wfile.write(b'354 send data\r\n')
+                body = b''
+                while line := self.rfile.readline(2048):
+                    if line == b'.\r\n':
+                        break
+                    body += line
+                    if len(body) > 16384:
+                        return
+                expected_recipients = {
+                    b'RCPT TO:<visible@example.test>',
+                    b'RCPT TO:<copy@example.test>',
+                    b'RCPT TO:<blind@example.test>',
+                }
+                if (sender == b'MAIL FROM:<owner@example.test>' and recipients == expected_recipients
+                    and b'From: Fixture Sender <owner@example.test>' in body
+                    and b'Reply-To: reply@example.test' in body
+                    and b'Subject: TLS delivery fixture' in body
+                    and b'filename=notes.txt' in body.replace(b'"', b'')
+                    and b'blind@example.test' not in body and b'Bcc:' not in body):
+                    open('/tmp/mail-smtp-accepted', 'a').write('accepted\n')
+                    self.wfile.write(b'250 accepted\r\n')
+                else:
+                    self.wfile.write(b'554 unexpected envelope or message data\r\n')
+                return
             elif command == b'QUIT':
                 self.wfile.write(b'221 bye\r\n')
                 return
