@@ -27,3 +27,7 @@ Continue from the remote head of `codex/nexvary-mail-center-integration-2.1`. Th
 ## Rich editor regression checkpoint
 
 The full-contenteditable selection included the rendered boundary after Tiptap's heading when the Arabic catalog copy was replaced. The scenario now selects the text within the heading, still checks the exact Arabic selection and exercises Bold, preview, save, autosave, export, import and opening in the composer. Desktop and Android Chromium passed against the isolated HTTPS fixture. Firefox and WebKit are covered by the branch's Standalone add-on verification job.
+
+### Professional Templates
+
+The catalog now supplies 13 editable category layouts and exposes block styling in the rich editor. The server preserves allowlisted treatments and generates fixed inline email styles. The 37-test catalog, delivery, formatter and module regression and both Chromium viewports passed. See [Templates acceptance](TEMPLATES-ACCEPTANCE.md#category-specific-layouts).

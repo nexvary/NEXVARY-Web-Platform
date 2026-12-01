@@ -125,14 +125,29 @@ final class FormattedBody
         if ($tag === 'ol' && ctype_digit($element->getAttribute('start'))) {
             $attributes .= ' start="'.e($element->getAttribute('start')).'"';
         }
+        $styles = [];
         if (in_array($tag, self::ALIGNABLE, true)) {
+            $design = $element->getAttribute('data-mail-design');
+            if (isset(TemplateDesign::STYLES[$design]) && config('nexvary.edition') === 'mail-center') {
+                $styles[] = TemplateDesign::STYLES[$design];
+                if (! $emailStyles) {
+                    $attributes .= ' data-mail-design="'.$design.'"';
+                }
+            }
             $alignment = $element->getAttribute('data-mail-alignment');
             if ($alignment === '' && preg_match('/(?:^|;)\s*text-align\s*:\s*(left|center|right|justify)\s*(?:;|$)/i', $element->getAttribute('style'), $match)) {
                 $alignment = strtolower($match[1]);
             }
             if (in_array($alignment, ['left', 'center', 'right', 'justify'], true)) {
-                $attributes .= $emailStyles ? ' style="text-align: '.$alignment.'"' : ' data-mail-alignment="'.$alignment.'"';
+                $styles[] = 'text-align: '.$alignment;
+                if (! $emailStyles) {
+                    $attributes .= ' data-mail-alignment="'.$alignment.'"';
+                }
             }
+        }
+
+        if ($emailStyles && $styles !== []) {
+            $attributes .= ' style="'.implode(';', $styles).'"';
         }
 
         return '<'.$tag.$attributes.'>'.$content.'</'.$tag.'>';

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Composition\ProfessionalTemplates;
+use App\MailCenter\Composition\TemplateDesign;
 use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use App\Models\User;
@@ -53,6 +55,27 @@ final class MailCenterLibraryTest extends TestCase
         config(['nexvary.edition' => 'website', 'mail-center.rich_templates' => true]);
         $this->get($library)->assertInertia(fn (Assert $page) => $page->where('catalog', null)->where('favoriteUrl', null));
         $this->put($favorite, ['template' => 'transcript-request', 'favorite' => true])->assertNotFound();
+    }
+
+    public function test_template_categories_use_distinct_editable_structures_and_allowlisted_email_styles(): void
+    {
+        config(['nexvary.edition' => 'mail-center']);
+        $design = app(TemplateDesign::class);
+        $formatter = app(FormattedBody::class);
+        $structures = [];
+        foreach (MailLibraryItem::TEMPLATE_CATEGORIES as $category) {
+            $html = $design->catalog($category, 'رسالة اختبار', 'المقدمة. التفاصيل. المطلوب.');
+            $structures[] = preg_replace('/>[^<]+</u', '><', $html);
+            $stored = $formatter->sanitize($html);
+            $this->assertStringContainsString('data-mail-design=', $stored);
+            $this->assertStringContainsString('المطلوب.', $formatter->text($stored));
+            $this->assertStringContainsString(' style="', $formatter->sanitize($stored, emailStyles: true));
+        }
+        $this->assertCount(13, array_unique($structures));
+        $this->assertStringNotContainsString('style=', $formatter->sanitize('<p data-mail-design="invalid" style="color:red">Message</p>', emailStyles: true));
+
+        config(['nexvary.edition' => 'website']);
+        $this->assertSame('<p dir="auto">Message</p>', $formatter->sanitize('<p data-mail-design="callout">Message</p>', emailStyles: true));
     }
 
     public function test_autosave_checks_the_encrypted_template_revision_and_owner(): void

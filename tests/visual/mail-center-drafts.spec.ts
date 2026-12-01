@@ -515,6 +515,7 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   await form.getByLabel('Favorites only').check();
   await expect(form.getByRole('combobox', { name: 'Catalog template', exact: true })).toHaveValue('transcript-request');
+  await expect(form.locator('.mail-center__template-preview [data-mail-design="callout"]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('standalone-catalog.png'), fullPage: true });
   await form.getByRole('button', { name: 'Edit this template', exact: true }).click();
   await expect(form.getByLabel('Subject', { exact: true })).toHaveValue('طلب كشف درجات رسمي');
@@ -538,12 +539,15 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect.poll(() => editor.evaluate(element => element.ownerDocument.getSelection()?.toString())).toBe('ملخص البحث');
   await form.getByRole('button', { name: 'Bold', exact: true }).click();
   await expect(editor.locator('strong')).toHaveText('ملخص البحث');
+  await form.getByRole('combobox', { name: 'Block appearance' }).selectOption('banner');
+  await expect(editor.locator('h2')).toHaveAttribute('data-mail-design', 'banner');
   await form.getByText('Email preview', { exact: true }).click();
   await form.getByRole('combobox', { name: 'Preview layout', exact: true }).selectOption('mobile');
   await form.getByRole('button', { name: 'Render preview', exact: true }).click();
   const preview = form.locator('[data-layout="mobile"]');
   await expect(preview.locator('.mail-center__formatted strong')).toHaveText('ملخص البحث');
   await expect(preview).toHaveAttribute('dir', 'rtl');
+  await expect(preview.locator('h2')).toHaveAttribute('data-mail-design', 'banner');
   await preview.getByText('Plain-text alternative', { exact: true }).click();
   await expect(preview.locator('details p')).toHaveText('ملخص البحث');
   await page.screenshot({ path: info.outputPath('standalone-template-preview.png'), fullPage: true });

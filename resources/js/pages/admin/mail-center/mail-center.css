@@ -343,3 +343,24 @@
 .mail-center__catalog-fields select {
   max-width: 100%;
 }
+
+.mail-center__formatted [data-mail-design='banner'] {
+  padding: 16px;
+  background-color: #17354f;
+  color: #fff;
+}
+.mail-center__formatted [data-mail-design='callout'] {
+  padding: 12px;
+  border: 1px solid #527895;
+  background-color: #eaf1f6;
+  color: #17354f;
+}
+.mail-center__formatted [data-mail-design='section'] {
+  padding: 6px 0;
+  border-bottom: 2px solid #527895;
+}
+.mail-center__formatted [data-mail-design='note'] {
+  padding: 10px 12px;
+  background-color: #f3f4f6;
+  color: #243549;
+}

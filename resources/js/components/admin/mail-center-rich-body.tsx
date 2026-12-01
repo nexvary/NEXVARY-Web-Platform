@@ -1,3 +1,4 @@
+import { Extension } from '@tiptap/core';
 import TextAlign from '@tiptap/extension-text-align';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -5,7 +6,27 @@ import { useEffect, useState } from 'react';
 
 import { emailLink } from './mail-center-body-format';
 
+const designs = ['banner', 'callout', 'section', 'note'];
+
 const extensions = [
+  Extension.create({
+    name: 'mailDesign',
+    addGlobalAttributes() {
+      return [{
+        types: ['heading', 'paragraph'],
+        attributes: {
+          mailDesign: {
+            default: null,
+            parseHTML: element => {
+              const design = element.getAttribute('data-mail-design') ?? '';
+              return designs.includes(design) ? design : null;
+            },
+            renderHTML: ({ mailDesign }) => designs.includes(mailDesign) ? { 'data-mail-design': mailDesign } : {},
+          },
+        },
+      }];
+    },
+  }),
   StarterKit.configure({
     strike: false,
     link: { autolink: false, linkOnPaste: false, openOnClick: false, isAllowedUri: url => emailLink(url) !== null },
@@ -29,9 +50,9 @@ const extensions = [
   }).configure({ types: ['heading', 'paragraph'] }),
 ];
 
-type Props = { id?: string; value: string; onChange: (value: string) => void; t: (en: string, ar: string) => string };
+type Props = { id?: string; allowDesign?: boolean; value: string; onChange: (value: string) => void; t: (en: string, ar: string) => string };
 
-export default function RichMailBody({ id = 'mail-body', value, onChange, t }: Props) {
+export default function RichMailBody({ id = 'mail-body', allowDesign = false, value, onChange, t }: Props) {
   const [link, setLink] = useState<string | null>(null);
   const [linkInvalid, setLinkInvalid] = useState(false);
   const editor = useEditor({
@@ -67,6 +88,8 @@ export default function RichMailBody({ id = 'mail-body', value, onChange, t }: P
   const states = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
+      block: current?.isActive('heading') ? 'heading' : 'paragraph',
+      design: current?.getAttributes('heading').mailDesign ?? current?.getAttributes('paragraph').mailDesign ?? '',
       bold: current?.isActive('bold'),
       italic: current?.isActive('italic'),
       underline: current?.isActive('underline'),
@@ -123,6 +146,17 @@ export default function RichMailBody({ id = 'mail-body', value, onChange, t }: P
       }}>{t('Insert link', 'إدراج الرابط')}</button>
       {linkInvalid && <p role="alert" className="mail-center__errors">{t('Enter a valid HTTPS or HTTP address.', 'أدخل عنوان HTTPS أو HTTP صالحًا.')}</p>}
     </div>}
+    {allowDesign && <label>{t('Block appearance', 'مظهر الفقرة')}
+      <select value={states?.design ?? ''} onChange={event => {
+        editor.chain().focus().updateAttributes(states?.block ?? 'paragraph', { mailDesign: event.target.value || null }).run();
+      }}>
+        <option value="">{t('Default', 'افتراضي')}</option>
+        <option value="banner">{t('Banner', 'شريط عنوان')}</option>
+        <option value="callout">{t('Callout', 'مربع بارز')}</option>
+        <option value="section">{t('Section line', 'خط القسم')}</option>
+        <option value="note">{t('Note', 'ملاحظة')}</option>
+      </select>
+    </label>}
     <label>{t('Alignment', 'المحاذاة')}
       <select value={states?.align ?? ''} onChange={event => {
         const align = event.target.value;

@@ -10,7 +10,8 @@ type BodyFormat = 'text' | 'markdown' | 'html';
 
 type Kind = 'contacts' | 'templates';
 type TemplateSamples = Record<'en' | 'ar', Record<string, { subject: string; body: string }>>;
-type Catalog = Record<string, Record<'en' | 'ar', { subject: string; body: string }> & { category: string }>;
+type CatalogTemplate = { subject: string; body: string; html: string };
+type Catalog = Record<string, Record<'en' | 'ar', CatalogTemplate> & { category: string }>;
 type PreviewAccess = { url: string; csrf: string };
 type CatalogProps = { entries: Catalog; favorites: string[]; favoriteUrl: string };
 type Entry = {
@@ -181,13 +182,13 @@ function LibraryForm({ kind, categoriesList, url, entry, revision, initial = ent
     const body = previous === 'html' ? plainTextFromRich(form.data.mail_body) : form.data.mail_body;
     form.setData(data => ({ ...data, mail_body_format: format, mail_body: format === 'html' ? richTextFromPlain(body) : body }));
   };
-  const useTemplate = (template: { subject: string; body: string }, category: string, format: BodyFormat) => {
+  const useTemplate = (template: { subject: string; body: string; html?: string }, category: string, format: BodyFormat) => {
     if ((form.data.title || form.data.mail_subject || form.data.mail_body) &&
       !window.confirm(t('Replace the current title, subject and message?', 'هل تريد استبدال العنوان والموضوع ونص الرسالة الحالية؟'))) return;
     form.setData(data => ({
       ...data, category, title: template.subject, mail_subject: template.subject,
       mail_body: format === 'html'
-        ? richTextFromPlain(template.subject).replace('<p>', '<h2>').replace('</p>', '</h2>') + richTextFromPlain(template.body)
+        ? template.html ?? richTextFromPlain(template.body)
         : template.body,
       mail_body_format: format,
     }));
@@ -239,7 +240,7 @@ function LibraryForm({ kind, categoriesList, url, entry, revision, initial = ent
         {form.data.mail_body_format === 'html' ? <>
           <span id={`${bodyId}-label`}>{t('Message', 'الرسالة')}</span>
           <Suspense fallback={<p role="status">{t('Loading editor…', 'جارٍ تحميل المحرر…')}</p>}>
-            <RichMailBody id={bodyId} value={form.data.mail_body} onChange={value => form.setData('mail_body', value)} t={t} />
+            <RichMailBody id={bodyId} allowDesign={richTemplates} value={form.data.mail_body} onChange={value => form.setData('mail_body', value)} t={t} />
           </Suspense>
         </> : <label>{t('Message', 'الرسالة')}<textarea required dir="auto" maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} /></label>}
         {preview && <TemplatePreview access={preview} body={form.data.mail_body} format={form.data.mail_body_format}
@@ -265,7 +266,7 @@ function LibraryForm({ kind, categoriesList, url, entry, revision, initial = ent
 
 
 function TemplateCatalog({ entries, favorites, favoriteUrl, locale, t, onUse }: CatalogProps & {
-  locale: 'en' | 'ar'; t: Translate; onUse: (template: { subject: string; body: string }, category: string) => void;
+  locale: 'en' | 'ar'; t: Translate; onUse: (template: CatalogTemplate, category: string) => void;
 }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -299,7 +300,8 @@ function TemplateCatalog({ entries, favorites, favoriteUrl, locale, t, onUse }: 
               {results.map(([id, entry]) => <option key={id} value={id}>{entry[locale].subject}</option>)}
             </select>
           </label>
-          <p lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>{selected[locale].body}</p>
+          <div className="mail-center__formatted mail-center__template-preview" lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}
+            dangerouslySetInnerHTML={{ __html: selected[locale].html }} />
           <div className="mail-center__actions">
             <button type="button" className="mail-center__button" onClick={() => onUse(selected[locale], selected.category)}>
               {t('Edit this template', 'حرّر هذا القالب')}

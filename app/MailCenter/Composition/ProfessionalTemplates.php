@@ -6,7 +6,9 @@ namespace App\MailCenter\Composition;
 
 final class ProfessionalTemplates
 {
-    /** @return array<string, array{category: string, en: array{subject: string, body: string}, ar: array{subject: string, body: string}}> */
+    public function __construct(private readonly TemplateDesign $design) {}
+
+    /** @return array<string, array{category: string, en: array{subject: string, body: string, html: string}, ar: array{subject: string, body: string, html: string}}> */
     public function entries(): array
     {
         $entries = [];
@@ -15,8 +17,8 @@ final class ProfessionalTemplates
             [$category, $id, $englishSubject, $englishBody, $arabicSubject, $arabicBody] = explode("\t", $line);
             $entries[$id] = [
                 'category' => $category,
-                'en' => ['subject' => $englishSubject, 'body' => $englishBody],
-                'ar' => ['subject' => $arabicSubject, 'body' => $arabicBody],
+                'en' => ['subject' => $englishSubject, 'body' => $englishBody, 'html' => $this->design->catalog($category, $englishSubject, $englishBody)],
+                'ar' => ['subject' => $arabicSubject, 'body' => $arabicBody, 'html' => $this->design->catalog($category, $arabicSubject, $arabicBody)],
             ];
         }
 

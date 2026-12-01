@@ -41,3 +41,9 @@ Enable **Autosave edits** on a saved Standalone template. The editor saves after
 Catalog copies start with editable heading and body blocks. Each mailbox can opt in to its own heading, accent, font, letter/card/banner layout, logo and seal in **Sender identities**. Logos and seals are bounded local PNG or JPEG files. They are cleaned on upload and included as inline attachments with opaque content IDs. The confirmation binds the visual profile to the draft, and an edit to the profile invalidates stale approval. The body has a plain-text alternative. The simulated Gmail delivery test verifies MIME CID references and multipart/related. Actual rendering in supported recipients' email clients remains to be verified.
 
 The Arabic editor scenario selects the actual heading text inside the editable document. This keeps the exact selected-text and persisted markup assertions while excluding the rendered block boundary from the browser selection. Desktop and Android Chromium passed the complete fixture through export, import and composer handoff.
+
+### Category-specific layouts
+
+All 13 catalog categories now have original editable layouts with distinct combinations of heading treatments, callouts, quoted leads, ruled sections, notes and ordered or unordered detail blocks. All 100 source entries keep their bilingual subject and text. The editor can change the appearance of the current heading or paragraph. The sanitized browser preview uses the same approved treatments that the outgoing HTML renders as fixed inline styles. Mailbox letter, card and banner branding continues to wrap the content separately.
+
+The focused Laravel catalog, delivery, module isolation and formatting suites passed 37 tests with 1,310 assertions. Desktop and Android Chromium checked the Arabic styled catalog, a style change in the editor, the preview, persisted rich text and composer handoff. Client rendering in actual Gmail, Outlook, Apple Mail and Thunderbird remains open.
