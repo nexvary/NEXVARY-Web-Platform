@@ -340,16 +340,18 @@ final class MailCenterConfidentialTest extends TestCase
         $other = $this->ownerId();
         $expired = $messages->create($owner, 'Expired', 'Body', 60, false, null);
         $revoked = $messages->create($owner, 'Revoked', 'Body', 60 * 60 * 24 * 29, false, null);
+        $outside = $messages->create($other, 'Other owner', 'Body', 60, false, null);
         $active = $messages->create($owner, 'Active', 'Body', 60 * 60 * 24 * 29, false, null);
         $messages->revoke($owner, $revoked['id']);
         $this->assertFalse($retention->delete($other, $revoked['id']));
         $this->assertFalse($retention->delete($owner, $active['id']));
         $this->travel(8)->days();
         $this->assertSame(0, $retention->prune());
-        $retention->configure(7);
+        $retention->configure($owner, 7);
         $this->assertSame(2, $retention->prune());
         $this->assertDatabaseMissing('mail_confidential_messages', ['id' => $expired['id']]);
         $this->assertDatabaseHas('mail_confidential_messages', ['id' => $active['id']]);
+        $this->assertDatabaseHas('mail_confidential_messages', ['id' => $outside['id']]);
     }
 
     private function ownerId(): int

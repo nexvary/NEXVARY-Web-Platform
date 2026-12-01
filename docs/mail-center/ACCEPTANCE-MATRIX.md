@@ -1210,3 +1210,7 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-41-28 | THE OWNER RETAINS FULL CONTROL OVER PRODUCTION INSTALLATION. [§](ENGINEERING-MISSION.md#L1465) | Required | NOT STARTED | — | — | — | — |
 | MC-41-29 | DELIVER WORKING SOFTWARE, VERIFIED ENGINEERING EVIDENCE, AND A RELEASE READY FOR OWNER-CONTROLLED INSTALLATION. [§](ENGINEERING-MISSION.md#L1467) | Required | NOT STARTED | — | — | — | — |
 | MC-41-30 | **BEGIN AUTONOMOUS ENGINEERING EXECUTION NOW.** [§](ENGINEERING-MISSION.md#L1469) | Required | NOT STARTED | — | — | — | — |
+
+### Standalone 2.1 final verification scope
+
+See the [V1 final engineering pass](V1-ACCEPTANCE-MATRIX.md#standalone-21-final-engineering-pass) for the simulated scheduled notice, owner-specific retention, approved Gmail alias, private metadata copies and branded template confirmation. This automated evidence leaves the live-provider criteria open.

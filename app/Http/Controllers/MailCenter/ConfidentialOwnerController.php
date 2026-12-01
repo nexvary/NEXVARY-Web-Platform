@@ -55,7 +55,7 @@ final class ConfidentialOwnerController
                         'revokeUrl' => route('admin.mail-center.confidential.revoke', $message, false),
                     ];
                 }),
-            'retentionDays' => $retention->days(),
+            'retentionDays' => $retention->days($owner),
             'retentionOptions' => ConfidentialRetention::DAYS,
             'retentionUrl' => route('admin.mail-center.confidential.retention', absolute: false),
             'composerUrl' => route('admin.mail-center.index', absolute: false),
@@ -170,7 +170,7 @@ final class ConfidentialOwnerController
         $this->origin($request);
         $days = (int) $request->validate(['days' => ['required', 'integer', 'in:'.implode(',', ConfidentialRetention::DAYS)]])['days'];
         DB::transaction(function () use ($request, $retention, $days): void {
-            $retention->configure($days);
+            $retention->configure((int) $request->user()->getAuthIdentifier(), $days);
             SecurityAudit::record($request, 'mail.confidential.retention_changed', ['days' => $days]);
         }, 3);
 
