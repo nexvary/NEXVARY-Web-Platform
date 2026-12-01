@@ -39,6 +39,7 @@ final class LibraryController
             'items' => MailLibraryItem::forOwner($owner, $kind)->latest('id')->simplePaginate(30)
                 ->through(fn (MailLibraryItem $item): array => [
                     'id' => $item->id,
+                    'revision' => $richTemplates ? $this->revision($item->getRawOriginal('entry')) : null,
                     'entry' => $item->entry,
                     'url' => route('admin.mail-center.library.update', [$kind, $item], false),
                     'copyUrl' => $standaloneTemplates ? route('admin.mail-center.library.index', ['kind' => $kind, 'copy' => $item->id], false) : null,
@@ -164,11 +165,31 @@ final class LibraryController
         return to_route('admin.mail-center.library.index', $kind, 303);
     }
 
-    public function update(Request $request, string $kind, int $item): RedirectResponse
+    public function update(Request $request, string $kind, int $item): RedirectResponse|JsonResponse
     {
-        $this->save($request->all(), $kind, MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), $kind)->findOrFail($item));
+        $record = MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), $kind)->findOrFail($item);
+        if ($request->has('revision')) {
+            abort_unless($kind === 'templates' && $this->richTemplatesEnabled(), 404);
+            $expected = $request->validate(['revision' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D']])['revision'];
+            $previous = $record->getRawOriginal('entry');
+            abort_unless(hash_equals($this->revision($previous), $expected), 409);
+            $this->fill($request->all(), $kind, $record);
+            $encrypted = $record->getAttributes()['entry'];
+            $changed = $record->newQuery()->whereKey($record->id)->where('entry', $previous)
+                ->update(['entry' => $encrypted]);
+            abort_unless($changed === 1, 409);
+
+            return response()->json(['revision' => $this->revision($encrypted)]);
+        }
+
+        $this->save($request->all(), $kind, $record);
 
         return to_route('admin.mail-center.library.index', $kind, 303);
+    }
+
+    private function revision(string $encrypted): string
+    {
+        return hash_hmac('sha256', $encrypted, (string) config('app.key'));
     }
 
     public function destroy(Request $request, string $kind, int $item): RedirectResponse
@@ -179,6 +200,17 @@ final class LibraryController
     }
 
     private function save(array $input, string $kind, MailLibraryItem $item): void
+    {
+        $this->fill($input, $kind, $item);
+
+        try {
+            $item->save();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['mail_contact_email' => __('mail_center.duplicate_contact')]);
+        }
+    }
+
+    private function fill(array $input, string $kind, MailLibraryItem $item): void
     {
         $shared = ['title' => ['required', 'string', 'max:120']];
         $data = $kind === 'contacts'
@@ -218,11 +250,6 @@ final class LibraryController
             $item->suppressed = $data['excluded'] || $data['consent'] === 'withdrawn';
         }
 
-        try {
-            $item->save();
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['mail_contact_email' => __('mail_center.duplicate_contact')]);
-        }
     }
 
     private function copySource(Request $request, int $owner): ?array

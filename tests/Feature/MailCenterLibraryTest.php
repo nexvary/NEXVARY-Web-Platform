@@ -55,6 +55,35 @@ final class MailCenterLibraryTest extends TestCase
         $this->put($favorite, ['template' => 'transcript-request', 'favorite' => true])->assertNotFound();
     }
 
+    public function test_autosave_checks_the_encrypted_template_revision_and_owner(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.rich_templates' => true]);
+        $owner = $this->owner('autosave');
+        $library = route('admin.mail-center.library.index', 'templates');
+        $entry = [
+            'title' => 'Draft template', 'mail_subject' => 'Subject',
+            'mail_body' => '<p>Initial</p>', 'mail_body_format' => 'html',
+            'locale' => 'en', 'category' => 'business',
+        ];
+        $record = MailLibraryItem::create(['user_id' => $owner->id, 'kind' => 'templates', 'entry' => $entry]);
+        $url = route('admin.mail-center.library.update', ['templates', $record]);
+        $revision = $this->actingAs($owner)->get($library)->inertiaProps('items.data.0.revision');
+        $update = ['revision' => $revision, 'mail_body' => '<p>First</p><script>unsafe</script>'] + $entry;
+        $next = $this->putJson($url, $update)->assertOk()->json('revision');
+        $this->assertNotSame($revision, $next);
+        $this->assertStringContainsString('First', $record->fresh()->entry['mail_body']);
+        $this->assertStringNotContainsString('unsafe', $record->fresh()->entry['mail_body']);
+        $this->putJson($url, ['mail_body' => '<p>Stale</p>'] + $update)->assertConflict();
+        $this->putJson($url, ['revision' => $next, 'mail_subject' => ''] + $update)->assertUnprocessable();
+        $this->putJson($url, ['revision' => $next, 'mail_body' => '<p>Latest</p>'] + $update)->assertOk();
+        $this->assertStringContainsString('Latest', $record->fresh()->entry['mail_body']);
+        $this->actingAs($this->owner('outside'))->putJson($url, $update)->assertNotFound();
+        $this->actingAs($owner);
+        config(['mail-center.rich_templates' => false]);
+        $this->putJson($url, $update)->assertNotFound();
+    }
+
     public function test_template_json_is_validated_and_imports_a_sanitized_owner_copy(): void
     {
         $this->withoutVite();

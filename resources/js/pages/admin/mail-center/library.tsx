@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { plainTextFromRich, richTextFromPlain } from '../../../components/admin/mail-center-body-format';
 import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
@@ -27,7 +27,7 @@ type Entry = {
   locale?: string;
   category?: string;
 };
-type Item = { id: number; entry: Entry; url: string; composeUrl: string | null; copyUrl: string | null; exportUrl: string | null };
+type Item = { id: number; revision: string | null; entry: Entry; url: string; composeUrl: string | null; copyUrl: string | null; exportUrl: string | null };
 type Csv = { exportUrl: string; importUrl: string; imported: number | null; skipped: number | null };
 type Props = {
   kind: Kind;
@@ -102,7 +102,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
               {item.composeUrl && <Link href={item.composeUrl} className="mail-center__button">{t('Compose with this template', 'اكتب رسالة بهذا القالب')}</Link>}
               {item.copyUrl && <Link href={item.copyUrl} className="mail-center__button">{t('Duplicate template', 'استنساخ القالب')}</Link>}
               {item.exportUrl && <a href={item.exportUrl} download className="mail-center__button">{t('Export template JSON', 'صدّر القالب بصيغة JSON')}</a>}
-              <LibraryForm kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} url={item.url} entry={item.entry} preview={preview} t={t} />
+              <LibraryForm kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} url={item.url} entry={item.entry} revision={item.revision} preview={preview} t={t} />
             </details>)}
             {(items.prev_page_url || items.next_page_url) && <nav className="mail-center__actions" aria-label={t('Library pages', 'صفحات المكتبة')}>
               {items.prev_page_url && <Link className="mail-center__button" href={items.prev_page_url}>{t('Previous', 'السابق')}</Link>}
@@ -115,8 +115,8 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
   );
 }
 
-function LibraryForm({ kind, categoriesList, url, entry, initial = entry, samples, catalog, preview, richTemplates, defaultLocale = 'en', t }: {
-  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; initial?: Entry; samples?: TemplateSamples | null; catalog?: CatalogProps; preview?: PreviewAccess | null; defaultLocale?: 'en' | 'ar'; t: Translate;
+function LibraryForm({ kind, categoriesList, url, entry, revision, initial = entry, samples, catalog, preview, richTemplates, defaultLocale = 'en', t }: {
+  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; revision?: string | null; initial?: Entry; samples?: TemplateSamples | null; catalog?: CatalogProps; preview?: PreviewAccess | null; defaultLocale?: 'en' | 'ar'; t: Translate;
 }) {
   const contacts = kind === 'contacts';
   const form = useForm({
@@ -133,6 +133,44 @@ function LibraryForm({ kind, categoriesList, url, entry, initial = entry, sample
     locale: initial?.locale ?? defaultLocale,
     category: initial?.category ?? 'business',
   });
+  const [autosave, setAutosave] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'conflict'>('idle');
+  const snapshot = JSON.stringify(form.data);
+  const lastSaved = useRef(snapshot);
+  const currentRevision = useRef(revision);
+  const saving = useRef(false);
+  const lastAttempt = useRef<string | null>(null);
+  const saveRevision = async () => {
+    if (!preview || !currentRevision.current || saving.current || saveState === 'conflict') return;
+    saving.current = true;
+    lastAttempt.current = snapshot;
+    setSaveState('saving');
+    try {
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': preview.csrf },
+        body: JSON.stringify({ ...form.data, revision: currentRevision.current }),
+      });
+      if (response.status === 409 || response.status === 404) {
+        setSaveState('conflict');
+        return;
+      }
+      if (!response.ok) throw new Error('Save failed');
+      currentRevision.current = (await response.json()).revision;
+      lastSaved.current = snapshot;
+      setSaveState('saved');
+    } catch {
+      setSaveState('error');
+    } finally {
+      saving.current = false;
+    }
+  };
+  const autosaveChanges = useEffectEvent(() => { void saveRevision(); });
+  useEffect(() => {
+    if (!autosave || snapshot === lastSaved.current || snapshot === lastAttempt.current || saveState === 'saving' || saveState === 'conflict') return;
+    const timer = setTimeout(autosaveChanges, 1000);
+    return () => clearTimeout(timer);
+  }, [autosave, snapshot, saveState]);
   const removal = useForm({});
   const bodyId = useId();
   const changeFormat = (format: BodyFormat) => {
@@ -157,6 +195,7 @@ function LibraryForm({ kind, categoriesList, url, entry, initial = entry, sample
   return (
     <form onSubmit={event => {
       event.preventDefault();
+      if (revision) { void saveRevision(); return; }
       form.submit(entry ? 'put' : 'post', url, { preserveScroll: true, onSuccess: () => { if (!entry && !initial) form.reset(); } });
     }}>
       <label>{contacts ? t('Name', 'الاسم') : t('Template title', 'عنوان القالب')}
@@ -204,10 +243,17 @@ function LibraryForm({ kind, categoriesList, url, entry, initial = entry, sample
         {preview && <TemplatePreview access={preview} body={form.data.mail_body} format={form.data.mail_body_format}
           subject={form.data.mail_subject} locale={form.data.locale} t={t} />}
       </>}
+      {revision && <>
+        <label><input className="mail-center__checkbox" type="checkbox" checked={autosave} onChange={event => setAutosave(event.target.checked)} /> {t('Autosave edits', 'احفظ التعديلات تلقائيًا')}</label>
+        {saveState === 'saving' && <p role="status">{t('Saving…', 'جارٍ الحفظ…')}</p>}
+        {saveState === 'saved' && snapshot === lastSaved.current && <p role="status">{t('Template saved.', 'حُفظ القالب.')}</p>}
+        {saveState === 'error' && <p role="alert">{t('Check the title, subject and message, then retry saving.', 'راجع العنوان والموضوع والرسالة ثم أعد الحفظ.')}</p>}
+        {saveState === 'conflict' && <p role="alert">{t('This template changed in another session. Copy your edits before reopening the template.', 'تغيّر القالب في جلسة أخرى. انسخ تعديلاتك قبل إعادة فتح القالب.')}</p>}
+      </>}
       {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">{Object.values(form.errors).map((error, i) => <li key={i}>{error}</li>)}</ul>}
       <div className="mail-center__actions">
-        <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || removal.processing}>{t('Save', 'حفظ')}</button>
-        {entry && <button className="mail-center__button mail-center__button--danger" type="button" disabled={form.processing || removal.processing} onClick={() => {
+        <button className="mail-center__button mail-center__button--primary" type="submit" disabled={form.processing || removal.processing || saveState === 'saving' || saveState === 'conflict'}>{t('Save', 'حفظ')}</button>
+        {entry && <button className="mail-center__button mail-center__button--danger" type="button" disabled={form.processing || removal.processing || saveState === 'saving' || saveState === 'conflict'} onClick={() => {
           if (window.confirm(t('Delete this entry?', 'هل تريد حذف هذا السجل؟'))) removal.delete(url, { preserveScroll: true });
         }}>{t('Delete', 'حذف')}</button>}
       </div>

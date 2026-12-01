@@ -31,3 +31,7 @@ An owner can download a saved template as JSON and import it as a new copy. Impo
 **Email preview** renders the current template at desktop or mobile width, via the normal server sanitizer. Formatted templates also show the generated plain-text alternative. The preview drops active links and images, never sends or saves a message, and shows an explicit refresh after the source changes. It is a preview of the application HTML and plain text. Actual client rendering remains open.
 
 The original templates share the repository's proprietary application license. Editor and layout options reviewed were [Tiptap](https://github.com/ueberdosis/tiptap/blob/main/LICENSE.md), [MJML](https://github.com/mjmlio/mjml/blob/master/LICENSE.md) and [Cerberus](https://github.com/emailmonday/Cerberus/blob/main/LICENSE), all MIT. The implementation reuses the installed Tiptap editor and current email sanitizer. No MJML runtime, Cerberus layout or third-party asset is bundled in the catalog.
+
+### Revision-aware autosave
+
+Enable **Autosave edits** on a saved Standalone template. The editor saves after one second of inactivity. Invalid edits remain in the editor. A concurrent update returns a conflict and preserves the unsaved edits in the current editor for copying. Existing template validation and HTML sanitization apply to both manual and automatic saves. `php artisan test --filter=MailCenterLibraryTest` passed 11 tests with 351 assertions, including stale write rejection, owner isolation and module-off coverage. TypeScript passed.
