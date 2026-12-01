@@ -33,6 +33,7 @@ type Props = {
   privacyUrl: string | null;
   reviewIdentities: SenderIdentity[];
   confidentialUrl: string | null;
+  modulesUrl: string | null;
   confidentialStoreUrl: string | null;
   saveUrl: string;
 };
@@ -42,7 +43,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, confidentialUrl, confidentialStoreUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, modulesUrl, confidentialUrl, confidentialStoreUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -59,6 +60,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
             <Link className="mail-center__button" href={outboxUrl}>{t('Outbox', 'البريد الصادر')}</Link>
             <Link className="mail-center__button" href={inboxUrl}>{t('Inbox', 'البريد الوارد')}</Link>
             <Link className="mail-center__button" href={accountsUrl}>{t('Mail accounts', 'حسابات البريد')}</Link>
+            {modulesUrl && <Link className="mail-center__button" href={modulesUrl}>{t('Modules', 'الوحدات')}</Link>}
             {confidentialUrl && <Link className="mail-center__button" href={confidentialUrl}>{t('Confidential links', 'الروابط السرية')}</Link>}
             <Link className="mail-center__button" href={contactsUrl}>{t('Contacts', 'جهات الاتصال')}</Link>
             <Link className="mail-center__button" href={templatesUrl}>{t('Templates', 'القوالب')}</Link>

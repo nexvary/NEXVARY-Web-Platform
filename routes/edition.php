@@ -16,6 +16,6 @@ if (config('nexvary.edition') === 'website') {
 
 require __DIR__.'/mail-center.php';
 
-if (config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')) {
+if (config('nexvary.edition') === 'mail-center') {
     require __DIR__.'/mail-center-confidential.php';
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\FormattedBody;
+use App\MailCenter\StandaloneModules;
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
@@ -74,7 +75,7 @@ final class DraftController
             ])
             ->withPath(route('admin.mail-center.index', absolute: false));
 
-        $confidential = config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')
+        $confidential = StandaloneModules::enabled('confidential')
             && app('router')->has('admin.mail-center.confidential.index');
 
         return Inertia::render('admin/mail-center/drafts', [
@@ -94,6 +95,9 @@ final class DraftController
             'templates' => MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), 'templates')->latest('id')->limit(30)->get()
                 ->map($this->templateData(...)),
             'selectedTemplate' => $template === null ? null : $this->templateData($template),
+            'modulesUrl' => app('router')->has('admin.mail-center.modules.index')
+                ? route('admin.mail-center.modules.index', absolute: false)
+                : null,
             'confidentialUrl' => $confidential ? route('admin.mail-center.confidential.index', absolute: false) : null,
             'confidentialStoreUrl' => $draft && $confidential ? route('admin.mail-center.confidential.store', $draft, false) : null,
             'attachmentUrl' => $draft ? route('admin.mail-center.attachments.store', $draft, absolute: false) : null,
@@ -103,7 +107,7 @@ final class DraftController
             'inboxUrl' => route('admin.mail-center.inbox.index', absolute: false),
             'identitiesUrl' => route('admin.mail-center.identities.index', absolute: false),
             'privacyUrl' => $draft ? route('admin.mail-center.privacy', $draft, absolute: false) : null,
-            'reviewIdentities' => $draft && config('nexvary.edition') === 'mail-center' && config('mail-center.privacy_inspector')
+            'reviewIdentities' => $draft && StandaloneModules::enabled('privacy_inspector')
                 ? MailIdentity::availableTo((int) $request->user()->getAuthIdentifier())->with('mailbox:id,address')
                     ->get()->map(fn (MailIdentity $identity): array => [
                         'id' => $identity->id,

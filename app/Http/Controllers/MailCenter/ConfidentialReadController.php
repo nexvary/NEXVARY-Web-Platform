@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Confidential\ConfidentialMessages;
+use App\MailCenter\StandaloneModules;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -14,7 +15,7 @@ final class ConfidentialReadController
     public function __invoke(Request $request, ConfidentialMessages $messages, FormattedBody $format): Response
     {
         $host = parse_url((string) config('app.url'), PHP_URL_HOST);
-        abort_unless(config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')
+        abort_unless(StandaloneModules::enabled('confidential')
             && $request->isSecure() && is_string($host) && strcasecmp($request->getHost(), $host) === 0, 404);
 
         $redeeming = $request->isMethod('POST');

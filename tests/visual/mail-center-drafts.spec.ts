@@ -507,6 +507,7 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   await form.getByLabel('Favorites only').check();
   await expect(form.getByRole('combobox', { name: 'Catalog template', exact: true })).toHaveValue('transcript-request');
+  await page.screenshot({ path: info.outputPath('standalone-catalog.png'), fullPage: true });
   await form.getByRole('button', { name: 'Edit this template', exact: true }).click();
   await expect(form.getByLabel('Subject', { exact: true })).toHaveValue('طلب كشف درجات رسمي');
   await form.getByLabel('Template title', { exact: true }).fill(title);
@@ -563,6 +564,7 @@ test('Standalone owner issues a link and a recipient opens it once', async ({ pa
   await reader.getByLabel('Password (if the sender provided one)').fill('fictional-reader-password');
   await reader.getByRole('button', { name: 'Open message', exact: true }).click();
   await expect(reader.locator('strong').getByText('Synthetic confidential text')).toBeVisible();
+  await reader.screenshot({ path: info.outputPath('standalone-confidential-reader.png') });
   const retry = await recipient.newPage();
   await retry.goto(link);
   await retry.getByLabel('Password (if the sender provided one)').fill('fictional-reader-password');
@@ -592,6 +594,7 @@ test('Standalone owner cleans a PNG copy from the privacy preview', async ({ pag
   const consent = page.getByRole('checkbox', { name: 'Remove PNG text, EXIF and timestamps from a separate download.' });
   await expect(consent).not.toBeChecked();
   await consent.check();
+  await page.screenshot({ path: info.outputPath('standalone-png-privacy.png'), fullPage: true });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Download cleaned PNG copy' }).click(),
@@ -602,4 +605,32 @@ test('Standalone owner cleans a PNG copy from the privacy preview', async ({ pag
   expect(cleaned.includes('IDAT')).toBeTruthy();
   await page.getByRole('link', { name: 'Edit draft' }).click();
   await expect(page.getByRole('link', { name: /mail-privacy\.png/ })).toBeVisible();
+});
+
+test('Standalone owner controls the three independent module switches', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_STANDALONE !== '1', 'Disposable Standalone fixture required');
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-template-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center?lang=en');
+  await page.getByRole('link', { name: 'Modules', exact: true }).click();
+  const sections = ['Professional templates', 'Privacy inspector', 'Confidential reader'];
+  for (const name of sections) {
+    const region = page.getByRole('region', { name, exact: true });
+    const state = region.getByRole('status');
+    const enabled = (await state.textContent()) === 'Enabled';
+    await region.getByRole('button', { name: enabled ? 'Disable' : 'Enable', exact: true }).click();
+    await expect(state).toHaveText(enabled ? 'Disabled' : 'Enabled');
+    await page.reload();
+    await expect(state).toHaveText(enabled ? 'Disabled' : 'Enabled');
+    await region.getByRole('button', { name: enabled ? 'Enable' : 'Disable', exact: true }).click();
+    await expect(state).toHaveText(enabled ? 'Enabled' : 'Disabled');
+  }
+  await page.goto('/secure-control/mail-center/modules?lang=ar');
+  await expect(page.getByRole('main')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { name: 'وحدات مركز البريد' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+  await page.screenshot({ path: info.outputPath('standalone-modules-rtl.png'), fullPage: true });
 });

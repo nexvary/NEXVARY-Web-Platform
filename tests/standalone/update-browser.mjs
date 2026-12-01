@@ -6,6 +6,7 @@ const origin = new URL(process.env.NEXVARY_LAB_ORIGIN ?? 'https://localhost:1844
 assert.ok(origin.protocol === 'https:' && ['localhost', '127.0.0.1'].includes(origin.hostname), 'Use the isolated loopback fixture');
 const releaseA = process.env.NEXVARY_LAB_VERSION_A ?? '2.0.0';
 const releaseB = process.env.NEXVARY_LAB_VERSION_B ?? '2.0.1';
+const additive = process.env.NEXVARY_LAB_EXPECT_SCHEMA_CHANGE === '1';
 const browser = await chromium.launch({
   executablePath: process.env.NEXVARY_LAB_CHROMIUM || undefined,
 });
@@ -53,11 +54,17 @@ try {
   await page.goto('/secure-control/mail-center');
   await expect(page.getByText('Standalone synthetic draft', { exact: true })).toBeVisible();
   await page.goto(updates);
-  await page.getByRole('button', { name: 'Restore previous release' }).click();
-  await assertInstalled(page, releaseA);
-  await expect(page.getByText(/Rollback · Operation complete/).first()).toBeVisible();
-  await page.goto('/secure-control/mail-center');
-  await expect(page.getByText('Standalone synthetic draft', { exact: true })).toBeVisible();
+  const rollback = page.getByRole('button', { name: 'Restore previous release' });
+  if (additive) {
+    await expect(rollback).toBeDisabled();
+    await assertInstalled(page, releaseB);
+  } else {
+    await rollback.click();
+    await assertInstalled(page, releaseA);
+    await expect(page.getByText(/Rollback · Operation complete/).first()).toBeVisible();
+    await page.goto('/secure-control/mail-center');
+    await expect(page.getByText('Standalone synthetic draft', { exact: true })).toBeVisible();
+  }
   await desktop.close();
 
   const mobile = await browser.newContext({ ...devices['Pixel 7'], baseURL: origin.origin, ignoreHTTPSErrors: true });
@@ -70,7 +77,8 @@ try {
   await expect(phone.getByRole('dialog').getByRole('link', { name: 'التحديثات' })).toBeVisible();
   await expect(phone.getByRole('dialog').getByRole('link', { name: 'أعمالنا' })).toHaveCount(0);
   assert.ok(await phone.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), 'Mobile console fits viewport');
-  console.log(`Browser verified signed ${releaseA} → ${releaseB} → ${releaseA}, owner MFA, data preservation and Arabic mobile navigation.`);
+  const result = additive ? 'rollback correctly disabled after schema change' : `rollback to ${releaseA}`;
+  console.log(`Browser verified signed ${releaseA} → ${releaseB}, ${result}, owner MFA, data preservation and Arabic mobile navigation.`);
 } finally {
   await browser.close();
 }

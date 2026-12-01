@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DraftPrivacy;
 use App\MailCenter\Composition\PngAttachmentMetadata;
+use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailAttachment;
 use App\Models\MailDelivery;
@@ -97,6 +98,6 @@ final class PrivacyController
 
     private function inspectorEnabled(): bool
     {
-        return config('nexvary.edition') === 'mail-center' && config('mail-center.privacy_inspector');
+        return StandaloneModules::enabled('privacy_inspector');
     }
 }

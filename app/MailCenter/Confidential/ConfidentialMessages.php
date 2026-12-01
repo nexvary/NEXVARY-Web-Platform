@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MailCenter\Confidential;
 
+use App\MailCenter\StandaloneModules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -114,6 +115,6 @@ final class ConfidentialMessages
 
     private function requireEnabled(): void
     {
-        abort_unless(config('nexvary.edition') === 'mail-center' && config('mail-center.confidential'), 404);
+        abort_unless(StandaloneModules::enabled('confidential'), 404);
     }
 }

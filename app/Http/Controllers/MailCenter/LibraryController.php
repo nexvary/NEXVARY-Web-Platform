@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Composition\ProfessionalTemplates;
+use App\MailCenter\StandaloneModules;
 use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -25,6 +26,7 @@ final class LibraryController
         $owner = (int) $request->user()->getAuthIdentifier();
 
         $standaloneTemplates = $kind === 'templates' && config('nexvary.edition') === 'mail-center';
+        $richTemplates = $standaloneTemplates && $this->richTemplatesEnabled();
         $copy = $standaloneTemplates ? $this->copySource($request, $owner) : null;
 
         return Inertia::render('admin/mail-center/library', [
@@ -41,13 +43,13 @@ final class LibraryController
                 'en' => __('mail_templates', locale: 'en'),
                 'ar' => __('mail_templates', locale: 'ar'),
             ] : null,
-            'richTemplates' => $kind === 'templates' && $this->richTemplatesEnabled(),
+            'richTemplates' => $richTemplates,
             'copy' => $copy,
-            'catalog' => $standaloneTemplates && $this->richTemplatesEnabled() ? $templates->entries() : null,
-            'favorites' => $standaloneTemplates && $this->richTemplatesEnabled()
+            'catalog' => $richTemplates ? $templates->entries() : null,
+            'favorites' => $richTemplates
                 ? MailLibraryItem::forOwner($owner, self::FAVORITE_KIND)->pluck('fingerprint')->all()
                 : [],
-            'favoriteUrl' => $standaloneTemplates && $this->richTemplatesEnabled()
+            'favoriteUrl' => $richTemplates
                 ? route('admin.mail-center.library.templates.favorite', absolute: false)
                 : null,
             'categoryOptions' => MailLibraryItem::TEMPLATE_CATEGORIES,
@@ -190,6 +192,6 @@ final class LibraryController
 
     private function richTemplatesEnabled(): bool
     {
-        return config('nexvary.edition') === 'mail-center' && config('mail-center.rich_templates');
+        return StandaloneModules::enabled('rich_templates');
     }
 }

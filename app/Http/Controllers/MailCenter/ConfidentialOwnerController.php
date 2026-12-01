@@ -7,6 +7,7 @@ namespace App\Http\Controllers\MailCenter;
 use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
+use App\MailCenter\StandaloneModules;
 use App\Models\MailDraft;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,7 +90,7 @@ final class ConfidentialOwnerController
     private function origin(Request $request): string
     {
         $origin = rtrim((string) config('app.url'), '/');
-        abort_unless(config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')
+        abort_unless(StandaloneModules::enabled('confidential')
             && $request->isSecure() && $origin === $request->getSchemeAndHttpHost(), 404);
 
         return $origin;

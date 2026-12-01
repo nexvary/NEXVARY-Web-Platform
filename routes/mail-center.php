@@ -18,6 +18,7 @@ use App\Http\Controllers\MailCenter\IdentityController;
 use App\Http\Controllers\MailCenter\InboxController;
 use App\Http\Controllers\MailCenter\LibraryController;
 use App\Http\Controllers\MailCenter\MessageController;
+use App\Http\Controllers\MailCenter\ModuleController;
 use App\Http\Controllers\MailCenter\PostmarkAccountController;
 use App\Http\Controllers\MailCenter\PrivacyController;
 use App\Http\Controllers\MailCenter\SchemaController;
@@ -35,7 +36,9 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
 
         Route::middleware(RequireMailSchema::class)->group(function (): void {
             Route::get('/', [DraftController::class, 'index'])->name('index');
-            if (config('nexvary.edition') === 'mail-center' && config('mail-center.confidential')) {
+            if (config('nexvary.edition') === 'mail-center') {
+                Route::get('/modules', [ModuleController::class, 'index'])->name('modules.index');
+                Route::put('/modules', [ModuleController::class, 'update'])->name('modules.update');
                 Route::get('/confidential', [ConfidentialOwnerController::class, 'index'])->name('confidential.index');
                 Route::post('/confidential/drafts/{draft}', [ConfidentialOwnerController::class, 'store'])
                     ->whereNumber('draft')->middleware('throttle:8,1,confidential-issue-')->name('confidential.store');
