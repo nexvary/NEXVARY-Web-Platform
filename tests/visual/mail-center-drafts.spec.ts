@@ -523,12 +523,10 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await form.getByLabel('Subject', { exact: true }).fill('Research summary');
   await expect(form.getByRole('combobox', { name: 'Template format', exact: true })).toHaveValue('html');
   const editor = form.getByRole('textbox', { name: 'Message', exact: true });
-  await editor.fill('ملخص البحث');
-  // The catalog starts with a heading. Select its text without the editor's trailing block.
-  const heading = editor.getByRole('heading', { name: 'ملخص البحث', exact: true });
-  await expect(heading).toBeVisible();
+  const heading = editor.locator('h2');
+  await expect(heading).toHaveText('طلب كشف درجات رسمي');
   await editor.focus();
-  await heading.evaluate(block => {
+  const selectHeading = () => heading.evaluate(block => {
     const selection = block.ownerDocument.getSelection();
     if (!selection) throw new Error('Editor selection unavailable');
     const range = block.ownerDocument.createRange();
@@ -536,6 +534,11 @@ test('Standalone owner creates a rich template and opens it in the composer', as
     selection.removeAllRanges();
     selection.addRange(range);
   });
+  // Replace only the heading text, preserving the catalog structure across browser engines.
+  await selectHeading();
+  await page.keyboard.insertText('ملخص البحث');
+  await expect(heading).toHaveText('ملخص البحث');
+  await selectHeading();
   await expect.poll(() => editor.evaluate(element => element.ownerDocument.getSelection()?.toString())).toBe('ملخص البحث');
   await form.getByRole('button', { name: 'Bold', exact: true }).click();
   await expect(editor.locator('strong')).toHaveText('ملخص البحث');
@@ -549,7 +552,10 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect(preview).toHaveAttribute('dir', 'rtl');
   await expect(preview.locator('h2')).toHaveAttribute('data-mail-design', 'banner');
   await preview.getByText('Plain-text alternative', { exact: true }).click();
-  await expect(preview.locator('details p')).toHaveText('ملخص البحث');
+  const source = await readFile('resources/mail-center/professional-templates.tsv', 'utf8');
+  const template = source.split('\n').map(line => line.split('\t')).find(fields => fields[1] === 'transcript-request');
+  expect(template).toBeDefined();
+  await expect(preview.locator('details p')).toHaveText(`ملخص البحث ${template?.[5]}`);
   await page.screenshot({ path: info.outputPath('standalone-template-preview.png'), fullPage: true });
   const editorId = await editor.getAttribute('id');
   await form.getByRole('button', { name: 'Save', exact: true }).click();

@@ -70,6 +70,13 @@
                 {{ $arabic ? 'رمز الاستخدام الواحد (إذا زوّدك المرسل به)' : 'One-time code (if the sender provided one)' }}
                 <input type="text" name="confidential_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
             </label>
+            @if ($identityEnabled && $identityVerified)
+                <p>{{ $arabic ? 'تم التحقق من حساب Google لهذه الرسالة. يمكنك فتحها الآن.' : 'Google account verified for this message. You can now open it.' }}</p>
+            @elseif ($identityEnabled)
+                <button type="submit" formaction="{{ route('mail-center.confidential.identity.start', absolute: false) }}">
+                    {{ $arabic ? 'تحقّق بحساب Google إذا طلب المرسل ذلك' : 'Verify with Google if the sender requires it' }}
+                </button>
+            @endif
             <button type="submit">{{ $arabic ? 'فتح الرسالة' : 'Open message' }}</button>
         </form>
         <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">

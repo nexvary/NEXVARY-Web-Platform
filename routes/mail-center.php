@@ -40,6 +40,13 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 Route::get('/modules', [ModuleController::class, 'index'])->name('modules.index');
                 Route::put('/modules', [ModuleController::class, 'update'])->name('modules.update');
                 Route::get('/confidential', [ConfidentialOwnerController::class, 'index'])->name('confidential.index');
+                Route::prefix('/confidential/domains')->name('confidential.domains.')
+                    ->middleware(['password.confirm', 'throttle:6,1,confidential-domain-'])
+                    ->group(function (): void {
+                        Route::post('/', [ConfidentialOwnerController::class, 'registerDomain'])->name('register');
+                        Route::post('/{id}/verify', [ConfidentialOwnerController::class, 'verifyDomain'])->whereNumber('id')->name('verify');
+                        Route::delete('/{id}', [ConfidentialOwnerController::class, 'removeDomain'])->whereNumber('id')->name('remove');
+                    });
                 Route::post('/confidential/drafts/{draft}', [ConfidentialOwnerController::class, 'store'])
                     ->whereNumber('draft')->middleware('throttle:8,1,confidential-issue-')->name('confidential.store');
                 Route::put('/confidential/retention', [ConfidentialOwnerController::class, 'retention'])->name('confidential.retention');

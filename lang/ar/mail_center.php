@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'reader_hostname_unavailable' => 'استخدم نطاق القراءة الأساسي للتحقق عبر Google، أو اختر أحد نطاقاتك التي تم التحقق منها.',
+    'reader_hostname_unverified' => 'تعذر التحقق من سجل TXT المطلوب.',
+    'recipient_verification_unavailable' => 'يتطلب التحقق من المستلم إعداد تسجيل الدخول عبر Google وإرسال الرابط بالبريد.',
     'brand_invalid_image' => 'اختر صورة PNG أو JPEG مدعومة لا يتجاوز أي ضلع فيها 800 بكسل.',
     'sender_alias_unverified' => 'لم يؤكد Gmail عنوان المرسل البديل لصندوق البريد المختار.',
     'confidential_notice_subject' => 'رابط رسالة سرية',

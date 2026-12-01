@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\FormattedBody;
+use App\MailCenter\Confidential\ConfidentialDomains;
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\Confidential\ConfidentialNotice;
 use App\MailCenter\Confidential\ConfidentialRetention;
+use App\MailCenter\Confidential\GoogleRecipientIdentity;
 use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailAttachment;
@@ -25,13 +27,14 @@ use Inertia\Response as InertiaResponse;
 
 final class ConfidentialOwnerController
 {
-    public function index(Request $request, ConfidentialRetention $retention): InertiaResponse
+    public function index(Request $request, ConfidentialRetention $retention, ConfidentialDomains $domains): InertiaResponse
     {
         $origin = $this->origin($request);
         $owner = (int) $request->user()->getAuthIdentifier();
         $now = now()->timestamp;
 
         $encryptedCode = $request->session()->pull('mail.confidential.code');
+        $issuedHost = $request->session()->pull('mail.confidential.issued_host');
 
         return Inertia::render('admin/mail-center/confidential', [
             'records' => ConfidentialMessage::query()->where('user_id', $owner)->latest('id')->simplePaginate(25)
@@ -55,13 +58,19 @@ final class ConfidentialOwnerController
                         'revokeUrl' => route('admin.mail-center.confidential.revoke', $message, false),
                     ];
                 }),
+            'domainOptions' => ConfidentialDomains::allowedHosts(),
+            'readerDomains' => $domains->list($owner)->map(fn (array $domain): array => $domain + [
+                'verifyUrl' => route('admin.mail-center.confidential.domains.verify', $domain['id'], false),
+                'removeUrl' => route('admin.mail-center.confidential.domains.remove', $domain['id'], false),
+            ]),
+            'registerDomainUrl' => route('admin.mail-center.confidential.domains.register', absolute: false),
             'retentionDays' => $retention->days($owner),
             'retentionOptions' => ConfidentialRetention::DAYS,
             'retentionUrl' => route('admin.mail-center.confidential.retention', absolute: false),
             'composerUrl' => route('admin.mail-center.index', absolute: false),
             'readerCode' => $encryptedCode === null ? null : Crypt::decryptString($encryptedCode),
             'issued' => ($encrypted = $request->session()->pull('mail.confidential.issued')) !== null
-                ? $origin.route('mail-center.confidential.read', absolute: false).'#'.Crypt::decryptString($encrypted)
+                ? ($issuedHost ? 'https://'.$issuedHost : $origin).route('mail-center.confidential.read', absolute: false).'#'.Crypt::decryptString($encrypted)
                 : null,
         ]);
     }
@@ -76,6 +85,8 @@ final class ConfidentialOwnerController
             'reader_label' => ['nullable', 'string', 'max:60'],
             'reader_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/D'],
             'send_notice' => ['sometimes', 'required', 'boolean'],
+            'reader_host' => ['nullable', 'string', 'max:253'],
+            'verify_google_recipient' => ['sometimes', 'required', 'boolean'],
             'one_time' => ['required', 'boolean'],
             'confidential_password' => ['nullable', 'string', 'min:8', 'not_regex:/[\x00-\x1f\x7f]/', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (is_string($value) && strlen($value) > ConfidentialMessages::MAX_PASSWORD_BYTES) {
@@ -83,6 +94,17 @@ final class ConfidentialOwnerController
                 }
             }],
         ]);
+        $googleRecipient = $request->boolean('verify_google_recipient');
+        if ($googleRecipient && (! $request->boolean('send_notice') || ! GoogleRecipientIdentity::configured())) {
+            throw ValidationException::withMessages(['verify_google_recipient' => __('mail_center.recipient_verification_unavailable')]);
+        }
+        $host = $data['reader_host'] ?? null;
+        if ($host !== null && ($googleRecipient || ! app(ConfidentialDomains::class)->verified($host, $owner))) {
+            throw ValidationException::withMessages(['reader_host' => __('mail_center.reader_hostname_unavailable')]);
+        }
+        if ($host !== null) {
+            $origin = 'https://'.$host;
+        }
         $noticeKey = null;
         $mailbox = null;
         $recipient = null;
@@ -100,7 +122,7 @@ final class ConfidentialOwnerController
                 ->sendCapable()->findOrFail($notification['notice_mailbox']);
             $noticeKey = hash_hmac('sha256', $owner.':'.$draft.':'.$notification['notice_request'], (string) config('app.key'));
             $recipient = $notification['notice_recipient'];
-            $code = str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+            $code = $googleRecipient ? null : str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
             $when = isset($notification['notice_at']) ? CarbonImmutable::parse($notification['notice_at'])->utc() : $when;
             $lifetime = $request->boolean('start_on_open') ? ConfidentialMessages::MAX_SECONDS : (int) $data['minutes'] * 60;
             if ($when->getTimestamp() >= now()->timestamp + $lifetime) {
@@ -127,13 +149,13 @@ final class ConfidentialOwnerController
             $attachments[] = ['name' => $file->name, 'contents' => $file->contents];
         }
 
-        $issued = DB::transaction(function () use ($request, $messages, $owner, $source, $body, $data, $html, $attachments, $notice, $noticeKey, $mailbox, $recipient, $code, $when, $origin): ?array {
+        $issued = DB::transaction(function () use ($request, $messages, $owner, $source, $body, $data, $html, $attachments, $notice, $noticeKey, $mailbox, $recipient, $code, $when, $origin, $googleRecipient, $host): ?array {
             if ($noticeKey !== null && ConfidentialMessage::query()->where('notice_key', $noticeKey)->exists()) {
                 return null;
             }
             $issued = $messages->create($owner, $source->subject ?? '', $body ?? '', (int) $data['minutes'] * 60,
                 $request->boolean('start_on_open'), $mailbox !== null || $request->boolean('one_time') ? 1 : null,
-                $html, $data['confidential_password'] ?? null, $attachments, $noticeKey, $code, $recipient, $data['reader_label'] ?? null, $data['reader_color'] ?? null);
+                $html, $data['confidential_password'] ?? null, $attachments, $noticeKey, $code, $recipient, $data['reader_label'] ?? null, $data['reader_color'] ?? null, $googleRecipient, $host);
             if ($mailbox !== null) {
                 $link = $origin.route('mail-center.confidential.read', absolute: false).'#'.$issued['token'];
                 $notice->queue($owner, $issued['id'], $mailbox, $recipient, $link, $when);
@@ -147,10 +169,38 @@ final class ConfidentialOwnerController
                 $request->session()->flash('mail.confidential.code', Crypt::encryptString($code));
             } else {
                 $request->session()->flash('mail.confidential.issued', Crypt::encryptString($issued['token']));
+                $request->session()->flash('mail.confidential.issued_host', $host);
             }
         }
 
         return to_route('admin.mail-center.confidential.index', status: 303);
+    }
+
+    public function registerDomain(Request $request, ConfidentialDomains $domains): RedirectResponse
+    {
+        $this->origin($request);
+        $host = $request->validate(['host' => ['required', 'string', 'max:253']])['host'];
+        $domains->create((int) $request->user()->getAuthIdentifier(), $host);
+
+        return back(303);
+    }
+
+    public function verifyDomain(Request $request, ConfidentialDomains $domains, int $id): RedirectResponse
+    {
+        $this->origin($request);
+        if (! $domains->verify((int) $request->user()->getAuthIdentifier(), $id)) {
+            return back(303)->withErrors(['host' => __('mail_center.reader_hostname_unverified')]);
+        }
+
+        return back(303);
+    }
+
+    public function removeDomain(Request $request, ConfidentialDomains $domains, int $id): RedirectResponse
+    {
+        $this->origin($request);
+        $domains->remove((int) $request->user()->getAuthIdentifier(), $id);
+
+        return back(303);
     }
 
     public function revoke(Request $request, int $id, ConfidentialMessages $messages): RedirectResponse

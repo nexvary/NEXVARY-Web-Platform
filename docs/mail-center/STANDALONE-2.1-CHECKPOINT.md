@@ -35,3 +35,7 @@ The catalog now supplies 13 editable category layouts and exposes block styling 
 ### Privacy Center
 
 Qualified a separate, consented PDF metadata copy through qpdf 12.3.2 in the isolated runtime. Signature, encryption and incremental-revision refusals and unchanged page content were exercised. The existing JPEG, PNG and Office paths pass their regressions. The PDF runtime, actual delivered headers and unsupported provider alias authorization remain part of the handoff. See [Privacy acceptance](PRIVACY-ACCEPTANCE.md#pdf-document-metadata).
+
+### Confidential Mail
+
+Recipient sign-in uses a separate Google OAuth client and short-lived message-bound proof. Approved custom reader domains require an owner-scoped TXT challenge and are restricted to the reader and attachment endpoints. Tests cover unauthorized accounts, callback replay, host mismatch, duplicate openings and domain removal. The existing eight switch combinations and recipient notice behavior remain covered. See [Confidential acceptance](CONFIDENTIAL-ACCEPTANCE.md#verified-recipient-and-custom-reader-domains).

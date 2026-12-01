@@ -7,6 +7,7 @@ namespace App\MailCenter\Confidential;
 use App\MailCenter\StandaloneModules;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
@@ -38,6 +39,8 @@ final class ConfidentialMessages
         ?string $recipient = null,
         ?string $readerLabel = null,
         ?string $readerColor = null,
+        bool $googleRecipient = false,
+        ?string $readerHost = null,
     ): array {
         $this->requireEnabled();
 
@@ -59,9 +62,18 @@ final class ConfidentialMessages
             $payload['password_hash'] = Hash::make($password);
         }
 
+        if ($readerCode !== null || $googleRecipient) {
+            $payload['recipient_hash'] = $this->recipientHash($recipient ?? '');
+        }
         if ($readerCode !== null) {
             $payload['code_hash'] = Hash::make($readerCode);
-            $payload['recipient_hash'] = $this->recipientHash($recipient ?? '');
+        }
+        if ($googleRecipient) {
+            $payload['google_recipient'] = true;
+        }
+
+        if ($readerHost !== null) {
+            $payload['reader_host'] = $readerHost;
         }
 
         $now = now()->timestamp;
@@ -96,7 +108,7 @@ final class ConfidentialMessages
      * @param  (Closure(int): void)|null  $onOpened
      * @return array{subject: string, body: string, html?: string, attachments?: list<array{name: string, contents: string}>}|null
      */
-    public function redeem(string $token, ?string $password = null, ?Closure $onOpened = null, ?string $readerCode = null, ?string $recipient = null): ?array
+    public function redeem(string $token, ?string $password = null, ?Closure $onOpened = null, ?string $readerCode = null, ?string $recipient = null, ?string $verifiedAddress = null, ?string $readerHost = null): ?array
     {
         $this->requireEnabled();
 
@@ -111,8 +123,17 @@ final class ConfidentialMessages
         }
 
         $payload = $record->payload;
+        if (($payload['reader_host'] ?? null) !== $readerHost || ($readerHost !== null
+            && ! app(ConfidentialDomains::class)->verified($readerHost, (int) $record->user_id))) {
+            return null;
+        }
         if (isset($payload['password_hash']) && ($password === null || strlen($password) > self::MAX_PASSWORD_BYTES
             || str_contains($password, "\0") || ! Hash::check($password, $payload['password_hash']))) {
+            return null;
+        }
+
+        if (($payload['google_recipient'] ?? false) && ($verifiedAddress === null
+            || ! hash_equals($payload['recipient_hash'], $this->recipientHash($verifiedAddress)))) {
             return null;
         }
 
@@ -125,10 +146,16 @@ final class ConfidentialMessages
             }
         }
 
-        $changed = DB::transaction(function () use ($hash, $record, $onOpened): int {
-            // Check the deadline and opening limit again after password verification.
+        $changed = DB::transaction(function () use ($hash, $record, $onOpened, $readerHost): int {
+            // Check the deadline, domain and opening limit again after password verification.
             $now = now()->timestamp;
-            $changed = $this->openings($hash, $now)->update([
+            $eligible = $this->openings($hash, $now);
+            if ($readerHost !== null) {
+                $eligible->whereExists(fn (QueryBuilder $query) => $query->selectRaw('1')->from('mail_confidential_domains')
+                    ->where('hostname', $readerHost)->where('user_id', $record->user_id)
+                    ->where('verified_at', '>', now()->subDays(30)->timestamp));
+            }
+            $changed = $eligible->update([
                 'first_opened_at' => DB::raw('COALESCE(first_opened_at, '.$now.')'),
                 'expires_at' => DB::raw('COALESCE(expires_at, CASE WHEN '.$now.' + lifetime_seconds < absolute_expiry THEN '.$now.' + lifetime_seconds ELSE absolute_expiry END)'),
                 'open_count' => DB::raw('open_count + 1'),
@@ -141,17 +168,33 @@ final class ConfidentialMessages
             return $changed;
         }, 3);
 
-        unset($payload['password_hash'], $payload['code_hash'], $payload['recipient_hash']);
+        unset($payload['password_hash'], $payload['code_hash'], $payload['recipient_hash'], $payload['google_recipient'], $payload['reader_host']);
 
         return $changed === 1 ? $payload : null;
     }
 
+    public function needsGoogleIdentity(string $token, ?string $address = null): bool
+    {
+        $this->requireEnabled();
+        if (! preg_match('/^[a-f0-9]{64}$/D', $token)) {
+            return false;
+        }
+        $payload = $this->openings(hash('sha256', $token), now()->timestamp)->first()?->payload ?? [];
+
+        return ($payload['google_recipient'] ?? false) && ($address === null
+            || hash_equals($payload['recipient_hash'], $this->recipientHash($address)));
+    }
+
     /** @return array{name: string, contents: string, messageId: int}|null */
-    public function attachment(string $hash, int $index): ?array
+    public function attachment(string $hash, int $index, ?string $readerHost = null): ?array
     {
         $this->requireEnabled();
 
         $record = $this->active($hash, now()->timestamp)->where('open_count', '>', 0)->first();
+        if ($record === null || ($record->payload['reader_host'] ?? null) !== $readerHost || ($readerHost !== null
+            && ! app(ConfidentialDomains::class)->verified($readerHost, (int) $record->user_id))) {
+            return null;
+        }
         $attachment = $record?->payload['attachments'][$index] ?? null;
 
         return $attachment === null ? null : $attachment + ['messageId' => (int) $record->id];
@@ -159,11 +202,16 @@ final class ConfidentialMessages
 
     public function canNotify(int $owner, int $id): bool
     {
-        return StandaloneModules::enabled('confidential')
-            && ConfidentialMessage::query()->whereKey($id)->where('user_id', $owner)
-                ->whereNotNull('notice_key')->whereNull('revoked_at')->where('absolute_expiry', '>', now()->timestamp)
-                ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()->timestamp))
-                ->where('open_count', 0)->exists();
+        if (! StandaloneModules::enabled('confidential')) {
+            return false;
+        }
+        $record = ConfidentialMessage::query()->whereKey($id)->where('user_id', $owner)
+            ->whereNotNull('notice_key')->whereNull('revoked_at')->where('absolute_expiry', '>', now()->timestamp)
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()->timestamp))
+            ->where('open_count', 0)->first();
+        $host = $record?->payload['reader_host'] ?? null;
+
+        return $record !== null && ($host === null || app(ConfidentialDomains::class)->verified($host, $owner));
     }
 
     /** @return Builder<ConfidentialMessage> */

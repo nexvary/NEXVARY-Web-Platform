@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\Confidential\ConfidentialRetention;
+use App\MailCenter\Domains\DnsLookup;
 use App\Models\MailAccount;
 use App\Models\MailDelivery;
 use App\Models\MailDraft;
@@ -329,6 +330,117 @@ final class MailCenterConfidentialTest extends TestCase
         $this->assertNull($messages->redeem($token, readerCode: $code, recipient: 'reader@example.test'));
         $this->artisan('mail-center:dispatch')->assertSuccessful();
         Http::assertSentCount(1);
+    }
+
+    public function test_google_recipient_proof_is_bound_to_one_message_and_verified_address(): void
+    {
+        $messages = $this->messages();
+        $origin = 'https://reader.example.test';
+        config([
+            'app.url' => $origin,
+            'mail-center.recipient_google.client_id' => 'fixture-client',
+            'mail-center.recipient_google.client_secret' => 'fixture-secret',
+        ]);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $owner = $this->ownerId();
+        $link = $messages->create($owner, 'Secret subject', 'Secret body', 900, false, 1,
+            recipient: 'readertest@gmail.com', googleRecipient: true);
+        $other = $messages->create($owner, 'Other subject', 'Other body', 900, false, 1,
+            recipient: 'readertest@gmail.com', googleRecipient: true);
+
+        $path = $origin.'/confidential/identity';
+        $read = $origin.'/confidential/read';
+        $payload = ['access_token' => $link['token'], 'confidential_recipient' => 'readertest@gmail.com'];
+        $this->post($read, $payload)->assertNotFound()->assertDontSee('Secret body');
+        Http::preventStrayRequests();
+        $email = 'wrong@gmail.com';
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response(['token_type' => 'Bearer', 'access_token' => 'fixture-access']),
+            'https://openidconnect.googleapis.com/v1/userinfo' => function () use (&$email) {
+                return Http::response(['email' => $email, 'email_verified' => true, 'sub' => 'fixture-subject']);
+            },
+        ]);
+        $begin = function () use ($path, $payload): array {
+            $page = $this->post($path, $payload)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertDontSee('Secret body');
+            parse_str(parse_url($page->viewData('authorizationUrl'), PHP_URL_QUERY), $query);
+            $this->assertSame('openid email', $query['scope']);
+            $this->assertSame('S256', $query['code_challenge_method']);
+            $this->assertStringNotContainsString($payload['access_token'], $page->viewData('authorizationUrl'));
+
+            return $query;
+        };
+        $query = $begin();
+        $this->get($path.'/callback?code=fixture-code&state=invalid')->assertNotFound();
+        Http::assertNothingSent();
+        $this->get($path.'/callback?code=fixture-code&state='.$query['state'])->assertNotFound();
+
+        $query = $begin();
+        $this->get($path.'/callback?code=fixture-code&state='.$query['state'])->assertNotFound();
+        $this->assertSame(0, ConfidentialMessage::query()->findOrFail($link['id'])->open_count);
+
+        $email = 'readertest@gmail.com';
+        $query = $begin();
+        $this->get($path.'/callback?code=fixture-code&state='.$query['state'])->assertRedirect($read.'#'.$link['token']);
+        Http::assertSent(fn ($request) => $request->url() === 'https://oauth2.googleapis.com/token'
+            && ($request['redirect_uri'] ?? '') === $origin.'/confidential/identity/callback'
+            && hash_equals($query['code_challenge'], rtrim(strtr(base64_encode(hash('sha256', $request['code_verifier'], true)), '+/', '-_'), '=')));
+        $this->get($path.'/callback?code=fixture-code&state='.$query['state'])->assertNotFound();
+        $this->post($read, ['access_token' => $other['token']])->assertNotFound()->assertDontSee('Other body');
+        $this->post($read, ['access_token' => $link['token']])->assertOk()->assertSee('Secret body');
+        $this->post($read, $payload)->assertNotFound()->assertDontSee('Secret body');
+    }
+
+    public function test_custom_reader_domain_requires_owner_dns_proof_and_is_scoped_to_its_links(): void
+    {
+        $this->withoutVite();
+        $messages = $this->messages();
+        $this->artisan('migrate', ['--path' => 'app/MailCenter/Database/Migrations/2026_12_01_081000_create_confidential_reader_domains.php'])->assertSuccessful();
+        $origin = 'https://reader.example.test';
+        $host = 'private.example.test';
+        config(['app.url' => $origin, 'mail-center.confidential_reader_hosts' => [$host]]);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::middleware('web')->group(base_path('routes/mail-center.php'));
+        Route::getRoutes()->refreshNameLookups();
+
+        $owner = User::query()->findOrFail($this->ownerId());
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $other = User::query()->findOrFail($this->ownerId());
+        $other->forceFill(['email_verified_at' => now()])->save();
+        $draft = MailDraft::query()->forceCreate(['user_id' => $owner->id, 'subject' => 'Private subject', 'body' => 'Scoped content']);
+        $start = $origin.'/secure-control/mail-center/confidential/domains';
+        $custom = 'https://'.$host.'/confidential/read';
+        $issue = $origin.route('admin.mail-center.confidential.store', $draft, false);
+        $data = ['minutes' => 15, 'start_on_open' => false, 'one_time' => true, 'reader_host' => $host];
+        $this->get($custom)->assertNotFound();
+        $this->actingAs($owner)->postJson($issue, $data)->assertUnprocessable();
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        $this->post($start, ['host' => 'foreign.example.test'])->assertNotFound();
+        $this->post($start, ['host' => $host])->assertRedirect();
+        $domain = DB::table('mail_confidential_domains')->sole();
+        $verify = $start.'/'.$domain->id.'/verify';
+        $this->actingAs($other)->post($verify)->assertNotFound();
+        $this->post($start, ['host' => $host])->assertNotFound();
+        $dns = $this->mock(DnsLookup::class);
+        $dns->shouldReceive('records')->with('_nexvary-confidential.'.$host, DNS_TXT)->once()->andReturn([['txt' => 'wrong']]);
+        $dns->shouldReceive('records')->with('_nexvary-confidential.'.$host, DNS_TXT)->once()
+            ->andReturn([['txt' => 'nexvary-confidential='.$domain->challenge]]);
+        $this->actingAs($owner)->post($verify)->assertSessionHasErrors('host');
+        $this->get($custom)->assertNotFound();
+        $this->post($verify)->assertRedirect();
+        $this->get($custom)->assertOk();
+        $this->get('https://'.$host.'/secure-control/mail-center')->assertNotFound();
+        $this->get('https://'.$host.'/up')->assertNotFound();
+        $this->post($issue, $data)->assertRedirect();
+        $record = ConfidentialMessage::query()->sole();
+        $this->assertSame($host, $record->payload['reader_host']);
+
+        $payload = ['access_token' => $messages->create($owner->id, 'Bound subject', 'Bound content', 900, true, 1, readerHost: $host)['token']];
+        $this->post($origin.'/confidential/read', $payload)->assertNotFound();
+        $this->post($custom, $payload)->assertOk()->assertSee('Bound content');
+        $this->post($custom, $payload)->assertNotFound();
+        $this->delete($start.'/'.$domain->id)->assertRedirect();
+        $this->get($custom)->assertNotFound();
     }
 
     public function test_retention_only_deletes_closed_messages_and_is_opt_in(): void

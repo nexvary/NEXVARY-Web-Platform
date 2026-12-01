@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\FormattedBody;
+use App\MailCenter\Confidential\ConfidentialDomains;
+use App\MailCenter\Confidential\GoogleRecipientIdentity;
 use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailAttachment;
@@ -80,6 +82,9 @@ final class DraftController
             && app('router')->has('admin.mail-center.confidential.index');
 
         return Inertia::render('admin/mail-center/drafts', [
+            'verifiedReaderHosts' => $draft && $confidential ? app(ConfidentialDomains::class)
+                ->list((int) $request->user()->getAuthIdentifier())->where('verified', true)->pluck('host')->all() : [],
+            'googleRecipientVerification' => $confidential && GoogleRecipientIdentity::configured(),
             'noticeMailboxes' => $confidential && $draft
                 ? MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
                     ->where('enabled', true)->sendCapable()->get(['id', 'address'])

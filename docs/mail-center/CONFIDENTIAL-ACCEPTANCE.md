@@ -54,3 +54,9 @@ Standalone can queue a generic, link-only notice to one explicitly approved addr
 ### Reader appearance and retention
 
 The owner can choose a private heading and accent color per link. The reader displays them after authorization. The dashboard deletes expired or revoked content on explicit confirmation and allows automatic deletion after 7, 30 or 90 days. Manual deletion is the default. The hourly Standalone task deletes up to 250 eligible rows per run, respecting the policy saved by each record’s owner and preserving active messages. The application-level deletion applies to the active SQLite database. Backup retention and protection still govern historical copies. `php artisan test --filter='MailCenter(Confidential|Modules)Test'` passed 11 tests and 471 assertions.
+
+### Verified recipient and custom reader domains
+
+With a separate Google sign-in application configured, the owner can require the exact Gmail or Google Workspace recipient to sign in before opening the notice. The reader uses a five-minute, session-bound authorization code flow with PKCE and a single-use proof scoped to the message. Successful sign-in still requires an explicit Open action. Existing shared-code notices continue to work. Provider fixtures verify wrong account, state mismatch, callback replay, cross-message proof reuse and successful opening.
+
+Work defines which custom HTTPS reader hostnames are provisioned. The owner registers an approved hostname in Confidential links and proves control with its exact DNS TXT challenge. Verification lasts 30 days and can be renewed. The custom virtual host serves only the reader and attachment routes. Each issued link is bound to its chosen verified hostname. Removing the registration disables its links. Google sign-in currently uses the primary reader domain and its registered callback. Fixture DNS, secure requests and scoped authorization were tested without modifying any real DNS records.

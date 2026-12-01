@@ -16,6 +16,8 @@ type Summary = { id: number; subject: string | null; updatedAt: string; url: str
 type NoticeMailbox = { id: number; address: string };
 type Props = {
   noticeMailboxes: NoticeMailbox[];
+  googleRecipientVerification?: boolean;
+  verifiedReaderHosts?: string[];
   draft: Draft | null;
   attachments: Attachment[];
   attachmentUrl: string | null;
@@ -45,7 +47,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, modulesUrl, confidentialUrl, confidentialStoreUrl, noticeMailboxes, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, modulesUrl, confidentialUrl, confidentialStoreUrl, noticeMailboxes, googleRecipientVerification, verifiedReaderHosts = [], inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -97,7 +99,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
           <div>
             <DraftEditor key={draft?.id ?? `new-${selectedTemplate?.id ?? 'blank'}`} draft={draft} templates={templates} selectedTemplate={selectedTemplate} saveUrl={saveUrl} privacyUrl={privacyUrl} reviewIdentities={reviewIdentities} t={t} />
             {saveTemplateUrl && <Link className="mail-center__button" href={saveTemplateUrl}>{t('Create template from saved draft', 'أنشئ قالبًا من المسودة المحفوظة')}</Link>}
-            {confidentialStoreUrl && <ConfidentialLinkForm url={confidentialStoreUrl} mailboxes={noticeMailboxes} t={t} />}
+            {confidentialStoreUrl && <ConfidentialLinkForm url={confidentialStoreUrl} mailboxes={noticeMailboxes} googleVerification={googleRecipientVerification ?? false} readerHosts={verifiedReaderHosts} t={t} />}
             {attachmentUrl && <AttachmentPanel key={attachmentUrl} url={attachmentUrl} files={attachments} t={t} />}
           </div>
         </div>
@@ -290,13 +292,13 @@ function AttachmentPanel({ url, files, t }: { url: string; files: Attachment[]; 
   );
 }
 
-function ConfidentialLinkForm({ url, mailboxes, t }: { url: string; mailboxes: NoticeMailbox[]; t: Translate }) {
+function ConfidentialLinkForm({ url, mailboxes, googleVerification, readerHosts, t }: { url: string; mailboxes: NoticeMailbox[]; googleVerification: boolean; readerHosts: string[]; t: Translate }) {
   const units = { minutes: 1, hours: 60, days: 1440 };
   const [unit, setUnit] = useState<keyof typeof units>('hours');
   const requestId = useRef<string | null>(null);
   const form = useForm({
     duration: '1', start_on_open: false, one_time: true, confidential_password: '',
-    reader_label: '', reader_color: '', send_notice: false, notice_recipient: '', notice_mailbox: '', notice_at: '', notice_confirmed: false,
+    reader_label: '', reader_color: '', reader_host: '', send_notice: false, verify_google_recipient: false, notice_recipient: '', notice_mailbox: '', notice_at: '', notice_confirmed: false,
   });
   return <details className="mail-center__panel">
     <summary>{t('Create a confidential reader link', 'أنشئ رابط قراءة سريًا')}</summary>
@@ -306,6 +308,7 @@ function ConfidentialLinkForm({ url, mailboxes, t }: { url: string; mailboxes: N
       if (form.data.send_notice && !requestId.current) requestId.current = window.crypto.randomUUID();
       form.transform(({ duration, notice_at, ...settings }) => ({
         ...settings,
+        verify_google_recipient: settings.send_notice && settings.verify_google_recipient,
         minutes: Number(duration) * units[unit],
         notice_request: requestId.current,
         notice_at: notice_at ? new Date(notice_at).toISOString().replace(/\.\d{3}Z$/, '+00:00') : null,
@@ -338,6 +341,15 @@ function ConfidentialLinkForm({ url, mailboxes, t }: { url: string; mailboxes: N
       <label>{t('Optional reader accent color', 'لون اختياري لصفحة القراءة')}
         <input type="color" value={form.data.reader_color || '#245a81'} onChange={event => form.setData('reader_color', event.target.value)} />
       </label>
+      {readerHosts.length > 0 && <label>{t('Reader domain', 'نطاق القراءة')}
+        <select value={form.data.reader_host} onChange={event => {
+          const host = event.target.value;
+          form.setData(data => ({ ...data, reader_host: host, verify_google_recipient: host ? false : data.verify_google_recipient }));
+        }}>
+          <option value="">{t('Primary domain', 'النطاق الأساسي')}</option>
+          {readerHosts.map(host => <option key={host} value={host}>{host}</option>)}
+        </select>
+      </label>}
       {mailboxes.length > 0 && <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.send_notice}
         onChange={event => form.setData('send_notice', event.target.checked)} />
         {t('Email a link to one recipient', 'أرسل رابطًا إلى مستلم واحد بالبريد')}
@@ -355,7 +367,13 @@ function ConfidentialLinkForm({ url, mailboxes, t }: { url: string; mailboxes: N
         <label>{t('Schedule the notice in your local time', 'جدوِل الإشعار بتوقيتك المحلي')}
           <input type="datetime-local" value={form.data.notice_at} onChange={event => form.setData('notice_at', event.target.value)} />
         </label>
-        <p>{t('The recipient can open the link once using the emailed address and an eight-digit code. Share the code separately.', 'يمكن للمستلم فتح الرابط مرة واحدة باستخدام عنوانه ورمز من ثمانية أرقام. شارك الرمز عبر قناة منفصلة.')}</p>
+        {googleVerification && !form.data.reader_host && <label>
+          <input type="checkbox" className="mail-center__checkbox" checked={form.data.verify_google_recipient} onChange={event => form.setData('verify_google_recipient', event.target.checked)} />
+          {t('Verify the recipient with Google', 'تحقّق من حساب المستلم عبر Google')}
+        </label>}
+        <p>{form.data.verify_google_recipient
+          ? t('The recipient must sign in to the matching Gmail or Google Workspace account before opening.', 'يجب على المستلم الدخول إلى حساب Gmail أو Google Workspace المطابق قبل فتح الرسالة.')
+          : t('The recipient can open the link once using the emailed address and an eight-digit code. Share the code separately.', 'يمكن للمستلم فتح الرابط مرة واحدة باستخدام عنوانه ورمز من ثمانية أرقام. شارك الرمز عبر قناة منفصلة.')}</p>
         <label><input required type="checkbox" className="mail-center__checkbox" checked={form.data.notice_confirmed}
           onChange={event => form.setData('notice_confirmed', event.target.checked)} />
           {t('Authorize sending this link-only notice to the address above', 'أوافق على إرسال إشعار الرابط فقط إلى العنوان أعلاه')}

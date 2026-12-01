@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'reader_hostname_unavailable' => 'Use the primary reader for Google verification, or choose one of your verified domains.',
+    'reader_hostname_unverified' => 'The required TXT record could not be verified.',
+    'recipient_verification_unavailable' => 'Google recipient verification requires a configured Google sign-in and an emailed link.',
     'brand_invalid_image' => 'Choose a supported PNG or JPEG up to 800 pixels on either side.',
     'sender_alias_unverified' => 'Gmail has not confirmed this sender alias for the selected mailbox.',
     'confidential_notice_subject' => 'Confidential message link',
