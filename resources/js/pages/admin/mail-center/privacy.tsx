@@ -28,7 +28,7 @@ type Props = {
   deliveryToken: string | null;
   requeue: boolean;
   outboxUrl: string;
-  attachmentInfo: { id: number; name: string; media_type: string; size: number; metadata?: PngMetadata | null }[];
+  attachmentInfo: { id: number; name: string; media_type: string; size: number; metadata?: CleanableMetadata | null }[];
   pngCopyToken: string | null;
   attachmentWarnings: number[];
   otherAccountReference: boolean;
@@ -36,7 +36,7 @@ type Props = {
   identitiesUrl: string;
 };
 
-type PngMetadata = { blocks: ('exif' | 'text' | 'time')[]; readable: boolean; copyUrl: string | null };
+type CleanableMetadata = { format: string; blocks: string[]; readable: boolean; copyUrl: string | null };
 
 export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, requeue, outboxUrl, attachmentInfo, pngCopyToken, attachmentWarnings, otherAccountReference, draftUrl, identitiesUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
@@ -107,22 +107,29 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
 
 
 function AttachmentMetadata({ metadata, token, t }: {
-  metadata?: PngMetadata | null; token: string; t: (en: string, ar: string) => string;
+  metadata?: CleanableMetadata | null; token: string; t: (en: string, ar: string) => string;
 }) {
-  if (!metadata) return <p>{t('Embedded metadata review is available for PNG only.', 'تتوفر مراجعة البيانات الوصفية المضمنة لصور PNG فقط.')}</p>;
-  if (!metadata.readable) return <p>{t('This PNG could not be inspected.', 'تعذر فحص صورة PNG هذه.')}</p>;
-  if (!metadata.copyUrl) return <p>{t('No PNG text, EXIF or timestamp chunks found.', 'لم يُعثر على مقاطع نصية أو EXIF أو وقت في صورة PNG.')}</p>;
+  if (!metadata) return <p>{t('Embedded metadata review is available for PNG, JPEG and modern Office files.', 'تتوفر مراجعة البيانات الوصفية لصور PNG وJPEG وملفات Office الحديثة.')}</p>;
+  if (!metadata.readable) return <p>{t('This attachment could not be inspected.', 'تعذر فحص هذا المرفق.')}</p>;
+  if (!metadata.copyUrl) return <p>{t('No supported metadata was found.', 'لم يُعثر على بيانات وصفية مدعومة.')}</p>;
 
-  const labels = { exif: 'EXIF', text: t('text', 'نص'), time: t('timestamp', 'وقت') };
+  const labels: Record<string, string> = {
+    exif: 'EXIF', text: t('text', 'نص'), time: t('timestamp', 'وقت'),
+    exif_xmp: 'EXIF/XMP', iptc: 'IPTC', comment: t('comments', 'تعليقات'),
+    office_core: t('core properties', 'الخصائص الأساسية'), office_custom: t('custom properties', 'الخصائص المخصصة'),
+    office_app: t('application properties', 'خصائص التطبيق'),
+  };
+  const png = metadata.format === 'PNG';
   return <>
-    <p>{t('PNG metadata found', 'عُثر على بيانات وصفية في صورة PNG')} · {metadata.blocks.map(block => labels[block]).join(', ')}</p>
+    <p>{t(`${metadata.format} metadata found`, `عُثر على بيانات وصفية في ${metadata.format}`)} · {metadata.blocks.map(block => labels[block]).join(', ')}</p>
     <form method="post" action={metadata.copyUrl}>
       <input type="hidden" name="_token" value={token} />
       <label>
         <input className="mail-center__checkbox" type="checkbox" name="confirm_clean_copy" value="1" required />
-        {t('Remove PNG text, EXIF and timestamps from a separate download.', 'أوافق على إزالة النص وبيانات EXIF والوقت من نسخة منفصلة للتنزيل.')}
+        {png ? t('Remove PNG text, EXIF and timestamps from a separate download.', 'أوافق على إزالة النص وبيانات EXIF والوقت من نسخة منفصلة للتنزيل.')
+          : t('Remove the listed metadata from a separate copy.', 'أزل البيانات الوصفية المذكورة من نسخة مستقلة.')}
       </label>
-      <button type="submit" className="mail-center__button">{t('Download cleaned PNG copy', 'نزّل نسخة PNG المنقّاة')}</button>
+      <button type="submit" className="mail-center__button">{t(`Download cleaned ${metadata.format} copy`, `نزّل نسخة ${metadata.format} المنقّاة`)}</button>
     </form>
     <p>{t('To send the cleaned copy, replace the attachment in the draft and review it again.', 'لإرسال النسخة المنقّاة، استبدل المرفق في المسودة وراجعها مجددًا.')}</p>
   </>;

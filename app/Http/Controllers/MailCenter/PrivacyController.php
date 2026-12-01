@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Composition\AttachmentMetadata;
 use App\MailCenter\Composition\DefaultSenderIdentity;
 use App\MailCenter\Composition\DraftPrivacy;
-use App\MailCenter\Composition\PngAttachmentMetadata;
 use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailAttachment;
@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 final class PrivacyController
 {
-    public function __invoke(Request $request, DraftPrivacy $privacy, PngAttachmentMetadata $png, DefaultSenderIdentity $defaults, int $draft): Response
+    public function __invoke(Request $request, DraftPrivacy $privacy, AttachmentMetadata $metadata, DefaultSenderIdentity $defaults, int $draft): Response
     {
         $owner = (int) $request->user()->getAuthIdentifier();
         $mail = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
@@ -39,7 +39,7 @@ final class PrivacyController
             'id', 'name', 'media_type', 'size', ...($inspect ? ['contents'] : []),
         ]);
         $attachmentWarnings = [];
-        $attachmentInfo = $attachments->map(function (MailAttachment $file) use ($inspect, $privacy, $png, $mail, &$attachmentWarnings): array {
+        $attachmentInfo = $attachments->map(function (MailAttachment $file) use ($inspect, $privacy, $metadata, $mail, &$attachmentWarnings): array {
             $entry = $file->toArray();
             if ($inspect) {
                 $review = $privacy->inspectAttachmentName($file->name);
@@ -48,14 +48,15 @@ final class PrivacyController
                     $attachmentWarnings[] = $file->id;
                 }
                 $entry['metadata'] = null;
-                if ($file->media_type === 'image/png') {
-                    $contents = base64_decode($file->contents, true);
-                    $analysis = $contents === false ? null : $png->inspect($contents);
+                if ($metadata->supports($file->media_type)) {
+                    $analysis = $metadata->inspect($file);
+                    $format = MailAttachment::FILE_TYPES[$file->media_type];
                     $entry['metadata'] = [
+                        'format' => strtoupper($format),
                         'blocks' => $analysis['blocks'] ?? [],
                         'readable' => $analysis !== null,
                         'copyUrl' => empty($analysis['blocks']) ? null
-                            : route('admin.mail-center.privacy.png-copy', [$mail, $file], false),
+                            : route($format === 'png' ? 'admin.mail-center.privacy.png-copy' : 'admin.mail-center.privacy.clean-copy', [$mail, $file], false),
                     ];
                 }
             }
@@ -81,21 +82,21 @@ final class PrivacyController
         ]);
     }
 
-    public function pngCopy(Request $request, PngAttachmentMetadata $png, int $draft, int $attachment): HttpResponse
+    public function cleanCopy(Request $request, AttachmentMetadata $metadata, int $draft, int $attachment): HttpResponse
     {
         abort_unless($this->inspectorEnabled(), 404);
         $owner = (int) $request->user()->getAuthIdentifier();
         $file = MailDraft::query()->where('user_id', $owner)->findOrFail($draft)
-            ->attachments()->where('media_type', 'image/png')->findOrFail($attachment);
+            ->attachments()->findOrFail($attachment);
+        abort_unless($metadata->supports($file->media_type), 404);
         $request->validate(['confirm_clean_copy' => ['accepted']]);
 
-        $contents = base64_decode($file->contents, true);
-        $analysis = $contents === false ? null : $png->inspect($contents);
+        $analysis = $metadata->inspect($file, copy: true);
         abort_if(empty($analysis['blocks']), 422);
 
         return response($analysis['copy'], 200, [
             'Content-Type' => 'application/octet-stream',
-            'Content-Disposition' => 'attachment; filename="metadata-cleaned.png"',
+            'Content-Disposition' => 'attachment; filename="metadata-cleaned.'.MailAttachment::FILE_TYPES[$file->media_type].'"',
         ]);
     }
 

@@ -27,3 +27,9 @@ In **Mail Center → Sender identities**, expand an active identity and choose *
 ### Provider header summary
 
 With the privacy module enabled, **Inbox → Provider message headers** summarizes the names of returned routing and authentication headers and counts the supplied `Received` lines. The current raw viewer remains available when the module is off. The summary does not infer SPF, DKIM or DMARC outcomes or claim to recreate missing headers. The Gmail feature fixture verified case-insensitive names, repeated relay entries, authorization and module-off behavior. Mail sent to authorized real test inboxes is still required for delivered-header evidence.
+
+### Extended attachment metadata cleaning
+
+The owner can inspect JPEG EXIF/XMP, IPTC and comments, and core, custom and application properties in DOCX, XLSX and PPTX. Downloads are separate copies and require explicit confirmation. JPEG scan bytes are kept and EXIF orientation is removed with the rest of EXIF. Office property parts are replaced while leaving document content unchanged. Signed, encrypted or structurally invalid packages are refused. This does not redact document text, tracked changes, embedded media, PDF metadata or unrecognized metadata fields.
+
+`php artisan test --filter='MailCenter(AttachmentMetadata|Identity|Attachment)Test'` passed 9 tests with 251 assertions, including byte preservation and signed document refusal.
