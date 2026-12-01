@@ -294,7 +294,7 @@ function ConfidentialLinkForm({ url, t }: { url: string; t: Translate }) {
   const form = useForm({ duration: '1', start_on_open: false, one_time: true, confidential_password: '' });
   return <details className="mail-center__panel">
     <summary>{t('Create a confidential reader link', 'أنشئ رابط قراءة سريًا')}</summary>
-    <p>{t('The link opens a copy of the saved draft. Share the password separately if you set one.', 'يفتح الرابط نسخة من المسودة المحفوظة. إذا عيّنت كلمة مرور فأرسلها عبر قناة منفصلة.')}</p>
+    <p>{t('The link opens a copy of the saved draft and its attachments. Share the password separately if you set one.', 'يفتح الرابط نسخة من المسودة المحفوظة ومرفقاتها. إذا عيّنت كلمة مرور فأرسلها عبر قناة منفصلة.')}</p>
     <form onSubmit={event => {
       event.preventDefault();
       form.transform(({ duration, ...settings }) => ({ ...settings, minutes: Number(duration) * units[unit] }));

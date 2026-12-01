@@ -9,3 +9,5 @@ Route::get('/confidential/read', ConfidentialReadController::class)
     ->middleware('throttle:30,1,confidential-reader-')->name('mail-center.confidential.read');
 Route::post('/confidential/read', ConfidentialReadController::class)
     ->middleware('throttle:12,1,confidential-redeem-')->name('mail-center.confidential.open');
+Route::post('/confidential/attachment', [ConfidentialReadController::class, 'download'])
+    ->middleware('throttle:30,1,confidential-attachment-')->name('mail-center.confidential.attachment');

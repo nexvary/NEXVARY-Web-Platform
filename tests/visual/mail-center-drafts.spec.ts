@@ -564,6 +564,10 @@ test('Standalone owner issues a link and a recipient opens it once', async ({ pa
   await page.getByRole('textbox', { name: 'Message', exact: true }).fill('**Synthetic confidential text**');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
+  await page.getByLabel('Choose or drop one file').setInputFiles({
+    name: 'protected-fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic confidential attachment'),
+  });
+  await expect(page.getByRole('link', { name: /protected-fixture\.txt/ })).toBeVisible();
   await page.getByText('Create a confidential reader link', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Duration unit', exact: true }).selectOption('days');
   await page.getByLabel('Optional reader password').fill('fictional-reader-password');
@@ -580,6 +584,12 @@ test('Standalone owner issues a link and a recipient opens it once', async ({ pa
   await reader.getByRole('button', { name: 'Open message', exact: true }).click();
   await expect(reader.locator('strong').getByText('Synthetic confidential text')).toBeVisible();
   await reader.screenshot({ path: info.outputPath('standalone-confidential-reader.png') });
+  const [attachment] = await Promise.all([
+    reader.waitForEvent('download'),
+    reader.getByRole('button', { name: 'Download protected-fixture.txt', exact: true }).click(),
+  ]);
+  expect(attachment.suggestedFilename()).toBe('protected-fixture.txt');
+  expect(await readFile(await attachment.path(), 'utf8')).toBe('synthetic confidential attachment');
   const retry = await recipient.newPage();
   await retry.goto(link);
   await retry.getByLabel('Password (if the sender provided one)').fill('fictional-reader-password');

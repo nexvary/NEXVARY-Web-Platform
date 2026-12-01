@@ -4,7 +4,7 @@
 | --- | --- |
 | Rich templates | The library uses the composer editor and the formatted-body sanitizer. Templates prefill drafts without creating a delivery. `NEXVARY_MAIL_RICH_TEMPLATES=false` disables new rich-template authoring. Existing rich templates remain editable and usable. |
 | Privacy inspector | The optional checks run inside the existing review page. `NEXVARY_MAIL_PRIVACY_INSPECTOR=false` disables those checks. The existing identity preview and delivery confirmation remain available. |
-| Confidential access | `NEXVARY_MAIL_CONFIDENTIAL` defaults to false. The HTTPS reader validates the configured host and consumes an opening on an explicit POST. Owners can issue and revoke optionally password-protected links for saved drafts without attachments. Email notifications are pending. |
+| Confidential access | `NEXVARY_MAIL_CONFIDENTIAL` defaults to false. The HTTPS reader validates the configured host and consumes an opening on an explicit POST. Owners can issue and revoke optionally password-protected links for saved drafts and their supported attachments. Email notifications are pending. |
 
 Integration acceptance still requires browser evidence for combined use, confirmation that confidential notifications carry only access instructions, and regressions for SMTP, IMAP, scheduling and attachments with each switch disabled. The proposed 2.1.0 update requires qualification through the Standalone signed channel, including a data-preservation upgrade and rollback drill.
 
@@ -25,3 +25,5 @@ In Standalone, **Mail Center → Modules** exposes independent controls for Prof
 The full npm audit initially reported a newly published Windows command-injection advisory in the ESLint development dependency `cross-spawn`. The targeted lockfile update resolved `cross-spawn` to 7.1.2. Clean `npm ci`, the full `npm audit --audit-level=high`, TypeScript, ESLint and Vite passed after the update.
 
 The combined Standalone browser selection passed eight Chromium checks on desktop and Android over loopback TLS. It covers the catalog, protected reader, PNG privacy copy and persistence of each module switch from the owner console. The hosted add-on workflow also runs the workflows on Firefox and WebKit and retains screenshots of the synthetic sessions.
+
+The combined regression passed 226 Laravel tests and 24,718 assertions. The separate SMTP/IMAP socket fixture passed over loopback TLS with synthetic mailboxes, including STARTTLS, TLS login, fetch and download, flags, attachment bytes, MIME delivery and Bcc privacy. This evidence is independent of the live-provider gate.

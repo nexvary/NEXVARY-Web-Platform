@@ -8,6 +8,7 @@ use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\StandaloneModules;
+use App\Models\MailAttachment;
 use App\Models\MailDraft;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,13 +68,26 @@ final class ConfidentialOwnerController
         $source = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
         $html = $formatter->draftHtml($source, activeLinks: false);
         $body = $html === null ? $source->body : $formatter->text($html);
-        if (blank($body) || $source->attachments()->exists()) {
-            return back(303)->withErrors(['confidential' => __('mail_center.confidential_plain_draft')]);
+        $files = $source->attachments()->orderBy('id')->get();
+        if (blank($body) && $files->isEmpty()) {
+            return back(303)->withErrors(['confidential' => __('mail_center.confidential_empty_draft')]);
+        }
+        if ($files->count() > MailAttachment::MAX_COUNT || $files->sum('size') > MailAttachment::MAX_KIB * 1024) {
+            return back(303)->withErrors(['confidential' => __('mail_center.attachment_limit')]);
         }
 
-        $issued = $messages->create($owner, $source->subject ?? '', $body, (int) $data['minutes'] * 60,
+        $attachments = [];
+        foreach ($files as $file) {
+            $contents = base64_decode($file->contents, true);
+            if (! isset(MailAttachment::FILE_TYPES[$file->media_type]) || $contents === false || strlen($contents) !== $file->size) {
+                return back(303)->withErrors(['confidential' => __('mail_center.confidential_attachment_unavailable')]);
+            }
+            $attachments[] = ['name' => $file->name, 'contents' => $file->contents];
+        }
+
+        $issued = $messages->create($owner, $source->subject ?? '', $body ?? '', (int) $data['minutes'] * 60,
             $request->boolean('start_on_open'), $request->boolean('one_time') ? 1 : null,
-            $html, $data['confidential_password'] ?? null);
+            $html, $data['confidential_password'] ?? null, $attachments);
         $request->session()->flash('mail.confidential.issued', Crypt::encryptString($issued['token']));
 
         return to_route('admin.mail-center.confidential.index', status: 303);

@@ -9,14 +9,15 @@ use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\StandaloneModules;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 final class ConfidentialReadController
 {
+    private const ATTACHMENT_GRANT = 'mail.confidential.attachment_grant';
+
     public function __invoke(Request $request, ConfidentialMessages $messages, FormattedBody $format): Response
     {
-        $host = parse_url((string) config('app.url'), PHP_URL_HOST);
-        abort_unless(StandaloneModules::enabled('confidential')
-            && $request->isSecure() && is_string($host) && strcasecmp($request->getHost(), $host) === 0, 404);
+        $this->requireOrigin($request);
 
         $redeeming = $request->isMethod('POST');
         $token = $redeeming ? $request->post('access_token') : null;
@@ -26,9 +27,54 @@ final class ConfidentialReadController
             $message['html'] = $format->sanitize($message['html'], activeLinks: false);
         }
 
+        $grant = null;
+        $attachmentNames = [];
+        if (! empty($message['attachments'])) {
+            $grant = bin2hex(random_bytes(24));
+            $request->session()->put(self::ATTACHMENT_GRANT, [
+                'message' => hash('sha256', $token),
+                'nonce' => $grant,
+                'until' => now()->addMinutes(10)->timestamp,
+            ]);
+            $attachmentNames = array_column($message['attachments'], 'name');
+            unset($message['attachments']);
+        }
+
         return response()->view('mail-center.confidential-read', [
             'message' => $message,
             'unavailable' => $redeeming && $message === null,
+            'attachmentNames' => $attachmentNames,
+            'attachmentGrant' => $grant,
         ], $redeeming && $message === null ? 404 : 200);
+    }
+
+    public function download(Request $request, ConfidentialMessages $messages): Response
+    {
+        $this->requireOrigin($request);
+        $grant = $request->session()->get(self::ATTACHMENT_GRANT);
+        $nonce = $request->post('reader_grant');
+        $index = $request->post('attachment_index');
+        abort_unless(is_array($grant) && $grant['until'] > now()->timestamp
+            && is_string($nonce) && hash_equals($grant['nonce'], $nonce)
+            && is_string($index) && preg_match('/^(?:0|[1-9][0-9]?)$/D', $index), 404);
+
+        $file = $messages->attachment($grant['message'], (int) $index);
+        abort_if($file === null, 404);
+        $contents = base64_decode($file['contents'], true);
+        abort_if($contents === false, 404);
+        $filename = str_replace(['/', '\\', "\r", "\n", '%'], '_', $file['name']);
+        $fallback = preg_match('/^[ -~]+$/D', $filename) ? $filename : 'confidential-attachment';
+
+        return response($contents, 200, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => HeaderUtils::makeDisposition('attachment', $filename, $fallback),
+        ]);
+    }
+
+    private function requireOrigin(Request $request): void
+    {
+        $origin = rtrim((string) config('app.url'), '/');
+        abort_unless(StandaloneModules::enabled('confidential')
+            && $request->isSecure() && $origin === $request->getSchemeAndHttpHost(), 404);
     }
 }

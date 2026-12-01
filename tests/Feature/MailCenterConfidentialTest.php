@@ -198,6 +198,60 @@ final class MailCenterConfidentialTest extends TestCase
         $this->assertDatabaseCount('mail_deliveries', 0);
     }
 
+    public function test_confidential_attachments_require_a_fresh_session_grant_and_respect_revocation(): void
+    {
+        $this->withoutVite();
+        $messages = $this->messages();
+        config(['app.url' => 'https://reader.example.test']);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::middleware('web')->group(base_path('routes/mail-center.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $owner = User::query()->findOrFail($this->ownerId());
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $draft = MailDraft::query()->forceCreate(['user_id' => $owner->id, 'subject' => 'Encrypted attachment fixture']);
+        $contents = "private fixture contents\n";
+        $file = $draft->attachments()->create([
+            'name' => 'fixture.txt', 'media_type' => 'text/plain', 'size' => strlen($contents), 'contents' => base64_encode($contents),
+        ]);
+        $origin = 'https://reader.example.test';
+        $index = $origin.route('admin.mail-center.confidential.index', absolute: false);
+        $this->actingAs($owner)->post($origin.route('admin.mail-center.confidential.store', $draft, false), [
+            'minutes' => '30', 'one_time' => true, 'start_on_open' => false, 'confidential_password' => 'fixture-download-password',
+        ])->assertRedirect($index);
+        $token = parse_url($this->get($index)->inertiaProps('issued'), PHP_URL_FRAGMENT);
+        $file->delete();
+        $record = ConfidentialMessage::query()->sole();
+        $this->assertStringNotContainsString('fixture.txt', $record->getRawOriginal('payload'));
+        $this->assertStringNotContainsString(base64_encode($contents), $record->getRawOriginal('payload'));
+        $download = $origin.'/confidential/attachment';
+        $read = $origin.'/confidential/read';
+        $this->post($download, ['reader_grant' => str_repeat('f', 48), 'attachment_index' => '0'])->assertNotFound();
+        $this->get($read)->assertDontSee('fixture.txt');
+        $this->post($read, ['access_token' => $token])->assertNotFound()->assertDontSee('fixture.txt');
+        $response = $this->post($read, ['access_token' => $token, 'confidential_password' => 'fixture-download-password'])
+            ->assertOk()->assertSee('fixture.txt')->assertDontSee($token)->assertDontSee(base64_encode($contents));
+        $this->assertMatchesRegularExpression('/name="reader_grant" value="[a-f0-9]{48}"/', $response->getContent());
+        preg_match('/name="reader_grant" value="([a-f0-9]{48})"/', $response->getContent(), $matches);
+        $grant = ['reader_grant' => $matches[1], 'attachment_index' => '0'];
+        $savedGrant = session('mail.confidential.attachment_grant');
+        session()->forget('mail.confidential.attachment_grant');
+        $this->post($download, $grant)->assertNotFound();
+        $this->withSession(['mail.confidential.attachment_grant' => $savedGrant]);
+        $this->post($download, ['attachment_index' => '1'] + $grant)->assertNotFound();
+        $this->post($download, $grant)->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertHeader('Content-Disposition', 'attachment; filename=fixture.txt')
+            ->assertContent($contents);
+        $this->travel(10)->minutes();
+        $this->post($download, $grant)->assertNotFound();
+        $this->travelBack();
+        $this->post($download, $grant)->assertOk();
+        $messages->revoke($owner->id, $record->id);
+        $this->post($download, $grant)->assertNotFound();
+        $this->assertDatabaseHas('mail_confidential_messages', ['open_count' => 1]);
+        $this->assertDatabaseCount('mail_deliveries', 0);
+    }
+
     private function ownerId(): int
     {
         return User::query()->create([

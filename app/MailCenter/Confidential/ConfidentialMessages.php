@@ -17,6 +17,7 @@ final class ConfidentialMessages
     public const MAX_PASSWORD_BYTES = 72;
 
     /**
+     * @param  list<array{name: string, contents: string}>  $attachments
      * @return array{id: int, token: string}
      */
     public function create(
@@ -28,6 +29,7 @@ final class ConfidentialMessages
         ?int $openLimit,
         ?string $html = null,
         ?string $password = null,
+        array $attachments = [],
     ): array {
         $this->requireEnabled();
 
@@ -38,6 +40,9 @@ final class ConfidentialMessages
         $payload = ['subject' => $subject, 'body' => $body];
         if ($html !== null) {
             $payload['html'] = $html;
+        }
+        if ($attachments !== []) {
+            $payload['attachments'] = $attachments;
         }
         if ($password !== null) {
             $payload['password_hash'] = Hash::make($password);
@@ -70,7 +75,7 @@ final class ConfidentialMessages
     /**
      * Consume an opening after the caller has confirmed the recipient's intent.
      *
-     * @return array{subject: string, body: string, html?: string}|null
+     * @return array{subject: string, body: string, html?: string, attachments?: list<array{name: string, contents: string}>}|null
      */
     public function redeem(string $token, ?string $password = null): ?array
     {
@@ -104,13 +109,28 @@ final class ConfidentialMessages
         return $changed === 1 ? $payload : null;
     }
 
+    /** @return array{name: string, contents: string}|null */
+    public function attachment(string $hash, int $index): ?array
+    {
+        $this->requireEnabled();
+
+        return $this->active($hash, now()->timestamp)->where('open_count', '>', 0)
+            ->first()?->payload['attachments'][$index] ?? null;
+    }
+
     /** @return Builder<ConfidentialMessage> */
     private function openings(string $hash, int $now): Builder
     {
+        return $this->active($hash, $now)
+            ->where(fn ($query) => $query->whereNull('open_limit')->orWhereColumn('open_count', '<', 'open_limit'));
+    }
+
+    /** @return Builder<ConfidentialMessage> */
+    private function active(string $hash, int $now): Builder
+    {
         return ConfidentialMessage::query()->where('token_hash', $hash)
             ->whereNull('revoked_at')->where('absolute_expiry', '>', $now)
-            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now))
-            ->where(fn ($query) => $query->whereNull('open_limit')->orWhereColumn('open_count', '<', 'open_limit'));
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now));
     }
 
     private function requireEnabled(): void

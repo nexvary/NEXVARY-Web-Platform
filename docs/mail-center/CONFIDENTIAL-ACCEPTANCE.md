@@ -6,7 +6,7 @@
 | Start expiry at creation or first confirmed use, apply an absolute 30-day cap and enforce usage limits | Covered by clock-controlled and sequential redemption tests. The conditional write enforces the open limit in the database. Concurrent writers are covered by the eight-process SQLite fixture below. |
 | Owner-scoped revocation and Website isolation | Covered by the SQLite confidential-message feature suite. The service defaults to disabled and the migration only runs in Standalone. |
 | Secure browser reader and separate recipient confirmation, notification-only delivery, scheduling and compose integration | HTTPS reader and manual issuance from a saved draft are verified. Recipient identification, notifications and scheduling are pending. |
-| Password and OTP, recipient binding, protected attachments, audit trail and custom domains | Password protection verified in the Standalone 2.1 reader. Remaining items are pending. HTTPS and owner dashboard coverage is recorded below. |
+| Password and OTP, recipient binding, protected attachments, audit trail and custom domains | Password and encrypted attachment access are verified in the Standalone 2.1 reader. Remaining items are pending. HTTPS and owner dashboard coverage is recorded below. |
 | Browser, cross-browser accessibility, update and rollback | Pending. No release candidate is qualified. |
 
 The broader Mail Center, formatted body and edition regression run passed 100 tests with 2,592 assertions. Pint passed for all changed PHP files.
@@ -31,4 +31,10 @@ The owner can create a link from a saved formatted draft, choose a duration in m
 
 `php artisan test --compact --filter='MailCenterConfidentialTest|StandaloneEditionTest|FormattedMailBodyTest'` passed 11 tests with 218 assertions. The feature checks use SQLite and synthetic data. `python3 tests/standalone/confidential-race.py` verified that exactly one of eight processes using the same correct password obtained a one-open message. `npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner (creates a rich template|issues a link)' --workers 1 --retries 0` passed four checks on desktop and Android Chromium over disposable loopback TLS, including a password-protected formatted message and denial of replay.
 
-Email notices, delivery scheduling, encrypted attachments, OTP, recipient binding, retention and verified custom domains remain open.
+Email notices, delivery scheduling, OTP, recipient binding, retention and verified custom domains remain open.
+
+### Protected attachments
+
+The confidential reader can now include supported attachments from the saved draft. It encrypts a copy with the confidential payload. After a successful opening, files download from the same browser session for up to ten minutes, subject to message expiry, revocation and the module setting. The download uses a POST and neither exposes the access token nor consumes a second opening. The latest successful opening with attachments in a session replaces its preceding download grant. Removing the source attachment from the draft leaves the issued copy intact. Issuing the link remains a manual operation without an email delivery.
+
+`php artisan test --compact --filter='MailCenterConfidentialTest|MailCenterAttachmentTest|StandaloneEditionTest'` passed 13 tests with 273 assertions. The protected-file regression verifies encryption, a separate copy, missing password, missing session, wrong file index, grant expiry, immediate denial after revocation and byte-for-byte download. Desktop and Android Chromium reproduced the complete owner-to-reader path over loopback TLS, including a protected attachment and denial of a second opening. The eight-process opening race and the scheduler lock fixture passed.

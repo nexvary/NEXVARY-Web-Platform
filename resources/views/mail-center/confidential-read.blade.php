@@ -31,6 +31,21 @@
         @else
             <div class="message" dir="auto">{{ $message['body'] }}</div>
         @endif
+        @if ($attachmentNames !== [])
+            <h3>{{ $arabic ? 'المرفقات' : 'Attachments' }}</h3>
+            <ul>
+                @foreach ($attachmentNames as $index => $name)
+                    <li>
+                        <form method="post" action="{{ route('mail-center.confidential.attachment', absolute: false) }}">
+                            @csrf
+                            <input type="hidden" name="reader_grant" value="{{ $attachmentGrant }}">
+                            <input type="hidden" name="attachment_index" value="{{ $index }}">
+                            <button type="submit">{{ $arabic ? 'تنزيل' : 'Download' }} <bdi>{{ $name }}</bdi></button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     @elseif ($unavailable)
         <p>{{ $arabic ? 'هذه الرسالة غير متاحة. إذا كان الرابط محميًا، افتح الرابط الأصلي مجددًا وراجع كلمة المرور.' : 'This message is unavailable. If the link is protected, reopen the original link and check the password.' }}</p>
     @else
