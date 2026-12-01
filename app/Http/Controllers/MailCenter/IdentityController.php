@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DefaultSenderIdentity;
+use App\MailCenter\Composition\MailBrand;
 use App\MailCenter\Providers\GoogleSenderAliases;
 use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
@@ -44,7 +45,18 @@ final class IdentityController
             'updateUrl' => route('admin.mail-center.identities.update', $identity, false),
         ]);
 
-        $accounts = MailAccount::query()->where('user_id', $owner)->sendCapable()->orderBy('id')->get(['id', 'address', 'provider']);
+        $branding = StandaloneModules::enabled('rich_templates');
+        $accounts = MailAccount::query()->where('user_id', $owner)->sendCapable()->orderBy('id')->get()
+            ->map(fn (MailAccount $mailbox): array => [
+                'id' => $mailbox->id,
+                'address' => $mailbox->address,
+                'provider' => $mailbox->provider,
+                'brandUrl' => $branding ? route('admin.mail-center.identities.brand', $mailbox, false) : null,
+                'brand' => $mailbox->mail_brand ? [
+                    ...collect($mailbox->mail_brand)->only(['label', 'color', 'font', 'layout'])->all(),
+                    'assets' => array_keys($mailbox->mail_brand['assets']),
+                ] : null,
+            ]);
 
         return Inertia::render('admin/mail-center/identities', [
             'aliasesEnabled' => $enabled,
@@ -80,6 +92,38 @@ final class IdentityController
         $defaults->update($sender, (bool) $settings['preferred']);
 
         return to_route('admin.mail-center.identities.index', status: 303);
+    }
+
+    public function brand(Request $request, MailBrand $brand, int $account): RedirectResponse
+    {
+        abort_unless(StandaloneModules::enabled('rich_templates'), 404);
+        $mailbox = MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())->sendCapable()->findOrFail($account);
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'label' => [Rule::requiredIf($request->boolean('enabled')), 'nullable', 'string', 'max:80'],
+            'color' => [Rule::requiredIf($request->boolean('enabled')), 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'font' => [Rule::requiredIf($request->boolean('enabled')), Rule::in(MailBrand::FONTS)],
+            'layout' => [Rule::requiredIf($request->boolean('enabled')), Rule::in(MailBrand::LAYOUTS)],
+            'logo' => ['nullable', 'file', 'max:32'],
+            'seal' => ['nullable', 'file', 'max:32'],
+            'remove_logo' => ['sometimes', 'boolean'],
+            'remove_seal' => ['sometimes', 'boolean'],
+        ]);
+        $profile = null;
+        if ($request->boolean('enabled')) {
+            $assets = $mailbox->mail_brand['assets'] ?? [];
+            foreach (MailBrand::SLOTS as $slot) {
+                if ($request->hasFile($slot)) {
+                    $assets[$slot] = $brand->image($slot, $request->file($slot));
+                } elseif ($request->boolean('remove_'.$slot)) {
+                    unset($assets[$slot]);
+                }
+            }
+            $profile = collect($data)->only(['label', 'color', 'font', 'layout'])->all() + ['assets' => $assets];
+        }
+        $mailbox->forceFill(['mail_brand' => $profile])->save();
+
+        return back(303);
     }
 
     public function destroy(Request $request, int $identity): RedirectResponse

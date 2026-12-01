@@ -14,6 +14,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -62,6 +63,43 @@ final class MailCenterDeliveryTest extends TestCase
             $this->assertStringContainsString('Content-Disposition: attachment', $message);
             $this->assertMatchesRegularExpression('/filename="?notes\.txt"?/i', $message);
             $this->assertStringNotContainsStringIgnoringCase('nexvary', $message);
+
+            return $request->url() === self::GMAIL_SEND;
+        });
+    }
+
+    public function test_mailbox_brand_is_scoped_and_bound_to_the_confirmed_mime_snapshot(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.rich_templates' => true]);
+        $this->artisan('migrate', ['--path' => ['app/MailCenter/Database/Migrations/2026_12_01_072000_add_brand_to_mail_accounts.php']])->assertSuccessful();
+        Http::fake([self::GMAIL_SEND => Http::response(['id' => 'accepted'])]);
+        [$owner, $draft, $identity] = $this->fixtures('google');
+        $draft->update(['body' => '<p>Rich fixture</p>', 'body_format' => MailDraft::RICH_TEXT]);
+        $this->actingAs($owner);
+        $previous = $this->confirmation($draft, $identity);
+        $brand = route('admin.mail-center.identities.brand', $identity->mail_account_id);
+        $img = static fn () => UploadedFile::fake()->createWithContent('graphic.png', file_get_contents(base_path('tests/Fixtures/mail-privacy.png')));
+        $data = ['enabled' => true, 'label' => 'Research group', 'layout' => 'card', 'font' => 'Verdana', 'color' => '#235861'];
+        $this->post($brand, $data + ['logo' => $img(), 'seal' => $img()])->assertRedirect();
+        $this->assertStringNotContainsString('Research group', DB::table('mail_accounts')->value('mail_brand'));
+        $identity = $identity->fresh();
+        $queue = route('admin.mail-center.outbox.queue', $draft);
+        $this->postJson($queue, $previous)->assertUnprocessable();
+        $this->post($queue, $this->confirmation($draft, $identity))->assertRedirect();
+        $message = MailDelivery::query()->sole()->message;
+        $this->assertStringContainsString('Research group', $message['body']);
+        $this->assertStringContainsString('#235861', $message['htmlBody']);
+        $logo = $message['attachments'][1]['contentId'];
+        $seal = $message['attachments'][2]['contentId'];
+        $this->assertStringContainsString('cid:'.$logo, $message['htmlBody']);
+        $this->assertCount(3, $message['attachments']);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSent(function (Request $request) use ($logo, $seal): bool {
+            $mime = base64_decode(strtr($request['raw'], '-_', '+/'), true);
+            $this->assertStringContainsString('Content-ID: <'.$logo.'>', $mime);
+            $this->assertStringContainsString('Content-ID: <'.$seal.'>', $mime);
+            $this->assertStringContainsString('multipart/related', $mime);
 
             return $request->url() === self::GMAIL_SEND;
         });

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Http;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Part\DataPart;
 
 final class ProviderSender
 {
@@ -153,7 +154,11 @@ final class ProviderSender
         }
 
         foreach ($message['attachments'] ?? [] as $file) {
-            $mime->attach(base64_decode($file['contentBytes'], true), $file['name'], $file['contentType']);
+            $part = new DataPart(base64_decode($file['contentBytes'], true), $file['name'], $file['contentType']);
+            if (isset($file['contentId'])) {
+                $part->asInline()->setContentId($file['contentId']);
+            }
+            $mime->addPart($part);
         }
 
         return $mime;
@@ -210,6 +215,7 @@ final class ProviderSender
                 'attachments' => array_map(fn (array $file): array => [
                     '@odata.type' => '#microsoft.graph.fileAttachment',
                     ...$file,
+                    ...(isset($file['contentId']) ? ['isInline' => true] : []),
                 ], $message['attachments'] ?? []),
                 'replyTo' => $message['replyTo'] ? [['emailAddress' => ['address' => $message['replyTo']]]] : [],
             ],

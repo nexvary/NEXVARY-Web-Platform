@@ -13,7 +13,7 @@ final class MailAccount extends Model
 {
     protected $fillable = ['user_id', 'provider', 'remote_id_hash', 'address', 'credentials', 'access_expires_at'];
 
-    protected $hidden = ['credentials', 'remote_id_hash', 'imap_sync_cursor', 'graph_inbox_cursor', 'gmail_inbox_cursor'];
+    protected $hidden = ['credentials', 'remote_id_hash', 'imap_sync_cursor', 'graph_inbox_cursor', 'gmail_inbox_cursor', 'mail_brand'];
 
     public static function defaultId(int $owner): ?int
     {
@@ -31,6 +31,7 @@ final class MailAccount extends Model
     protected function casts(): array
     {
         return [
+            'mail_brand' => 'encrypted:array',
             'address' => 'encrypted',
             'enabled' => 'boolean',
             'mailbox_revision' => 'integer',

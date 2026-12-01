@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'brand_invalid_image' => 'Choose a supported PNG or JPEG up to 800 pixels on either side.',
     'sender_alias_unverified' => 'Gmail has not confirmed this sender alias for the selected mailbox.',
     'confidential_notice_subject' => 'Confidential message link',
     'confidential_notice_body' => 'Open the confidential reader using this link and the one-time code shared separately by the sender. :link',

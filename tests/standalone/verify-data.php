@@ -8,8 +8,12 @@ use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-$root = realpath('/srv/nexvary-mail/current');
+$root = realpath(getenv('NEXVARY_LAB_RELEASE') ?: '/srv/nexvary-mail/current');
+if ($root === false || ! str_starts_with($root, '/srv/nexvary-mail/releases/')) {
+    throw new RuntimeException('The release must belong to the isolated fixture.');
+}
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
@@ -30,6 +34,15 @@ if (DB::selectOne('PRAGMA integrity_check')->integrity_check !== 'ok'
     || MailDelivery::query()->pluck('attempts', 'state')->sortKeys()->all() !== ['accepted' => 1, 'queued' => 0]
     || ! MailDelivery::query()->where('state', 'queued')->sole()->dispatch_at->isFuture()) {
     throw new RuntimeException('Mail Center fixture state differs from the original data.');
+}
+
+if (($expectUpdated = getenv('NEXVARY_LAB_UPDATED_SCHEMA')) !== false) {
+    $updated = $expectUpdated === '1';
+    foreach (['mail_accounts' => 'mail_brand', 'mail_identities' => 'sender_alias', 'mail_confidential_messages' => 'notice_key'] as $table => $column) {
+        if (Schema::hasColumn($table, $column) !== $updated) {
+            throw new RuntimeException('Unexpected standalone schema revision.');
+        }
+    }
 }
 
 echo "SQLite integrity, encrypted account, draft, attachment and delivery states verified.\n";

@@ -63,6 +63,7 @@ final class PostmarkServer
                 'Name' => $file['name'],
                 'Content' => $file['contentBytes'],
                 'ContentType' => $file['contentType'],
+                ...(isset($file['contentId']) ? ['ContentID' => 'cid:'.$file['contentId']] : []),
             ], $message['attachments'] ?? []),
         ];
         $context = $message['replyContext'] ?? null;

@@ -46,3 +46,9 @@ For key rotation, stop the updater and remove the channel pointer before retirin
 The in-process scheduler launcher retains the shared runtime lock until the scheduler finishes and the heartbeat is replaced. Standalone registers foreground callbacks for dispatch and daily pruning. A failed scheduled task leaves the previous heartbeat in place. The launcher lives in the bootstrap agent directory and requires a separately reviewed bootstrap rollout in existing installations.
 
 To verify the launcher locally, run `python3 tests/standalone/scheduler-lock.py` with PHP on the path. The fixture checks the shared lock during execution, update and recovery deferral, failed-task handling and heartbeat permissions. The Mail Center delivery and staging suites cover duplicate prevention with simulated providers.
+
+### Isolated additive recovery
+
+Qualify the signed engineering artifact from a clean, pinned commit. Record the old release directory and the generated SQLite snapshot. After the owner update, verify the new columns and delivery states against the active release. Mount the copied snapshot with the original application key in a network-disabled fixture, and use the recorded **old** release directory to check the old schema and decrypt the original fixtures. Never mount the recovered copy as the current database while dispatchers are active. The owner updater leaves code-only rollback disabled for a changed schema.
+
+Qualify the Bootstrap Agent independently of the application ZIP. Compare the updater, archive verifier and runtime lock contract against the installed agent. Exercise the new scheduler under the existing read-only mount and a network-disabled fixture, and require the heartbeat and unchanged delivery rows. In a recovery operation, stop the old scheduler before activating a replacement and reconcile provider acceptances before enabling dispatch.

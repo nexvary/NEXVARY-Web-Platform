@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DraftPrivacy;
 use App\MailCenter\Composition\FormattedBody;
+use App\MailCenter\Composition\MailBrand;
 use App\MailCenter\Delivery\DeliveryState;
 use App\MailCenter\Delivery\StagingRecipients;
 use App\Models\MailAttachment;
@@ -134,6 +135,16 @@ final class DeliveryController
         }
         $body .= $identity->signature ? "\n\n".$identity->signature : '';
 
+        $branding = app(MailBrand::class);
+        $brand = $branding->forDraft($identity->mailbox, $draft);
+        if ($html !== null) {
+            $html = $format->appendSignature($html, $identity->signature);
+            if ($brand !== null) {
+                $html = $branding->html($brand, $html);
+                $body = $brand['label']."\n\n".$body;
+            }
+        }
+
         return [
             'from' => $identity->senderAddress(),
             'name' => $identity->display_name,
@@ -144,12 +155,12 @@ final class DeliveryController
             'subject' => $draft->subject,
             'body' => $body,
             ...($draft->reply_context === null ? [] : ['replyContext' => $draft->reply_context]),
-            ...($html === null ? [] : ['htmlBody' => $format->appendSignature($html, $identity->signature)]),
-            'attachments' => $attachments->map(fn (MailAttachment $file): array => [
+            ...($html === null ? [] : ['htmlBody' => $html]),
+            'attachments' => [...$attachments->map(fn (MailAttachment $file): array => [
                 'name' => $file->name,
                 'contentType' => $file->media_type,
                 'contentBytes' => $file->contents,
-            ])->all(),
+            ])->all(), ...array_values($brand['assets'] ?? [])],
         ];
     }
 

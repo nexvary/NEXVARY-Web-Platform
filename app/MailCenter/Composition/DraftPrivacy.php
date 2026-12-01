@@ -14,7 +14,7 @@ final class DraftPrivacy
 
     private const IDENTIFIER = '~((?:\b(?:passport(?: number)?|national[ _-]?id|ssn|iban)\b|رقم جواز السفر|الرقم القومي|رقم الهوية|رقم الآيبان)\s*[:=]\s*)[\p{L}\p{N}][\p{L}\p{N} -]{2,39}~iu';
 
-    public function __construct(private readonly FormattedBody $format) {}
+    public function __construct(private readonly FormattedBody $format, private readonly MailBrand $branding) {}
 
     public function inspect(MailIdentity $identity, MailDraft $draft): array
     {
@@ -47,7 +47,17 @@ final class DraftPrivacy
         ));
         $imageSources = array_slice(array_values(array_unique([...$images[1], ...$imageLinks])), 0, 100);
 
+        $brand = $this->branding->forDraft($identity->mailbox, $draft);
+        $brandPreview = $brand === null ? null : [
+            'label' => $this->redact($brand['label']),
+            'font' => $brand['font'],
+            'color' => $brand['color'],
+            'layout' => $brand['layout'],
+            'images' => array_map(static fn (array $asset): string => 'data:'.$asset['contentType'].';base64,'.$asset['contentBytes'], $brand['assets']),
+        ];
+
         return [
+            'brand' => $brandPreview,
             'from' => $from,
             'displayName' => $identity->display_name,
             'replyTo' => $replyTo,
@@ -139,6 +149,7 @@ final class DraftPrivacy
             $draft->body,
             $draft->body_format,
             $attachmentIds,
+            ...(($brand = $this->branding->forDraft($identity->mailbox, $draft)) === null ? [] : [$brand]),
             ...($draft->reply_context === null ? [] : [$draft->reply_context]),
         ], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }

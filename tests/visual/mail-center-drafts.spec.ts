@@ -545,6 +545,10 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect(savedEditor.locator('strong')).toHaveText('ملخص البحث');
   expect(await savedEditor.getAttribute('id')).not.toBe(editorId);
 
+  await saved.getByLabel('Autosave edits').check();
+  await saved.getByLabel('Subject', { exact: true }).fill('Research summary (autosaved)');
+  await expect(saved.getByRole('status')).toHaveText('Template saved.');
+
   const [exported] = await Promise.all([
     page.waitForEvent('download'),
     saved.getByRole('link', { name: 'Export template JSON' }).click(),
@@ -554,7 +558,7 @@ test('Standalone owner creates a rich template and opens it in the composer', as
 
   await saved.getByRole('link', { name: 'Compose with this template' }).click();
   await page.waitForURL(/\/mail-center\?template=\d+$/);
-  await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Research summary');
+  await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Research summary (autosaved)');
   await expect(page.getByRole('textbox', { name: 'Message', exact: true }).locator('strong')).toHaveText('ملخص البحث');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
   await page.goto('/secure-control/mail-center/library/templates?lang=en');

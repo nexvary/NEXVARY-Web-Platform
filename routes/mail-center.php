@@ -114,6 +114,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 ->whereNumber('account')->block(20)->middleware('password.confirm')->name('accounts.reconnect');
             Route::get('/accounts/{provider}/callback', [AccountController::class, 'callback'])
                 ->block(60)->name('accounts.callback');
+            Route::post('/identities/mailboxes/{account}/brand', [IdentityController::class, 'brand'])
+                ->whereNumber('account')->name('identities.brand');
             Route::get('/identities', [IdentityController::class, 'index'])->name('identities.index');
             Route::post('/identities', [IdentityController::class, 'store'])->name('identities.store');
             Route::put('/identities/{identity}', [IdentityController::class, 'update'])->whereNumber('identity')->name('identities.update');

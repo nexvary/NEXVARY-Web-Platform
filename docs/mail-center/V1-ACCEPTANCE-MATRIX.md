@@ -71,3 +71,7 @@ The full local Laravel regression passed 193 tests with 23,830 assertions. `npm 
 | --- | --- |
 | V1-10 | The [module authorization checks](MODULES-INTEGRATION.md#owner-module-controls), [PNG consent and owner isolation](PRIVACY-ACCEPTANCE.md#standalone-21-png-metadata) and [protected reader tests](CONFIDENTIAL-ACCEPTANCE.md#standalone-21-protected-rich-reader) extend the synthetic and isolated TLS evidence. The reader and PNG tests used the ordinary browser entry points. |
 | V1-12 | [Isolated Standalone 2.1 upgrade](STANDALONE-ACCEPTANCE.md#isolated-standalone-21-upgrade) records the existing 2.0.1 updater running the owner-approved additive upgrade and independent backup verification. This evidence uses a lab pin. Standalone 2.1.0 production qualification and the V1-11 actual-provider checks remain open. |
+
+### Standalone 2.1 final engineering pass
+
+V1-02 and V1-10 now include revision-aware [template saves and mailbox branding](TEMPLATES-ACCEPTANCE.md), provider-checked [Gmail aliases and attachment cleaning](PRIVACY-ACCEPTANCE.md), and [recipient-scoped confidential notices and reader access](CONFIDENTIAL-ACCEPTANCE.md). V1-09 includes a delayed link-only notice accepted by the simulated Gmail API. V1-11 remains dependent on approved provider mailboxes. V1-12 applies to the pinned engineering package and isolated recovery drill described in the [Standalone deployment notes](STANDALONE-DEPLOYMENT.md).

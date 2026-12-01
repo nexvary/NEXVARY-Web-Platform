@@ -186,7 +186,9 @@ function LibraryForm({ kind, categoriesList, url, entry, revision, initial = ent
       !window.confirm(t('Replace the current title, subject and message?', 'هل تريد استبدال العنوان والموضوع ونص الرسالة الحالية؟'))) return;
     form.setData(data => ({
       ...data, category, title: template.subject, mail_subject: template.subject,
-      mail_body: format === 'html' ? richTextFromPlain(template.body) : template.body,
+      mail_body: format === 'html'
+        ? richTextFromPlain(template.subject).replace('<p>', '<h2>').replace('</p>', '</h2>') + richTextFromPlain(template.body)
+        : template.body,
       mail_body_format: format,
     }));
   };

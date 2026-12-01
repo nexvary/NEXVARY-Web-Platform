@@ -14,6 +14,7 @@ type Preview = {
   subject: string | null;
   body: string | null;
   htmlBody: string | null;
+  brand: { label: string; font: string; color: string; layout: string; images: { logo?: string; seal?: string } } | null;
   signature: string | null;
   links: string[];
   imageSources: string[];
@@ -62,6 +63,11 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
                 </select>
               </label>
               {preview.threadedReply && <p>{t('Delivery includes references to the original conversation.', 'يتضمّن الإرسال مراجع المحادثة الأصلية.')}</p>}
+              {preview.brand && <div style={{ borderInlineStart: `4px solid ${preview.brand.color}`, padding: '0.7rem', fontFamily: preview.brand.font }}>
+                <p>{t('Mailbox branding', 'الهوية البصرية لصندوق البريد')} · <bdi>{preview.brand.label}</bdi></p>
+                {preview.brand.images.logo && <img src={preview.brand.images.logo} width={112} alt={t('Mailbox logo', 'شعار صندوق البريد')} />}
+                {preview.brand.images.seal && <img src={preview.brand.images.seal} width={72} alt={t('Mailbox seal', 'ختم صندوق البريد')} />}
+              </div>}
               <dl className="mail-center__preview">
                 <dt>{t('From', 'من')}</dt><dd><bdi>{preview.displayName ? preview.displayName + ' · ' : ''}{preview.from}</bdi></dd>
                 <dt>{t('Reply-To', 'عنوان الرد')}</dt><dd><bdi>{preview.replyTo ?? preview.from}</bdi></dd>

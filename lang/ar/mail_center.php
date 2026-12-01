@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'brand_invalid_image' => 'اختر صورة PNG أو JPEG مدعومة لا يتجاوز أي ضلع فيها 800 بكسل.',
     'sender_alias_unverified' => 'لم يؤكد Gmail عنوان المرسل البديل لصندوق البريد المختار.',
     'confidential_notice_subject' => 'رابط رسالة سرية',
     'confidential_notice_body' => 'افتح القارئ السري باستخدام هذا الرابط ورمز الاستخدام الواحد الذي يرسله المرسل عبر قناة منفصلة. :link',

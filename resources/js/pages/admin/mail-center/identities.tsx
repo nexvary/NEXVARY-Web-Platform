@@ -3,7 +3,8 @@ import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
-type Account = { id: number; address: string; provider: string };
+type Brand = { label: string; color: string; layout: string; font: string; assets: string[] };
+type Account = { id: number; address: string; provider: string; brandUrl: string | null; brand: Brand | null };
 type Identity = {
   id: number;
   label: string;
@@ -55,9 +56,60 @@ export default function MailCenterIdentities({ accounts, identities, draftsUrl, 
             ))}
           </section>
         </div>
+        {accounts.some(account => account.brandUrl) && <section className="mail-center__panel">
+          <h2>{t('Mailbox branding', 'الهوية البصرية لصناديق البريد')}</h2>
+          <p>{t('Apply a layout and visual identity to rich-text mail sent from this mailbox.', 'طبّق تصميمًا وهوية بصرية على البريد المنسق المرسل من هذا الصندوق.')}</p>
+          {accounts.filter(account => account.brandUrl).map(account => <details key={account.id}>
+            <summary><bdi>{account.address}</bdi></summary>
+            <BrandForm account={account} t={t} />
+          </details>)}
+        </section>}
       </div>
     </MailCenterPage>
   );
+}
+
+function BrandForm({ account, t }: { account: Account; t: Translate }) {
+  const form = useForm({
+    enabled: Boolean(account.brand), label: account.brand?.label ?? '', color: account.brand?.color ?? '#245a81',
+    font: account.brand?.font ?? 'Arial', layout: account.brand?.layout ?? 'letter',
+    logo: null as File | null, seal: null as File | null, remove_logo: false, remove_seal: false,
+  });
+
+  return <form onSubmit={event => {
+    event.preventDefault();
+    if (account.brandUrl) form.post(account.brandUrl, {
+      forceFormData: true, preserveScroll: true,
+      onSuccess: () => { form.setData(data => ({ ...data, logo: null, seal: null, remove_logo: false, remove_seal: false })); },
+    });
+  }}>
+    <label><input className="mail-center__checkbox" type="checkbox" checked={form.data.enabled} onChange={event => form.setData('enabled', event.target.checked)} />
+      {t('Use mailbox branding', 'استخدم هوية صندوق البريد')}
+    </label>
+    {form.data.enabled && <>
+      <label>{t('Brand heading', 'اسم الهوية')}<input required maxLength={80} value={form.data.label} onChange={event => form.setData('label', event.target.value)} /></label>
+      <label>{t('Accent color', 'اللون المميز')}<input type="color" value={form.data.color} onChange={event => form.setData('color', event.target.value)} /></label>
+      <label>{t('Font', 'الخط')}<select value={form.data.font} onChange={event => form.setData('font', event.target.value)}>
+        {['Arial', 'Georgia', 'Verdana'].map(font => <option key={font}>{font}</option>)}
+      </select></label>
+      <label>{t('Layout', 'التصميم')}<select value={form.data.layout} onChange={event => form.setData('layout', event.target.value)}>
+        <option value="letter">{t('Letter', 'رسالة')}</option><option value="card">{t('Card', 'بطاقة')}</option><option value="banner">{t('Banner', 'شريط علوي')}</option>
+      </select></label>
+      {(['logo', 'seal'] as const).map(slot => <div key={slot}>
+        <label>{slot === 'logo' ? t('Logo', 'الشعار') : t('Seal', 'الختم')}
+          <input type="file" accept="image/png,image/jpeg" onChange={event => form.setData(slot, event.target.files?.[0] ?? null)} />
+        </label>
+        {account.brand?.assets.includes(slot) && <label><input type="checkbox" className="mail-center__checkbox"
+          checked={form.data[`remove_${slot}`]} onChange={event => form.setData(`remove_${slot}`, event.target.checked)} />
+          {slot === 'logo' ? t('Remove saved logo', 'أزل الشعار المحفوظ') : t('Remove saved seal', 'أزل الختم المحفوظ')}
+        </label>}
+      </div>)}
+      <p>{t('PNG or JPEG, up to 32 KiB per image.', 'PNG أو JPEG حتى 32 كيبيبايت للصورة.')}</p>
+    </>}
+    {Object.values(form.errors).length > 0 && <p role="alert">{Object.values(form.errors).join(' ')}</p>}
+    {form.recentlySuccessful && <p role="status">{t('Mailbox branding saved.', 'حُفظت الهوية البصرية لصندوق البريد.')}</p>}
+    <button className="mail-center__button" disabled={form.processing}>{t('Save mailbox branding', 'احفظ هوية صندوق البريد')}</button>
+  </form>;
 }
 
 function DefaultIdentity({ url, preferred, t }: { url: string; preferred: boolean; t: Translate }) {
