@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'invalid_template_file' => 'اختر ملف JSON صالحًا من NEXVARY يحتوي على قالب مدعوم.',
     'invalid_rich_template' => 'أدخل رسالة قالب تحتوي على نص قابل للقراءة ولا تتجاوز 50,000 حرف بعد التنسيق.',
     'confidential_password_length' => 'استخدم كلمة مرور من 8 أحرف على الأقل وبحد أقصى 72 بايت.',
     'confidential_plain_draft' => 'احفظ مسودة فيها نص رسالة ومن دون مرفقات لإنشاء رابط القراءة.',

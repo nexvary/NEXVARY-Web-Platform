@@ -10,16 +10,21 @@ use App\MailCenter\StandaloneModules;
 use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use JsonException;
 
 final class LibraryController
 {
     private const FAVORITE_KIND = 'templatestar';
+
+    private const EXPORT_FORMAT = 'nexvary-mail-template-v1';
 
     public function index(Request $request, string $kind, ProfessionalTemplates $templates): Response
     {
@@ -37,6 +42,7 @@ final class LibraryController
                     'entry' => $item->entry,
                     'url' => route('admin.mail-center.library.update', [$kind, $item], false),
                     'copyUrl' => $standaloneTemplates ? route('admin.mail-center.library.index', ['kind' => $kind, 'copy' => $item->id], false) : null,
+                    'exportUrl' => $richTemplates ? route('admin.mail-center.library.templates.export', $item, false) : null,
                     'composeUrl' => $kind === 'templates' ? route('admin.mail-center.index', ['template' => $item->id], false) : null,
                 ]),
             'samples' => $kind === 'templates' ? [
@@ -49,6 +55,8 @@ final class LibraryController
             'favorites' => $richTemplates
                 ? MailLibraryItem::forOwner($owner, self::FAVORITE_KIND)->pluck('fingerprint')->all()
                 : [],
+            'importUrl' => $richTemplates ? route('admin.mail-center.library.templates.import', absolute: false) : null,
+            'templateImported' => $request->session()->get('mail.template.imported', false),
             'favoriteUrl' => $richTemplates
                 ? route('admin.mail-center.library.templates.favorite', absolute: false)
                 : null,
@@ -87,19 +95,54 @@ final class LibraryController
         return to_route('admin.mail-center.library.index', 'templates', 303);
     }
 
+    public function export(Request $request, int $item): JsonResponse
+    {
+        abort_unless($this->richTemplatesEnabled(), 404);
+        $owner = (int) $request->user()->getAuthIdentifier();
+        $entry = MailLibraryItem::forOwner($owner, 'templates')->findOrFail($item)->entry;
+
+        return response()->json(['format' => self::EXPORT_FORMAT, 'template' => $entry], headers: [
+            'Content-Disposition' => 'attachment; filename="nexvary-template.json"',
+        ], options: JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        abort_unless($this->richTemplatesEnabled(), 404);
+        $file = $request->validate(['template_file' => ['required', 'file', 'max:256']])['template_file'];
+
+        try {
+            $data = json_decode($file->getContent(), true, 8, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            $data = null;
+        }
+        if (! is_array($data) || ($data['format'] ?? null) !== self::EXPORT_FORMAT || ! is_array($data['template'] ?? null)) {
+            throw ValidationException::withMessages(['template_file' => __('mail_center.invalid_template_file')]);
+        }
+
+        $item = new MailLibraryItem(['user_id' => $request->user()->getAuthIdentifier(), 'kind' => 'templates']);
+        try {
+            $this->save($data['template'], 'templates', $item);
+        } catch (ValidationException) {
+            throw ValidationException::withMessages(['template_file' => __('mail_center.invalid_template_file')]);
+        }
+
+        return to_route('admin.mail-center.library.index', 'templates', 303)->with('mail.template.imported', true);
+    }
+
     public function store(Request $request, string $kind): RedirectResponse
     {
         $item = new MailLibraryItem;
         $item->user_id = $request->user()->getAuthIdentifier();
         $item->kind = $kind;
-        $this->save($request, $kind, $item);
+        $this->save($request->all(), $kind, $item);
 
         return to_route('admin.mail-center.library.index', $kind, 303);
     }
 
     public function update(Request $request, string $kind, int $item): RedirectResponse
     {
-        $this->save($request, $kind, MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), $kind)->findOrFail($item));
+        $this->save($request->all(), $kind, MailLibraryItem::forOwner((int) $request->user()->getAuthIdentifier(), $kind)->findOrFail($item));
 
         return to_route('admin.mail-center.library.index', $kind, 303);
     }
@@ -111,29 +154,29 @@ final class LibraryController
         return to_route('admin.mail-center.library.index', $kind, 303);
     }
 
-    private function save(Request $request, string $kind, MailLibraryItem $item): void
+    private function save(array $input, string $kind, MailLibraryItem $item): void
     {
         $shared = ['title' => ['required', 'string', 'max:120']];
         $data = $kind === 'contacts'
-            ? $request->validate($shared + [
+            ? Validator::make($input, $shared + [
                 'mail_contact_email' => ['required', 'string', 'email:rfc', 'max:254'],
                 'group' => ['nullable', 'string', 'max:100'],
                 'tags' => ['nullable', 'string', 'max:250'],
                 'mail_contact_notes' => ['nullable', 'string', 'max:4000'],
                 'excluded' => ['required', 'boolean'],
                 'consent' => ['required', Rule::in(['unknown', 'confirmed', 'withdrawn'])],
-            ])
-            : $request->validate($shared + [
+            ])->validate()
+            : Validator::make($input, $shared + [
                 'mail_subject' => ['required', 'string', 'max:255', 'not_regex:/[\r\n]/'],
                 'mail_body' => ['required', 'string', 'max:50000'],
                 'mail_body_format' => ['sometimes', 'required', Rule::in($this->richTemplatesEnabled() || ($item->entry['mail_body_format'] ?? null) === MailDraft::RICH_TEXT
                     ? MailDraft::DRAFT_FORMATS : MailDraft::FORMATS)],
                 'locale' => ['required', Rule::in(['ar', 'en'])],
                 'category' => ['required', Rule::in(MailLibraryItem::TEMPLATE_CATEGORIES)],
-            ]);
+            ])->validate();
 
         if ($kind === 'contacts') {
-            $data['excluded'] = $request->boolean('excluded');
+            $data['excluded'] = (bool) $data['excluded'];
         } else {
             $data['mail_body_format'] ??= $item->entry['mail_body_format'] ?? MailDraft::PLAIN_TEXT;
             if ($data['mail_body_format'] === MailDraft::RICH_TEXT) {

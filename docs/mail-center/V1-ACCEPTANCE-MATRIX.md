@@ -64,3 +64,10 @@ The full local Laravel regression passed 193 tests with 23,830 assertions. `npm 
 1. **Daily mailbox workflow.** Prioritize V1-04 through V1-07. Reuse reply and forwarding. Close the supported folder navigation gap, validate the receive-to-respond workflow and record the results. Pull in account, identity or sending fixes only when they block the workflow.
 2. **Owner workflow and regression.** Complete V1-01 through V1-03 and V1-08 through V1-10. Run the Laravel and Chromium regression suites for changed workflows, frontend checks where applicable and `npm run mail:acceptance`.
 3. **Staging and candidate.** Start V1-11 as soon as authorized staging is available and finish V1-12 for the verified candidate. If staging access or the Release Gate is blocked, record the exact dependency and finish independent work. Mark release readiness only after all twelve rows pass. Follow the [existing update channel](UPDATE-CHANNEL.md) for any owner-approved publication. Production installation and activation are owner actions.
+
+## Standalone 2.1 engineering evidence
+
+| ID | Evidence |
+| --- | --- |
+| V1-10 | The [module authorization checks](MODULES-INTEGRATION.md#owner-module-controls), [PNG consent and owner isolation](PRIVACY-ACCEPTANCE.md#standalone-21-png-metadata) and [protected reader tests](CONFIDENTIAL-ACCEPTANCE.md#standalone-21-protected-rich-reader) extend the synthetic and isolated TLS evidence. The reader and PNG tests used the ordinary browser entry points. |
+| V1-12 | [Isolated Standalone 2.1 upgrade](STANDALONE-ACCEPTANCE.md#isolated-standalone-21-upgrade) records the existing 2.0.1 updater running the owner-approved additive upgrade and independent backup verification. This evidence uses a lab pin. Standalone 2.1.0 production qualification and the V1-11 actual-provider checks remain open. |

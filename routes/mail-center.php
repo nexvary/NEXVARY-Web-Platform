@@ -47,6 +47,9 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             }
             Route::get('/library/contacts/export', [ContactCsvController::class, 'export'])->name('library.contacts.export');
             Route::post('/library/contacts/import', [ContactCsvController::class, 'import'])->name('library.contacts.import');
+            Route::post('/library/templates/import', [LibraryController::class, 'import'])->name('library.templates.import');
+            Route::get('/library/templates/{item}/export', [LibraryController::class, 'export'])
+                ->whereNumber('item')->name('library.templates.export');
             Route::put('/library/templates/favorite', [LibraryController::class, 'favorite'])->name('library.templates.favorite');
             Route::get('/library/{kind}', [LibraryController::class, 'index'])->whereIn('kind', ['contacts', 'templates'])->name('library.index');
             Route::post('/library/{kind}', [LibraryController::class, 'store'])->whereIn('kind', ['contacts', 'templates'])->name('library.store');

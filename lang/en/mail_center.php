@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'invalid_template_file' => 'Choose a valid NEXVARY template JSON file with a supported template.',
     'invalid_rich_template' => 'Enter a template message with readable text and at most 50,000 characters after formatting.',
     'confidential_password_length' => 'Use a password of 8 characters or more, up to 72 bytes.',
     'confidential_plain_draft' => 'Save a draft with message text and no attachments to create a reader link.',

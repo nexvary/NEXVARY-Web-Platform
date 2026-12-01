@@ -26,7 +26,7 @@ type Entry = {
   locale?: string;
   category?: string;
 };
-type Item = { id: number; entry: Entry; url: string; composeUrl: string | null; copyUrl: string | null };
+type Item = { id: number; entry: Entry; url: string; composeUrl: string | null; copyUrl: string | null; exportUrl: string | null };
 type Csv = { exportUrl: string; importUrl: string; imported: number | null; skipped: number | null };
 type Props = {
   kind: Kind;
@@ -38,6 +38,8 @@ type Props = {
   catalog: Catalog | null;
   favorites: string[];
   favoriteUrl: string | null;
+  importUrl: string | null;
+  templateImported: boolean;
   createUrl: string;
   draftsUrl: string;
   alternateUrl: string;
@@ -60,7 +62,7 @@ const categories: Record<string, [string, string]> = {
   international: ['International organization', 'مؤسسات دولية'],
 };
 
-export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, copy, catalog, favorites, favoriteUrl, createUrl, draftsUrl, alternateUrl, csv }: Props) {
+export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, copy, catalog, favorites, favoriteUrl, importUrl, templateImported, createUrl, draftsUrl, alternateUrl, csv }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const contacts = kind === 'contacts';
@@ -86,6 +88,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
           <section className="mail-center__panel" aria-labelledby="mail-library-new">
             <h2 id="mail-library-new">{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
             <LibraryForm key={copy?.key ?? kind} initial={copy?.entry} catalog={catalog && favoriteUrl ? { entries: catalog, favorites, favoriteUrl } : undefined} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
+            {importUrl && <TemplateImport url={importUrl} imported={templateImported} t={t} />}
             {csv && <CsvTools csv={csv} t={t} />}
           </section>
           <section className="mail-center__panel">
@@ -96,6 +99,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
               <summary>{item.entry.title}{item.entry.mail_contact_email && <> · <bdi>{item.entry.mail_contact_email}</bdi></>}</summary>
               {item.composeUrl && <Link href={item.composeUrl} className="mail-center__button">{t('Compose with this template', 'اكتب رسالة بهذا القالب')}</Link>}
               {item.copyUrl && <Link href={item.copyUrl} className="mail-center__button">{t('Duplicate template', 'استنساخ القالب')}</Link>}
+              {item.exportUrl && <a href={item.exportUrl} download className="mail-center__button">{t('Export template JSON', 'صدّر القالب بصيغة JSON')}</a>}
               <LibraryForm kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} url={item.url} entry={item.entry} t={t} />
             </details>)}
             {(items.prev_page_url || items.next_page_url) && <nav className="mail-center__actions" aria-label={t('Library pages', 'صفحات المكتبة')}>
@@ -257,6 +261,28 @@ function TemplateCatalog({ entries, favorites, favoriteUrl, locale, t, onUse }: 
       </> : <p role="status">{t('No catalog templates match.', 'لا توجد قوالب مطابقة في المكتبة.')}</p>}
     </details>
   );
+}
+
+function TemplateImport({ url, imported, t }: { url: string; imported: boolean; t: Translate }) {
+  const form = useForm<{ template_file: File | null }>({ template_file: null });
+  return <details>
+    <summary>{t('Import a template', 'استورد قالبًا')}</summary>
+    {imported && <p role="status">{t('Template imported as a new copy.', 'استُورد القالب كنسخة جديدة.')}</p>}
+    <form onSubmit={event => {
+      event.preventDefault();
+      const element = event.currentTarget;
+      form.post(url, { forceFormData: true, preserveScroll: true, onSuccess: () => { form.reset(); element.reset(); } });
+    }}>
+      <label>{t('Template JSON file', 'ملف القالب بصيغة JSON')}
+        <input type="file" accept=".json,application/json" required
+          onChange={event => form.setData('template_file', event.target.files?.[0] ?? null)} />
+      </label>
+      {form.errors.template_file && <p role="alert" className="mail-center__errors">{form.errors.template_file}</p>}
+      <button type="submit" className="mail-center__button" disabled={form.processing || !form.data.template_file}>
+        {t('Import as a new copy', 'استورد كنسخة جديدة')}
+      </button>
+    </form>
+  </details>;
 }
 
 function CsvTools({ csv, t }: { csv: Csv; t: Translate }) {

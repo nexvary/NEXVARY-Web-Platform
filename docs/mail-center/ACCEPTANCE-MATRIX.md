@@ -219,7 +219,7 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 | MC-06-09 | Mailbox Manager. [§](ENGINEERING-MISSION.md#L156) | Required | NOT STARTED | — | — | — | — |
 | MC-06-10 | Attachment Manager. [§](ENGINEERING-MISSION.md#L157) | Required | NOT STARTED | — | — | — | — |
 | MC-06-11 | Contact Manager. [§](ENGINEERING-MISSION.md#L158) | Required | NOT STARTED | — | — | — | — |
-| MC-06-12 | Template Manager. [§](ENGINEERING-MISSION.md#L159) | Required | IN PROGRESS | [Template library](../../resources/js/pages/admin/mail-center/library.tsx) | [Library tests](../../tests/Feature/MailCenterLibraryTest.php) | Standalone owners can search and favorite 100 bilingual catalog entries, edit copies and reuse saved templates in the composer. | Designer, portability and client rendering acceptance remain open. |
+| MC-06-12 | Template Manager. [§](ENGINEERING-MISSION.md#L159) | Required | IN PROGRESS | [Template library](../../resources/js/pages/admin/mail-center/library.tsx) | [Library tests](../../tests/Feature/MailCenterLibraryTest.php) | Standalone owners can search and favorite 100 bilingual catalog entries, edit copies and reuse saved templates in the composer. | Single-template JSON import/export is covered. Designer and client rendering acceptance remain open. |
 | MC-06-13 | Scheduling Engine. [§](ENGINEERING-MISSION.md#L160) | Required | NOT STARTED | — | — | — | — |
 | MC-06-14 | Delivery Status Manager. [§](ENGINEERING-MISSION.md#L161) | Required | NOT STARTED | — | — | — | — |
 | MC-06-15 | Privacy Manager. [§](ENGINEERING-MISSION.md#L162) | Required | NOT STARTED | — | — | — | — |

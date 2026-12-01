@@ -5,7 +5,7 @@
 | Standalone rich authoring, sanitized storage, composer integration and feature switch | Verified by `MailCenterLibraryTest::test_standalone_rich_templates_are_sanitized_before_storage_and_composition`. New rich templates are opt-in at authoring time and available only in Standalone. Set `NEXVARY_MAIL_RICH_TEMPLATES=false` to disable authoring new rich templates. |
 | Existing templates, owner scope and Website editing behavior | Verified in the 97-test Mail Center, formatted body and edition isolation run (2,598 assertions). TypeScript, ESLint, Pint and the production asset build also succeeded. |
 | Browser editing in Arabic RTL and English LTR, mobile and accessibility | Exercise the template editor and composer with assistive technology and browser fixtures. |
-| Catalog of 100 distinct templates, search across the catalog, favorites, duplication and import/export | The 100 bilingual entries, catalog search, category filter, owner-scoped favorites and editable copies are implemented. Template import and export remain open. |
+| Catalog of 100 distinct templates, search across the catalog, favorites, duplication and import/export | The 100 bilingual entries, catalog search, category filter, owner-scoped favorites, editable copies and single-template JSON import and export are implemented. |
 | Account branding, autosave and client rendering across Gmail, Outlook, Apple Mail, Thunderbird and mobile | Pending implementation or provider and client evidence. |
 
 ## Phase II authoring
@@ -21,3 +21,7 @@ In **Mail Center → Templates → New template**, select English or Arabic and 
 `php artisan test --compact --filter='MailCenterLibraryTest|StandaloneEditionTest|FormattedMailBodyTest'` passed 12 tests with 384 assertions. The test inventory verifies both languages, the 13 categories, 100 distinct subjects and bodies per language, owner scope, repeated favorite requests, the off switch and Website isolation. TypeScript, ESLint and the Vite build passed. These checks use synthetic data. Rendering across actual mail clients and the remaining designer, portability and branding criteria remain open.
 
 `npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner (creates a rich template|issues a link)' --workers 1 --retries 0` passed four checks on desktop and Android Chromium over loopback TLS. The catalog exercise selects Arabic, searches across categories, persists a favorite, filters to favorites, opens an editable copy, applies bold text, saves it, and opens that template in the composer.
+
+### Template JSON portability
+
+An owner can download a saved template as JSON and import it as a new copy. Import accepts a bounded NEXVARY template file, validates the category, locale, subject and body, and applies the same rich HTML sanitizer as normal editing. A file cannot set the owner or create a draft or delivery. The feature suite passed 10 tests with 336 assertions for `php artisan test --compact --filter='MailCenterLibraryTest|FormattedMailBodyTest'`. Desktop and Android Chromium both passed the isolated TLS round trip through the normal Templates page. Bulk export, designer autosave and real-client rendering remain open.

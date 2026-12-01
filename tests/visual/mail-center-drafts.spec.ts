@@ -528,11 +528,26 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect(savedEditor.locator('strong')).toHaveText('ملخص البحث');
   expect(await savedEditor.getAttribute('id')).not.toBe(editorId);
 
+  const [exported] = await Promise.all([
+    page.waitForEvent('download'),
+    saved.getByRole('link', { name: 'Export template JSON' }).click(),
+  ]);
+  const portable = await readFile(await exported.path());
+  expect(JSON.parse(portable.toString()).template.mail_body).toContain('<strong>ملخص البحث</strong>');
+
   await saved.getByRole('link', { name: 'Compose with this template' }).click();
   await page.waitForURL(/\/mail-center\?template=\d+$/);
   await expect(page.getByLabel('Subject', { exact: true })).toHaveValue('Research summary');
   await expect(page.getByRole('textbox', { name: 'Message', exact: true }).locator('strong')).toHaveText('ملخص البحث');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBeTruthy();
+  await page.goto('/secure-control/mail-center/library/templates?lang=en');
+  await page.getByText('Import a template', { exact: true }).click();
+  await page.getByLabel('Template JSON file').setInputFiles({
+    name: 'nexvary-template.json', mimeType: 'application/json', buffer: portable,
+  });
+  await page.getByRole('button', { name: 'Import as a new copy' }).click();
+  await expect(page.getByText('Template imported as a new copy.')).toBeVisible();
+  await expect(page.getByText(title, { exact: true })).toHaveCount(2);
 });
 
 test('Standalone owner issues a link and a recipient opens it once', async ({ page, browser }, info) => {

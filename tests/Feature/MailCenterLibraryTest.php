@@ -55,6 +55,57 @@ final class MailCenterLibraryTest extends TestCase
         $this->put($favorite, ['template' => 'transcript-request', 'favorite' => true])->assertNotFound();
     }
 
+    public function test_template_json_is_validated_and_imports_a_sanitized_owner_copy(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.rich_templates' => true]);
+        $owner = $this->owner('one');
+        $other = $this->owner('two');
+        $import = route('admin.mail-center.library.templates.import');
+        $library = route('admin.mail-center.library.index', 'templates');
+        $entry = [
+            'title' => 'Clean template',
+            'mail_subject' => 'Imported subject',
+            'mail_body' => '<p><strong>Safe copy</strong><img src="https://tracker.example/pixel"><script>unsafe script</script></p>',
+            'mail_body_format' => MailDraft::RICH_TEXT,
+            'locale' => 'en',
+            'category' => 'business',
+            'user_id' => $other->id,
+        ];
+        $file = static fn (array $data): UploadedFile => UploadedFile::fake()
+            ->createWithContent('template.json', json_encode($data, JSON_THROW_ON_ERROR));
+        $data = ['format' => 'nexvary-mail-template-v1', 'template' => $entry];
+
+        $this->actingAs($owner)->postJson($import, ['template_file' => $file(['format' => 'wrong'])])
+            ->assertUnprocessable()->assertJsonValidationErrors('template_file');
+        $this->postJson($import, ['template_file' => $file(['template' => ['title' => 'partial']] + $data)])
+            ->assertUnprocessable()->assertJsonValidationErrors('template_file');
+        $this->postJson($import, ['template_file' => UploadedFile::fake()->create('oversized.json', 257)])
+            ->assertUnprocessable()->assertJsonValidationErrors('template_file');
+        $this->assertDatabaseCount('mail_library_items', 0);
+        $this->post($import, ['template_file' => $file($data)])->assertRedirect($library);
+        $saved = MailLibraryItem::query()->sole();
+        $this->assertSame($owner->id, $saved->user_id);
+        $this->assertArrayNotHasKey('user_id', $saved->entry);
+        $this->assertStringContainsString('<strong>Safe copy</strong>', $saved->entry['mail_body']);
+        $this->assertStringNotContainsString('unsafe script', $saved->entry['mail_body']);
+        $this->assertStringNotContainsString('tracker.example', $saved->entry['mail_body']);
+
+        $export = route('admin.mail-center.library.templates.export', $saved);
+        $this->actingAs($other)->get($export)->assertNotFound();
+        $package = $this->actingAs($owner)->get($export)->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="nexvary-template.json"')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertJsonPath('template.mail_body', $saved->entry['mail_body'])->json();
+        $this->post($import, ['template_file' => $file($package)])->assertRedirect($library);
+        $this->assertDatabaseCount('mail_library_items', 2);
+        $this->assertSame($saved->entry, MailLibraryItem::query()->latest('id')->firstOrFail()->entry);
+        $this->assertDatabaseCount('mail_drafts', 0);
+        config(['mail-center.rich_templates' => false]);
+        $this->get($export)->assertNotFound();
+        $this->post($import, ['template_file' => $file($data)])->assertNotFound();
+    }
+
     public function test_contacts_are_unique_encrypted_scoped_and_can_suppress_delivery(): void
     {
         $this->withoutVite();
