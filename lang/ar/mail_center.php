@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'sender_alias_unverified' => 'لم يؤكد Gmail عنوان المرسل البديل لصندوق البريد المختار.',
     'confidential_notice_subject' => 'رابط رسالة سرية',
     'confidential_notice_body' => 'افتح القارئ السري باستخدام هذا الرابط ورمز الاستخدام الواحد الذي يرسله المرسل عبر قناة منفصلة. :link',
     'confidential_notice_deadline' => 'جدوِل الإشعار قبل انتهاء صلاحية الرابط.',

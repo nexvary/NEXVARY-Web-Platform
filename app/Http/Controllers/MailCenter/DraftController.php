@@ -118,7 +118,7 @@ final class DraftController
                     ->get()->map(fn (MailIdentity $identity): array => [
                         'id' => $identity->id,
                         'label' => $identity->label,
-                        'address' => $identity->mailbox->address,
+                        'address' => $identity->senderAddress(),
                     ])
                 : [],
             'accountsUrl' => route('admin.mail-center.accounts.index', absolute: false),

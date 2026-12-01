@@ -7,6 +7,7 @@ namespace App\MailCenter\Delivery;
 use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\Domains\DomainDiagnostics;
 use App\MailCenter\Mailbox\AccountAccess;
+use App\MailCenter\Providers\GoogleSenderAliases;
 use App\MailCenter\Providers\PostmarkServer;
 use App\MailCenter\Providers\Provider;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
@@ -39,10 +40,13 @@ final class ProviderSender
         $mailbox = $delivery->mailbox;
         $message = $delivery->message;
         $recipients = [...$message['to'], ...($message['cc'] ?? []), ...($message['bcc'] ?? [])];
-        if (! $mailbox || ! $mailbox->enabled || strcasecmp($mailbox->address, $message['from']) !== 0
+        if (! $mailbox || ! $mailbox->enabled
             || ! StagingRecipients::allows($recipients)
             || MailLibraryItem::anySuppressed((int) $mailbox->user_id, $recipients)
             || ! User::query()->whereKey($mailbox->user_id)->where('role', 'owner')->where('is_admin', true)->exists()) {
+            return new SendResult(DeliveryState::Failed);
+        }
+        if (strcasecmp($mailbox->address, $message['from']) !== 0 && ! app(GoogleSenderAliases::class)->allows($mailbox, $message['from'])) {
             return new SendResult(DeliveryState::Failed);
         }
         if (isset($message['confidential_notice_id'])

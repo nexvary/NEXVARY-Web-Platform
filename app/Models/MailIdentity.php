@@ -10,16 +10,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class MailIdentity extends Model
 {
-    protected $fillable = ['mail_account_id', 'reply_account_id', 'label', 'display_name', 'signature', 'locale', 'active'];
+    protected $fillable = ['mail_account_id', 'reply_account_id', 'label', 'display_name', 'signature', 'locale', 'active', 'sender_alias'];
 
     protected function casts(): array
     {
         return [
             'label' => 'encrypted',
             'display_name' => 'encrypted',
+            'sender_alias' => 'encrypted',
             'signature' => 'encrypted',
             'active' => 'boolean',
         ];
+    }
+
+    public function senderAddress(): string
+    {
+        return $this->sender_alias ?? $this->mailbox->address;
     }
 
     public function mailbox(): BelongsTo

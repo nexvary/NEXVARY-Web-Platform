@@ -135,7 +135,7 @@ final class DeliveryController
         $body .= $identity->signature ? "\n\n".$identity->signature : '';
 
         return [
-            'from' => $identity->mailbox->address,
+            'from' => $identity->senderAddress(),
             'name' => $identity->display_name,
             'replyTo' => $identity->replyMailbox?->address,
             'to' => $to,

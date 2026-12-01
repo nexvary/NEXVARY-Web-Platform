@@ -3,13 +3,14 @@ import { AdminNav } from '../../../components/admin/admin-nav';
 import { MailCenterPage } from '../../../components/admin/mail-center-page';
 import './mail-center.css';
 
-type Account = { id: number; address: string };
+type Account = { id: number; address: string; provider: string };
 type Identity = {
   id: number;
   label: string;
   name: string | null;
   accountId: number;
   accountAddress: string;
+  alias: string | null;
   replyId: number | null;
   signature: string | null;
   locale: 'en' | 'ar';
@@ -18,10 +19,10 @@ type Identity = {
   defaultUrl: string | null;
   updateUrl: string;
 };
-type Props = { accounts: Account[]; identities: Identity[]; draftsUrl: string; accountsUrl: string; storeUrl: string };
+type Props = { aliasesEnabled: boolean; accounts: Account[]; identities: Identity[]; draftsUrl: string; accountsUrl: string; storeUrl: string };
 type Translate = (en: string, ar: string) => string;
 
-export default function MailCenterIdentities({ accounts, identities, draftsUrl, accountsUrl, storeUrl }: Props) {
+export default function MailCenterIdentities({ accounts, identities, draftsUrl, accountsUrl, storeUrl, aliasesEnabled }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('Sender identities', 'هويات الإرسال');
@@ -38,7 +39,7 @@ export default function MailCenterIdentities({ accounts, identities, draftsUrl, 
         <div className="mail-center__layout">
           <section className="mail-center__panel">
             <h2>{t('New identity', 'هوية جديدة')}</h2>
-            {accounts.length > 0 ? <IdentityForm accounts={accounts} url={storeUrl} t={t} /> : (
+            {accounts.length > 0 ? <IdentityForm aliasesEnabled={aliasesEnabled} accounts={accounts} url={storeUrl} t={t} /> : (
               <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>
             )}
           </section>
@@ -47,9 +48,9 @@ export default function MailCenterIdentities({ accounts, identities, draftsUrl, 
             {identities.length === 0 && <p>{t('No identities saved.', 'لا توجد هويات محفوظة.')}</p>}
             {identities.map(identity => (
               <details key={identity.id}>
-                <summary>{identity.label} · <bdi>{identity.accountAddress}</bdi></summary>
+                <summary>{identity.label} · <bdi>{identity.alias ?? identity.accountAddress}</bdi></summary>
                 {identity.defaultUrl && <DefaultIdentity url={identity.defaultUrl} preferred={identity.defaultForMailbox} t={t} />}
-                <IdentityForm accounts={accounts} url={identity.updateUrl} identity={identity} t={t} />
+                <IdentityForm aliasesEnabled={aliasesEnabled} accounts={accounts} url={identity.updateUrl} identity={identity} t={t} />
               </details>
             ))}
           </section>
@@ -74,11 +75,12 @@ function DefaultIdentity({ url, preferred, t }: { url: string; preferred: boolea
   </form>;
 }
 
-function IdentityForm({ accounts, url, identity, t }: { accounts: Account[]; url: string; identity?: Identity; t: Translate }) {
+function IdentityForm({ accounts, url, identity, t, aliasesEnabled }: { aliasesEnabled: boolean; accounts: Account[]; url: string; identity?: Identity; t: Translate }) {
   const form = useForm({
     label: identity?.label ?? '',
     display_name: identity?.name ?? '',
     mail_account_id: identity?.accountId?.toString() ?? '',
+    sender_alias: identity?.alias ?? '',
     reply_account_id: identity?.replyId?.toString() ?? '',
     mail_signature: identity?.signature ?? '',
     locale: identity?.locale ?? 'en',
@@ -94,11 +96,15 @@ function IdentityForm({ accounts, url, identity, t }: { accounts: Account[]; url
       <label>{t('Identity label', 'اسم الهوية')}<input required maxLength={100} value={form.data.label} onChange={event => form.setData('label', event.target.value)} /></label>
       <label>{t('Display name', 'الاسم الظاهر')}<input maxLength={100} value={form.data.display_name} onChange={event => form.setData('display_name', event.target.value)} /></label>
       <label>{t('Verified from address', 'عنوان المرسل المتحقق منه')}
-        <select dir="ltr" required value={form.data.mail_account_id} onChange={event => form.setData('mail_account_id', event.target.value)}>
+        <select dir="ltr" required value={form.data.mail_account_id} onChange={event => form.setData(data => ({ ...data, mail_account_id: event.target.value, sender_alias: '' }))}>
           <option value="">{t('Select a mailbox', 'اختر حساب بريد')}</option>
           {accounts.map(account => <option key={account.id} value={account.id}>{account.address}</option>)}
         </select>
       </label>
+      {(identity?.alias || (aliasesEnabled && accounts.find(account => String(account.id) === form.data.mail_account_id)?.provider === 'google')) &&
+        <label>{t('Optional verified Gmail alias', 'عنوان Gmail بديل مختياري معتمد')}
+          <input type="email" dir="ltr" maxLength={254} value={form.data.sender_alias} onChange={event => form.setData('sender_alias', event.target.value)} />
+        </label>}
       <label>{t('Reply-to', 'عنوان الرد')}
         <select dir="ltr" value={form.data.reply_account_id} onChange={event => form.setData('reply_account_id', event.target.value)}>
           <option value="">{t('Use the from address', 'استخدم عنوان المرسل')}</option>

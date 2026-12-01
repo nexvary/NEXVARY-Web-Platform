@@ -18,7 +18,7 @@ final class DraftPrivacy
 
     public function inspect(MailIdentity $identity, MailDraft $draft): array
     {
-        $from = $identity->mailbox->address;
+        $from = $identity->senderAddress();
         $replyTo = $identity->replyMailbox?->address;
         $html = $this->format->draftHtml($draft);
         $formatted = $html !== null;
@@ -105,7 +105,7 @@ final class DraftPrivacy
 
     public function referencesAnotherAccount(MailIdentity $identity, MailDraft $draft): bool
     {
-        $selected = array_map(mb_strtolower(...), array_filter([$identity->mailbox->address, $identity->replyMailbox?->address]));
+        $selected = array_map(mb_strtolower(...), array_filter([$identity->senderAddress(), $identity->replyMailbox?->address]));
         $content = mb_strtolower(implode("\n", [$identity->display_name, $identity->signature, $draft->subject, $draft->body]));
 
         foreach (MailAccount::query()->where('user_id', $draft->user_id)->select('id', 'address')->lazyById() as $account) {
@@ -129,7 +129,7 @@ final class DraftPrivacy
             $draft->getKey(),
             $identity->getKey(),
             $identity->mail_account_id,
-            $identity->mailbox->address,
+            $identity->senderAddress(),
             $identity->display_name,
             $identity->replyMailbox?->address,
             $identity->signature,

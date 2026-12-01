@@ -33,3 +33,7 @@ With the privacy module enabled, **Inbox → Provider message headers** summariz
 The owner can inspect JPEG EXIF/XMP, IPTC and comments, and core, custom and application properties in DOCX, XLSX and PPTX. Downloads are separate copies and require explicit confirmation. JPEG scan bytes are kept and EXIF orientation is removed with the rest of EXIF. Office property parts are replaced while leaving document content unchanged. Signed, encrypted or structurally invalid packages are refused. This does not redact document text, tracked changes, embedded media, PDF metadata or unrecognized metadata fields.
 
 `php artisan test --filter='MailCenter(AttachmentMetadata|Identity|Attachment)Test'` passed 9 tests with 251 assertions, including byte preservation and signed document refusal.
+
+### Gmail sender aliases
+
+An owner may enter an existing Gmail Send mail as address on a Standalone identity. The application requires an exact accepted entry from the linked mailbox's Gmail SendAs endpoint before saving and again before provider submission. Unavailable, pending and withdrawn entries fail closed. Other transports retain their scoped primary From addresses. `php artisan test --filter='MailCenter(Identity|Delivery|Draft)Test'` passed 33 tests with 935 assertions, including one simulated accepted send and a subsequent provider-side withdrawal.

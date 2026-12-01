@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\MailCenter\Delivery\ProviderSender;
 use App\Models\MailAccount;
+use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -229,6 +232,43 @@ final class MailCenterIdentityTest extends TestCase
         $this->put($url($firstPreferred), ['preferred' => false])->assertNotFound();
         $draft->update(['reply_context' => null]);
         $this->get($preview)->assertInertia(fn (Assert $page) => $page->where('selected', $firstOriginal->id));
+    }
+
+    public function test_gmail_alias_is_confirmed_before_save_and_again_before_send(): void
+    {
+        config(['nexvary.edition' => 'mail-center', 'mail-center.privacy_inspector' => true]);
+        $this->artisan('migrate', ['--path' => ['app/MailCenter/Database/Migrations/2026_12_01_071000_add_sender_alias_to_mail_identities.php']])->assertSuccessful();
+        $owner = $this->owner('alias');
+        $mailbox = $this->account($owner, 'main@example.test');
+        $mailbox->forceFill(['access_expires_at' => now()->addHour()])->save();
+        $alias = 'approved@example.test';
+        $settings = 'https://gmail.googleapis.com/gmail/v1/users/me/settings/sendAs';
+        $send = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+        Http::preventStrayRequests();
+        Http::fake([
+            $settings => Http::sequence()
+                ->push(['sendAs' => [['sendAsEmail' => $alias, 'verificationStatus' => 'pending']]])
+                ->push(['sendAs' => [['sendAsEmail' => $alias, 'verificationStatus' => 'accepted']]])
+                ->push(['sendAs' => [['sendAsEmail' => $alias, 'verificationStatus' => 'accepted']]])
+                ->push(['sendAs' => []]),
+            $send => Http::response(['id' => 'accepted']),
+        ]);
+        $url = route('admin.mail-center.identities.store');
+        $data = ['sender_alias' => $alias] + $this->identityData($mailbox, $mailbox);
+        $this->actingAs($owner)->postJson($url, $data)->assertUnprocessable();
+        $this->post($url, $data)->assertRedirect();
+        $this->assertSame($alias, MailIdentity::query()->sole()->senderAddress());
+        $this->assertStringNotContainsString($alias, DB::table('mail_identities')->value('sender_alias'));
+
+        $delivery = new MailDelivery(['message' => [
+            'from' => $alias, 'to' => ['reader@example.test'], 'replyTo' => null, 'name' => null,
+            'subject' => 'Alias', 'body' => 'Content', 'attachments' => [],
+        ]]);
+        $delivery->setRelation('mailbox', $mailbox->fresh());
+        $sender = app(ProviderSender::class);
+        $this->assertSame('accepted', $sender->send($delivery)->state->value);
+        $this->assertSame('failed', $sender->send($delivery)->state->value);
+        $this->assertSame(1, Http::recorded(fn ($request) => $request->url() === $send)->count());
     }
 
     private function owner(string $label): User

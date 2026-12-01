@@ -20,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trimStrings(except: ['mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview', 'mail_provider_token', 'access_token', 'confidential_password', 'reader_grant', 'confidential_code', 'confidential_recipient', 'notice_recipient']);
+        $middleware->trimStrings(except: ['mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview', 'mail_provider_token', 'access_token', 'confidential_password', 'reader_grant', 'confidential_code', 'confidential_recipient', 'notice_recipient', 'sender_alias']);
 
         $middleware->alias([
             'admin' => EnsureAdmin::class,
@@ -38,5 +38,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['mail_contact_email', 'mail_recipients', 'mail_cc', 'mail_bcc', 'mail_subject', 'mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview', 'mail_folder_name', 'mail_provider_token', 'access_token', 'confidential_password', 'reader_grant', 'confidential_code', 'confidential_recipient', 'notice_recipient']);
+        $exceptions->dontFlash(['mail_contact_email', 'mail_recipients', 'mail_cc', 'mail_bcc', 'mail_subject', 'mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview', 'mail_folder_name', 'mail_provider_token', 'access_token', 'confidential_password', 'reader_grant', 'confidential_code', 'confidential_recipient', 'notice_recipient', 'sender_alias']);
     })->create();

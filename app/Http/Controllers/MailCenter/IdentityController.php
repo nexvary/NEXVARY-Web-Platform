@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\DefaultSenderIdentity;
+use App\MailCenter\Providers\GoogleSenderAliases;
 use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailIdentity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,6 +32,7 @@ final class IdentityController
             'label' => $identity->label,
             'name' => $identity->display_name,
             'accountId' => $identity->mail_account_id,
+            'alias' => $identity->sender_alias,
             'accountAddress' => $identity->mailbox->address,
             'replyId' => $identity->reply_account_id,
             'signature' => $identity->signature,
@@ -41,9 +44,10 @@ final class IdentityController
             'updateUrl' => route('admin.mail-center.identities.update', $identity, false),
         ]);
 
-        $accounts = MailAccount::query()->where('user_id', $owner)->sendCapable()->orderBy('id')->get(['id', 'address']);
+        $accounts = MailAccount::query()->where('user_id', $owner)->sendCapable()->orderBy('id')->get(['id', 'address', 'provider']);
 
         return Inertia::render('admin/mail-center/identities', [
+            'aliasesEnabled' => $enabled,
             'identities' => $identities,
             'accounts' => $accounts,
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
@@ -92,6 +96,7 @@ final class IdentityController
 
         $fields = $request->validate([
             'mail_account_id' => ['required', 'integer', $account],
+            'sender_alias' => ['nullable', 'string', 'email:rfc', 'max:254'],
             'reply_account_id' => ['nullable', 'integer', $account],
             'label' => ['required', 'string', 'max:100'],
             'display_name' => ['nullable', 'string', 'max:100', 'not_regex:/[\r\n]/'],
@@ -99,6 +104,16 @@ final class IdentityController
             'locale' => ['required', Rule::in(['ar', 'en'])],
             'active' => ['required', 'boolean'],
         ]);
+
+        if (filled($fields['sender_alias'] ?? null)) {
+            $mailbox = MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
+                ->where('enabled', true)->sendCapable()->findOrFail($fields['mail_account_id']);
+            if (! app(GoogleSenderAliases::class)->allows($mailbox, $fields['sender_alias'])) {
+                throw ValidationException::withMessages(['sender_alias' => __('mail_center.sender_alias_unverified')]);
+            }
+        } elseif (! StandaloneModules::enabled('privacy_inspector') && config('nexvary.edition') !== 'mail-center') {
+            unset($fields['sender_alias']);
+        }
 
         $fields['signature'] = $fields['mail_signature'];
         unset($fields['mail_signature']);
