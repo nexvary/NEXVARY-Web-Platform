@@ -98,3 +98,15 @@ Namecheap's cPanel hosting server passed TLS hostname and chain verification fro
 - Fresh SQLite migrations and integrity passed. The user, mailbox, draft, delivery and session tables were empty. A separate application key, private daily logs, the dedicated SQLite connection, encrypted host-only Secure and HttpOnly session configuration and recipient denial with an empty allowlist were verified. No staging listener, scheduler or external provider was enabled.
 - The isolated image reported PHP-FPM 8.4.28 and qpdf 12.3.2. `php tests/standalone/pdf-metadata.php` passed against the staged application with networking disabled. The fixture covers document information and XMP cleanup, preservation of original and page content, and refusals for signed, encrypted, malformed and incremental PDFs.
 - V1-11 remains blocked. The inspected certificate covers the production hostname only and the existing local TLS listener serves production. Live acceptance requires an approved distinct HTTPS origin with a trusted certificate, owner provisioning and MFA, exact approved recipients, and provider credentials and consent via secure staging interfaces. Namecheap authentication, Google and Microsoft OAuth, and real-client messaging, scheduling, delivered headers and rendering are pending. Production HTTPS health returned OK.
+
+## Montreal internal acceptance channel handoff (2026-12-01)
+
+The owner designated the existing Montreal owner console for internal acceptance. A fresh protected backup captured SQLite, the original application configuration and key, attachment storage, and runtime and scheduler configuration. A network-disabled restore verified SQLite integrity and decrypted the original draft. The database held one owner and one draft, with no linked mail accounts, attachments or delivery rows.
+
+PHP-FPM 8.4.28 now runs qpdf 12.3.2. Only the scheduler launcher was replaced in the agent directory. Maintenance reached idle with the shared runtime lock held, the agent mount stayed read-only, and the installed verifier and public pin matched their pre-change digests. HTTPS health passed after releasing the lock. The launcher service succeeded, heartbeat advanced and the service list showed one Mail Center scheduler timer.
+
+The existing Standalone HTTPS channel serves the signed 2.1.0 manifest and ZIP with matching digests. The installed Update Worker accepted the manifest for the current 2.0.1 baseline. The owner console displayed **Update available 2.1.0** after a successful update check. Installed version remained 2.0.1 and the owner will initiate installation. The offline staging tree was removed after verifying it had no attached containers, mounts or configured services. The retained signed candidate and backups were preserved.
+
+ZIP SHA-256: `9d436bda149f33851af10a9e1bb5553d66b65f58b1a589f0efc1c785cd1fcad1`.
+
+V1-11 remains blocked pending the owner-led installation followed by approved live Namecheap SMTP/IMAP, Gmail and Microsoft 365 tests. Live templates, confidential mail, attachments, scheduling and privacy checks also remain pending.
