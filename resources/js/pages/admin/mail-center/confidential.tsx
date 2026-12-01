@@ -22,9 +22,10 @@ type Props = {
   records: { data: AccessRecord[]; prev_page_url: string | null; next_page_url: string | null };
   composerUrl: string;
   issued: string | null;
+  readerCode: string | null;
 };
 
-export default function Confidential({ records, composerUrl, issued }: Props) {
+export default function Confidential({ records, composerUrl, issued, readerCode }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const date = new Intl.DateTimeFormat(arabic ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -39,6 +40,9 @@ export default function Confidential({ records, composerUrl, issued }: Props) {
         <Link className="mail-center__button" href={composerUrl}>{t('Drafts', 'المسودات')}</Link>
       </header>
       <section className="mail-center__panel">
+        {readerCode && <label>{t('Notice queued. Copy the one-time code and share it separately with the recipient.', 'أُضيف الإشعار إلى الطابور. انسخ رمز الاستخدام الواحد وشاركه مع المستلم عبر قناة منفصلة.')}
+          <input readOnly value={readerCode} dir="ltr" onFocus={event => event.target.select()} />
+        </label>}
         {issued && <label>{t('Copy this link now and share it with the intended reader.', 'انسخ الرابط الآن وشاركه مع القارئ المقصود.')}
           <input readOnly value={issued} dir="ltr" onFocus={event => event.target.select()} />
         </label>}

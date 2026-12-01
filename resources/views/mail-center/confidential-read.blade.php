@@ -56,6 +56,14 @@
                 {{ $arabic ? 'كلمة المرور (إذا زوّدك المرسل بها)' : 'Password (if the sender provided one)' }}
                 <input type="password" name="confidential_password" autocomplete="off" maxlength="72">
             </label>
+            <label>
+                {{ $arabic ? 'عنوان البريد (للروابط المرسلة بالإشعار)' : 'Email address (for emailed links)' }}
+                <input type="email" name="confidential_recipient" autocomplete="email" maxlength="254">
+            </label>
+            <label>
+                {{ $arabic ? 'رمز الاستخدام الواحد (إذا زوّدك المرسل به)' : 'One-time code (if the sender provided one)' }}
+                <input type="text" name="confidential_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+            </label>
             <button type="submit">{{ $arabic ? 'فتح الرسالة' : 'Open message' }}</button>
         </form>
         <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">

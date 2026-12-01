@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'confidential_notice_subject' => 'رابط رسالة سرية',
+    'confidential_notice_body' => 'افتح القارئ السري باستخدام هذا الرابط ورمز الاستخدام الواحد الذي يرسله المرسل عبر قناة منفصلة. :link',
+    'confidential_notice_deadline' => 'جدوِل الإشعار قبل انتهاء صلاحية الرابط.',
     'invalid_template_file' => 'اختر ملف JSON صالحًا من NEXVARY يحتوي على قالب مدعوم.',
     'invalid_rich_template' => 'أدخل رسالة قالب تحتوي على نص قابل للقراءة ولا تتجاوز 50,000 حرف بعد التنسيق.',
     'confidential_password_length' => 'استخدم كلمة مرور من 8 أحرف على الأقل وبحد أقصى 72 بايت.',

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\StandaloneModules;
+use App\Models\MailAccount;
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
 use App\Models\MailIdentity;
@@ -79,6 +80,11 @@ final class DraftController
             && app('router')->has('admin.mail-center.confidential.index');
 
         return Inertia::render('admin/mail-center/drafts', [
+            'noticeMailboxes' => $confidential && $draft
+                ? MailAccount::query()->where('user_id', $request->user()->getAuthIdentifier())
+                    ->where('enabled', true)->sendCapable()->get(['id', 'address'])
+                    ->map(fn (MailAccount $mailbox): array => ['id' => $mailbox->id, 'address' => $mailbox->address])
+                : [],
             'drafts' => $drafts,
             'draft' => $draft?->only(['id', 'recipients', 'recipient_groups', 'subject', 'body', 'body_format']),
             'attachments' => $draft?->attachments()->orderBy('id')->get(['id', 'name', 'size'])->map(fn (MailAttachment $file): array => [

@@ -23,9 +23,12 @@ final class ConfidentialReadController
         $redeeming = $request->isMethod('POST');
         $token = $redeeming ? $request->post('access_token') : null;
         $password = $redeeming ? $request->post('confidential_password') : null;
+        $code = $request->post('confidential_code');
+        $recipient = $request->post('confidential_recipient');
         $message = is_string($token)
             ? $messages->redeem($token, is_string($password) ? $password : null,
-                static fn (int $id) => SecurityAudit::record($request, 'mail.confidential.opened', ['message_id' => $id]))
+                static fn (int $id) => SecurityAudit::record($request, 'mail.confidential.opened', ['message_id' => $id]),
+                is_string($code) ? $code : null, is_string($recipient) && strlen($recipient) <= 254 ? $recipient : null)
             : null;
         if (isset($message['html'])) {
             $message['html'] = $format->sanitize($message['html'], activeLinks: false);

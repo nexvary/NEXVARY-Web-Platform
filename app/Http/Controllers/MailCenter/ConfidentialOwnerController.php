@@ -7,14 +7,18 @@ namespace App\Http\Controllers\MailCenter;
 use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
+use App\MailCenter\Confidential\ConfidentialNotice;
 use App\MailCenter\StandaloneModules;
+use App\Models\MailAccount;
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
 use App\Support\SecurityAudit;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -25,6 +29,8 @@ final class ConfidentialOwnerController
         $origin = $this->origin($request);
         $owner = (int) $request->user()->getAuthIdentifier();
         $now = now()->timestamp;
+
+        $encryptedCode = $request->session()->pull('mail.confidential.code');
 
         return Inertia::render('admin/mail-center/confidential', [
             'records' => ConfidentialMessage::query()->where('user_id', $owner)->latest('id')->simplePaginate(25)
@@ -47,19 +53,21 @@ final class ConfidentialOwnerController
                     ];
                 }),
             'composerUrl' => route('admin.mail-center.index', absolute: false),
+            'readerCode' => $encryptedCode === null ? null : Crypt::decryptString($encryptedCode),
             'issued' => ($encrypted = $request->session()->pull('mail.confidential.issued')) !== null
                 ? $origin.route('mail-center.confidential.read', absolute: false).'#'.Crypt::decryptString($encrypted)
                 : null,
         ]);
     }
 
-    public function store(Request $request, int $draft, ConfidentialMessages $messages, FormattedBody $formatter): RedirectResponse
+    public function store(Request $request, int $draft, ConfidentialMessages $messages, FormattedBody $formatter, ConfidentialNotice $notice): RedirectResponse
     {
-        $this->origin($request);
+        $origin = $this->origin($request);
         $owner = (int) $request->user()->getAuthIdentifier();
         $data = $request->validate([
             'minutes' => ['required', 'integer', 'between:1,43200'],
             'start_on_open' => ['required', 'boolean'],
+            'send_notice' => ['sometimes', 'required', 'boolean'],
             'one_time' => ['required', 'boolean'],
             'confidential_password' => ['nullable', 'string', 'min:8', 'not_regex:/[\x00-\x1f\x7f]/', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (is_string($value) && strlen($value) > ConfidentialMessages::MAX_PASSWORD_BYTES) {
@@ -67,6 +75,30 @@ final class ConfidentialOwnerController
                 }
             }],
         ]);
+        $noticeKey = null;
+        $mailbox = null;
+        $recipient = null;
+        $code = null;
+        $when = CarbonImmutable::now('UTC');
+        if ($request->boolean('send_notice')) {
+            $notification = $request->validate([
+                'notice_recipient' => ['required', 'string', 'email:rfc', 'max:254'],
+                'notice_mailbox' => ['required', 'integer', 'min:1'],
+                'notice_confirmed' => ['accepted'],
+                'notice_request' => ['required', 'uuid'],
+                'notice_at' => ['nullable', 'date_format:Y-m-d\\TH:i:sP', 'after:now'],
+            ]);
+            $mailbox = MailAccount::query()->where('user_id', $owner)->where('enabled', true)
+                ->sendCapable()->findOrFail($notification['notice_mailbox']);
+            $noticeKey = hash_hmac('sha256', $owner.':'.$draft.':'.$notification['notice_request'], (string) config('app.key'));
+            $recipient = $notification['notice_recipient'];
+            $code = str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+            $when = isset($notification['notice_at']) ? CarbonImmutable::parse($notification['notice_at'])->utc() : $when;
+            $lifetime = $request->boolean('start_on_open') ? ConfidentialMessages::MAX_SECONDS : (int) $data['minutes'] * 60;
+            if ($when->getTimestamp() >= now()->timestamp + $lifetime) {
+                throw ValidationException::withMessages(['notice_at' => __('mail_center.confidential_notice_deadline')]);
+            }
+        }
         $source = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
         $html = $formatter->draftHtml($source, activeLinks: false);
         $body = $html === null ? $source->body : $formatter->text($html);
@@ -87,15 +119,28 @@ final class ConfidentialOwnerController
             $attachments[] = ['name' => $file->name, 'contents' => $file->contents];
         }
 
-        $issued = DB::transaction(function () use ($request, $messages, $owner, $source, $body, $data, $html, $attachments): array {
+        $issued = DB::transaction(function () use ($request, $messages, $owner, $source, $body, $data, $html, $attachments, $notice, $noticeKey, $mailbox, $recipient, $code, $when, $origin): ?array {
+            if ($noticeKey !== null && ConfidentialMessage::query()->where('notice_key', $noticeKey)->exists()) {
+                return null;
+            }
             $issued = $messages->create($owner, $source->subject ?? '', $body ?? '', (int) $data['minutes'] * 60,
-                $request->boolean('start_on_open'), $request->boolean('one_time') ? 1 : null,
-                $html, $data['confidential_password'] ?? null, $attachments);
+                $request->boolean('start_on_open'), $mailbox !== null || $request->boolean('one_time') ? 1 : null,
+                $html, $data['confidential_password'] ?? null, $attachments, $noticeKey, $code, $recipient);
+            if ($mailbox !== null) {
+                $link = $origin.route('mail-center.confidential.read', absolute: false).'#'.$issued['token'];
+                $notice->queue($owner, $issued['id'], $mailbox, $recipient, $link, $when);
+            }
             SecurityAudit::record($request, 'mail.confidential.issued', ['message_id' => $issued['id']]);
 
             return $issued;
         }, 3);
-        $request->session()->flash('mail.confidential.issued', Crypt::encryptString($issued['token']));
+        if ($issued !== null) {
+            if ($code !== null) {
+                $request->session()->flash('mail.confidential.code', Crypt::encryptString($code));
+            } else {
+                $request->session()->flash('mail.confidential.issued', Crypt::encryptString($issued['token']));
+            }
+        }
 
         return to_route('admin.mail-center.confidential.index', status: 303);
     }

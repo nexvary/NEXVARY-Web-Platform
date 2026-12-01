@@ -6,13 +6,17 @@ namespace Tests\Feature;
 
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
+use App\Models\MailAccount;
+use App\Models\MailDelivery;
 use App\Models\MailDraft;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
@@ -264,6 +268,68 @@ final class MailCenterConfidentialTest extends TestCase
         $this->assertDatabaseCount('mail_deliveries', 0);
     }
 
+    public function test_scheduled_notice_delivers_only_link_and_requires_recipient_and_one_time_code(): void
+    {
+        $this->withoutVite();
+        $this->freezeTime();
+        $messages = $this->messages();
+        $origin = 'https://reader.example.test';
+        config(['app.url' => $origin]);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::middleware('web')->group(base_path('routes/mail-center.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $owner = User::query()->findOrFail($this->ownerId());
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $mailbox = MailAccount::query()->create([
+            'user_id' => $owner->id, 'provider' => 'google',
+            'remote_id_hash' => hash('sha256', 'confidential-fixture'),
+            'address' => 'sender@example.test', 'credentials' => ['access_token' => 'fixture'],
+            'access_expires_at' => now()->addHour(),
+        ]);
+        $draft = MailDraft::query()->forceCreate(['user_id' => $owner->id, 'subject' => 'Secret subject', 'body' => 'Secret body']);
+        $issue = $origin.route('admin.mail-center.confidential.store', $draft, false);
+        $index = $origin.route('admin.mail-center.confidential.index', absolute: false);
+        $data = [
+            'minutes' => 15, 'one_time' => false, 'start_on_open' => false, 'send_notice' => true,
+            'notice_confirmed' => true, 'notice_mailbox' => $mailbox->id, 'notice_recipient' => 'reader@example.test',
+            'notice_request' => (string) Str::uuid(), 'notice_at' => now()->addMinutes(5)->toAtomString(),
+        ];
+        $this->actingAs($owner)->postJson($issue, ['notice_confirmed' => false] + $data)->assertUnprocessable();
+        $this->assertDatabaseCount('mail_deliveries', 0);
+        $this->post($issue, $data)->assertRedirect($index);
+        $page = $this->get($index)->assertInertia(fn (Assert $page) => $page->where('issued', null));
+        $code = $page->inertiaProps('readerCode');
+        $this->assertMatchesRegularExpression('/^[0-9]{8}$/D', $code);
+        $this->post($issue, $data)->assertRedirect($index);
+        $this->assertDatabaseCount('mail_deliveries', 1);
+        $this->assertDatabaseCount('mail_drafts', 1);
+        $record = ConfidentialMessage::query()->sole();
+        $delivery = MailDelivery::query()->sole();
+        $body = $delivery->message['body'];
+        $this->assertSame(['reader@example.test'], $delivery->message['to']);
+        $this->assertSame([], $delivery->message['attachments']);
+        $this->assertStringNotContainsString('Secret body', $body);
+        $this->assertStringNotContainsString($code, $body);
+        $this->assertSame(1, $record->open_limit);
+        $this->assertSame(1, preg_match('/#([a-f0-9]{64})/', $body, $matches));
+        $token = $matches[1];
+        Http::preventStrayRequests();
+        Http::fake(['https://gmail.googleapis.com/gmail/v1/users/me/messages/send' => Http::response(['id' => 'notice-accepted'])]);
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertNothingSent();
+        $this->travel(5)->minutes();
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+        $this->assertSame('accepted', $delivery->fresh()->state);
+        $this->assertNull($messages->redeem($token));
+        $this->assertNull($messages->redeem($token, readerCode: $code, recipient: 'another@example.test'));
+        $this->assertNull($messages->redeem($token, readerCode: $code === '12345678' ? '87654321' : '12345678', recipient: 'reader@example.test'));
+        $this->assertSame('Secret body', $messages->redeem($token, readerCode: $code, recipient: 'reader@example.test')['body']);
+        $this->assertNull($messages->redeem($token, readerCode: $code, recipient: 'reader@example.test'));
+        $this->artisan('mail-center:dispatch')->assertSuccessful();
+        Http::assertSentCount(1);
+    }
+
     private function ownerId(): int
     {
         return User::query()->create([
@@ -279,7 +345,8 @@ final class MailCenterConfidentialTest extends TestCase
     {
         config(['nexvary.edition' => 'mail-center', 'mail-center.confidential' => true]);
 
-        $this->artisan('migrate', ['--path' => ['app/MailCenter/Database/Migrations/2026_11_30_101900_create_mail_confidential_messages_table.php']])
+        $this->artisan('migrate', ['--path' => ['app/MailCenter/Database/Migrations/2026_11_30_101900_create_mail_confidential_messages_table.php',
+            'app/MailCenter/Database/Migrations/2026_12_01_070000_add_confidential_notice_controls.php']])
             ->assertSuccessful();
 
         return app(ConfidentialMessages::class);

@@ -44,3 +44,9 @@ The confidential reader can now include supported attachments from the saved dra
 The existing security audit chain records link issuance, successful openings, attachment downloads and revocation. Each confidential event includes only the internal message ID in its metadata. The opening increment and audit event commit together. Wrong passwords, expired download grants, revocations and replayed one-opening links do not create successful opening events.
 
 `php artisan test --compact --filter='MailCenterConfidentialTest|MailCenterModulesTest|StandaloneEditionTest'` passed 12 tests with 500 assertions. The eight-process SQLite fixture confirmed one successful opening and exactly one audit event. The owner and guest workflow with protected attachment download passed on desktop and Android Chromium over loopback TLS.
+
+### Scheduled link-only notice
+
+Standalone can queue a generic, link-only notice to one explicitly approved address through the existing outbox, with optional local-time scheduling. The confidential subject, body, attachments and one-time code stay out of the outgoing notice. The owner shares the eight-digit code over a separate channel. Opening requires the address, link and code, plus the password if configured. Ten well-formed code submissions are allowed per link across all sessions, and one successful opening consumes the link. This checks possession of the shared credentials, and the owner must verify the recipient on the separate channel. Delivery rechecks module state, expiry, revocation, owner and mailbox permissions, suppression and staging allowlist.
+
+`php artisan test --filter='MailCenter(Confidential|Delivery|Modules)Test'` passed 32 tests and 1,087 assertions. The scheduled notice was accepted by the simulated Gmail API. No real-provider delivery has been exercised for this stage.

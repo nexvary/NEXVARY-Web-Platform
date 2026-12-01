@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MailCenter\Delivery;
 
+use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\Domains\DomainDiagnostics;
 use App\MailCenter\Mailbox\AccountAccess;
 use App\MailCenter\Providers\PostmarkServer;
@@ -42,6 +43,10 @@ final class ProviderSender
             || ! StagingRecipients::allows($recipients)
             || MailLibraryItem::anySuppressed((int) $mailbox->user_id, $recipients)
             || ! User::query()->whereKey($mailbox->user_id)->where('role', 'owner')->where('is_admin', true)->exists()) {
+            return new SendResult(DeliveryState::Failed);
+        }
+        if (isset($message['confidential_notice_id'])
+            && ! app(ConfidentialMessages::class)->canNotify((int) $mailbox->user_id, $message['confidential_notice_id'])) {
             return new SendResult(DeliveryState::Failed);
         }
         if ($mailbox->provider === PostmarkServer::PROVIDER) {

@@ -17,6 +17,8 @@ final class ConfidentialMessages
 
     public const MAX_PASSWORD_BYTES = 72;
 
+    private const MAX_CODE_ATTEMPTS = 10;
+
     /**
      * @param  list<array{name: string, contents: string}>  $attachments
      * @return array{id: int, token: string}
@@ -31,6 +33,9 @@ final class ConfidentialMessages
         ?string $html = null,
         ?string $password = null,
         array $attachments = [],
+        ?string $noticeKey = null,
+        ?string $readerCode = null,
+        ?string $recipient = null,
     ): array {
         $this->requireEnabled();
 
@@ -49,6 +54,11 @@ final class ConfidentialMessages
             $payload['password_hash'] = Hash::make($password);
         }
 
+        if ($readerCode !== null) {
+            $payload['code_hash'] = Hash::make($readerCode);
+            $payload['recipient_hash'] = $this->recipientHash($recipient ?? '');
+        }
+
         $now = now()->timestamp;
         $token = bin2hex(random_bytes(32));
         $message = ConfidentialMessage::query()->create([
@@ -59,6 +69,7 @@ final class ConfidentialMessages
             'absolute_expiry' => $now + self::MAX_SECONDS,
             'expires_at' => $startOnOpen ? null : $now + $seconds,
             'open_limit' => $openLimit,
+            ...($noticeKey === null ? [] : ['notice_key' => $noticeKey]),
         ]);
 
         return ['id' => $message->id, 'token' => $token];
@@ -80,7 +91,7 @@ final class ConfidentialMessages
      * @param  (Closure(int): void)|null  $onOpened
      * @return array{subject: string, body: string, html?: string, attachments?: list<array{name: string, contents: string}>}|null
      */
-    public function redeem(string $token, ?string $password = null, ?Closure $onOpened = null): ?array
+    public function redeem(string $token, ?string $password = null, ?Closure $onOpened = null, ?string $readerCode = null, ?string $recipient = null): ?array
     {
         $this->requireEnabled();
 
@@ -100,6 +111,15 @@ final class ConfidentialMessages
             return null;
         }
 
+        if (isset($payload['code_hash'])) {
+            if ($readerCode === null || ! preg_match('/^[0-9]{8}$/D', $readerCode)
+                || $this->openings($hash, now()->timestamp)->where('code_attempts', '<', self::MAX_CODE_ATTEMPTS)->increment('code_attempts') !== 1
+                || ! hash_equals($payload['recipient_hash'], $this->recipientHash($recipient ?? ''))
+                || ! Hash::check($readerCode, $payload['code_hash'])) {
+                return null;
+            }
+        }
+
         $changed = DB::transaction(function () use ($hash, $record, $onOpened): int {
             // Check the deadline and opening limit again after password verification.
             $now = now()->timestamp;
@@ -116,7 +136,7 @@ final class ConfidentialMessages
             return $changed;
         }, 3);
 
-        unset($payload['password_hash']);
+        unset($payload['password_hash'], $payload['code_hash'], $payload['recipient_hash']);
 
         return $changed === 1 ? $payload : null;
     }
@@ -132,6 +152,15 @@ final class ConfidentialMessages
         return $attachment === null ? null : $attachment + ['messageId' => (int) $record->id];
     }
 
+    public function canNotify(int $owner, int $id): bool
+    {
+        return StandaloneModules::enabled('confidential')
+            && ConfidentialMessage::query()->whereKey($id)->where('user_id', $owner)
+                ->whereNotNull('notice_key')->whereNull('revoked_at')->where('absolute_expiry', '>', now()->timestamp)
+                ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()->timestamp))
+                ->where('open_count', 0)->exists();
+    }
+
     /** @return Builder<ConfidentialMessage> */
     private function openings(string $hash, int $now): Builder
     {
@@ -145,6 +174,15 @@ final class ConfidentialMessages
         return ConfidentialMessage::query()->where('token_hash', $hash)
             ->whereNull('revoked_at')->where('absolute_expiry', '>', $now)
             ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now));
+    }
+
+    private function recipientHash(string $address): string
+    {
+        $address = trim($address);
+        $at = strrpos($address, '@');
+        $canonical = $at === false ? $address : substr($address, 0, $at + 1).strtolower(substr($address, $at + 1));
+
+        return hash_hmac('sha256', $canonical, (string) config('app.key'));
     }
 
     private function requireEnabled(): void

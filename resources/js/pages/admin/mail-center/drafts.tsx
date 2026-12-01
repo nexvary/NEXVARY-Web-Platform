@@ -13,7 +13,9 @@ type SenderIdentity = { id: number; label: string; address: string };
 type Template = { id: number; title: string; subject: string; body: string; format: BodyFormat };
 type Attachment = { id: number; name: string; size: number; url: string };
 type Summary = { id: number; subject: string | null; updatedAt: string; url: string };
+type NoticeMailbox = { id: number; address: string };
 type Props = {
+  noticeMailboxes: NoticeMailbox[];
   draft: Draft | null;
   attachments: Attachment[];
   attachmentUrl: string | null;
@@ -43,7 +45,7 @@ function MailIcon({ name }: { name: 'mail' | 'document' | 'edit' | 'checkmark-ci
   return <img className="mail-center__icon" src={`/assets/mail-center/${name}.svg`} width={24} height={24} alt="" />;
 }
 
-export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, modulesUrl, confidentialUrl, confidentialStoreUrl, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
+export default function MailCenterDrafts({ draft, attachments, attachmentUrl, contactsUrl, templatesUrl, saveTemplateUrl, templates, selectedTemplate, drafts, accountsUrl, identitiesUrl, privacyUrl, reviewIdentities, modulesUrl, confidentialUrl, confidentialStoreUrl, noticeMailboxes, inboxUrl, outboxUrl, domainsUrl, dashboardUrl, indexUrl, saveUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const title = t('NEXVARY Mail Center', 'مركز بريد NEXVARY');
@@ -95,7 +97,7 @@ export default function MailCenterDrafts({ draft, attachments, attachmentUrl, co
           <div>
             <DraftEditor key={draft?.id ?? `new-${selectedTemplate?.id ?? 'blank'}`} draft={draft} templates={templates} selectedTemplate={selectedTemplate} saveUrl={saveUrl} privacyUrl={privacyUrl} reviewIdentities={reviewIdentities} t={t} />
             {saveTemplateUrl && <Link className="mail-center__button" href={saveTemplateUrl}>{t('Create template from saved draft', 'أنشئ قالبًا من المسودة المحفوظة')}</Link>}
-            {confidentialStoreUrl && <ConfidentialLinkForm url={confidentialStoreUrl} t={t} />}
+            {confidentialStoreUrl && <ConfidentialLinkForm url={confidentialStoreUrl} mailboxes={noticeMailboxes} t={t} />}
             {attachmentUrl && <AttachmentPanel key={attachmentUrl} url={attachmentUrl} files={attachments} t={t} />}
           </div>
         </div>
@@ -288,16 +290,26 @@ function AttachmentPanel({ url, files, t }: { url: string; files: Attachment[]; 
   );
 }
 
-function ConfidentialLinkForm({ url, t }: { url: string; t: Translate }) {
+function ConfidentialLinkForm({ url, mailboxes, t }: { url: string; mailboxes: NoticeMailbox[]; t: Translate }) {
   const units = { minutes: 1, hours: 60, days: 1440 };
   const [unit, setUnit] = useState<keyof typeof units>('hours');
-  const form = useForm({ duration: '1', start_on_open: false, one_time: true, confidential_password: '' });
+  const requestId = useRef<string | null>(null);
+  const form = useForm({
+    duration: '1', start_on_open: false, one_time: true, confidential_password: '',
+    send_notice: false, notice_recipient: '', notice_mailbox: '', notice_at: '', notice_confirmed: false,
+  });
   return <details className="mail-center__panel">
     <summary>{t('Create a confidential reader link', 'أنشئ رابط قراءة سريًا')}</summary>
     <p>{t('The link opens a copy of the saved draft and its attachments. Share the password separately if you set one.', 'يفتح الرابط نسخة من المسودة المحفوظة ومرفقاتها. إذا عيّنت كلمة مرور فأرسلها عبر قناة منفصلة.')}</p>
     <form onSubmit={event => {
       event.preventDefault();
-      form.transform(({ duration, ...settings }) => ({ ...settings, minutes: Number(duration) * units[unit] }));
+      if (form.data.send_notice && !requestId.current) requestId.current = window.crypto.randomUUID();
+      form.transform(({ duration, notice_at, ...settings }) => ({
+        ...settings,
+        minutes: Number(duration) * units[unit],
+        notice_request: requestId.current,
+        notice_at: notice_at ? new Date(notice_at).toISOString().replace(/\.\d{3}Z$/, '+00:00') : null,
+      }));
       form.post(url, { onFinish: () => form.reset('confidential_password') });
     }}>
       <label>{t('Access duration', 'مدة الوصول')}
@@ -320,10 +332,33 @@ function ConfidentialLinkForm({ url, t }: { url: string; t: Translate }) {
       <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.one_time} onChange={event => form.setData('one_time', event.target.checked)} />
         {t('Allow only one opening', 'اسمح بفتح الرابط مرة واحدة فقط')}
       </label>
+      {mailboxes.length > 0 && <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.send_notice}
+        onChange={event => form.setData('send_notice', event.target.checked)} />
+        {t('Email a link to one recipient', 'أرسل رابطًا إلى مستلم واحد بالبريد')}
+      </label>}
+      {form.data.send_notice && <>
+        <label>{t('Send notice from', 'أرسل الإشعار من')}
+          <select required value={form.data.notice_mailbox} onChange={event => form.setData('notice_mailbox', event.target.value)}>
+            <option value="">{t('Select a mailbox', 'اختر صندوقًا')}</option>
+            {mailboxes.map(mailbox => <option key={mailbox.id} value={mailbox.id}>{mailbox.address}</option>)}
+          </select>
+        </label>
+        <label>{t('Recipient email', 'بريد المستلم')}
+          <input required type="email" dir="ltr" maxLength={254} value={form.data.notice_recipient} onChange={event => form.setData('notice_recipient', event.target.value)} />
+        </label>
+        <label>{t('Schedule the notice in your local time', 'جدوِل الإشعار بتوقيتك المحلي')}
+          <input type="datetime-local" value={form.data.notice_at} onChange={event => form.setData('notice_at', event.target.value)} />
+        </label>
+        <p>{t('The recipient can open the link once using the emailed address and an eight-digit code. Share the code separately.', 'يمكن للمستلم فتح الرابط مرة واحدة باستخدام عنوانه ورمز من ثمانية أرقام. شارك الرمز عبر قناة منفصلة.')}</p>
+        <label><input required type="checkbox" className="mail-center__checkbox" checked={form.data.notice_confirmed}
+          onChange={event => form.setData('notice_confirmed', event.target.checked)} />
+          {t('Authorize sending this link-only notice to the address above', 'أوافق على إرسال إشعار الرابط فقط إلى العنوان أعلاه')}
+        </label>
+      </>}
       {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">
         {Object.values(form.errors).map(error => <li key={error}>{error}</li>)}
       </ul>}
-      <button type="submit" className="mail-center__button" disabled={form.processing}>{t('Create link', 'أنشئ الرابط')}</button>
+      <button type="submit" className="mail-center__button" disabled={form.processing}>{form.data.send_notice ? t('Queue notice', 'أضف الإشعار إلى الطابور') : t('Create link', 'أنشئ الرابط')}</button>
     </form>
   </details>;
 }
