@@ -37,6 +37,10 @@ return new class {
             || realpath(__DIR__.'/..') !== getcwd()) {
             throw new RuntimeException('Incorrect application entry point.');
         }
+        $instance = fopen(getenv('MAIL_DEPLOY_ROOT').'/shared/storage/framework/scheduler.lock', 'rb');
+        if (flock($instance, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException('Scheduler ran without the exclusive scheduler instance lock.');
+        }
         $lock = fopen(getenv('MAIL_DEPLOY_ROOT').'/control/runtime.lock', 'rb');
         if (flock($lock, LOCK_EX | LOCK_NB)) {
             throw new RuntimeException('Scheduler ran without the shared runtime lock.');
@@ -58,6 +62,9 @@ return new class {
 
             with lock_path.open("rb") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
+                self.assertEqual(run(), 0)
+            with heartbeat.with_name('scheduler.lock').open('ab') as instance:
+                fcntl.flock(instance, fcntl.LOCK_EX)
                 self.assertEqual(run(), 0)
             journal.touch()
             self.assertEqual(run(), 0)

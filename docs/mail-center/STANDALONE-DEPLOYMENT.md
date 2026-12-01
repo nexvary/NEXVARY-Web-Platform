@@ -52,3 +52,19 @@ To verify the launcher locally, run `python3 tests/standalone/scheduler-lock.py`
 Qualify the signed engineering artifact from a clean, pinned commit. Record the old release directory and the generated SQLite snapshot. After the owner update, verify the new columns and delivery states against the active release. Mount the copied snapshot with the original application key in a network-disabled fixture, and use the recorded **old** release directory to check the old schema and decrypt the original fixtures. Never mount the recovered copy as the current database while dispatchers are active. The owner updater leaves code-only rollback disabled for a changed schema.
 
 Qualify the Bootstrap Agent independently of the application ZIP. Compare the updater, archive verifier and runtime lock contract against the installed agent. Exercise the new scheduler under the existing read-only mount and a network-disabled fixture, and require the heartbeat and unchanged delivery rows. In a recovery operation, stop the old scheduler before activating a replacement and reconcile provider acceptances before enabling dispatch.
+
+### Work handoff for 2.1.0
+
+Use the candidate for the approved SHA from the **Standalone add-on verification** artifact. It contains the unsigned manifest, ZIP, build metadata and separately qualified scheduler launcher. Validate and sign the exact package in the established administrative environment. Use the permanent RSA-4096 signer and its existing pinned public key.
+
+```sh
+python3 scripts/sign-mail-update.py /private/standalone-21 \
+  --commit "$APPROVED_SHA" --version 2.1.0 \
+  --signing-key "$ADMINISTRATIVE_SIGNER" --trusted-public-key "$INSTALLED_PUBLIC_PIN"
+```
+
+The signing command compares every file digest and the ZIP hash before signing, then verifies the signature against the supplied pin. Stage only the ZIP and signed manifest on the existing Mail Center channel after approval. Keep the unsigned manifest and the agent files in the engineering artifact.
+
+In a coordinated maintenance window, stop the existing scheduler timer and verify its service is idle. Save the current agent launcher and its digest. Replace only the launcher with the tested `bootstrap-scheduler.php`, preserving the administrator-owned agent directory and permissions. Keep that mount read-only in FPM and the updater. Verify the pin and worker digests against the pre-change recording. Run the launcher in the read-only test copy and check that one invocation owns the scheduler lock, the updater's runtime lock blocks dispatch, and the heartbeat advances only on success. Resume one timer after reconciling accepted and ambiguous delivery records.
+
+The qpdf path requires qpdf 12 in the PHP 8.4.28 FPM runtime. For Google recipient verification, use a separate client with `openid email` and the exact primary HTTPS callback `/confidential/identity/callback`. Provide the client settings through the existing secret mechanism. Strip callback query strings from edge logs. For a custom reader hostname, Work provisions its HTTPS certificate and isolated ingress for `/confidential/read` and `/confidential/attachment`, then includes its hostname in the configured allowlist. The owner verifies the displayed TXT record. Verify the edge refusal for admin and health URLs on that hostname. No application update automatically changes production DNS, ingress, the agent or runtime image.

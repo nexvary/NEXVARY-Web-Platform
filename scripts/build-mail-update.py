@@ -28,7 +28,9 @@ parser.add_argument('--php-before', default='8.5.0')
 parser.add_argument('--from-schema')
 parser.add_argument('--additive-migrations', action='store_true')
 parser.add_argument('--notes', required=True, type=Path)
-parser.add_argument('--signing-key', required=True, type=Path)
+signing = parser.add_mutually_exclusive_group(required=True)
+signing.add_argument('--signing-key', type=Path)
+signing.add_argument('--prepare-signing', action='store_true')
 args = parser.parse_args()
 if any(not VERSION.fullmatch(v) for v in (args.version, args.minimum_version, args.php_minimum, args.php_before)):
     parser.error('Versions must use major.minor.patch')
@@ -88,14 +90,18 @@ with tempfile.TemporaryDirectory(dir=args.output) as temporary:
         schema=schema, from_schema=from_schema, migrations='additive' if args.additive_migrations else 'none',
         notes=notes, entries=entries,
     ), ensure_ascii=False, separators=(',', ':')).encode()
-    signature = subprocess.run(
-        ['openssl', 'dgst', '-sha256', '-sign', str(args.signing_key)],
-        input=payload, check=True, capture_output=True,
-    ).stdout
-    envelope = work / 'mail-update-manifest.json'
-    envelope.write_text(json.dumps({
-        'manifest': base64.b64encode(payload).decode(), 'signature': base64.b64encode(signature).decode(),
-    }, separators=(',', ':')) + '\n')
+    if args.prepare_signing:
+        manifest = work / 'mail-update-manifest.unsigned.json'
+        manifest.write_bytes(payload)
+    else:
+        signature = subprocess.run(
+            ['openssl', 'dgst', '-sha256', '-sign', str(args.signing_key)],
+            input=payload, check=True, capture_output=True,
+        ).stdout
+        manifest = work / 'mail-update-manifest.json'
+        manifest.write_text(json.dumps({
+            'manifest': base64.b64encode(payload).decode(), 'signature': base64.b64encode(signature).decode(),
+        }, separators=(',', ':')) + '\n')
     package.replace(args.output / package.name)
-    envelope.replace(args.output / envelope.name)
+    manifest.replace(args.output / manifest.name)
     print(json.dumps({'version': args.version, 'commit': commit, 'schema': schema, 'sha256': package_sha}))

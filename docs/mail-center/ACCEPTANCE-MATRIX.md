@@ -1214,3 +1214,7 @@ A criterion counts only when its status is VERIFIED. Functional product criteria
 ### Standalone 2.1 final verification scope
 
 See the [V1 final engineering pass](V1-ACCEPTANCE-MATRIX.md#standalone-21-final-engineering-pass) for the simulated scheduled notice, owner-specific retention, approved Gmail alias, private metadata copies and branded template confirmation. This automated evidence leaves the live-provider criteria open.
+
+## Standalone 2.1 recovery evidence
+
+Evidence for editable category layouts, document-level PDF cleaning, independent recipient sign-in, TXT-verified reader domains and the separate scheduler launcher is recorded in the [Standalone 2.1 checkpoint](STANDALONE-2.1-CHECKPOINT.md). The provider and real-client rows require actual authorized mailboxes and client evidence. The original criteria and totals continue to apply.

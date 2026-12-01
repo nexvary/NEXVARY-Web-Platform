@@ -10,6 +10,15 @@ if ($root === '' || $root[0] !== '/') {
     exit(1);
 }
 
+$storage = $root.'/shared/storage/framework';
+$instance = fopen($storage.'/scheduler.lock', 'c');
+if (! $instance) {
+    exit(1);
+}
+if (! flock($instance, LOCK_EX | LOCK_NB)) {
+    exit(0);
+}
+
 $lock = fopen($root.'/control/runtime.lock', 'rb');
 if (! $lock) {
     exit(1);
@@ -41,7 +50,6 @@ if ($status !== 0 || $failed) {
     exit(1);
 }
 
-$storage = $root.'/shared/storage/framework';
 $temporary = tempnam($storage, 'scheduler-');
 if ($temporary === false) {
     exit(1);

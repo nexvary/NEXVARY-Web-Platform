@@ -39,3 +39,7 @@ Qualified a separate, consented PDF metadata copy through qpdf 12.3.2 in the iso
 ### Confidential Mail
 
 Recipient sign-in uses a separate Google OAuth client and short-lived message-bound proof. Approved custom reader domains require an owner-scoped TXT challenge and are restricted to the reader and attachment endpoints. Tests cover unauthorized accounts, callback replay, host mismatch, duplicate openings and domain removal. The existing eight switch combinations and recipient notice behavior remain covered. See [Confidential acceptance](CONFIDENTIAL-ACCEPTANCE.md#verified-recipient-and-custom-reader-domains).
+
+### Candidate and external handoff
+
+The branch's Standalone verification builds an unsigned 2.1.0 candidate and exports the independent scheduler launcher. The approved signer can sign the exact candidate without rebuilding it. Use the [Work handoff](STANDALONE-DEPLOYMENT.md#work-handoff-for-210) to validate and deploy each component after authorization. The scheduler fixture verifies single-instance admission, update and recovery deferral, task failure and heartbeat behavior. The 913 original rows and V1-11 remain evidence-gated. Production readiness requires the provider, client rendering and coordinated Montreal checks.

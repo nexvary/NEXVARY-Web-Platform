@@ -38,6 +38,9 @@ if (DB::selectOne('PRAGMA integrity_check')->integrity_check !== 'ok'
 
 if (($expectUpdated = getenv('NEXVARY_LAB_UPDATED_SCHEMA')) !== false) {
     $updated = $expectUpdated === '1';
+    if (Schema::hasTable('mail_confidential_domains') !== $updated) {
+        throw new RuntimeException('Unexpected custom reader domain schema.');
+    }
     foreach (['mail_accounts' => 'mail_brand', 'mail_identities' => 'sender_alias', 'mail_confidential_messages' => 'notice_key'] as $table => $column) {
         if (Schema::hasColumn($table, $column) !== $updated) {
             throw new RuntimeException('Unexpected standalone schema revision.');

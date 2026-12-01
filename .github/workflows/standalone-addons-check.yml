@@ -68,3 +68,19 @@ jobs:
           name: standalone-addon-screenshots
           path: test-results/**/standalone-*.png
           retention-days: 7
+      - name: Prepare the Standalone 2.1 candidate for Work
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          mkdir -p "$RUNNER_TEMP/standalone-21"
+          python3 scripts/build-mail-update.py "$RUNNER_TEMP/standalone-21" \
+            --version 2.1.0 --minimum-version 2.0.1 --additive-migrations \
+            --from-schema 298074f9008ebae37ea1c955c498c6b66d00354b5eb59704ddb2cca45af24ee4 \
+            --notes docs/mail-center/STANDALONE-2.1-RELEASE-NOTES.md --prepare-signing \
+            | tee "$RUNNER_TEMP/standalone-21/build.json"
+          install -m 0644 deploy/mail-center/scheduler.php "$RUNNER_TEMP/standalone-21/bootstrap-scheduler.php"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: standalone-2.1-candidate-for-approved-signing
+          path: ${{ runner.temp }}/standalone-21/
+          if-no-files-found: error
+          retention-days: 14
