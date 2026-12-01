@@ -1,4 +1,6 @@
 @php($arabic = app()->getLocale() === 'ar')
+@php($brandColor = $message['reader_brand']['color'] ?? '')
+@php($brandColor = is_string($brandColor) && preg_match('/^#[0-9a-f]{6}$/iD', $brandColor) ? $brandColor : '#245a81')
 <!doctype html>
 <html lang="{{ $arabic ? 'ar' : 'en' }}" dir="{{ $arabic ? 'rtl' : 'ltr' }}">
 <head>
@@ -8,6 +10,7 @@
     <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         body { font-family: system-ui, sans-serif; margin: 2rem 1.25rem; }
         main { max-width: 42rem; margin-inline: auto; }
+        .reader-brand { border-inline-start: .3rem solid {{ $brandColor }}; padding-inline-start: .8rem; }
         .message { white-space: pre-wrap; overflow-wrap: anywhere; }
         .formatted { overflow-wrap: anywhere; }
         .formatted pre, .formatted table { display: block; overflow-x: auto; }
@@ -25,6 +28,9 @@
 <main>
     <h1>{{ $arabic ? 'رسالة سرية' : 'Confidential message' }}</h1>
     @if ($message !== null)
+        @if (!empty($message['reader_brand']['label']))
+            <p class="reader-brand" dir="auto">{{ $message['reader_brand']['label'] }}</p>
+        @endif
         <h2 dir="auto">{{ $message['subject'] }}</h2>
         @if (isset($message['html']))
             <div class="formatted" dir="auto">{!! $message['html'] !!}</div>

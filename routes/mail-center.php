@@ -42,6 +42,9 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
                 Route::get('/confidential', [ConfidentialOwnerController::class, 'index'])->name('confidential.index');
                 Route::post('/confidential/drafts/{draft}', [ConfidentialOwnerController::class, 'store'])
                     ->whereNumber('draft')->middleware('throttle:8,1,confidential-issue-')->name('confidential.store');
+                Route::put('/confidential/retention', [ConfidentialOwnerController::class, 'retention'])->name('confidential.retention');
+                Route::delete('/confidential/{id}/content', [ConfidentialOwnerController::class, 'destroy'])
+                    ->whereNumber('id')->name('confidential.delete');
                 Route::delete('/confidential/{id}', [ConfidentialOwnerController::class, 'revoke'])
                     ->whereNumber('id')->name('confidential.revoke');
             }

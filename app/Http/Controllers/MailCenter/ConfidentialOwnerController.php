@@ -8,6 +8,7 @@ use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Confidential\ConfidentialMessage;
 use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\Confidential\ConfidentialNotice;
+use App\MailCenter\Confidential\ConfidentialRetention;
 use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailAttachment;
@@ -24,7 +25,7 @@ use Inertia\Response as InertiaResponse;
 
 final class ConfidentialOwnerController
 {
-    public function index(Request $request): InertiaResponse
+    public function index(Request $request, ConfidentialRetention $retention): InertiaResponse
     {
         $origin = $this->origin($request);
         $owner = (int) $request->user()->getAuthIdentifier();
@@ -49,9 +50,14 @@ final class ConfidentialOwnerController
                         'status' => $state,
                         'opens' => $message->open_count,
                         'expires' => $expires,
+                        'deleteUrl' => in_array($state, ['revoked', 'expired'], true)
+                            ? route('admin.mail-center.confidential.delete', $message, false) : null,
                         'revokeUrl' => route('admin.mail-center.confidential.revoke', $message, false),
                     ];
                 }),
+            'retentionDays' => $retention->days(),
+            'retentionOptions' => ConfidentialRetention::DAYS,
+            'retentionUrl' => route('admin.mail-center.confidential.retention', absolute: false),
             'composerUrl' => route('admin.mail-center.index', absolute: false),
             'readerCode' => $encryptedCode === null ? null : Crypt::decryptString($encryptedCode),
             'issued' => ($encrypted = $request->session()->pull('mail.confidential.issued')) !== null
@@ -67,6 +73,8 @@ final class ConfidentialOwnerController
         $data = $request->validate([
             'minutes' => ['required', 'integer', 'between:1,43200'],
             'start_on_open' => ['required', 'boolean'],
+            'reader_label' => ['nullable', 'string', 'max:60'],
+            'reader_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/D'],
             'send_notice' => ['sometimes', 'required', 'boolean'],
             'one_time' => ['required', 'boolean'],
             'confidential_password' => ['nullable', 'string', 'min:8', 'not_regex:/[\x00-\x1f\x7f]/', function (string $attribute, mixed $value, \Closure $fail): void {
@@ -125,7 +133,7 @@ final class ConfidentialOwnerController
             }
             $issued = $messages->create($owner, $source->subject ?? '', $body ?? '', (int) $data['minutes'] * 60,
                 $request->boolean('start_on_open'), $mailbox !== null || $request->boolean('one_time') ? 1 : null,
-                $html, $data['confidential_password'] ?? null, $attachments, $noticeKey, $code, $recipient);
+                $html, $data['confidential_password'] ?? null, $attachments, $noticeKey, $code, $recipient, $data['reader_label'] ?? null, $data['reader_color'] ?? null);
             if ($mailbox !== null) {
                 $link = $origin.route('mail-center.confidential.read', absolute: false).'#'.$issued['token'];
                 $notice->queue($owner, $issued['id'], $mailbox, $recipient, $link, $when);
@@ -152,6 +160,29 @@ final class ConfidentialOwnerController
             if ($messages->revoke((int) $request->user()->getAuthIdentifier(), $id)) {
                 SecurityAudit::record($request, 'mail.confidential.revoked', ['message_id' => $id]);
             }
+        }, 3);
+
+        return back(303);
+    }
+
+    public function retention(Request $request, ConfidentialRetention $retention): RedirectResponse
+    {
+        $this->origin($request);
+        $days = (int) $request->validate(['days' => ['required', 'integer', 'in:'.implode(',', ConfidentialRetention::DAYS)]])['days'];
+        DB::transaction(function () use ($request, $retention, $days): void {
+            $retention->configure($days);
+            SecurityAudit::record($request, 'mail.confidential.retention_changed', ['days' => $days]);
+        }, 3);
+
+        return back(303);
+    }
+
+    public function destroy(Request $request, ConfidentialRetention $retention, int $id): RedirectResponse
+    {
+        $this->origin($request);
+        DB::transaction(function () use ($request, $retention, $id): void {
+            abort_unless($retention->delete((int) $request->user()->getAuthIdentifier(), $id), 404);
+            SecurityAudit::record($request, 'mail.confidential.deleted', ['message_id' => $id]);
         }, 3);
 
         return back(303);

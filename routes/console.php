@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\MailCenter\Confidential\ConfidentialRetention;
 use App\MailCenter\Database\MailSchema;
 use App\MailCenter\Delivery\DispatchOutbox;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,12 @@ Artisan::command('mail-center:dispatch', function (DispatchOutbox $worker): void
 })->purpose('Dispatch owner-authorized Mail Center messages');
 
 if (config('nexvary.edition') === 'mail-center') {
+    Artisan::command('mail-center:prune-confidential', function (ConfidentialRetention $retention): void {
+        $this->info('Purged '.$retention->prune().' closed confidential message(s).');
+    })->purpose('Apply the owner-configured confidential retention policy');
+    Schedule::call(static fn (): bool => Artisan::call('mail-center:prune-confidential') === 0)
+        ->name('mail-center:prune-confidential')->hourly()->withoutOverlapping(15);
+
     Schedule::call(static fn (): bool => Artisan::call('model:prune') === 0)
         ->name('model:prune')->daily();
     Schedule::call(static fn (): bool => Artisan::call('mail-center:dispatch') === 0)

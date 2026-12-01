@@ -36,6 +36,8 @@ final class ConfidentialMessages
         ?string $noticeKey = null,
         ?string $readerCode = null,
         ?string $recipient = null,
+        ?string $readerLabel = null,
+        ?string $readerColor = null,
     ): array {
         $this->requireEnabled();
 
@@ -44,6 +46,9 @@ final class ConfidentialMessages
         }
 
         $payload = ['subject' => $subject, 'body' => $body];
+        if ($readerLabel !== null || $readerColor !== null) {
+            $payload['reader_brand'] = ['label' => $readerLabel, 'color' => $readerColor];
+        }
         if ($html !== null) {
             $payload['html'] = $html;
         }

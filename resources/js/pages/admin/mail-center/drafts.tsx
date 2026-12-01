@@ -296,7 +296,7 @@ function ConfidentialLinkForm({ url, mailboxes, t }: { url: string; mailboxes: N
   const requestId = useRef<string | null>(null);
   const form = useForm({
     duration: '1', start_on_open: false, one_time: true, confidential_password: '',
-    send_notice: false, notice_recipient: '', notice_mailbox: '', notice_at: '', notice_confirmed: false,
+    reader_label: '', reader_color: '', send_notice: false, notice_recipient: '', notice_mailbox: '', notice_at: '', notice_confirmed: false,
   });
   return <details className="mail-center__panel">
     <summary>{t('Create a confidential reader link', 'أنشئ رابط قراءة سريًا')}</summary>
@@ -331,6 +331,12 @@ function ConfidentialLinkForm({ url, mailboxes, t }: { url: string; mailboxes: N
       </label>
       <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.one_time} onChange={event => form.setData('one_time', event.target.checked)} />
         {t('Allow only one opening', 'اسمح بفتح الرابط مرة واحدة فقط')}
+      </label>
+      <label>{t('Optional reader heading', 'عنوان اختياري لصفحة القراءة')}
+        <input maxLength={60} value={form.data.reader_label} onChange={event => form.setData('reader_label', event.target.value)} />
+      </label>
+      <label>{t('Optional reader accent color', 'لون اختياري لصفحة القراءة')}
+        <input type="color" value={form.data.reader_color || '#245a81'} onChange={event => form.setData('reader_color', event.target.value)} />
       </label>
       {mailboxes.length > 0 && <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.send_notice}
         onChange={event => form.setData('send_notice', event.target.checked)} />
