@@ -28,14 +28,17 @@ type Props = {
   deliveryToken: string | null;
   requeue: boolean;
   outboxUrl: string;
-  attachmentInfo: { id: number; name: string; media_type: string; size: number }[];
+  attachmentInfo: { id: number; name: string; media_type: string; size: number; metadata?: PngMetadata | null }[];
+  pngCopyToken: string | null;
   attachmentWarnings: number[];
   otherAccountReference: boolean;
   draftUrl: string;
   identitiesUrl: string;
 };
 
-export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, requeue, outboxUrl, attachmentInfo, attachmentWarnings, otherAccountReference, draftUrl, identitiesUrl }: Props) {
+type PngMetadata = { blocks: ('exif' | 'text' | 'time')[]; readable: boolean; copyUrl: string | null };
+
+export default function MailCenterPrivacy({ selected, identities, preview, previewUrl, queueUrl, deliveryToken, requeue, outboxUrl, attachmentInfo, pngCopyToken, attachmentWarnings, otherAccountReference, draftUrl, identitiesUrl }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t = (en: string, ar: string) => arabic ? ar : en;
   const title = t('Privacy preview', 'معاينة الخصوصية');
@@ -80,6 +83,7 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
               {attachmentInfo.length > 0 && <section>
                 <h3>{t('Attachment details', 'تفاصيل المرفقات')}</h3>
                 <ul>{attachmentInfo.map(file => <li key={file.id}><bdi>{file.name} · {file.media_type} · {Math.ceil(file.size / 1024)} KiB</bdi>
+                  {pngCopyToken && <AttachmentMetadata metadata={file.metadata} token={pngCopyToken} t={t} />}
                   {attachmentWarnings.includes(file.id) && <p role="status">{t('Review this filename for branding or sensitive information. Sensitive matches are masked in this preview.', 'راجع اسم الملف بحثًا عن العلامة التجارية أو المعلومات الحساسة. تُخفى القيم الحساسة المطابقة في هذه المعاينة.')}</p>}
                 </li>)}</ul>
               </section>}
@@ -101,6 +105,28 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
   );
 }
 
+
+function AttachmentMetadata({ metadata, token, t }: {
+  metadata?: PngMetadata | null; token: string; t: (en: string, ar: string) => string;
+}) {
+  if (!metadata) return <p>{t('Embedded metadata review is available for PNG only.', 'تتوفر مراجعة البيانات الوصفية المضمنة لصور PNG فقط.')}</p>;
+  if (!metadata.readable) return <p>{t('This PNG could not be inspected.', 'تعذر فحص صورة PNG هذه.')}</p>;
+  if (!metadata.copyUrl) return <p>{t('No PNG text, EXIF or timestamp chunks found.', 'لم يُعثر على مقاطع نصية أو EXIF أو وقت في صورة PNG.')}</p>;
+
+  const labels = { exif: 'EXIF', text: t('text', 'نص'), time: t('timestamp', 'وقت') };
+  return <>
+    <p>{t('PNG metadata found', 'عُثر على بيانات وصفية في صورة PNG')} · {metadata.blocks.map(block => labels[block]).join(', ')}</p>
+    <form method="post" action={metadata.copyUrl}>
+      <input type="hidden" name="_token" value={token} />
+      <label>
+        <input className="mail-center__checkbox" type="checkbox" name="confirm_clean_copy" value="1" required />
+        {t('Remove PNG text, EXIF and timestamps from a separate download.', 'أوافق على إزالة النص وبيانات EXIF والوقت من نسخة منفصلة للتنزيل.')}
+      </label>
+      <button type="submit" className="mail-center__button">{t('Download cleaned PNG copy', 'نزّل نسخة PNG المنقّاة')}</button>
+    </form>
+    <p>{t('To send the cleaned copy, replace the attachment in the draft and review it again.', 'لإرسال النسخة المنقّاة، استبدل المرفق في المسودة وراجعها مجددًا.')}</p>
+  </>;
+}
 
 function DeliveryForm({ url, identity, token, t }: { url: string; identity: number; token: string; t: (en: string, ar: string) => string }) {
   const form = useForm({ identity, delivery_token: token, dispatch_at: '', confirm_delivery: false });

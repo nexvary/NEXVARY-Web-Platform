@@ -143,6 +143,51 @@ final class MailCenterIdentityTest extends TestCase
             ->where('preview.from', $from->address));
     }
 
+    public function test_png_metadata_is_disclosed_by_category_and_cleaned_only_in_a_separate_copy(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.privacy_inspector' => true]);
+        $owner = $this->owner('png');
+        $draft = MailDraft::query()->forceCreate(['user_id' => $owner->id, 'subject' => 'Image review']);
+        $png = file_get_contents(base_path('tests/Fixtures/mail-privacy.png'));
+        $file = $draft->attachments()->create([
+            'name' => 'image.png',
+            'media_type' => 'image/png',
+            'size' => strlen($png),
+            'contents' => base64_encode($png),
+        ]);
+        $review = route('admin.mail-center.privacy', $draft);
+        $copy = route('admin.mail-center.privacy.png-copy', [$draft, $file], false);
+        $this->actingAs($owner)->get($review)->assertInertia(fn (Assert $page) => $page
+            ->where('attachmentInfo.0.metadata.blocks', ['text', 'time'])
+            ->where('attachmentInfo.0.metadata.copyUrl', $copy)
+            ->missing('attachmentInfo.0.contents'))
+            ->assertDontSee('synthetic-private-author');
+        $this->get($copy)->assertMethodNotAllowed();
+        $this->postJson($copy, ['confirm_clean_copy' => false])->assertUnprocessable();
+        $this->actingAs($this->owner('other'))->post($copy, ['confirm_clean_copy' => true])->assertNotFound();
+        $response = $this->actingAs($owner)->post($copy, ['confirm_clean_copy' => true]);
+        $response->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="metadata-cleaned.png"')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
+        $cleaned = $response->getContent();
+        $this->assertStringNotContainsString('synthetic-private-author', $cleaned);
+        $this->assertStringNotContainsString('tIME', $cleaned);
+        $this->assertSame(getimagesizefromstring($png), getimagesizefromstring($cleaned));
+        $this->assertSame(base64_encode($png), $file->fresh()->contents);
+        $this->assertDatabaseCount('mail_attachments', 1);
+
+        $file->update(['contents' => base64_encode($png.'trailing fixture data')]);
+        $this->post($copy, ['confirm_clean_copy' => true])->assertUnprocessable();
+        $this->get($review)->assertInertia(fn (Assert $page) => $page
+            ->where('attachmentInfo.0.metadata.readable', false)->where('attachmentInfo.0.metadata.copyUrl', null));
+        config(['mail-center.privacy_inspector' => false]);
+        $this->post($copy, ['confirm_clean_copy' => true])->assertNotFound();
+        $this->get($review)->assertInertia(fn (Assert $page) => $page->missing('attachmentInfo.0.metadata'));
+        config(['nexvary.edition' => 'website', 'mail-center.privacy_inspector' => true]);
+        $this->post($copy, ['confirm_clean_copy' => true])->assertNotFound();
+    }
+
     private function owner(string $label): User
     {
         return User::query()->create([

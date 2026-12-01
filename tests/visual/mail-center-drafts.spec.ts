@@ -572,3 +572,34 @@ test('Standalone owner issues a link and a recipient opens it once', async ({ pa
   await page.reload();
   await expect(page.getByText('Open limit reached').first()).toBeVisible();
 });
+
+test('Standalone owner cleans a PNG copy from the privacy preview', async ({ page }, info) => {
+  test.skip(process.env.NEXVARY_VISUAL_STANDALONE !== '1', 'Disposable Standalone fixture required');
+  await page.goto('/secure-access/login?lang=en');
+  await page.locator('input[name=email]').fill('mail-preview-' + info.project.name + '@example.test');
+  await page.locator('input[name=password]').fill('visual-fixture-only-password');
+  await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
+  await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center?lang=en');
+  await page.getByLabel('Subject', { exact: true }).fill('Review synthetic PNG metadata');
+  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Image review fixture');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await page.getByLabel('Choose or drop one file').setInputFiles('tests/Fixtures/mail-privacy.png');
+  await expect(page.getByRole('link', { name: /mail-privacy\.png/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Privacy preview', exact: true }).click();
+  await expect(page.getByText('PNG metadata found · text, timestamp')).toBeVisible();
+  await expect(page.getByText('synthetic-private-author')).toHaveCount(0);
+  const consent = page.getByRole('checkbox', { name: 'Remove PNG text, EXIF and timestamps from a separate download.' });
+  await expect(consent).not.toBeChecked();
+  await consent.check();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download cleaned PNG copy' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('metadata-cleaned.png');
+  const cleaned = await readFile(await download.path());
+  expect(cleaned.includes('synthetic-private-author')).toBeFalsy();
+  expect(cleaned.includes('IDAT')).toBeTruthy();
+  await page.getByRole('link', { name: 'Edit draft' }).click();
+  await expect(page.getByRole('link', { name: /mail-privacy\.png/ })).toBeVisible();
+});
