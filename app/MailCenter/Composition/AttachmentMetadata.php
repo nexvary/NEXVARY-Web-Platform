@@ -21,13 +21,16 @@ final class AttachmentMetadata
         'docProps/app.xml' => '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"/>',
     ];
 
-    public function __construct(private readonly PngAttachmentMetadata $png) {}
+    public function __construct(
+        private readonly PngAttachmentMetadata $png,
+        private readonly PdfAttachmentMetadata $pdf = new PdfAttachmentMetadata,
+    ) {}
 
     public function supports(string $mediaType): bool
     {
         $format = MailAttachment::FILE_TYPES[$mediaType] ?? '';
 
-        return $format === 'png' || $format === 'jpg' || isset(self::OFFICE[$format]);
+        return $format === 'png' || $format === 'jpg' || $format === 'pdf' || isset(self::OFFICE[$format]);
     }
 
     public function inspect(MailAttachment $file, bool $copy = false): ?array
@@ -40,6 +43,7 @@ final class AttachmentMetadata
         return match ($format = MailAttachment::FILE_TYPES[$file->media_type] ?? '') {
             'png' => $this->png->inspect($contents),
             'jpg' => $this->jpeg($contents),
+            'pdf' => $this->pdf->inspect($contents, $copy),
             'docx', 'xlsx', 'pptx' => $this->office($contents, $format, $copy),
             default => null,
         };

@@ -31,3 +31,7 @@ The full-contenteditable selection included the rendered boundary after Tiptap's
 ### Professional Templates
 
 The catalog now supplies 13 editable category layouts and exposes block styling in the rich editor. The server preserves allowlisted treatments and generates fixed inline email styles. The 37-test catalog, delivery, formatter and module regression and both Chromium viewports passed. See [Templates acceptance](TEMPLATES-ACCEPTANCE.md#category-specific-layouts).
+
+### Privacy Center
+
+Qualified a separate, consented PDF metadata copy through qpdf 12.3.2 in the isolated runtime. Signature, encryption and incremental-revision refusals and unchanged page content were exercised. The existing JPEG, PNG and Office paths pass their regressions. The PDF runtime, actual delivered headers and unsupported provider alias authorization remain part of the handoff. See [Privacy acceptance](PRIVACY-ACCEPTANCE.md#pdf-document-metadata).

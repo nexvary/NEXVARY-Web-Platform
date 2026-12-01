@@ -37,3 +37,11 @@ The owner can inspect JPEG EXIF/XMP, IPTC and comments, and core, custom and app
 ### Gmail sender aliases
 
 An owner may enter an existing Gmail Send mail as address on a Standalone identity. The application requires an exact accepted entry from the linked mailbox's Gmail SendAs endpoint before saving and again before provider submission. Unavailable, pending and withdrawn entries fail closed. Other transports retain their scoped primary From addresses. `php artisan test --filter='MailCenter(Identity|Delivery|Draft)Test'` passed 33 tests with 935 assertions, including one simulated accepted send and a subsequent provider-side withdrawal.
+
+### PDF document metadata
+
+With qpdf 12 installed in the Standalone FPM image, the inspector reports document information and catalog XMP without returning metadata values. A confirmed download is a separate copy checked again after rewriting. Signed, encrypted, malformed and incrementally saved PDFs are refused. PDF modification dates, embedded media and attachments, page content and unrecognized metadata can remain. The original attachment is retained. The UI reports when inspection is unavailable.
+
+`php tests/standalone/pdf-metadata.php` passed in the PHP 8.4.28 and qpdf 12.3.2 image with networking disabled. The fixture checked the cleaned copy with qpdf and compared the page stream, then verified refusal of signature dictionaries, encryption and incremental revisions. QPDF is Apache-2.0. Work must qualify a runtime image with qpdf before enabling this path on Montreal.
+
+Microsoft Graph's delegated shared-mail permission and mailbox proxy-address properties do not establish per-address Send As authorization. Microsoft and other provider aliases remain limited to verified sender methods available through their official interfaces. Live delivered headers and client behavior require approved staging mailboxes.

@@ -115,19 +115,25 @@ export default function MailCenterPrivacy({ selected, identities, preview, previ
 function AttachmentMetadata({ metadata, token, t }: {
   metadata?: CleanableMetadata | null; token: string; t: (en: string, ar: string) => string;
 }) {
-  if (!metadata) return <p>{t('Embedded metadata review is available for PNG, JPEG and modern Office files.', 'تتوفر مراجعة البيانات الوصفية لصور PNG وJPEG وملفات Office الحديثة.')}</p>;
+  if (!metadata) return <p>{t('Embedded metadata review is available for PNG, JPEG, PDF and modern Office files.', 'تتوفر مراجعة البيانات الوصفية لصور PNG وJPEG وملفات PDF وOffice الحديثة.')}</p>;
+  const pdf = metadata.format === 'PDF';
+  const pdfLimits = t('PDF review covers document properties and document-level XMP. Modification dates, content, embedded files and other metadata may remain.',
+    'تغطي مراجعة PDF خصائص المستند وبيانات XMP على مستوى المستند. قد تبقى تواريخ التعديل والمحتوى والملفات المضمّنة وبيانات أخرى.');
+  if (pdf && !metadata.readable) return <p>{t('PDF inspection is unavailable for this file. Signed, encrypted and incrementally saved PDFs are kept intact.', 'تعذر فحص هذا الملف. تبقى ملفات PDF الموقّعة أو المشفّرة أو المحفوظة تراكميًا سليمة.')}</p>;
   if (!metadata.readable) return <p>{t('This attachment could not be inspected.', 'تعذر فحص هذا المرفق.')}</p>;
-  if (!metadata.copyUrl) return <p>{t('No supported metadata was found.', 'لم يُعثر على بيانات وصفية مدعومة.')}</p>;
+  if (!metadata.copyUrl) return <p>{t('No supported metadata was found.', 'لم يُعثر على بيانات وصفية مدعومة.')} {pdf && pdfLimits}</p>;
 
   const labels: Record<string, string> = {
     exif: 'EXIF', text: t('text', 'نص'), time: t('timestamp', 'وقت'),
     exif_xmp: 'EXIF/XMP', iptc: 'IPTC', comment: t('comments', 'تعليقات'),
     office_core: t('core properties', 'الخصائص الأساسية'), office_custom: t('custom properties', 'الخصائص المخصصة'),
     office_app: t('application properties', 'خصائص التطبيق'),
+    pdf_info: t('document properties', 'خصائص المستند'), pdf_xmp: t('document-level XMP', 'بيانات XMP للمستند'),
   };
   const png = metadata.format === 'PNG';
   return <>
     <p>{t(`${metadata.format} metadata found`, `عُثر على بيانات وصفية في ${metadata.format}`)} · {metadata.blocks.map(block => labels[block]).join(', ')}</p>
+    {pdf && <p>{pdfLimits}</p>}
     <form method="post" action={metadata.copyUrl}>
       <input type="hidden" name="_token" value={token} />
       <label>

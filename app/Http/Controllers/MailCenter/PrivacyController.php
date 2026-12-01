@@ -92,7 +92,7 @@ final class PrivacyController
         $request->validate(['confirm_clean_copy' => ['accepted']]);
 
         $analysis = $metadata->inspect($file, copy: true);
-        abort_if(empty($analysis['blocks']), 422);
+        abort_if(empty($analysis['blocks']) || ! is_string($analysis['copy'] ?? null), 422);
 
         return response($analysis['copy'], 200, [
             'Content-Type' => 'application/octet-stream',
