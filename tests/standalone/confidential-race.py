@@ -56,7 +56,7 @@ $owner = App\Models\User::query()->create([
     'name' => 'Fixture', 'email' => 'race@example.test', 'password' => 'fixture-only',
     'role' => 'owner', 'is_admin' => true,
 ]);
-echo $messages->create($owner->id, 'Fixture', 'Synthetic content', 900, true, 1)['token'];
+echo $messages->create($owner->id, 'Fixture', 'Synthetic content', 900, true, 1, password: 'fixture-only-reader-password')['token'];
 """)
             worker = r"""
 $key = trim(stream_get_contents(STDIN));
@@ -68,7 +68,7 @@ while (! is_file($root.'/start')) {
     clearstatcache();
     usleep(1000);
 }
-echo $messages->redeem($key) === null ? 'closed' : 'opened';
+echo $messages->redeem($key, 'fixture-only-reader-password') === null ? 'closed' : 'opened';
 """
             workers = [pool.submit(php, worker, token) for _ in range(8)]
             deadline = time.monotonic() + 8

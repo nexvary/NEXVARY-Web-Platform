@@ -57,16 +57,22 @@ final class ConfidentialOwnerController
             'minutes' => ['required', 'integer', 'between:1,43200'],
             'start_on_open' => ['required', 'boolean'],
             'one_time' => ['required', 'boolean'],
+            'confidential_password' => ['nullable', 'string', 'min:8', 'not_regex:/[\x00-\x1f\x7f]/', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && strlen($value) > ConfidentialMessages::MAX_PASSWORD_BYTES) {
+                    $fail(__('mail_center.confidential_password_length'));
+                }
+            }],
         ]);
         $source = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
-        $html = $formatter->draftHtml($source);
+        $html = $formatter->draftHtml($source, activeLinks: false);
         $body = $html === null ? $source->body : $formatter->text($html);
         if (blank($body) || $source->attachments()->exists()) {
             return back(303)->withErrors(['confidential' => __('mail_center.confidential_plain_draft')]);
         }
 
         $issued = $messages->create($owner, $source->subject ?? '', $body, (int) $data['minutes'] * 60,
-            $request->boolean('start_on_open'), $request->boolean('one_time') ? 1 : null);
+            $request->boolean('start_on_open'), $request->boolean('one_time') ? 1 : null,
+            $html, $data['confidential_password'] ?? null);
         $request->session()->flash('mail.confidential.issued', Crypt::encryptString($issued['token']));
 
         return to_route('admin.mail-center.confidential.index', status: 303);

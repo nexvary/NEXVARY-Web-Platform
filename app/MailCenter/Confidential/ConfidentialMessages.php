@@ -4,22 +4,42 @@ declare(strict_types=1);
 
 namespace App\MailCenter\Confidential;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 
 final class ConfidentialMessages
 {
     public const MAX_SECONDS = 30 * 24 * 60 * 60;
 
+    public const MAX_PASSWORD_BYTES = 72;
+
     /**
      * @return array{id: int, token: string}
      */
-    public function create(int $owner, string $subject, string $body, int $seconds, bool $startOnOpen, ?int $openLimit): array
-    {
+    public function create(
+        int $owner,
+        string $subject,
+        string $body,
+        int $seconds,
+        bool $startOnOpen,
+        ?int $openLimit,
+        ?string $html = null,
+        ?string $password = null,
+    ): array {
         $this->requireEnabled();
 
         if ($seconds < 60 || $seconds > self::MAX_SECONDS || ($openLimit !== null && ($openLimit < 1 || $openLimit > 1000))) {
             throw new InvalidArgumentException('Invalid confidential message access limits.');
+        }
+
+        $payload = ['subject' => $subject, 'body' => $body];
+        if ($html !== null) {
+            $payload['html'] = $html;
+        }
+        if ($password !== null) {
+            $payload['password_hash'] = Hash::make($password);
         }
 
         $now = now()->timestamp;
@@ -27,7 +47,7 @@ final class ConfidentialMessages
         $message = ConfidentialMessage::query()->create([
             'user_id' => $owner,
             'token_hash' => hash('sha256', $token),
-            'payload' => ['subject' => $subject, 'body' => $body],
+            'payload' => $payload,
             'lifetime_seconds' => $seconds,
             'absolute_expiry' => $now + self::MAX_SECONDS,
             'expires_at' => $startOnOpen ? null : $now + $seconds,
@@ -49,9 +69,9 @@ final class ConfidentialMessages
     /**
      * Consume an opening after the caller has confirmed the recipient's intent.
      *
-     * @return array{subject: string, body: string}|null
+     * @return array{subject: string, body: string, html?: string}|null
      */
-    public function redeem(string $token): ?array
+    public function redeem(string $token, ?string $password = null): ?array
     {
         $this->requireEnabled();
 
@@ -60,23 +80,36 @@ final class ConfidentialMessages
         }
 
         $hash = hash('sha256', $token);
+        $payload = $this->openings($hash, now()->timestamp)->first()?->payload;
+        if ($payload === null) {
+            return null;
+        }
 
-        return DB::transaction(function () use ($hash): ?array {
-            $now = now()->timestamp;
-            $changed = ConfidentialMessage::query()->where('token_hash', $hash)
-                ->whereNull('revoked_at')->where('absolute_expiry', '>', $now)
-                ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now))
-                ->where(fn ($query) => $query->whereNull('open_limit')->orWhereColumn('open_count', '<', 'open_limit'))
-                ->update([
-                    'first_opened_at' => DB::raw('COALESCE(first_opened_at, '.$now.')'),
-                    'expires_at' => DB::raw('COALESCE(expires_at, CASE WHEN '.$now.' + lifetime_seconds < absolute_expiry THEN '.$now.' + lifetime_seconds ELSE absolute_expiry END)'),
-                    'open_count' => DB::raw('open_count + 1'),
-                ]);
+        if (isset($payload['password_hash']) && ($password === null || strlen($password) > self::MAX_PASSWORD_BYTES
+            || str_contains($password, "\0") || ! Hash::check($password, $payload['password_hash']))) {
+            return null;
+        }
 
-            return $changed === 1
-                ? ConfidentialMessage::query()->where('token_hash', $hash)->firstOrFail()->payload
-                : null;
-        });
+        // Check the deadline and opening limit again after password verification.
+        $now = now()->timestamp;
+        $changed = $this->openings($hash, $now)->update([
+            'first_opened_at' => DB::raw('COALESCE(first_opened_at, '.$now.')'),
+            'expires_at' => DB::raw('COALESCE(expires_at, CASE WHEN '.$now.' + lifetime_seconds < absolute_expiry THEN '.$now.' + lifetime_seconds ELSE absolute_expiry END)'),
+            'open_count' => DB::raw('open_count + 1'),
+        ]);
+
+        unset($payload['password_hash']);
+
+        return $changed === 1 ? $payload : null;
+    }
+
+    /** @return Builder<ConfidentialMessage> */
+    private function openings(string $hash, int $now): Builder
+    {
+        return ConfidentialMessage::query()->where('token_hash', $hash)
+            ->whereNull('revoked_at')->where('absolute_expiry', '>', $now)
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now))
+            ->where(fn ($query) => $query->whereNull('open_limit')->orWhereColumn('open_count', '<', 'open_limit'));
     }
 
     private function requireEnabled(): void

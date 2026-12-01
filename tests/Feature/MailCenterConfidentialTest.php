@@ -153,6 +153,51 @@ final class MailCenterConfidentialTest extends TestCase
             ->assertNotFound()->assertDontSee($draft->body);
     }
 
+    public function test_password_protects_sanitized_rich_content_and_wrong_password_does_not_consume_access(): void
+    {
+        $this->withoutVite();
+        $this->messages();
+        config(['app.url' => 'https://reader.example.test']);
+        Route::middleware('web')->group(base_path('routes/mail-center-confidential.php'));
+        Route::middleware('web')->group(base_path('routes/mail-center.php'));
+        Route::getRoutes()->refreshNameLookups();
+        $owner = User::query()->findOrFail($this->ownerId());
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $draft = MailDraft::query()->forceCreate([
+            'user_id' => $owner->id,
+            'subject' => 'Private formatted content',
+            'body' => '<p><strong>عنوان خاص</strong> <a href="https://external.example/link">visible text</a></p><img src="https://external.example/tracker" alt="caption"><script>unsafe script</script>',
+            'body_format' => MailDraft::RICH_TEXT,
+        ]);
+        $origin = 'https://reader.example.test';
+        $issue = $origin.route('admin.mail-center.confidential.store', $draft, false);
+        $index = $origin.route('admin.mail-center.confidential.index', absolute: false);
+        $options = ['minutes' => '43200', 'one_time' => true, 'start_on_open' => true];
+        $password = '  private fixture password  ';
+        $this->actingAs($owner)->post($issue, $options + ['confidential_password' => str_repeat('ض', 37)])
+            ->assertSessionHasErrors('confidential_password')->assertSessionMissing('_old_input.confidential_password');
+        $this->post($issue, $options + ['confidential_password' => $password])->assertRedirect($index);
+        $link = $this->get($index)->inertiaProps('issued');
+        $token = parse_url($link, PHP_URL_FRAGMENT);
+        $stored = ConfidentialMessage::query()->sole()->payload;
+        $this->assertNotSame($password, $stored['password_hash']);
+        $this->assertStringNotContainsString($password, DB::table('mail_confidential_messages')->value('payload'));
+
+        $reader = $origin.'/confidential/read';
+        $this->get($reader)->assertOk()->assertDontSee($draft->subject);
+        $this->post($reader, ['access_token' => $token])->assertNotFound()->assertDontSee($draft->subject);
+        $this->post($reader, ['access_token' => $token, 'confidential_password' => trim($password)])
+            ->assertNotFound()->assertDontSee($draft->subject)->assertDontSee($token);
+        $this->assertDatabaseHas('mail_confidential_messages', ['open_count' => 0, 'expires_at' => null]);
+        $this->post($reader, ['access_token' => $token, 'confidential_password' => $password])->assertOk()
+            ->assertSee('<strong>عنوان خاص</strong>', false)->assertSee('visible text')->assertSee('caption')
+            ->assertDontSee('external.example')->assertDontSee('unsafe script')
+            ->assertDontSee($stored['password_hash'])->assertDontSee($password)->assertDontSee($token);
+        $this->post($reader, ['access_token' => $token, 'confidential_password' => $password])->assertNotFound();
+        $this->assertDatabaseHas('mail_confidential_messages', ['open_count' => 1]);
+        $this->assertDatabaseCount('mail_deliveries', 0);
+    }
+
     private function ownerId(): int
     {
         return User::query()->create([

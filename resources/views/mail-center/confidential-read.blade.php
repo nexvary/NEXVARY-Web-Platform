@@ -9,6 +9,14 @@
         body { font-family: system-ui, sans-serif; margin: 2rem 1.25rem; }
         main { max-width: 42rem; margin-inline: auto; }
         .message { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .formatted { overflow-wrap: anywhere; }
+        .formatted pre, .formatted table { display: block; overflow-x: auto; }
+        [data-mail-alignment="left"] { text-align: left; }
+        [data-mail-alignment="center"] { text-align: center; }
+        [data-mail-alignment="right"] { text-align: right; }
+        [data-mail-alignment="justify"] { text-align: justify; }
+        label { display: block; margin-block: 1rem; }
+        input[type=password] { display: block; font: inherit; max-width: 100%; }
         button { font: inherit; padding: .65rem 1rem; }
         :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
     </style>
@@ -18,13 +26,21 @@
     <h1>{{ $arabic ? 'رسالة سرية' : 'Confidential message' }}</h1>
     @if ($message !== null)
         <h2 dir="auto">{{ $message['subject'] }}</h2>
-        <div class="message" dir="auto">{{ $message['body'] }}</div>
+        @if (isset($message['html']))
+            <div class="formatted" dir="auto">{!! $message['html'] !!}</div>
+        @else
+            <div class="message" dir="auto">{{ $message['body'] }}</div>
+        @endif
     @elseif ($unavailable)
-        <p>{{ $arabic ? 'هذه الرسالة غير متاحة.' : 'This message is unavailable.' }}</p>
+        <p>{{ $arabic ? 'هذه الرسالة غير متاحة. إذا كان الرابط محميًا، افتح الرابط الأصلي مجددًا وراجع كلمة المرور.' : 'This message is unavailable. If the link is protected, reopen the original link and check the password.' }}</p>
     @else
         <form method="post" action="{{ route('mail-center.confidential.open', absolute: false) }}">
             @csrf
             <input type="hidden" name="access_token">
+            <label>
+                {{ $arabic ? 'كلمة المرور (إذا زوّدك المرسل بها)' : 'Password (if the sender provided one)' }}
+                <input type="password" name="confidential_password" autocomplete="off" maxlength="72">
+            </label>
             <button type="submit">{{ $arabic ? 'فتح الرسالة' : 'Open message' }}</button>
         </form>
         <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">

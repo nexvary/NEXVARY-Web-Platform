@@ -544,10 +544,13 @@ test('Standalone owner issues a link and a recipient opens it once', async ({ pa
   await page.waitForURL(/secure-control/);
   await page.goto('/secure-control/mail-center?lang=en');
   await page.getByLabel('Subject', { exact: true }).fill('Synthetic confidential subject');
-  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Synthetic confidential text');
+  await page.getByRole('combobox', { name: 'Message format', exact: true }).selectOption('markdown');
+  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('**Synthetic confidential text**');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await page.waitForURL(/\/mail-center\/drafts\/\d+$/);
   await page.getByText('Create a confidential reader link', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Duration unit', exact: true }).selectOption('days');
+  await page.getByLabel('Optional reader password').fill('fictional-reader-password');
   await page.getByRole('button', { name: 'Create link', exact: true }).click();
   await page.waitForURL(/\/mail-center\/confidential$/);
   const link = await page.getByRole('textbox', { name: /Copy this link/ }).inputValue();
@@ -557,10 +560,12 @@ test('Standalone owner issues a link and a recipient opens it once', async ({ pa
   await reader.goto(link);
   await expect(reader.getByText('Synthetic confidential text')).toHaveCount(0);
   await expect(reader).toHaveURL(/\/confidential\/read$/);
+  await reader.getByLabel('Password (if the sender provided one)').fill('fictional-reader-password');
   await reader.getByRole('button', { name: 'Open message', exact: true }).click();
-  await expect(reader.getByText('Synthetic confidential text')).toBeVisible();
+  await expect(reader.locator('strong').getByText('Synthetic confidential text')).toBeVisible();
   const retry = await recipient.newPage();
   await retry.goto(link);
+  await retry.getByLabel('Password (if the sender provided one)').fill('fictional-reader-password');
   await retry.getByRole('button', { name: 'Open message', exact: true }).click();
   await expect(retry.getByText('This message is unavailable.')).toBeVisible();
   await recipient.close();

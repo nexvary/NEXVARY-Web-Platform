@@ -287,16 +287,30 @@ function AttachmentPanel({ url, files, t }: { url: string; files: Attachment[]; 
 }
 
 function ConfidentialLinkForm({ url, t }: { url: string; t: Translate }) {
-  const form = useForm({ minutes: '60', start_on_open: false, one_time: true });
+  const units = { minutes: 1, hours: 60, days: 1440 };
+  const [unit, setUnit] = useState<keyof typeof units>('hours');
+  const form = useForm({ duration: '1', start_on_open: false, one_time: true, confidential_password: '' });
   return <details className="mail-center__panel">
     <summary>{t('Create a confidential reader link', 'أنشئ رابط قراءة سريًا')}</summary>
-    <p>{t('The link opens a text copy of the saved draft. Anyone who has the link can open it while access is active.', 'يفتح الرابط نسخة نصية من المسودة المحفوظة. يمكن لمن لديه الرابط فتحه ما دام الوصول نشطًا.')}</p>
+    <p>{t('The link opens a copy of the saved draft. Share the password separately if you set one.', 'يفتح الرابط نسخة من المسودة المحفوظة. إذا عيّنت كلمة مرور فأرسلها عبر قناة منفصلة.')}</p>
     <form onSubmit={event => {
       event.preventDefault();
-      form.post(url);
+      form.transform(({ duration, ...settings }) => ({ ...settings, minutes: Number(duration) * units[unit] }));
+      form.post(url, { onFinish: () => form.reset('confidential_password') });
     }}>
-      <label>{t('Access duration in minutes', 'مدة الوصول بالدقائق')}
-        <input type="number" min={1} max={43200} required value={form.data.minutes} onChange={event => form.setData('minutes', event.target.value)} />
+      <label>{t('Access duration', 'مدة الوصول')}
+        <input type="number" min={1} max={43200 / units[unit]} required value={form.data.duration} onChange={event => form.setData('duration', event.target.value)} />
+      </label>
+      <label>{t('Duration unit', 'وحدة المدة')}
+        <select value={unit} onChange={event => setUnit(event.target.value as keyof typeof units)}>
+          <option value="minutes">{t('Minutes', 'دقائق')}</option>
+          <option value="hours">{t('Hours', 'ساعات')}</option>
+          <option value="days">{t('Days', 'أيام')}</option>
+        </select>
+      </label>
+      <label>{t('Optional reader password', 'كلمة مرور اختيارية للقارئ')}
+        <input type="password" autoComplete="new-password" minLength={8} maxLength={72} value={form.data.confidential_password}
+          onChange={event => form.setData('confidential_password', event.target.value)} />
       </label>
       <label><input type="checkbox" className="mail-center__checkbox" checked={form.data.start_on_open} onChange={event => form.setData('start_on_open', event.target.checked)} />
         {t('Start the duration on first open, up to 30 days from creation', 'ابدأ المدة عند أول فتح وبحد أقصى 30 يومًا من الإنشاء')}

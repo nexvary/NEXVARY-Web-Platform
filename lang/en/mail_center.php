@@ -2,6 +2,7 @@
 
 return [
     'invalid_rich_template' => 'Enter a template message with readable text and at most 50,000 characters after formatting.',
+    'confidential_password_length' => 'Use a password of 8 characters or more, up to 72 bytes.',
     'confidential_plain_draft' => 'Save a draft with message text and no attachments to create a reader link.',
     'message_body' => 'message body',
     'postmark_sender_domain' => 'Publish and verify the Mail Center ownership record for this sender domain.',
