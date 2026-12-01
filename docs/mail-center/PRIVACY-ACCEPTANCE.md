@@ -5,7 +5,7 @@
 | Scope sender and Reply-To to the owner’s linked accounts, preview the selected identity and bind review to the delivery revision | Exercised by the identity and delivery feature suites using simulated providers. |
 | Inspect filename text and cross-account references | The Standalone inspector flags recognizable secrets or NEXVARY references in filenames and masks sensitive matches in the preview. It warns when draft text or the selected signature references another linked address, without querying other owners' accounts. The integration test verifies these checks and the switch-off path. |
 | Preserve normal review and delivery with add-on disabled | Included in the 97-test Mail Center, formatted body and edition suite (2,606 assertions). |
-| Deep file metadata and embedded image review, provider-authorized aliases, per-account default identity and live raw headers | PNG text, EXIF and timestamp inspection and a consented clean copy are verified. Remaining formats, aliases, defaults and delivered headers remain open. |
+| Deep file metadata and embedded image review, provider-authorized aliases, per-account default identity and live raw headers | PNG text, EXIF and timestamp inspection and a consented clean copy are verified. A per-mailbox default identity is verified for Standalone. Remaining formats, provider aliases and delivered headers remain open. |
 | Mobile/browser accessibility, package and rollback | Pending. |
 
 ## Phase II composer identity selection
@@ -17,3 +17,9 @@ The saved draft offers active identities for the owner's enabled, send-capable m
 With the inspector enabled, **Privacy preview → Attachment details** reports the presence of PNG text, EXIF or timestamp chunks without exposing their values. An explicitly confirmed download removes those chunks from a separate PNG. The saved draft and the original attachment retain their bytes and delivery review. To send the cleaned copy, replace the original attachment in the draft and confirm the updated review. The parser checks chunk bounds, CRCs and the image end, preserves the other chunks and does not decode or re-encode image pixels. PNG color profiles and other unlisted chunks are retained. Other attachment formats and metadata embedded in image pixels are outside this check.
 
 `php artisan test --compact --filter='MailCenterIdentityTest|MailCenterAttachmentTest|MailCenterDeliveryTest|StandaloneEditionTest'` passed 31 tests with 894 assertions using synthetic data. The PNG test verifies scope, consent, no-store download, malformed inputs, original bytes and both switch-off and Website isolation. `npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner cleans a PNG copy' --workers 1 --retries 0` passed on desktop and Android Chromium over disposable loopback TLS. No provider email or delivered headers were involved.
+
+### Default identity per mailbox
+
+In **Mail Center → Sender identities**, expand an active identity and choose **Make mailbox default**. The privacy review applies that mailbox's available default when no explicit identity was selected. Reply drafts prefer the source mailbox. A disabled identity falls back to an available identity. The owner's explicit selection and fresh delivery confirmation still govern delivery. Disabling the privacy module suspends the preference.
+
+`php artisan test --compact --filter='MailCenterIdentityTest|MailCenterDeliveryTest|MailCenterModulesTest'` passed 28 tests with 1,080 assertions, including two mailboxes, a foreign owner, an explicit override, a reply draft and a disabled identity. The privacy workflow passed on desktop and Android Chromium over isolated TLS, including persistence of the owner selection after reload.

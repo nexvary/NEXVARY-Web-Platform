@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Composition\DefaultSenderIdentity;
+use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailIdentity;
 use Illuminate\Http\RedirectResponse;
@@ -14,22 +16,30 @@ use Inertia\Response;
 
 final class IdentityController
 {
-    public function index(Request $request): Response
+    public function index(Request $request, DefaultSenderIdentity $defaults): Response
     {
         $owner = (int) $request->user()->getAuthIdentifier();
+        $enabled = StandaloneModules::enabled('privacy_inspector');
+        $available = $enabled ? MailIdentity::availableTo($owner)->pluck('id', 'id') : collect();
         $identities = MailIdentity::forOwner($owner)->with('mailbox:id,address')
-            ->latest('id')->get()->map(fn (MailIdentity $identity): array => [
-                'id' => $identity->id,
-                'label' => $identity->label,
-                'name' => $identity->display_name,
-                'accountId' => $identity->mail_account_id,
-                'accountAddress' => $identity->mailbox->address,
-                'replyId' => $identity->reply_account_id,
-                'signature' => $identity->signature,
-                'locale' => $identity->locale,
-                'active' => $identity->active,
-                'updateUrl' => route('admin.mail-center.identities.update', $identity, false),
-            ]);
+            ->latest('id')->get();
+        $preferred = $enabled ? $defaults->forMailboxes($identities->pluck('mail_account_id')->unique()->values()->all()) : [];
+
+        $identities = $identities->map(fn (MailIdentity $identity): array => [
+            'id' => $identity->id,
+            'label' => $identity->label,
+            'name' => $identity->display_name,
+            'accountId' => $identity->mail_account_id,
+            'accountAddress' => $identity->mailbox->address,
+            'replyId' => $identity->reply_account_id,
+            'signature' => $identity->signature,
+            'locale' => $identity->locale,
+            'active' => $identity->active,
+            'defaultForMailbox' => $available->has($identity->id) && ($preferred[$identity->mail_account_id] ?? null) === $identity->id,
+            'defaultUrl' => $available->has($identity->id)
+                ? route('admin.mail-center.identities.default', $identity, false) : null,
+            'updateUrl' => route('admin.mail-center.identities.update', $identity, false),
+        ]);
 
         $accounts = MailAccount::query()->where('user_id', $owner)->sendCapable()->orderBy('id')->get(['id', 'address']);
 
@@ -55,6 +65,17 @@ final class IdentityController
             ->update($this->payload($request));
 
         return back(303);
+    }
+
+    public function setDefault(Request $request, int $identity, DefaultSenderIdentity $defaults): RedirectResponse
+    {
+        abort_unless(StandaloneModules::enabled('privacy_inspector'), 404);
+        $owner = (int) $request->user()->getAuthIdentifier();
+        $sender = MailIdentity::availableTo($owner)->findOrFail($identity);
+        $settings = $request->validate(['preferred' => ['required', 'boolean']]);
+        $defaults->update($sender, (bool) $settings['preferred']);
+
+        return to_route('admin.mail-center.identities.index', status: 303);
     }
 
     public function destroy(Request $request, int $identity): RedirectResponse

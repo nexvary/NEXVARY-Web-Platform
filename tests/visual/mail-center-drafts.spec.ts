@@ -597,6 +597,14 @@ test('Standalone owner cleans a PNG copy from the privacy preview', async ({ pag
   await page.locator('input[name=password]').fill('visual-fixture-only-password');
   await page.getByRole('button', { name: 'Secure Sign In', exact: true }).click();
   await page.waitForURL(/secure-control/);
+  await page.goto('/secure-control/mail-center/identities?lang=en');
+  await page.getByText(/Visual sender ·/).click();
+  const makeDefault = page.getByRole('button', { name: 'Make mailbox default', exact: true });
+  if (await makeDefault.count()) await makeDefault.click();
+  await expect(page.getByText('Default for this mailbox', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByText(/Visual sender ·/).click();
+  await expect(page.getByText('Default for this mailbox', { exact: true })).toBeVisible();
   await page.goto('/secure-control/mail-center?lang=en');
   await page.getByLabel('Subject', { exact: true }).fill('Review synthetic PNG metadata');
   await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Image review fixture');

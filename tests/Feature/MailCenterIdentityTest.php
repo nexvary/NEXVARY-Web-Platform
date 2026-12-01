@@ -188,6 +188,49 @@ final class MailCenterIdentityTest extends TestCase
         $this->post($copy, ['confirm_clean_copy' => true])->assertNotFound();
     }
 
+    public function test_mailbox_default_identity_is_independent_and_never_overrides_an_explicit_review(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.privacy_inspector' => true]);
+        $owner = $this->owner('defaults');
+        $other = $this->owner('foreign');
+        $first = $this->account($owner, 'first@example.test');
+        $second = $this->account($owner, 'second@example.test');
+        $draft = MailDraft::query()->forceCreate(['user_id' => $owner->id, 'subject' => 'Default fixture']);
+        $identity = fn (MailAccount $mailbox, string $label): MailIdentity => MailIdentity::query()->create([
+            'mail_account_id' => $mailbox->id,
+            'active' => true,
+            'locale' => 'en',
+            'label' => $label,
+        ]);
+        $firstOriginal = $identity($first, 'First original');
+        $firstPreferred = $identity($first, 'First preferred');
+        $secondOriginal = $identity($second, 'Second original');
+        $secondPreferred = $identity($second, 'Second preferred');
+        $url = fn (MailIdentity $sender): string => route('admin.mail-center.identities.default', $sender);
+        $preview = route('admin.mail-center.privacy', $draft);
+
+        $this->actingAs($other)->putJson($url($firstPreferred), ['preferred' => true])->assertNotFound();
+        $this->actingAs($owner)->put($url($firstPreferred), ['preferred' => true])->assertRedirect();
+        $this->put($url($secondPreferred), ['preferred' => true])->assertRedirect();
+        $this->put($url($firstOriginal), ['preferred' => false])->assertRedirect();
+
+        DB::table('mail_account_preferences')->insert(['user_id' => $owner->id, 'mail_account_id' => $first->id]);
+        $this->get($preview)->assertInertia(fn (Assert $page) => $page
+            ->where('selected', $firstPreferred->id)->where('preview.from', $first->address));
+        $this->get($preview.'?identity='.$firstOriginal->id)->assertInertia(fn (Assert $page) => $page->where('selected', $firstOriginal->id));
+        $draft->update(['reply_context' => ['accountId' => $second->id]]);
+        $this->get($preview)->assertInertia(fn (Assert $page) => $page
+            ->where('selected', $secondPreferred->id)->where('preview.from', $second->address));
+        $secondPreferred->update(['active' => false]);
+        $this->putJson($url($secondPreferred), ['preferred' => true])->assertNotFound();
+        $this->get($preview)->assertInertia(fn (Assert $page) => $page->where('selected', $secondOriginal->id));
+        config(['mail-center.privacy_inspector' => false]);
+        $this->put($url($firstPreferred), ['preferred' => false])->assertNotFound();
+        $draft->update(['reply_context' => null]);
+        $this->get($preview)->assertInertia(fn (Assert $page) => $page->where('selected', $firstOriginal->id));
+    }
+
     private function owner(string $label): User
     {
         return User::query()->create([

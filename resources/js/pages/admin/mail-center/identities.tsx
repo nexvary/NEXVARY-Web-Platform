@@ -14,6 +14,8 @@ type Identity = {
   signature: string | null;
   locale: 'en' | 'ar';
   active: boolean;
+  defaultForMailbox: boolean;
+  defaultUrl: string | null;
   updateUrl: string;
 };
 type Props = { accounts: Account[]; identities: Identity[]; draftsUrl: string; accountsUrl: string; storeUrl: string };
@@ -46,6 +48,7 @@ export default function MailCenterIdentities({ accounts, identities, draftsUrl, 
             {identities.map(identity => (
               <details key={identity.id}>
                 <summary>{identity.label} · <bdi>{identity.accountAddress}</bdi></summary>
+                {identity.defaultUrl && <DefaultIdentity url={identity.defaultUrl} preferred={identity.defaultForMailbox} t={t} />}
                 <IdentityForm accounts={accounts} url={identity.updateUrl} identity={identity} t={t} />
               </details>
             ))}
@@ -54,6 +57,21 @@ export default function MailCenterIdentities({ accounts, identities, draftsUrl, 
       </div>
     </MailCenterPage>
   );
+}
+
+function DefaultIdentity({ url, preferred, t }: { url: string; preferred: boolean; t: Translate }) {
+  const form = useForm({ preferred: !preferred });
+  return <form onSubmit={event => {
+    event.preventDefault();
+    form.transform(() => ({ preferred: !preferred }));
+    form.put(url, { preserveScroll: true });
+  }}>
+    {preferred && <p role="status">{t('Default for this mailbox', 'الهوية الافتراضية لهذا الحساب')}</p>}
+    <button type="submit" className="mail-center__button" disabled={form.processing}>
+      {preferred ? t('Clear mailbox default', 'أزل الاختيار الافتراضي للحساب') : t('Make mailbox default', 'اجعلها الافتراضية لهذا الحساب')}
+    </button>
+    {Object.values(form.errors).length > 0 && <p role="alert">{Object.values(form.errors).join(' ')}</p>}
+  </form>;
 }
 
 function IdentityForm({ accounts, url, identity, t }: { accounts: Account[]; url: string; identity?: Identity; t: Translate }) {

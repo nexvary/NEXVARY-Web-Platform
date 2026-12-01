@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\MailCenter;
 
+use App\MailCenter\Composition\DefaultSenderIdentity;
 use App\MailCenter\Composition\DraftPrivacy;
 use App\MailCenter\Composition\PngAttachmentMetadata;
 use App\MailCenter\StandaloneModules;
@@ -19,19 +20,21 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 final class PrivacyController
 {
-    public function __invoke(Request $request, DraftPrivacy $privacy, PngAttachmentMetadata $png, int $draft): Response
+    public function __invoke(Request $request, DraftPrivacy $privacy, PngAttachmentMetadata $png, DefaultSenderIdentity $defaults, int $draft): Response
     {
         $owner = (int) $request->user()->getAuthIdentifier();
         $mail = MailDraft::query()->where('user_id', $owner)->findOrFail($draft);
         $identityId = $request->integer('identity');
         $identities = MailIdentity::availableTo($owner)->get();
         $preferred = $mail->reply_context['accountId'] ?? MailAccount::defaultId($owner);
+        $inspect = $this->inspectorEnabled();
+        $mailboxIdentities = $identities->where('mail_account_id', $preferred);
+        $mailboxDefault = $inspect && $preferred !== null ? ($defaults->forMailboxes([(int) $preferred])[(int) $preferred] ?? null) : null;
         $selected = $identityId ? $identities->findOrFail($identityId)
-            : ($identities->firstWhere('mail_account_id', $preferred) ?? $identities->first());
+            : ($mailboxIdentities->find($mailboxDefault) ?? $mailboxIdentities->first() ?? $identities->first());
 
         $delivery = MailDelivery::forOwner($owner)->where('draft_id', $mail->id)->first();
         $canQueue = $delivery === null || $delivery->canRequeue();
-        $inspect = $this->inspectorEnabled();
         $attachments = $mail->attachments()->orderBy('id')->get([
             'id', 'name', 'media_type', 'size', ...($inspect ? ['contents'] : []),
         ]);

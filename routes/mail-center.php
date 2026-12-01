@@ -113,6 +113,8 @@ Route::prefix(config('nexvary.admin_prefix').'/mail-center')
             Route::get('/identities', [IdentityController::class, 'index'])->name('identities.index');
             Route::post('/identities', [IdentityController::class, 'store'])->name('identities.store');
             Route::put('/identities/{identity}', [IdentityController::class, 'update'])->whereNumber('identity')->name('identities.update');
+            Route::put('/identities/{identity}/default', [IdentityController::class, 'setDefault'])
+                ->whereNumber('identity')->name('identities.default');
             Route::delete('/identities/{identity}', [IdentityController::class, 'destroy'])->whereNumber('identity')->name('identities.destroy');
             Route::get('/drafts/{draft}/privacy', PrivacyController::class)->whereNumber('draft')->name('privacy');
             Route::post('/drafts/{draft}/attachments/{attachment}/png-copy', [PrivacyController::class, 'pngCopy'])
