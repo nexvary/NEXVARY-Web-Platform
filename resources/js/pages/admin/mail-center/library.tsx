@@ -10,6 +10,8 @@ type BodyFormat = 'text' | 'markdown' | 'html';
 
 type Kind = 'contacts' | 'templates';
 type TemplateSamples = Record<'en' | 'ar', Record<string, { subject: string; body: string }>>;
+type Catalog = Record<string, Record<'en' | 'ar', { subject: string; body: string }> & { category: string }>;
+type CatalogProps = { entries: Catalog; favorites: string[]; favoriteUrl: string };
 type Entry = {
   title: string;
   mail_contact_email?: string;
@@ -33,6 +35,9 @@ type Props = {
   richTemplates: boolean;
   copy: { key: string; entry: Entry } | null;
   samples: TemplateSamples | null;
+  catalog: Catalog | null;
+  favorites: string[];
+  favoriteUrl: string | null;
   createUrl: string;
   draftsUrl: string;
   alternateUrl: string;
@@ -55,7 +60,7 @@ const categories: Record<string, [string, string]> = {
   international: ['International organization', 'مؤسسات دولية'],
 };
 
-export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, copy, createUrl, draftsUrl, alternateUrl, csv }: Props) {
+export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, copy, catalog, favorites, favoriteUrl, createUrl, draftsUrl, alternateUrl, csv }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const contacts = kind === 'contacts';
@@ -80,7 +85,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
         <div className="mail-center__layout">
           <section className="mail-center__panel" aria-labelledby="mail-library-new">
             <h2 id="mail-library-new">{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
-            <LibraryForm key={copy?.key ?? kind} initial={copy?.entry} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
+            <LibraryForm key={copy?.key ?? kind} initial={copy?.entry} catalog={catalog && favoriteUrl ? { entries: catalog, favorites, favoriteUrl } : undefined} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
             {csv && <CsvTools csv={csv} t={t} />}
           </section>
           <section className="mail-center__panel">
@@ -104,8 +109,8 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
   );
 }
 
-function LibraryForm({ kind, categoriesList, url, entry, initial = entry, samples, richTemplates, defaultLocale = 'en', t }: {
-  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; initial?: Entry; samples?: TemplateSamples | null; defaultLocale?: 'en' | 'ar'; t: Translate;
+function LibraryForm({ kind, categoriesList, url, entry, initial = entry, samples, catalog, richTemplates, defaultLocale = 'en', t }: {
+  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; initial?: Entry; samples?: TemplateSamples | null; catalog?: CatalogProps; defaultLocale?: 'en' | 'ar'; t: Translate;
 }) {
   const contacts = kind === 'contacts';
   const form = useForm({
@@ -131,6 +136,15 @@ function LibraryForm({ kind, categoriesList, url, entry, initial = entry, sample
 
     const body = previous === 'html' ? plainTextFromRich(form.data.mail_body) : form.data.mail_body;
     form.setData(data => ({ ...data, mail_body_format: format, mail_body: format === 'html' ? richTextFromPlain(body) : body }));
+  };
+  const useTemplate = (template: { subject: string; body: string }, category: string, format: BodyFormat) => {
+    if ((form.data.title || form.data.mail_subject || form.data.mail_body) &&
+      !window.confirm(t('Replace the current title, subject and message?', 'هل تريد استبدال العنوان والموضوع ونص الرسالة الحالية؟'))) return;
+    form.setData(data => ({
+      ...data, category, title: template.subject, mail_subject: template.subject,
+      mail_body: format === 'html' ? richTextFromPlain(template.body) : template.body,
+      mail_body_format: format,
+    }));
   };
   const sample = samples?.[form.data.locale === 'ar' ? 'ar' : 'en'][form.data.category];
 
@@ -162,11 +176,11 @@ function LibraryForm({ kind, categoriesList, url, entry, initial = entry, sample
         <label>{t('Language', 'اللغة')}
           <select value={form.data.locale} onChange={event => form.setData('locale', event.target.value)}><option value="en">English</option><option value="ar">العربية</option></select>
         </label>
-        {!entry && sample && <button type="button" className="mail-center__button" onClick={() => {
-          if ((form.data.title || form.data.mail_subject || form.data.mail_body) &&
-            !window.confirm(t('Replace the title, subject and message with this sample?', 'هل تريد استبدال العنوان والموضوع ونص الرسالة بهذا النموذج؟'))) return;
-          form.setData(data => ({ ...data, title: sample.subject, mail_subject: sample.subject, mail_body: sample.body, mail_body_format: 'text' }));
-        }}>{t('Start from a sample', 'ابدأ من نموذج')}</button>}
+        {!entry && sample && <button type="button" className="mail-center__button" onClick={() => useTemplate(sample, form.data.category, 'text')}>
+          {t('Start from a sample', 'ابدأ من نموذج')}
+        </button>}
+        {catalog && <TemplateCatalog {...catalog} locale={form.data.locale === 'ar' ? 'ar' : 'en'} t={t}
+          onUse={(template, category) => useTemplate(template, category, 'html')} />}
         <label>{t('Subject', 'الموضوع')}<input required maxLength={255} value={form.data.mail_subject} onChange={event => form.setData('mail_subject', event.target.value)} /></label>
         <label>{t('Template format', 'تنسيق القالب')}
           <select value={form.data.mail_body_format} onChange={event => changeFormat(event.target.value as BodyFormat)}>
@@ -193,6 +207,57 @@ function LibraryForm({ kind, categoriesList, url, entry, initial = entry, sample
   );
 }
 
+
+function TemplateCatalog({ entries, favorites, favoriteUrl, locale, t, onUse }: CatalogProps & {
+  locale: 'en' | 'ar'; t: Translate; onUse: (template: { subject: string; body: string }, category: string) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [selectedId, setSelectedId] = useState('');
+  const request = useForm({});
+  const query = search.trim().toLocaleLowerCase();
+  const results = Object.entries(entries).filter(([id, entry]) =>
+    (!category || entry.category === category) && (!favoritesOnly || favorites.includes(id))
+    && [entry[locale].subject, entry[locale].body].some(value => value.toLocaleLowerCase().includes(query)));
+  const activeId = results.find(([id]) => id === selectedId)?.[0] ?? results[0]?.[0] ?? '';
+  const selected = entries[activeId];
+  const isFavorite = favorites.includes(activeId);
+
+  return (
+    <details className="mail-center__panel">
+      <summary>{t('Professional template catalog', 'مكتبة القوالب الاحترافية')}</summary>
+      <label>{t('Search catalog', 'ابحث في المكتبة')}<input value={search} onChange={event => setSearch(event.target.value)} /></label>
+      <label>{t('Catalog category', 'فئة المكتبة')}
+        <select value={category} onChange={event => setCategory(event.target.value)}>
+          <option value="">{t('All categories', 'كل الفئات')}</option>
+          {Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{t(...label)}</option>)}
+        </select>
+      </label>
+      <label><input className="mail-center__checkbox" type="checkbox" checked={favoritesOnly}
+        onChange={event => setFavoritesOnly(event.target.checked)} /> {t('Favorites only', 'المفضلة فقط')}</label>
+      {selected ? <>
+        <label>{t('Catalog template', 'قالب من المكتبة')}
+          <select value={activeId} onChange={event => setSelectedId(event.target.value)} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+            {results.map(([id, entry]) => <option key={id} value={id}>{entry[locale].subject}</option>)}
+          </select>
+        </label>
+        <p lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>{selected[locale].body}</p>
+        <div className="mail-center__actions">
+          <button type="button" className="mail-center__button" onClick={() => onUse(selected[locale], selected.category)}>
+            {t('Edit this template', 'حرّر هذا القالب')}
+          </button>
+          <button type="button" className="mail-center__button" disabled={request.processing} aria-pressed={isFavorite}
+            onClick={() => {
+              request.transform(() => ({ template: activeId, favorite: !isFavorite }));
+              request.put(favoriteUrl, { preserveScroll: true, preserveState: true });
+            }}>{t('Favorite template', 'إضافة القالب إلى المفضلة')}</button>
+        </div>
+        {Object.values(request.errors).length > 0 && <p role="alert">{Object.values(request.errors).join(' ')}</p>}
+      </> : <p role="status">{t('No catalog templates match.', 'لا توجد قوالب مطابقة في المكتبة.')}</p>}
+    </details>
+  );
+}
 
 function CsvTools({ csv, t }: { csv: Csv; t: Translate }) {
   const form = useForm<{ csv: File | null }>({ csv: null });

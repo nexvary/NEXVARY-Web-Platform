@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\FormattedBody;
+use App\MailCenter\Composition\ProfessionalTemplates;
 use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -17,7 +18,9 @@ use Inertia\Response;
 
 final class LibraryController
 {
-    public function index(Request $request, string $kind): Response
+    private const FAVORITE_KIND = 'templatestar';
+
+    public function index(Request $request, string $kind, ProfessionalTemplates $templates): Response
     {
         $owner = (int) $request->user()->getAuthIdentifier();
 
@@ -40,6 +43,13 @@ final class LibraryController
             ] : null,
             'richTemplates' => $kind === 'templates' && $this->richTemplatesEnabled(),
             'copy' => $copy,
+            'catalog' => $standaloneTemplates && $this->richTemplatesEnabled() ? $templates->entries() : null,
+            'favorites' => $standaloneTemplates && $this->richTemplatesEnabled()
+                ? MailLibraryItem::forOwner($owner, self::FAVORITE_KIND)->pluck('fingerprint')->all()
+                : [],
+            'favoriteUrl' => $standaloneTemplates && $this->richTemplatesEnabled()
+                ? route('admin.mail-center.library.templates.favorite', absolute: false)
+                : null,
             'categoryOptions' => MailLibraryItem::TEMPLATE_CATEGORIES,
             'createUrl' => route('admin.mail-center.library.store', $kind, absolute: false),
             'draftsUrl' => route('admin.mail-center.index', absolute: false),
@@ -51,6 +61,28 @@ final class LibraryController
             ] : null,
             'alternateUrl' => route('admin.mail-center.library.index', $kind === 'contacts' ? 'templates' : 'contacts', absolute: false),
         ]);
+    }
+
+    public function favorite(Request $request, ProfessionalTemplates $templates): RedirectResponse
+    {
+        abort_unless($this->richTemplatesEnabled(), 404);
+        $data = $request->validate([
+            'template' => ['required', 'string', Rule::in(array_keys($templates->entries()))],
+            'favorite' => ['required', 'boolean'],
+        ]);
+        $owner = (int) $request->user()->getAuthIdentifier();
+        $favorites = MailLibraryItem::forOwner($owner, self::FAVORITE_KIND);
+
+        if ($data['favorite']) {
+            $favorites->firstOrCreate(
+                ['user_id' => $owner, 'kind' => self::FAVORITE_KIND, 'fingerprint' => $data['template']],
+                ['entry' => []],
+            );
+        } else {
+            $favorites->where('fingerprint', $data['template'])->delete();
+        }
+
+        return to_route('admin.mail-center.library.index', 'templates', 303);
     }
 
     public function store(Request $request, string $kind): RedirectResponse

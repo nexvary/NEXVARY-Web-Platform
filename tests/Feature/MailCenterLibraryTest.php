@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\MailCenter\Composition\ProfessionalTemplates;
 use App\Models\MailDraft;
 use App\Models\MailLibraryItem;
 use App\Models\User;
@@ -16,6 +17,43 @@ use Tests\TestCase;
 final class MailCenterLibraryTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_professional_catalog_is_bilingual_and_favorites_are_owner_scoped(): void
+    {
+        $this->withoutVite();
+        config(['nexvary.edition' => 'mail-center', 'mail-center.rich_templates' => true]);
+        $owner = $this->owner('one');
+        $other = $this->owner('two');
+        $library = route('admin.mail-center.library.index', 'templates');
+        $favorite = route('admin.mail-center.library.templates.favorite');
+        $catalog = app(ProfessionalTemplates::class)->entries();
+        $this->assertCount(100, $catalog);
+        foreach (['en', 'ar'] as $locale) {
+            $subjects = array_column(array_column($catalog, $locale), 'subject');
+            $bodies = array_column(array_column($catalog, $locale), 'body');
+            $this->assertCount(100, array_unique($subjects));
+            $this->assertCount(100, array_unique($bodies));
+            $this->assertNotContains('', $bodies);
+        }
+        $this->assertEqualsCanonicalizing(MailLibraryItem::TEMPLATE_CATEGORIES, array_values(array_unique(array_column($catalog, 'category'))));
+        $this->actingAs($owner)->get($library)->assertInertia(fn (Assert $page) => $page
+            ->has('catalog', 100)->has('favorites', 0)->where('catalog.transcript-request.category', 'university'));
+        $this->putJson($favorite, ['template' => 'missing', 'favorite' => true])->assertUnprocessable();
+        for ($i = 0; $i < 2; $i++) {
+            $this->put($favorite, ['template' => 'transcript-request', 'favorite' => true])->assertRedirect($library);
+        }
+        $this->get($library)->assertInertia(fn (Assert $page) => $page->where('favorites', ['transcript-request']));
+        $this->actingAs($other)->get($library)->assertInertia(fn (Assert $page) => $page->has('favorites', 0));
+        $this->actingAs($owner)->put($favorite, ['template' => 'transcript-request', 'favorite' => false])->assertRedirect($library);
+        $this->assertDatabaseMissing('mail_library_items', ['user_id' => $owner->id, 'fingerprint' => 'transcript-request']);
+
+        config(['mail-center.rich_templates' => false]);
+        $this->get($library)->assertInertia(fn (Assert $page) => $page->where('catalog', null)->where('favoriteUrl', null));
+        $this->put($favorite, ['template' => 'transcript-request', 'favorite' => true])->assertNotFound();
+        config(['nexvary.edition' => 'website', 'mail-center.rich_templates' => true]);
+        $this->get($library)->assertInertia(fn (Assert $page) => $page->where('catalog', null)->where('favoriteUrl', null));
+        $this->put($favorite, ['template' => 'transcript-request', 'favorite' => true])->assertNotFound();
+    }
 
     public function test_contacts_are_unique_encrypted_scoped_and_can_suppress_delivery(): void
     {

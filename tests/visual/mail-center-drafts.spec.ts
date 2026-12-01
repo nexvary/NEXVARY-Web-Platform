@@ -497,9 +497,21 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await page.goto('/secure-control/mail-center/library/templates?lang=en');
 
   const form = page.getByRole('region', { name: 'New template', exact: true });
+  await form.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ar');
+  await form.getByText('Professional template catalog', { exact: true }).click();
+  await form.getByRole('combobox', { name: 'Catalog category', exact: true }).selectOption('university');
+  await form.getByLabel('Search catalog').fill('كشف درجات رسمي');
+  await expect(form.getByRole('combobox', { name: 'Catalog template', exact: true })).toHaveValue('transcript-request');
+  const favorite = form.getByRole('button', { name: 'Favorite template' });
+  if (await favorite.getAttribute('aria-pressed') === 'false') await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await form.getByLabel('Favorites only').check();
+  await expect(form.getByRole('combobox', { name: 'Catalog template', exact: true })).toHaveValue('transcript-request');
+  await form.getByRole('button', { name: 'Edit this template', exact: true }).click();
+  await expect(form.getByLabel('Subject', { exact: true })).toHaveValue('طلب كشف درجات رسمي');
   await form.getByLabel('Template title', { exact: true }).fill(title);
   await form.getByLabel('Subject', { exact: true }).fill('Research summary');
-  await form.getByRole('combobox', { name: 'Template format', exact: true }).selectOption('html');
+  await expect(form.getByRole('combobox', { name: 'Template format', exact: true })).toHaveValue('html');
   const editor = form.getByRole('textbox', { name: 'Message', exact: true });
   await editor.fill('ملخص البحث');
   await editor.selectText();
