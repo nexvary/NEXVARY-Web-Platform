@@ -523,7 +523,18 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect(form.getByRole('combobox', { name: 'Template format', exact: true })).toHaveValue('html');
   const editor = form.getByRole('textbox', { name: 'Message', exact: true });
   await editor.fill('ملخص البحث');
-  await editor.selectText();
+  // The catalog starts with a heading. Select its text without the editor's trailing block.
+  const heading = editor.getByRole('heading', { name: 'ملخص البحث', exact: true });
+  await expect(heading).toBeVisible();
+  await editor.focus();
+  await heading.evaluate(block => {
+    const selection = block.ownerDocument.getSelection();
+    if (!selection) throw new Error('Editor selection unavailable');
+    const range = block.ownerDocument.createRange();
+    range.selectNodeContents(block);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
   await expect.poll(() => editor.evaluate(element => element.ownerDocument.getSelection()?.toString())).toBe('ملخص البحث');
   await form.getByRole('button', { name: 'Bold', exact: true }).click();
   await expect(editor.locator('strong')).toHaveText('ملخص البحث');

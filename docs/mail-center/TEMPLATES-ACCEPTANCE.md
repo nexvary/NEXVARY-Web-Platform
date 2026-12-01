@@ -39,3 +39,5 @@ Enable **Autosave edits** on a saved Standalone template. The editor saves after
 ### Branded rich templates
 
 Catalog copies start with editable heading and body blocks. Each mailbox can opt in to its own heading, accent, font, letter/card/banner layout, logo and seal in **Sender identities**. Logos and seals are bounded local PNG or JPEG files. They are cleaned on upload and included as inline attachments with opaque content IDs. The confirmation binds the visual profile to the draft, and an edit to the profile invalidates stale approval. The body has a plain-text alternative. The simulated Gmail delivery test verifies MIME CID references and multipart/related. Actual rendering in supported recipients' email clients remains to be verified.
+
+The Arabic editor scenario selects the actual heading text inside the editable document. This keeps the exact selected-text and persisted markup assertions while excluding the rendered block boundary from the browser selection. Desktop and Android Chromium passed the complete fixture through export, import and composer handoff.
