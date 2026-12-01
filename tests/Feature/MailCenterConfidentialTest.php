@@ -148,6 +148,10 @@ final class MailCenterConfidentialTest extends TestCase
         $revoke = $origin.$page->inertiaProps('records.data.0.revokeUrl');
         $this->actingAs($other)->delete($revoke)->assertNotFound();
         $this->actingAs($owner)->from($index)->delete($revoke)->assertRedirect($index);
+        $this->assertDatabaseHas('security_audit_events', [
+            'event' => 'mail.confidential.revoked',
+            'metadata' => json_encode(['message_id' => $page->inertiaProps('records.data.0.id')]),
+        ]);
         $this->get($index)->assertInertia(fn (Assert $page) => $page->where('records.data.0.status', 'revoked'));
         $this->post($origin.'/confidential/read', ['access_token' => parse_url($link, PHP_URL_FRAGMENT)])
             ->assertNotFound()->assertDontSee($draft->body);
@@ -248,6 +252,14 @@ final class MailCenterConfidentialTest extends TestCase
         $this->post($download, $grant)->assertOk();
         $messages->revoke($owner->id, $record->id);
         $this->post($download, $grant)->assertNotFound();
+        $events = DB::table('security_audit_events')->where('event', 'like', 'mail.confidential.%')->get(['event', 'metadata']);
+        $this->assertEqualsCanonicalizing([
+            'mail.confidential.issued', 'mail.confidential.opened',
+            'mail.confidential.attachment_downloaded', 'mail.confidential.attachment_downloaded',
+        ], $events->pluck('event')->all());
+        foreach ($events as $event) {
+            $this->assertSame(['message_id' => $record->id], json_decode($event->metadata, true));
+        }
         $this->assertDatabaseHas('mail_confidential_messages', ['open_count' => 1]);
         $this->assertDatabaseCount('mail_deliveries', 0);
     }

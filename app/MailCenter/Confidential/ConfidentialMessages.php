@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\MailCenter\Confidential;
 
 use App\MailCenter\StandaloneModules;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -63,21 +64,23 @@ final class ConfidentialMessages
         return ['id' => $message->id, 'token' => $token];
     }
 
-    public function revoke(int $owner, int $id): void
+    public function revoke(int $owner, int $id): bool
     {
         $this->requireEnabled();
 
         $message = ConfidentialMessage::query()->where('user_id', $owner)->findOrFail($id);
-        ConfidentialMessage::query()->whereKey($message->id)->whereNull('revoked_at')
-            ->update(['revoked_at' => now()->timestamp]);
+
+        return ConfidentialMessage::query()->whereKey($message->id)->whereNull('revoked_at')
+            ->update(['revoked_at' => now()->timestamp]) === 1;
     }
 
     /**
      * Consume an opening after the caller has confirmed the recipient's intent.
      *
+     * @param  (Closure(int): void)|null  $onOpened
      * @return array{subject: string, body: string, html?: string, attachments?: list<array{name: string, contents: string}>}|null
      */
-    public function redeem(string $token, ?string $password = null): ?array
+    public function redeem(string $token, ?string $password = null, ?Closure $onOpened = null): ?array
     {
         $this->requireEnabled();
 
@@ -86,36 +89,47 @@ final class ConfidentialMessages
         }
 
         $hash = hash('sha256', $token);
-        $payload = $this->openings($hash, now()->timestamp)->first()?->payload;
-        if ($payload === null) {
+        $record = $this->openings($hash, now()->timestamp)->first();
+        if ($record === null) {
             return null;
         }
 
+        $payload = $record->payload;
         if (isset($payload['password_hash']) && ($password === null || strlen($password) > self::MAX_PASSWORD_BYTES
             || str_contains($password, "\0") || ! Hash::check($password, $payload['password_hash']))) {
             return null;
         }
 
-        // Check the deadline and opening limit again after password verification.
-        $now = now()->timestamp;
-        $changed = $this->openings($hash, $now)->update([
-            'first_opened_at' => DB::raw('COALESCE(first_opened_at, '.$now.')'),
-            'expires_at' => DB::raw('COALESCE(expires_at, CASE WHEN '.$now.' + lifetime_seconds < absolute_expiry THEN '.$now.' + lifetime_seconds ELSE absolute_expiry END)'),
-            'open_count' => DB::raw('open_count + 1'),
-        ]);
+        $changed = DB::transaction(function () use ($hash, $record, $onOpened): int {
+            // Check the deadline and opening limit again after password verification.
+            $now = now()->timestamp;
+            $changed = $this->openings($hash, $now)->update([
+                'first_opened_at' => DB::raw('COALESCE(first_opened_at, '.$now.')'),
+                'expires_at' => DB::raw('COALESCE(expires_at, CASE WHEN '.$now.' + lifetime_seconds < absolute_expiry THEN '.$now.' + lifetime_seconds ELSE absolute_expiry END)'),
+                'open_count' => DB::raw('open_count + 1'),
+            ]);
+
+            if ($changed === 1 && $onOpened !== null) {
+                $onOpened((int) $record->id);
+            }
+
+            return $changed;
+        }, 3);
 
         unset($payload['password_hash']);
 
         return $changed === 1 ? $payload : null;
     }
 
-    /** @return array{name: string, contents: string}|null */
+    /** @return array{name: string, contents: string, messageId: int}|null */
     public function attachment(string $hash, int $index): ?array
     {
         $this->requireEnabled();
 
-        return $this->active($hash, now()->timestamp)->where('open_count', '>', 0)
-            ->first()?->payload['attachments'][$index] ?? null;
+        $record = $this->active($hash, now()->timestamp)->where('open_count', '>', 0)->first();
+        $attachment = $record?->payload['attachments'][$index] ?? null;
+
+        return $attachment === null ? null : $attachment + ['messageId' => (int) $record->id];
     }
 
     /** @return Builder<ConfidentialMessage> */

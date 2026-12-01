@@ -5,6 +5,7 @@ import concurrent.futures
 import os
 from pathlib import Path
 import secrets
+import sqlite3
 import subprocess
 from tempfile import TemporaryDirectory
 import time
@@ -68,7 +69,9 @@ while (! is_file($root.'/start')) {
     clearstatcache();
     usleep(1000);
 }
-echo $messages->redeem($key, 'fixture-only-reader-password') === null ? 'closed' : 'opened';
+$request = Illuminate\Http\Request::create('https://localhost/confidential/read', 'POST');
+$record = static fn (int $id) => App\Support\SecurityAudit::record($request, 'mail.confidential.opened', ['message_id' => $id]);
+echo $messages->redeem($key, 'fixture-only-reader-password', $record) === null ? 'closed' : 'opened';
 """
             workers = [pool.submit(php, worker, token) for _ in range(8)]
             deadline = time.monotonic() + 8
@@ -77,6 +80,11 @@ echo $messages->redeem($key, 'fixture-only-reader-password') === null ? 'closed'
                 time.sleep(0.01)
             (root / "start").touch()
             self.assertCountEqual([item.result() for item in workers], ["opened"] + ["closed"] * 7)
+            with sqlite3.connect(db) as connection:
+                events = connection.execute(
+                    "SELECT metadata FROM security_audit_events WHERE event = ?", ("mail.confidential.opened",)
+                ).fetchall()
+            self.assertEqual(events, [('{"message_id":1}',)])
 
 
 if __name__ == "__main__":

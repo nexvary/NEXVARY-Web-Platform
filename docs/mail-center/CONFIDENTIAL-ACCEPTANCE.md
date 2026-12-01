@@ -6,7 +6,7 @@
 | Start expiry at creation or first confirmed use, apply an absolute 30-day cap and enforce usage limits | Covered by clock-controlled and sequential redemption tests. The conditional write enforces the open limit in the database. Concurrent writers are covered by the eight-process SQLite fixture below. |
 | Owner-scoped revocation and Website isolation | Covered by the SQLite confidential-message feature suite. The service defaults to disabled and the migration only runs in Standalone. |
 | Secure browser reader and separate recipient confirmation, notification-only delivery, scheduling and compose integration | HTTPS reader and manual issuance from a saved draft are verified. Recipient identification, notifications and scheduling are pending. |
-| Password and OTP, recipient binding, protected attachments, audit trail and custom domains | Password and encrypted attachment access are verified in the Standalone 2.1 reader. Remaining items are pending. HTTPS and owner dashboard coverage is recorded below. |
+| Password and OTP, recipient binding, protected attachments, audit trail and custom domains | Password, encrypted attachment access and identifier-only audit events are verified. OTP, recipient binding and custom domains remain pending. HTTPS and owner dashboard coverage is recorded below. |
 | Browser, cross-browser accessibility, update and rollback | Pending. No release candidate is qualified. |
 
 The broader Mail Center, formatted body and edition regression run passed 100 tests with 2,592 assertions. Pint passed for all changed PHP files.
@@ -38,3 +38,9 @@ Email notices, delivery scheduling, OTP, recipient binding, retention and verifi
 The confidential reader can now include supported attachments from the saved draft. It encrypts a copy with the confidential payload. After a successful opening, files download from the same browser session for up to ten minutes, subject to message expiry, revocation and the module setting. The download uses a POST and neither exposes the access token nor consumes a second opening. The latest successful opening with attachments in a session replaces its preceding download grant. Removing the source attachment from the draft leaves the issued copy intact. Issuing the link remains a manual operation without an email delivery.
 
 `php artisan test --compact --filter='MailCenterConfidentialTest|MailCenterAttachmentTest|StandaloneEditionTest'` passed 13 tests with 273 assertions. The protected-file regression verifies encryption, a separate copy, missing password, missing session, wrong file index, grant expiry, immediate denial after revocation and byte-for-byte download. Desktop and Android Chromium reproduced the complete owner-to-reader path over loopback TLS, including a protected attachment and denial of a second opening. The eight-process opening race and the scheduler lock fixture passed.
+
+### Confidential access audit
+
+The existing security audit chain records link issuance, successful openings, attachment downloads and revocation. Each confidential event includes only the internal message ID in its metadata. The opening increment and audit event commit together. Wrong passwords, expired download grants, revocations and replayed one-opening links do not create successful opening events.
+
+`php artisan test --compact --filter='MailCenterConfidentialTest|MailCenterModulesTest|StandaloneEditionTest'` passed 12 tests with 500 assertions. The eight-process SQLite fixture confirmed one successful opening and exactly one audit event. The owner and guest workflow with protected attachment download passed on desktop and Android Chromium over loopback TLS.

@@ -10,9 +10,11 @@ use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\StandaloneModules;
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
+use App\Support\SecurityAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -85,9 +87,14 @@ final class ConfidentialOwnerController
             $attachments[] = ['name' => $file->name, 'contents' => $file->contents];
         }
 
-        $issued = $messages->create($owner, $source->subject ?? '', $body ?? '', (int) $data['minutes'] * 60,
-            $request->boolean('start_on_open'), $request->boolean('one_time') ? 1 : null,
-            $html, $data['confidential_password'] ?? null, $attachments);
+        $issued = DB::transaction(function () use ($request, $messages, $owner, $source, $body, $data, $html, $attachments): array {
+            $issued = $messages->create($owner, $source->subject ?? '', $body ?? '', (int) $data['minutes'] * 60,
+                $request->boolean('start_on_open'), $request->boolean('one_time') ? 1 : null,
+                $html, $data['confidential_password'] ?? null, $attachments);
+            SecurityAudit::record($request, 'mail.confidential.issued', ['message_id' => $issued['id']]);
+
+            return $issued;
+        }, 3);
         $request->session()->flash('mail.confidential.issued', Crypt::encryptString($issued['token']));
 
         return to_route('admin.mail-center.confidential.index', status: 303);
@@ -96,7 +103,11 @@ final class ConfidentialOwnerController
     public function revoke(Request $request, int $id, ConfidentialMessages $messages): RedirectResponse
     {
         $this->origin($request);
-        $messages->revoke((int) $request->user()->getAuthIdentifier(), $id);
+        DB::transaction(function () use ($messages, $request, $id): void {
+            if ($messages->revoke((int) $request->user()->getAuthIdentifier(), $id)) {
+                SecurityAudit::record($request, 'mail.confidential.revoked', ['message_id' => $id]);
+            }
+        }, 3);
 
         return back(303);
     }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\MailCenter;
 use App\MailCenter\Composition\FormattedBody;
 use App\MailCenter\Confidential\ConfidentialMessages;
 use App\MailCenter\StandaloneModules;
+use App\Support\SecurityAudit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -22,7 +23,10 @@ final class ConfidentialReadController
         $redeeming = $request->isMethod('POST');
         $token = $redeeming ? $request->post('access_token') : null;
         $password = $redeeming ? $request->post('confidential_password') : null;
-        $message = is_string($token) ? $messages->redeem($token, is_string($password) ? $password : null) : null;
+        $message = is_string($token)
+            ? $messages->redeem($token, is_string($password) ? $password : null,
+                static fn (int $id) => SecurityAudit::record($request, 'mail.confidential.opened', ['message_id' => $id]))
+            : null;
         if (isset($message['html'])) {
             $message['html'] = $format->sanitize($message['html'], activeLinks: false);
         }
@@ -62,6 +66,7 @@ final class ConfidentialReadController
         abort_if($file === null, 404);
         $contents = base64_decode($file['contents'], true);
         abort_if($contents === false, 404);
+        SecurityAudit::record($request, 'mail.confidential.attachment_downloaded', ['message_id' => $file['messageId']]);
         $filename = str_replace(['/', '\\', "\r", "\n", '%'], '_', $file['name']);
         $fallback = preg_match('/^[ -~]+$/D', $filename) ? $filename : 'confidential-attachment';
 
