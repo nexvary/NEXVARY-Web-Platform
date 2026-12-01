@@ -32,6 +32,8 @@ function registerVisualMailProvider(): void
         ];
         $headers = [
             ['name' => 'From', 'value' => 'sender@example.test'],
+            ['name' => 'Received', 'value' => 'by synthetic-relay.example.test'],
+            ['name' => 'Authentication-Results', 'value' => 'synthetic.example.test; dkim=pass'],
             ['name' => 'Reply-To', 'value' => 'reply@example.test'],
             ['name' => 'Cc', 'value' => 'copy@example.test'],
             ['name' => 'Message-ID', 'value' => '<daily-fixture@example.test>'],

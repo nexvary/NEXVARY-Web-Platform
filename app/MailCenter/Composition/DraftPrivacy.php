@@ -69,6 +69,30 @@ final class DraftPrivacy
         ];
     }
 
+    /**
+     * @param  list<array{name: string, value: string}>  $headers
+     * @return array{routing: list<string>, authentication: list<string>, relayCount: int}
+     */
+    public function deliveredHeaders(array $headers): array
+    {
+        $names = array_count_values(array_map(strtolower(...), array_column($headers, 'name')));
+
+        return [
+            'routing' => $this->presentHeaders($names, ['Return-Path', 'Received', 'X-Originating-IP']),
+            'authentication' => $this->presentHeaders($names, ['Authentication-Results', 'Received-SPF', 'DKIM-Signature', 'ARC-Authentication-Results']),
+            'relayCount' => $names['received'] ?? 0,
+        ];
+    }
+
+    /** @param array<string, int> $names
+     * @param  list<string>  $expected
+     * @return list<string>
+     */
+    private function presentHeaders(array $names, array $expected): array
+    {
+        return array_values(array_filter($expected, static fn (string $name): bool => isset($names[strtolower($name)])));
+    }
+
     public function inspectAttachmentName(string $name): array
     {
         $redacted = $this->redact($name);

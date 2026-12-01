@@ -321,3 +321,25 @@
 .mail-center__formatted [data-mail-alignment='center'] { text-align: center; }
 .mail-center__formatted [data-mail-alignment='right'] { text-align: right; }
 .mail-center__formatted [data-mail-alignment='justify'] { text-align: justify; }
+
+.mail-center__template-preview {
+  width: min(100%, 640px);
+  padding: 1rem;
+  margin-block-start: 1rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--mail-line);
+}
+
+.mail-center__template-preview[data-layout="mobile"] {
+  width: min(100%, 360px);
+}
+
+.mail-center__catalog-fields {
+  display: grid;
+  gap: .7rem;
+  min-width: 0;
+}
+
+.mail-center__catalog-fields select {
+  max-width: 100%;
+}

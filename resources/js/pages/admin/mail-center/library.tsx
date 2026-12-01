@@ -11,6 +11,7 @@ type BodyFormat = 'text' | 'markdown' | 'html';
 type Kind = 'contacts' | 'templates';
 type TemplateSamples = Record<'en' | 'ar', Record<string, { subject: string; body: string }>>;
 type Catalog = Record<string, Record<'en' | 'ar', { subject: string; body: string }> & { category: string }>;
+type PreviewAccess = { url: string; csrf: string };
 type CatalogProps = { entries: Catalog; favorites: string[]; favoriteUrl: string };
 type Entry = {
   title: string;
@@ -40,6 +41,7 @@ type Props = {
   favoriteUrl: string | null;
   importUrl: string | null;
   templateImported: boolean;
+  preview: PreviewAccess | null;
   createUrl: string;
   draftsUrl: string;
   alternateUrl: string;
@@ -62,7 +64,7 @@ const categories: Record<string, [string, string]> = {
   international: ['International organization', 'مؤسسات دولية'],
 };
 
-export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, copy, catalog, favorites, favoriteUrl, importUrl, templateImported, createUrl, draftsUrl, alternateUrl, csv }: Props) {
+export default function MailLibrary({ kind, items, categoryOptions, samples, richTemplates, copy, catalog, favorites, favoriteUrl, importUrl, templateImported, preview, createUrl, draftsUrl, alternateUrl, csv }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const t: Translate = (en, ar) => arabic ? ar : en;
   const contacts = kind === 'contacts';
@@ -87,7 +89,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
         <div className="mail-center__layout">
           <section className="mail-center__panel" aria-labelledby="mail-library-new">
             <h2 id="mail-library-new">{contacts ? t('New contact', 'جهة اتصال جديدة') : t('New template', 'قالب جديد')}</h2>
-            <LibraryForm key={copy?.key ?? kind} initial={copy?.entry} catalog={catalog && favoriteUrl ? { entries: catalog, favorites, favoriteUrl } : undefined} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
+            <LibraryForm key={copy?.key ?? kind} initial={copy?.entry} preview={preview} catalog={catalog && favoriteUrl ? { entries: catalog, favorites, favoriteUrl } : undefined} kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} samples={samples} defaultLocale={arabic ? 'ar' : 'en'} url={createUrl} t={t} />
             {importUrl && <TemplateImport url={importUrl} imported={templateImported} t={t} />}
             {csv && <CsvTools csv={csv} t={t} />}
           </section>
@@ -100,7 +102,7 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
               {item.composeUrl && <Link href={item.composeUrl} className="mail-center__button">{t('Compose with this template', 'اكتب رسالة بهذا القالب')}</Link>}
               {item.copyUrl && <Link href={item.copyUrl} className="mail-center__button">{t('Duplicate template', 'استنساخ القالب')}</Link>}
               {item.exportUrl && <a href={item.exportUrl} download className="mail-center__button">{t('Export template JSON', 'صدّر القالب بصيغة JSON')}</a>}
-              <LibraryForm kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} url={item.url} entry={item.entry} t={t} />
+              <LibraryForm kind={kind} richTemplates={richTemplates} categoriesList={categoryOptions} url={item.url} entry={item.entry} preview={preview} t={t} />
             </details>)}
             {(items.prev_page_url || items.next_page_url) && <nav className="mail-center__actions" aria-label={t('Library pages', 'صفحات المكتبة')}>
               {items.prev_page_url && <Link className="mail-center__button" href={items.prev_page_url}>{t('Previous', 'السابق')}</Link>}
@@ -113,8 +115,8 @@ export default function MailLibrary({ kind, items, categoryOptions, samples, ric
   );
 }
 
-function LibraryForm({ kind, categoriesList, url, entry, initial = entry, samples, catalog, richTemplates, defaultLocale = 'en', t }: {
-  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; initial?: Entry; samples?: TemplateSamples | null; catalog?: CatalogProps; defaultLocale?: 'en' | 'ar'; t: Translate;
+function LibraryForm({ kind, categoriesList, url, entry, initial = entry, samples, catalog, preview, richTemplates, defaultLocale = 'en', t }: {
+  kind: Kind; richTemplates: boolean; categoriesList: string[]; url: string; entry?: Entry; initial?: Entry; samples?: TemplateSamples | null; catalog?: CatalogProps; preview?: PreviewAccess | null; defaultLocale?: 'en' | 'ar'; t: Translate;
 }) {
   const contacts = kind === 'contacts';
   const form = useForm({
@@ -199,6 +201,8 @@ function LibraryForm({ kind, categoriesList, url, entry, initial = entry, sample
             <RichMailBody id={bodyId} value={form.data.mail_body} onChange={value => form.setData('mail_body', value)} t={t} />
           </Suspense>
         </> : <label>{t('Message', 'الرسالة')}<textarea required dir="auto" maxLength={50000} value={form.data.mail_body} onChange={event => form.setData('mail_body', event.target.value)} /></label>}
+        {preview && <TemplatePreview access={preview} body={form.data.mail_body} format={form.data.mail_body_format}
+          subject={form.data.mail_subject} locale={form.data.locale} t={t} />}
       </>}
       {Object.values(form.errors).length > 0 && <ul className="mail-center__errors" role="alert">{Object.values(form.errors).map((error, i) => <li key={i}>{error}</li>)}</ul>}
       <div className="mail-center__actions">
@@ -231,36 +235,95 @@ function TemplateCatalog({ entries, favorites, favoriteUrl, locale, t, onUse }: 
   return (
     <details className="mail-center__panel">
       <summary>{t('Professional template catalog', 'مكتبة القوالب الاحترافية')}</summary>
-      <label>{t('Search catalog', 'ابحث في المكتبة')}<input value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <label>{t('Catalog category', 'فئة المكتبة')}
-        <select value={category} onChange={event => setCategory(event.target.value)}>
-          <option value="">{t('All categories', 'كل الفئات')}</option>
-          {Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{t(...label)}</option>)}
-        </select>
-      </label>
-      <label><input className="mail-center__checkbox" type="checkbox" checked={favoritesOnly}
-        onChange={event => setFavoritesOnly(event.target.checked)} /> {t('Favorites only', 'المفضلة فقط')}</label>
-      {selected ? <>
-        <label>{t('Catalog template', 'قالب من المكتبة')}
-          <select value={activeId} onChange={event => setSelectedId(event.target.value)} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-            {results.map(([id, entry]) => <option key={id} value={id}>{entry[locale].subject}</option>)}
+      <div className="mail-center__catalog-fields">
+        <label>{t('Search catalog', 'ابحث في المكتبة')}<input value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <label>{t('Catalog category', 'فئة المكتبة')}
+          <select value={category} onChange={event => setCategory(event.target.value)}>
+            <option value="">{t('All categories', 'كل الفئات')}</option>
+            {Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{t(...label)}</option>)}
           </select>
         </label>
-        <p lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>{selected[locale].body}</p>
-        <div className="mail-center__actions">
-          <button type="button" className="mail-center__button" onClick={() => onUse(selected[locale], selected.category)}>
-            {t('Edit this template', 'حرّر هذا القالب')}
-          </button>
-          <button type="button" className="mail-center__button" disabled={request.processing} aria-pressed={isFavorite}
-            onClick={() => {
-              request.transform(() => ({ template: activeId, favorite: !isFavorite }));
-              request.put(favoriteUrl, { preserveScroll: true, preserveState: true });
-            }}>{t('Favorite template', 'إضافة القالب إلى المفضلة')}</button>
-        </div>
-        {Object.values(request.errors).length > 0 && <p role="alert">{Object.values(request.errors).join(' ')}</p>}
-      </> : <p role="status">{t('No catalog templates match.', 'لا توجد قوالب مطابقة في المكتبة.')}</p>}
+        <label><input className="mail-center__checkbox" type="checkbox" checked={favoritesOnly}
+          onChange={event => setFavoritesOnly(event.target.checked)} /> {t('Favorites only', 'المفضلة فقط')}</label>
+        {selected ? <>
+          <label>{t('Catalog template', 'قالب من المكتبة')}
+            <select value={activeId} onChange={event => setSelectedId(event.target.value)} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+              {results.map(([id, entry]) => <option key={id} value={id}>{entry[locale].subject}</option>)}
+            </select>
+          </label>
+          <p lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>{selected[locale].body}</p>
+          <div className="mail-center__actions">
+            <button type="button" className="mail-center__button" onClick={() => onUse(selected[locale], selected.category)}>
+              {t('Edit this template', 'حرّر هذا القالب')}
+            </button>
+            <button type="button" className="mail-center__button" disabled={request.processing} aria-pressed={isFavorite}
+              onClick={() => {
+                request.transform(() => ({ template: activeId, favorite: !isFavorite }));
+                request.put(favoriteUrl, { preserveScroll: true, preserveState: true });
+              }}>{t('Favorite template', 'إضافة القالب إلى المفضلة')}</button>
+          </div>
+          {Object.values(request.errors).length > 0 && <p role="alert">{Object.values(request.errors).join(' ')}</p>}
+        </> : <p role="status">{t('No catalog templates match.', 'لا توجد قوالب مطابقة في المكتبة.')}</p>}
+      </div>
     </details>
   );
+}
+
+function TemplatePreview({ access, body, format, subject, locale, t }: {
+  access: PreviewAccess; body: string; format: BodyFormat; subject: string; locale: string; t: Translate;
+}) {
+  const [mode, setMode] = useState('desktop');
+  const [result, setResult] = useState<{ source: string; format: BodyFormat; body: string; html: string | null } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const current = result?.source === body && result.format === format ? result : null;
+  const refresh = async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const response = await fetch(access.url, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': access.csrf },
+        body: JSON.stringify({ mail_body: body, mail_body_format: format }),
+      });
+      if (!response.ok) throw new Error('Preview unavailable');
+      const content = await response.json();
+      setResult({ ...content, source: body, format });
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return <details>
+    <summary>{t('Email preview', 'معاينة البريد')}</summary>
+    <div className="mail-center__actions">
+      <label>{t('Preview layout', 'تخطيط المعاينة')}
+        <select value={mode} onChange={event => setMode(event.target.value)}>
+          <option value="desktop">{t('Desktop', 'حاسوب')}</option>
+          <option value="mobile">{t('Mobile', 'هاتف')}</option>
+        </select>
+      </label>
+      <button type="button" className="mail-center__button" disabled={loading} onClick={refresh}>
+        {loading ? t('Preparing preview…', 'جارٍ إعداد المعاينة…') : t('Render preview', 'اعرض المعاينة')}
+      </button>
+    </div>
+    {error && <p role="alert">{t('Preview unavailable. Try again.', 'المعاينة غير متاحة. حاول مجددًا.')}</p>}
+    {result && !current && <p role="status">{t('The message changed. Render the preview again.', 'تغيّرت الرسالة. اعرض المعاينة مجددًا.')}</p>}
+    {current && <div className="mail-center__template-preview" data-layout={mode} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+      <p><strong>{subject}</strong></p>
+      {current.html === null
+        ? <p className="whitespace-pre-wrap">{current.body}</p>
+        : <>
+          <div className="mail-center__formatted" dangerouslySetInnerHTML={{ __html: current.html }} />
+          <details>
+            <summary>{t('Plain-text alternative', 'النص البديل')}</summary>
+            <p className="whitespace-pre-wrap">{current.body}</p>
+          </details>
+        </>}
+    </div>}
+  </details>;
 }
 
 function TemplateImport({ url, imported, t }: { url: string; imported: boolean; t: Translate }) {

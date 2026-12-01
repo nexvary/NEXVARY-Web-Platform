@@ -6,7 +6,7 @@
 | Existing templates, owner scope and Website editing behavior | Verified in the 97-test Mail Center, formatted body and edition isolation run (2,598 assertions). TypeScript, ESLint, Pint and the production asset build also succeeded. |
 | Browser editing in Arabic RTL and English LTR, mobile and accessibility | Exercise the template editor and composer with assistive technology and browser fixtures. |
 | Catalog of 100 distinct templates, search across the catalog, favorites, duplication and import/export | The 100 bilingual entries, catalog search, category filter, owner-scoped favorites, editable copies and single-template JSON import and export are implemented. |
-| Account branding, autosave and client rendering across Gmail, Outlook, Apple Mail, Thunderbird and mobile | Pending implementation or provider and client evidence. |
+| Account branding, autosave and client rendering across Gmail, Outlook, Apple Mail, Thunderbird and mobile | Desktop and mobile authoring previews are implemented. Per-account branding, autosave and actual mail client evidence remain open. |
 
 ## Phase II authoring
 
@@ -25,3 +25,9 @@ In **Mail Center → Templates → New template**, select English or Arabic and 
 ### Template JSON portability
 
 An owner can download a saved template as JSON and import it as a new copy. Import accepts a bounded NEXVARY template file, validates the category, locale, subject and body, and applies the same rich HTML sanitizer as normal editing. A file cannot set the owner or create a draft or delivery. The feature suite passed 10 tests with 336 assertions for `php artisan test --compact --filter='MailCenterLibraryTest|FormattedMailBodyTest'`. Desktop and Android Chromium both passed the isolated TLS round trip through the normal Templates page. Bulk export, designer autosave and real-client rendering remain open.
+
+### Email rendering preview
+
+**Email preview** renders the current template at desktop or mobile width, via the normal server sanitizer. Formatted templates also show the generated plain-text alternative. The preview drops active links and images, never sends or saves a message, and shows an explicit refresh after the source changes. It is a preview of the application HTML and plain text. Actual client rendering remains open.
+
+The original templates share the repository's proprietary application license. Editor and layout options reviewed were [Tiptap](https://github.com/ueberdosis/tiptap/blob/main/LICENSE.md), [MJML](https://github.com/mjmlio/mjml/blob/master/LICENSE.md) and [Cerberus](https://github.com/emailmonday/Cerberus/blob/main/LICENSE), all MIT. The implementation reuses the installed Tiptap editor and current email sanitizer. No MJML runtime, Cerberus layout or third-party asset is bundled in the catalog.

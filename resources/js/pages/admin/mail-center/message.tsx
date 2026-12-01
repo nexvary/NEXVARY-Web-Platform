@@ -14,6 +14,7 @@ type Props = {
     body: string | null;
     attachments: { key: string; name: string; size: number; url: string }[];
     headers: { name: string; value: string }[];
+    headerExposure: { routing: string[]; authentication: string[]; relayCount: number } | null;
     providerAvailable: boolean;
     hasAttachments: boolean;
     unread?: boolean | null;
@@ -111,6 +112,14 @@ export default function MailCenterMessage({ message, composeActions, stateAction
           {actionResult && <p role={actionResult.status === 'succeeded' ? 'status' : 'alert'}>{actionResult.message}</p>}
           <details>
             <summary>{t('Provider message headers', 'ترويسات الرسالة من المزود')}</summary>
+            {message.headerExposure && <section aria-label={t('Header privacy summary', 'ملخص خصوصية الترويسات')}>
+              <p>{t('Routing headers can disclose relays, the envelope sender and IP addresses. This summary describes only the headers supplied by the mailbox. Authentication headers report what their writers claim and require separate verification.', 'قد تكشف ترويسات التوجيه خوادم الترحيل وعنوان مرسل المغلّف وعناوين IP. يصف هذا الملخص الترويسات التي أتاحها الصندوق فقط. تعرض ترويسات المصادقة ما سجّله منشئوها وتتطلب تحققًا مستقلًا.')}</p>
+              <dl className="mail-center__preview">
+                <dt>{t('Routing headers present', 'ترويسات التوجيه الموجودة')}</dt><dd><bdi>{message.headerExposure.routing.join(', ') || '—'}</bdi></dd>
+                <dt>{t('Received headers supplied', 'عدد ترويسات Received المتاحة')}</dt><dd>{message.headerExposure.relayCount}</dd>
+                <dt>{t('Authentication headers present', 'ترويسات المصادقة الموجودة')}</dt><dd><bdi>{message.headerExposure.authentication.join(', ') || '—'}</bdi></dd>
+              </dl>
+            </section>}
             {message.headers.length ? <dl className="mail-center__preview">
               {message.headers.map((header, i) => (
                 <div className="mail-center__header-row" key={i}>

@@ -23,3 +23,7 @@ With the inspector enabled, **Privacy preview → Attachment details** reports t
 In **Mail Center → Sender identities**, expand an active identity and choose **Make mailbox default**. The privacy review applies that mailbox's available default when no explicit identity was selected. Reply drafts prefer the source mailbox. A disabled identity falls back to an available identity. The owner's explicit selection and fresh delivery confirmation still govern delivery. Disabling the privacy module suspends the preference.
 
 `php artisan test --compact --filter='MailCenterIdentityTest|MailCenterDeliveryTest|MailCenterModulesTest'` passed 28 tests with 1,080 assertions, including two mailboxes, a foreign owner, an explicit override, a reply draft and a disabled identity. The privacy workflow passed on desktop and Android Chromium over isolated TLS, including persistence of the owner selection after reload.
+
+### Provider header summary
+
+With the privacy module enabled, **Inbox → Provider message headers** summarizes the names of returned routing and authentication headers and counts the supplied `Received` lines. The current raw viewer remains available when the module is off. The summary does not infer SPF, DKIM or DMARC outcomes or claim to recreate missing headers. The Gmail feature fixture verified case-insensitive names, repeated relay entries, authorization and module-off behavior. Mail sent to authorized real test inboxes is still required for delivered-header evidence.

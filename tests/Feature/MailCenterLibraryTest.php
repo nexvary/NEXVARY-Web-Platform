@@ -106,6 +106,32 @@ final class MailCenterLibraryTest extends TestCase
         $this->post($import, ['template_file' => $file($data)])->assertNotFound();
     }
 
+    public function test_template_preview_returns_sanitized_layout_and_plain_text_without_persisting(): void
+    {
+        config(['nexvary.edition' => 'mail-center', 'mail-center.rich_templates' => true]);
+        $owner = $this->owner('preview');
+        $preview = route('admin.mail-center.library.templates.preview');
+        $source = [
+            'mail_body_format' => 'html',
+            'mail_body' => '<p><strong>Preview</strong> <a href="https://safe.example/test">Reference</a></p><img src="https://tracker.example/pixel"><script>unsafe</script>',
+        ];
+
+        $this->postJson($preview, $source)->assertUnauthorized();
+        $html = $this->actingAs($owner)->postJson($preview, $source)->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertJsonPath('body', 'Preview Reference (https://safe.example/test)')
+            ->json('html');
+        $this->assertStringContainsString('<strong>Preview</strong>', $html);
+        $this->assertStringContainsString('Reference', $html);
+        $this->assertStringNotContainsString('href', $html);
+        $this->assertStringNotContainsString('tracker.example', $html);
+        $this->assertStringNotContainsString('unsafe', $html);
+        $this->assertDatabaseCount('mail_library_items', 0);
+        $this->assertDatabaseCount('mail_drafts', 0);
+        config(['mail-center.rich_templates' => false]);
+        $this->postJson($preview, $source)->assertNotFound();
+    }
+
     public function test_contacts_are_unique_encrypted_scoped_and_can_suppress_delivery(): void
     {
         $this->withoutVite();

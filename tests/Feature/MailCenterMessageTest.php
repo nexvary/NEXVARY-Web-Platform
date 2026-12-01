@@ -38,6 +38,8 @@ final class MailCenterMessageTest extends TestCase
                 'mimeType' => 'multipart/alternative',
                 'headers' => [
                     ['name' => 'Authentication-Results', 'value' => 'mx.example.test; dkim=pass'],
+                    ['name' => 'Received', 'value' => 'by relay.example.test'],
+                    ['name' => 'received', 'value' => 'by gateway.example.test'],
                     ['name' => 'X-Test:invalid', 'value' => 'invalid name'],
                 ],
                 'parts' => [
@@ -52,13 +54,22 @@ final class MailCenterMessageTest extends TestCase
 
         $response = $this->actingAs($owner)->get($url)->assertInertia(fn (Assert $page) => $page->component('admin/mail-center/message')
             ->where('message.body', "Body\ncontains plain text.")
-            ->where('message.headers', [['name' => 'Authentication-Results', 'value' => 'mx.example.test; dkim=pass']])
+            ->has('message.headers', 3)->where('message.headers.0.name', 'Authentication-Results')
+            ->where('message.headerExposure', null)
             ->where('message.providerAvailable', true))
             ->assertDontSee('example.test/pixel')
             ->assertHeader('Referrer-Policy', 'no-referrer');
         $this->assertStringContainsString("img-src 'self' data:;", $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         Http::assertSentCount(1);
+        config(['nexvary.edition' => 'mail-center', 'mail-center.privacy_inspector' => true]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('message.headerExposure.routing', ['Received'])
+            ->where('message.headerExposure.authentication', ['Authentication-Results'])
+            ->where('message.headerExposure.relayCount', 2));
+        config(['mail-center.privacy_inspector' => false]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->has('message.headers', 3)->where('message.headerExposure', null));
     }
 
     public function test_graph_converts_html_to_text_and_falls_back_after_provider_failure(): void

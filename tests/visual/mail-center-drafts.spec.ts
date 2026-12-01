@@ -396,6 +396,13 @@ test('owner syncs, reads and forwards an attachment, then updates a later folder
   await expect(source).toHaveCount(1);
   await source.click();
   await expect(page.getByText('Received through the owner Inbox.', { exact: true })).toBeVisible();
+  if (process.env.NEXVARY_VISUAL_STANDALONE === '1') {
+    await page.getByText('Provider message headers', { exact: true }).click();
+    const exposure = page.getByRole('region', { name: 'Header privacy summary' });
+    await expect(exposure.getByText('Authentication-Results', { exact: true })).toBeVisible();
+    await expect(exposure.getByText('Received', { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('standalone-provider-header-summary.png'), fullPage: true });
+  }
   await expect(page.getByText(/Only supported files within Mail Center limits/)).toBeVisible();
   await expect(page.getByText('too-large.txt')).toHaveCount(0);
 
@@ -434,10 +441,11 @@ test('owner syncs, reads and forwards an attachment, then updates a later folder
   await expect(delivery).toContainText('Accepted by the provider');
 
   await page.getByRole('link', { name: 'Drafts', exact: true }).click();
-  await page.getByRole('link', { name: 'Inbox', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Inbox', exact: true }).click();
   await page.getByRole('combobox', { name: 'Mailbox', exact: true }).selectOption({ label: address });
   await page.getByRole('link', { name: 'Browse folders' }).click();
-  await page.getByRole('link', { name: 'Inbox', exact: true }).last().click();
+  await expect(page.getByRole('heading', { name: 'Mailbox labels' })).toBeVisible();
+  await page.getByRole('listitem').getByRole('link', { name: 'Inbox', exact: true }).click();
   const next = page.getByRole('link', { name: 'More messages', exact: true });
   if (['android15', 'iphone-safari'].includes(info.project.name)) {
     await next.waitFor();
@@ -470,7 +478,7 @@ test('owner syncs, reads and forwards an attachment, then updates a later folder
   await info.attach('mail-center-archive', { body: await page.screenshot(), contentType: 'image/png' });
   await info.attach('mail-center-request-counts', { body: JSON.stringify(requests, null, 2), contentType: 'application/json' });
 
-  await page.getByRole('link', { name: 'Inbox', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Inbox', exact: true }).click();
   await page.clock.install();
   let retries = 0;
   await page.route('**/mail-center/inbox/*/sync*', async route => {
@@ -519,11 +527,20 @@ test('Standalone owner creates a rich template and opens it in the composer', as
   await expect.poll(() => editor.evaluate(element => element.ownerDocument.getSelection()?.toString())).toBe('ملخص البحث');
   await form.getByRole('button', { name: 'Bold', exact: true }).click();
   await expect(editor.locator('strong')).toHaveText('ملخص البحث');
+  await form.getByText('Email preview', { exact: true }).click();
+  await form.getByRole('combobox', { name: 'Preview layout', exact: true }).selectOption('mobile');
+  await form.getByRole('button', { name: 'Render preview', exact: true }).click();
+  const preview = form.locator('[data-layout="mobile"]');
+  await expect(preview.locator('.mail-center__formatted strong')).toHaveText('ملخص البحث');
+  await expect(preview).toHaveAttribute('dir', 'rtl');
+  await preview.getByText('Plain-text alternative', { exact: true }).click();
+  await expect(preview.locator('details p')).toHaveText('ملخص البحث');
+  await page.screenshot({ path: info.outputPath('standalone-template-preview.png'), fullPage: true });
   const editorId = await editor.getAttribute('id');
   await form.getByRole('button', { name: 'Save', exact: true }).click();
 
   const saved = page.locator('details').filter({ has: page.getByText(title, { exact: true }) });
-  await saved.locator('summary').click();
+  await saved.getByText(title, { exact: true }).click();
   const savedEditor = saved.getByRole('textbox', { name: 'Message', exact: true });
   await expect(savedEditor.locator('strong')).toHaveText('ملخص البحث');
   expect(await savedEditor.getAttribute('id')).not.toBe(editorId);

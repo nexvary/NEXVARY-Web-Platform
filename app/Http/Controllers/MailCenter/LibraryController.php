@@ -56,6 +56,10 @@ final class LibraryController
                 ? MailLibraryItem::forOwner($owner, self::FAVORITE_KIND)->pluck('fingerprint')->all()
                 : [],
             'importUrl' => $richTemplates ? route('admin.mail-center.library.templates.import', absolute: false) : null,
+            'preview' => $richTemplates ? [
+                'url' => route('admin.mail-center.library.templates.preview', absolute: false),
+                'csrf' => $request->session()->token(),
+            ] : null,
             'templateImported' => $request->session()->get('mail.template.imported', false),
             'favoriteUrl' => $richTemplates
                 ? route('admin.mail-center.library.templates.favorite', absolute: false)
@@ -93,6 +97,26 @@ final class LibraryController
         }
 
         return to_route('admin.mail-center.library.index', 'templates', 303);
+    }
+
+    public function preview(Request $request, FormattedBody $formatter): JsonResponse
+    {
+        abort_unless($this->richTemplatesEnabled(), 404);
+        $data = $request->validate([
+            'mail_body_format' => ['required', Rule::in(MailDraft::DRAFT_FORMATS)],
+            'mail_body' => ['present', 'nullable', 'string', 'max:50000'],
+        ]);
+        $source = $data['mail_body'] ?? '';
+        $html = match ($data['mail_body_format']) {
+            MailDraft::FORMATTED => $formatter->render($source),
+            MailDraft::RICH_TEXT => $formatter->sanitize($source),
+            default => null,
+        };
+
+        return response()->json([
+            'body' => $html === null ? $source : ($formatter->text($html) ?? ''),
+            'html' => $html === null ? null : $formatter->sanitize($html, activeLinks: false),
+        ]);
     }
 
     public function export(Request $request, int $item): JsonResponse

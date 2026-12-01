@@ -25,6 +25,7 @@ jobs:
       QUEUE_CONNECTION: sync
       NEXVARY_VISUAL_TESTS: '1'
       NEXVARY_VISUAL_STANDALONE: '1'
+      NEXVARY_VISUAL_MAIL_PROVIDER: '1'
       NEXVARY_VISUAL_CONFIDENTIAL: '1'
       NEXVARY_MAIL_CONFIDENTIAL: 'true'
       PLAYWRIGHT_BASE_URL: https://localhost:8443
@@ -58,8 +59,8 @@ jobs:
           tls_pid=$!
           trap 'kill "$php_pid" "$tls_pid" 2>/dev/null || true' EXIT
           curl -kfSs --retry 10 --retry-connrefused --retry-delay 1 https://localhost:8443/health > /dev/null
-          npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner (creates a rich template|issues a link|cleans a PNG copy|controls the three independent)' --workers 1 --output=test-results/chromium
-          npx playwright test --config=playwright.mail-center.config.ts -g 'Standalone owner (creates a rich template|issues a link|cleans a PNG copy|controls the three independent)' --output=test-results/cross-browser
+          npx playwright test tests/visual/mail-center-drafts.spec.ts -g 'Standalone owner (creates a rich template|issues a link|cleans a PNG copy|controls the three independent)|owner syncs, reads and forwards' --workers 1 --output=test-results/chromium
+          npx playwright test --config=playwright.mail-center.config.ts -g 'Standalone owner (creates a rich template|issues a link|cleans a PNG copy|controls the three independent)|owner syncs, reads and forwards' --output=test-results/cross-browser
       - name: Retain synthetic workflow screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

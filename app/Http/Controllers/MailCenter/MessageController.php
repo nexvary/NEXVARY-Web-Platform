@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\MailCenter;
 
 use App\MailCenter\Composition\CorrespondenceDraft;
+use App\MailCenter\Composition\DraftPrivacy;
 use App\MailCenter\Mailbox\InboundAttachments;
 use App\MailCenter\Mailbox\InboxActions;
 use App\MailCenter\Mailbox\InboxConversation;
 use App\MailCenter\Mailbox\MessageAction;
 use App\MailCenter\Mailbox\MessageDetailReader;
 use App\MailCenter\Providers\ProviderAuthorizationFailed;
+use App\MailCenter\StandaloneModules;
 use App\Models\MailAccount;
 use App\Models\MailAttachment;
 use App\Models\MailDraft;
@@ -25,11 +27,12 @@ use Symfony\Component\HttpFoundation\Response as DownloadResponse;
 
 final class MessageController
 {
-    public function show(Request $request, MessageDetailReader $reader, InboxConversation $conversations, CorrespondenceDraft $composer, int $message): Response
+    public function show(Request $request, MessageDetailReader $reader, InboxConversation $conversations, CorrespondenceDraft $composer, DraftPrivacy $privacy, int $message): Response
     {
         $item = $this->ownedMessage($request, $message);
         $mailbox = MailAccount::query()->findOrFail($item->mail_account_id);
         $details = $this->details($reader, $mailbox, $item);
+        $headers = $details['headers'] ?? [];
 
         return Inertia::render('admin/mail-center/message', [
             'message' => [
@@ -37,7 +40,9 @@ final class MessageController
                 'sender' => $item->sender,
                 'snippet' => $item->snippet,
                 'body' => $details['body'] ?? null,
-                'headers' => $details['headers'] ?? [],
+                'headers' => $headers,
+                'headerExposure' => $headers !== [] && StandaloneModules::enabled('privacy_inspector')
+                    ? $privacy->deliveredHeaders($headers) : null,
                 'attachments' => array_map(fn (array $attachment): array => [
                     'key' => $attachment['key'],
                     'name' => $attachment['name'],
