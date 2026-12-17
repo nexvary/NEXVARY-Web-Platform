@@ -1,3 +1,11 @@
+# RC6.1 · protected qualification
+
+**69/84 (82.1%) cumulative.** No group promoted. [Verified Website Audit](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50165928949/job/154707075414) passed on attempt 2 at unchanged 7d6bfc5. Attempt 1 logged a 404 from the live corporate comparison in WebKit. [Update artifact](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50165928754) passed. #89 merged only the signing file. Branch copies match.
+
+[Protected qualification](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552/job/154712404632) passed environment access, source and candidate lineage, manifest, PHP tests in both modes, build, lint, types, security and reproduced inventory comparison. The [sign job](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552/job/154713108609) awaited owner approval at this checkpoint. Independent RC6.1 signature verification, signed clean installs and complete updater rollback remain uncredited. Previous three-engine results below cover unsigned preflight only.
+
+---
+
 # RC6.1 evidence · production hold
 
 **69 of 84 groups previously verified (82.1%).** No additional group credited. This is a cumulative baseline, not a fresh run of 84 groups. [Review #89](https://github.com/nexvary/NEXVARY-Web-Platform/pull/89) awaits the owner. No signed RC6.1 result is claimed.

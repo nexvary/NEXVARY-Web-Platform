@@ -1,3 +1,11 @@
+# RC6.1 · protected qualification
+
+Workflow-only PR #89 has merged. The owner must review [run 50169203552](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552) at dispatch SHA 3ca4895989cdcbbed4612f541c69fa4d3ce02f38 before the signing job runs. Review deployments in this workflow authorizes the detached signature only. Never use it as authority for live deployment.
+
+After success, obtain the single detached signature from artifact `detached-signature-3ca4895989cdcbbed4612f541c69fa4d3ce02f38`. Check the workflow run, head SHA and artifact digest. Place the .sig alongside the existing RC6.1 files. Use the trusted RC6.1 checkout with the reviewed manifest digest `58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619` and source `b4c579984aec3bb1d909bdd83aaac86a594ddcb9` for the checks below. Keep the ZIP unchanged.
+
+---
+
 # Personal release candidate · deployment runbook
 
 No live deployment is authorized. Use an isolated staging account first. This package does not install through a web setup script.

@@ -1,3 +1,9 @@
+# RC6.1 · protected qualification
+
+[Workflow-only PR #89](https://github.com/nexvary/NEXVARY-Web-Platform/pull/89) merged at b89d7e4877c3da47a990178f9f9eefc4e8b551a5. [Dispatch revision](https://github.com/nexvary/NEXVARY-Web-Platform/commit/3ca4895989cdcbbed4612f541c69fa4d3ce02f38) synchronized only the signing workflow. [Run 50169203552](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552) qualified the original [ZIP](dist/NEXVARY-ME-1.0.0-rc.6.1.zip) and [manifest](dist/NEXVARY-ME-1.0.0-rc.6.1.json) with the pins below. Detached signature pending owner review. Treat the ZIP as unsigned until independently verified. No distribution approval.
+
+---
+
 # NEXVARY ME 1.0.0-rc.6.1 · unsigned review candidate
 
 [ZIP](dist/NEXVARY-ME-1.0.0-rc.6.1.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.6.1.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.6.1.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.6.1.files.json) · [Screens](screens/rc61) · [Workflow review #89](https://github.com/nexvary/NEXVARY-Web-Platform/pull/89)

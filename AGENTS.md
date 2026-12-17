@@ -1,3 +1,11 @@
+# RC6.1 · protected qualification
+
+Owner authorization for workflow-only #89 was received and used after successful audit. Merge b89d7e4877c3da47a990178f9f9eefc4e8b551a5 and feature synchronization 3ca4895989cdcbbed4612f541c69fa4d3ce02f38 both contain signing workflow blob e663c5b4a21703e93d894c008118d96e235e5b32. Preserve this exact dispatch and approved candidate. PR #86 stays draft. Do not merge the site, deploy, change DNS, replace keys, request secrets or rebuild the ZIP.
+
+Resume [run 50169203552](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552) by checking the sign job and artifacts first. Qualification passed. Owner review at the protected environment is separate from #89. No approval by proxy. Verify the artifact digest and detached signature against the independently recorded permanent pin before any signed tests. See HANDOFF, RELEASE-NOTES and DEPLOYMENT. Historical review instructions below are superseded.
+
+---
+
 # NEXVARY ME 1.0.0-rc.6.1 · owner review pending
 
 Continue from the RC6.1 sections of HANDOFF, RELEASE-NOTES, ACCEPTANCE-MATRIX, DEPLOYMENT and DESIGN-SPECIFICATION in docs/personal-site. The owner authorized preparation and submission of [workflow-only PR #89](https://github.com/nexvary/NEXVARY-Web-Platform/pull/89) for review before merge. The feature PR #86 stays draft. No live publication, DNS changes, replacement keys or new custody statements.
