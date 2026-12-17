@@ -319,4 +319,33 @@ class PortfolioTest extends TestCase
         $this->get('/projects?category=sample')->assertSee('Test platform');
         $this->get('/projects/study')->assertSee('Sample paper')->assertSee('Prototype')->assertSee('Sample contribution')->assertSee('https://example.org/manual');
     }
+
+    public function test_localized_documents_and_home_asset_selection(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->owner());
+        $files = [UploadedFile::fake()->image('photo.jpg', 310, 320), UploadedFile::fake()->createWithContent('en.pdf', "%PDF-1.4\nEN\n%%EOF"), UploadedFile::fake()->createWithContent('ar.pdf', "%PDF-1.4\nAR\n%%EOF")];
+        [$image,$en,$ar] = array_map(fn ($f) => hash_file('sha256', $f->getRealPath()), $files);
+        $this->post('/secure-control/upload', ['assets' => $files, 'public' => 1, 'folder' => 'sample folder', 'alt_en' => 'Example cover'])->assertSessionHasNoErrors();
+        $this->post('/secure-control/upload', ['assets' => [UploadedFile::fake()->createWithContent('second.pdf', "%PDF-1.4\nEN\n%%EOF")]])->assertSessionHasNoErrors();
+        $this->assertSame(3, DB::table('content_blocks')->where('key', 'like', 'asset.%')->count());
+        $this->get('/media/'.$image.'?thumb')->assertHeader('Content-Type', 'image/webp');
+        $this->post('/secure-control/save', ['kind' => 'site', 'original' => 'me.site.home', 'slug' => 'home', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Sample home', 'reactor' => 'photo', 'portrait' => $image, 'logo' => $image, 'lab' => $image, 'cv' => $en, 'dossier' => $ar, 'lighting' => 'Subtle', 'accent' => '#ddb879', 'limit' => 3]])->assertSessionHasNoErrors();
+        $this->get('/')->assertSee('reactor.webp')->assertSee($image)->assertSee('Subtle')->assertSee('#ddb879');
+        $this->get('/about')->assertSee($en)->assertSee($ar)->assertSee($image);
+        $this->post('/secure-control/save', ['kind' => 'research', 'slug' => 'sample', 'position' => 1, 'status' => 'published', 'featured' => 1, 'en' => ['title' => 'Paper', 'pdf' => $en, 'extra' => $ar, 'version' => 'v3', 'citation' => 'Sample citation', 'doi' => '10.0000/test'], 'ar' => ['title' => 'اختبار', 'pdf' => $ar]])->assertSessionHasNoErrors();
+        $this->get('/publications/sample')->assertSee($en)->assertSee($ar)->assertSee('Sample citation')->assertSee('v3')->assertSee('Copy link');
+        $this->get('/publications/sample?lang=ar')->assertSee($ar)->assertSee('اختبار');
+        $this->get('/secure-control?lang=en')->assertSee('sample folder')->assertSee('Example cover')->assertSee('research.sample')->assertSee('file-filter');
+    }
+
+    public function test_inbox_and_contact_rate_limit(): void
+    {
+        $data = ['name' => 'Guest', 'subject' => 'Example inquiry', 'email' => 'recipient@example.test', 'message' => 'Collaboration request', 'reason' => 'Technology Partnership'];
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/contact', $data)->assertSessionHasNoErrors()->assertRedirect();
+        }
+        $this->post('/contact', $data)->assertStatus(429);
+        $this->actingAs($this->owner())->get('/secure-control')->assertSee('recipient@example.test')->assertSee('Collaboration request')->assertSee('Technology Partnership');
+    }
 }

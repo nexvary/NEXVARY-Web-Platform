@@ -1,11 +1,11 @@
 @font-face {
   font-family: MeSans;
-  src: url(./LiberationSans-Regular.ttf) format("truetype");
+  src: url(./MeLatinSans.woff2) format("woff2");
   font-display: swap;
 }
 @font-face {
   font-family: MeSerif;
-  src: url(./LiberationSerif-Regular.ttf) format("truetype");
+  src: url(./MeLatinSerif.woff2) format("woff2");
   font-display: swap;
 }
 @font-face {

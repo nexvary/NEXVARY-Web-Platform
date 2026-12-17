@@ -1,4 +1,4 @@
-/* global process, console, document */
+/* global process, console, document, URL */
 const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");

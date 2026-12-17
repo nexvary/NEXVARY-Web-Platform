@@ -28,6 +28,6 @@ assert not json.loads((app/'vendor/composer/installed.json').read_text())['dev']
 assert not (app/'.env').exists()
 assert not list(app.glob('database/*.sqlite*'))
 PY
-name=NEXVARY-ME-1.0.0-rc.2.zip
+name=NEXVARY-ME-1.0.0-rc.3.zip
 (cd "$stage" && zip -qr "$name" nexvary_me public_html INSTALL.md && mv "$name" "$out/")
 (cd "$out" && sha256sum "$name" > "$name.sha256" && sha256sum -c "$name.sha256")
