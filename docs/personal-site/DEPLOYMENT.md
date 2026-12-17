@@ -8,7 +8,7 @@ RC5 is a qualification candidate. **Do not install it on a live host, change the
 
 ## Trust transition hold
 
-Do not provision or rotate until the two records in AGENTS.md are verified. No automated pin replacement is permitted. If an installation or relying user is found, stop. The following procedure applies only to an authorized isolated rehearsal after clearance.
+The owner authorized a permanent successor for new pre-launch installations. Provision only on the designated isolated system after confirming custody and an owner-controlled encrypted vault. No successor fingerprint has been established. No automated pin replacement is permitted. If an installation or relying user is found, stop. The following procedure applies only to an authorized isolated rehearsal after clearance.
 
 1. Verify the original RC4 installation against its independent pin. Back up the entire installation and preserve the old pin separately under operator control. Test rejection of a successor under the unchanged pin.
 2. Authenticate the new fingerprint independently with the owner and custodian after encrypted recovery testing. Only the offline operator may install a separately authenticated, write-protected pin outside web-writable paths. Never copy a pin from an update.
@@ -17,7 +17,7 @@ Do not provision or rotate until the two records in AGENTS.md are verified. No a
 
 ### Before requesting a signature
 
-The [2026-12-17 audit](HANDOFF.md#rc5-audit) found no protected environment. After clearance, verify the exact branch policy, sole owner reviewer, disabled self-review and disabled admin bypass. Confirm an unauthorized request is rejected. Check for same-name repository or organization secrets before enabling the environment secret. Require a separate authorized requester and compare both workflow blobs again at dispatch.
+The [2026-12-17 audit](HANDOFF.md#rc5-audit) found no protected environment. Creation returned HTTP 403. Once administrative access is available, verify the exact branch policy, sole owner reviewer, disabled self-review and disabled admin bypass. Confirm an unauthorized request is rejected. Check for same-name repository or organization secrets before enabling the environment secret. Require a separate authorized requester and compare both workflow blobs again at dispatch.
 
 In the approved isolated signer, restore the encrypted backup under dual control and sign a fresh challenge. Verify the challenge against the independently authenticated pin. Record only the approved non-secret reference, date, public fingerprint and outcome. A different pin invalidates the existing manifest for signing. Preserve the original candidate and all RC4 releases.
 
@@ -80,7 +80,7 @@ For automated bilingual A4 export, use the source checkout on a trusted workstat
 
 Keep PHP 8.3+ with sodium, Python 3.11+ on Linux, disk capacity for several copies of the installation, and a dedicated database. MySQL-compatible databases need the matching dump and client tools with local socket access or protected transport. SQLite requires an absolute database path with all writers stopped. The updater assumes the split installation above with real directories, no symlinks or shared mounts, and unchanged credentials. Keep its snapshots on encrypted private storage. Take a separate off-host backup first. They contain .env, keys, private media and accounts.
 
-The build creates an unsigned ZIP, SHA-256, file inventory, JSON manifest and a copy of the RC4 public key. Only the separately approved workflow may create the detached signature. Preserve the preinstalled me-trust.pub. For a clean installation the owner must authenticate the original RC4 pin from the reviewed baseline outside the release channel. SHA-256 of the decoded 32 bytes must be 1f49cb681b3c7a0aebe41e3d0cd3b6edbe8c47d70a7a890c2c313d4f72f3395a. Never trust an accompanying key. Reject unsigned releases. Before extracting a signed release, stage the files and use the reviewed RC5 verifier from a separate trusted checkout.
+The build creates an unsigned ZIP, SHA-256, file inventory, JSON manifest and a copy of the RC4 public key. Only the separately approved workflow may create the detached signature. Preserve the preinstalled me-trust.pub. The original RC4 pin applies only to historical verification and isolated rehearsals. For a new installation, obtain the successor fingerprint and public key independently from the owner, verify SHA-256 over the decoded 32 bytes and install the pin offline. Stop if the authenticated fingerprint is unavailable. Never trust an accompanying key. Reject unsigned releases. Before extracting a signed release, stage the files and use the reviewed RC5 verifier from a separate trusted checkout.
 
 ```sh
 php -r 'require "app/Support/PersonalRelease.php"; App\Support\PersonalRelease::verify($argv[1],"1.0.0-rc.5","1.0.0-rc.4");' /absolute/ROOT

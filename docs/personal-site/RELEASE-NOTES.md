@@ -2,7 +2,7 @@
 
 [Qualification ZIP](dist/NEXVARY-ME-1.0.0-rc.5.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.5.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.5.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.5.files.json) · [RC4 public key](dist/NEXVARY-ME-1.0.0-rc.5.pub) · [Runbook](DEPLOYMENT.md)
 
-Qualification only. Unsigned. Conditional rotation approval has not taken effect. Preserve existing pins. Runtime cb3cf22f3ad241645edef6e182955c35bd60daea and artifacts fedfc938a4081ced8a608db12f7576d8d014d44a supersede the unsigned c4155e9 candidate after mobile reflow correction. New checks cover localized errors, pinned publisher identity, inventory, maintenance and rollback.
+Qualification only. Unsigned. The owner authorized a permanent Ed25519 successor for new pre-launch installations after the available-source inventory. Provisioning is pending. Preserve existing pins. Runtime cb3cf22f3ad241645edef6e182955c35bd60daea and artifacts fedfc938a4081ced8a608db12f7576d8d014d44a supersede the unsigned c4155e9 candidate after mobile reflow correction. New checks cover localized errors, pinned publisher identity, inventory, maintenance and rollback.
 
 ```
 ZIP SHA-256       f18cdbbaac3c3daef7cf5980bc9b4c2f9f56b75be16c2342632ad93cee151245
@@ -21,6 +21,8 @@ Both historical signatures and signed ZIP hashes verified. SHA-256 fingerprints 
 | f42b37d | `1f49cb681b3c7a0aebe41e3d0cd3b6edbe8c47d70a7a890c2c313d4f72f3395a` | Last approved RC4 baseline |
 
 No successor key or signature exists. The RC5 manifest binds the final RC4 fingerprint. A successor must use a newly reviewed manifest and matching signer checks. Preserve all historical artifacts.
+
+The [owner record](../../AGENTS.md) and [technical inventory](HANDOFF.md#rc5-audit) supersede the previous hold. Both historical signatures verified independently. Each failed against a modified manifest and against the RC5 manifest. These checks do not qualify a successor. A new build is required because INSTALL.md carries baseline-specific trust instructions. Keep fedfc93 unchanged.
 
 ### RC5 evidence check · 2026-12-17 UTC
 

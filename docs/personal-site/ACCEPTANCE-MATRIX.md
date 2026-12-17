@@ -4,7 +4,7 @@
 
 [2026-12-17 signing check](HANDOFF.md#rc5-audit) confirmed workflow and candidate integrity. Environment protection, recovery rehearsal, successor rejection under the old pin, signed RC5 tamper checks, upgrade and rollback remain untested for this transition. No group changed.
 
-**Publisher gate remains closed.** Both historical RC4 signatures and the RC5 inventory verified. Missing custodian and relying-user records prevent rotation. No successor signing or migration credit.
+**Publisher gate remains closed.** Both historical RC4 signatures and the RC5 inventory verified. Owner authorization recorded and available-source inventory complete. Both RC4 signatures failed on altered manifests and RC5 replay. Isolated provisioning, recovery custody, protected environment creation (403) and separate requester access remain outstanding. No successor signing or migration credit.
 
 [Handoff](HANDOFF.md) · [Tests](../../tests/personal) · [Screens](DESIGN-SPECIFICATION.md) · [Package](RELEASE-NOTES.md)
 
