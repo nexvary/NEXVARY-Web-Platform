@@ -1,0 +1,130 @@
+name: RC6.1 signed offline qualification
+on:
+  push:
+    branches:
+      - feature/me-nexvary-personal-portfolio
+    paths:
+      - .github/workflows/personal-signed-qualification.yml
+permissions:
+  contents: read
+concurrency:
+  group: personal-rc61-signed-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == 'nexvary/NEXVARY-Web-Platform'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: sqlite
+            image: none
+            client: none
+            dump: none
+          - engine: mariadb
+            image: mariadb:11.4
+            client: mariadb
+            dump: mariadb-dump
+          - engine: mysql
+            image: mysql:8.4
+            client: mysql
+            dump: mysqldump
+    env:
+      ENGINE: ${{ matrix.engine }}
+      DB_IMAGE: ${{ matrix.image }}
+      DB_CLIENT: ${{ matrix.client }}
+      DB_DUMP: ${{ matrix.dump }}
+      REVIEWED_MANIFEST: 58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619
+      SOURCE: b4c579984aec3bb1d909bdd83aaac86a594ddcb9
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 8098632e57298f62e2c83a92e6006926ab90a59b
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.*
+            /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.1.*
+            /scripts/verify-personal-signature.py
+            /scripts/personal-manifest.py
+            /scripts/me-update.py
+            /tests/personal/upgrade.sh
+      - name: Authenticate exact packages and reviewed tools
+        run: |
+          set -euo pipefail
+          test "$(git hash-object scripts/verify-personal-signature.py)" = 6ee9061fe238fb8a69a1fcb2b53ccfe1799da42b
+          test "$(git hash-object scripts/personal-manifest.py)" = 6babb1bdc9a08e1b5f9fb230bde09aecee67eadb
+          test "$(git hash-object scripts/me-update.py)" = ac5d9301cef5b16ac02635e7cec7d8dc4bb47634
+          test "$(git hash-object tests/personal/upgrade.sh)" = ad86b45ac2167bd95312618074f6776a7fa81299
+          dist=docs/personal-site/dist
+          python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.5 f640f5be6341601ac12c20cb63c2a8ad0307d509b6612ac99513b3174339e85b
+          python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.6.1 "$REVIEWED_MANIFEST"
+          python3 scripts/personal-manifest.py "$dist" "$SOURCE" --verify
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, sodium, pdo_sqlite, pdo_mysql, intl, mbstring, curl, xml, fileinfo
+          coverage: none
+      - name: Start disposable SQL server (no TCP access)
+        if: matrix.engine != 'sqlite'
+        run: |
+          set -euo pipefail
+          socketdir="$RUNNER_TEMP/rc61-sql"
+          mkdir -m 0777 "$socketdir"
+          chmod 0777 "$socketdir"
+          socket="$socketdir/mysqld.sock"
+          docker run -d --name rc61-qualification --network none \
+            -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=yes \
+            -v "$socketdir:$socketdir" "$DB_IMAGE" --socket="$socket" --skip-networking
+          for attempt in $(seq 1 90); do
+            if docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT 1' >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT VERSION()'
+          docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "CREATE DATABASE rc61_fresh; CREATE DATABASE rc61_upgrade_fixture; CREATE USER 'rc61_fixture'@'localhost' IDENTIFIED BY ''; GRANT ALL ON rc61_fresh.* TO 'rc61_fixture'@'localhost'; GRANT ALL ON rc61_upgrade_fixture.* TO 'rc61_fixture'@'localhost';"
+          mkdir "$RUNNER_TEMP/rc61-bin"
+          printf '#!/bin/sh\nexec docker exec -i rc61-qualification %s "$@"\n' "$DB_CLIENT" > "$RUNNER_TEMP/rc61-bin/mariadb"
+          printf '#!/bin/sh\nexec docker exec -i rc61-qualification %s "$@"\n' "$DB_DUMP" > "$RUNNER_TEMP/rc61-bin/mariadb-dump"
+          chmod 700 "$RUNNER_TEMP/rc61-bin/"*
+          echo "$RUNNER_TEMP/rc61-bin" >> "$GITHUB_PATH"
+          echo "DB_SOCKET=$socket" >> "$GITHUB_ENV"
+          echo "DB_USERNAME=rc61_fixture" >> "$GITHUB_ENV"
+          echo "DB_CONNECTION=mysql" >> "$GITHUB_ENV"
+          echo "DB_HOST=localhost" >> "$GITHUB_ENV"
+          echo "DB_PASSWORD=" >> "$GITHUB_ENV"
+      - name: Fresh signed RC6.1 installation
+        run: |
+          set -euo pipefail
+          umask 077
+          fresh=$(mktemp -d "$RUNNER_TEMP/rc61-fresh.XXXXXXXX")
+          unzip -q docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.1.zip -d "$fresh"
+          cd "$fresh/nexvary_me"
+          cp .env.personal.example .env
+          if [[ "$ENGINE" == sqlite ]]; then
+            export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/fixture.sqlite"
+            touch "$DB_DATABASE"
+          else
+            export DB_DATABASE=rc61_fresh
+          fi
+          php artisan key:generate --force
+          php artisan migrate --force
+          php artisan personal:init
+          php artisan config:cache
+          php artisan view:cache
+          php artisan migrate:status
+          php artisan route:list --path=health
+          echo "Fresh signed installation passed ($ENGINE)"
+      - name: Signed RC5 to RC6.1 upgrade, failure recovery and explicit rollback
+        run: |
+          set -euo pipefail
+          if [[ "$ENGINE" == sqlite ]]; then
+            export DB_CONNECTION=sqlite
+          else
+            export DB_DATABASE=rc61_upgrade_fixture
+          fi
+          bash tests/personal/upgrade.sh docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.zip docs/personal-site/dist "$REVIEWED_MANIFEST"
+      - name: Dispose of private SQL service
+        if: always() && matrix.engine != 'sqlite'
+        run: docker rm -f -v rc61-qualification || true
