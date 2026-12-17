@@ -31,6 +31,7 @@ Route::middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin',
         Route::post('/media/{hash}', [PersonalMediaController::class, 'update'])->where('hash', '[a-f0-9]{64}');
         Route::post('/upload', [Panel::class, 'upload']);
         Route::post('/reply/{id}', [Panel::class, 'reply']);
+        Route::post('/repository', [Panel::class, 'repository'])->middleware('throttle:6,1');
         Route::post('/import', [Panel::class, 'lookup'])->middleware('throttle:6,1');
     });
 });

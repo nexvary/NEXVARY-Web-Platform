@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Support\PersonalCatalog as Catalog;
 use App\Support\PersonalMetadata;
+use App\Support\PersonalRepositories;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,27 @@ final class PersonalAdminController
         $events = DB::table('security_audit_events')->latest('id')->limit(20)->get();
 
         return view('personal.admin', compact('groups', 'edit', 'kind', 'history', 'messages', 'media', 'events'));
+    }
+
+    public function repository(Request $request)
+    {
+        if (! $request->filled('repository')) {
+            $page = (int) ($request->validate(['page' => 'nullable|integer|min:1|max:100'])['page'] ?? 1);
+
+            return redirect()->route('admin.dashboard', ['kind' => 'projects'])->with([
+                'repositories' => PersonalRepositories::choices($page), 'repo_page' => $page,
+            ]);
+        }
+        $name = $request->validate(['repository' => 'required|string|regex:/^[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,99}$/D'])['repository'];
+        $draft = PersonalRepositories::draft($name);
+        // A keyed identifier reconnects a private selection without publishing its name.
+        $key = 'me.projects.review-'.substr(hash_hmac('sha256', strtolower($name), config('app.key')), 0, 32);
+        if (DB::table('content_blocks')->where('key', $key)->exists()) {
+            return redirect()->route('admin.dashboard', ['edit' => $key]);
+        }
+        Catalog::write($key, [app()->getLocale() => $draft], 'draft', 100, false);
+
+        return redirect()->route('admin.dashboard', ['edit' => $key]);
     }
 
     public function preview(Request $request)
@@ -75,7 +97,8 @@ final class PersonalAdminController
                     in_array($field, config('portfolio.files')) => 'nullable|string|regex:/^[a-f0-9]{64}$/D',
                     config("portfolio.options.$field") !== null => ['nullable', Rule::in(config("portfolio.options.$field"))],
                     $field === 'reactor' => ['nullable', 'regex:/^(photo|[a-f0-9]{64})$/D'],
-                    $field === 'accent' => 'nullable|regex:/^#[0-9A-Fa-f]{6}$/D',
+                    in_array($field, ['accent', 'ink']) => 'nullable|regex:/^#[0-9A-Fa-f]{6}$/D',
+                    $field === 'theme_position' => 'nullable|integer|between:1,6',
                     $field === 'limit' => 'nullable|integer|between:1,20',
                     $field === 'seo_title' => 'nullable|string|max:70',
                     $field === 'seo_description' => 'nullable|string|max:180',

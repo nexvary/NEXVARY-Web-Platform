@@ -119,7 +119,7 @@ final class PersonalCatalog
     public static function initialize(): void
     {
         $defaults = [
-            'site.home' => ['Ahmed Mahmoud', 'أحمد محمود', 'Founder of Nexvary Inc. | Independent Researcher | Technology Strategist', 'مؤسس شركة Nexvary Inc. | باحث مستقل | استراتيجي تقني'],
+            'site.home' => ['Ahmed Mahmoud', 'أحمد محمود', 'Founder | Systems Engineer | Researcher', 'مؤسس شركة | مهندس نظم | باحث'],
             'about.bio' => ['About Me', 'نبذة عني', 'I am Ahmed Mahmoud, Founder of Nexvary Inc., an independent researcher and technology strategist with interests in software engineering, artificial intelligence, peaceful nuclear energy, technological sovereignty and sustainable development.', 'أنا أحمد محمود، مؤسس شركة Nexvary Inc. وباحث مستقل واستراتيجي تقني. تتركز اهتماماتي على هندسة البرمجيات والذكاء الاصطناعي والاستخدامات السلمية للطاقة النووية والسيادة التكنولوجية والتنمية المستدامة.'],
             'areas.nuclear' => ['Nuclear Energy', 'الطاقة النووية', 'Reactor safety, the fuel cycle and peaceful energy systems.', 'سلامة المفاعلات ودورة الوقود وتطبيقات الطاقة السلمية.'],
             'areas.ai' => ['Artificial Intelligence (AI)', 'الذكاء الاصطناعي', 'AI applications for research and scientific modeling.', 'تطبيقات الذكاء الاصطناعي في البحث والنمذجة العلمية.'],

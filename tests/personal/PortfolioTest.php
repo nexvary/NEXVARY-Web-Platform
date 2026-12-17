@@ -407,7 +407,7 @@ class PortfolioTest extends TestCase
         $disk = Storage::fake('local');
         $root = $disk->path('');
         $key = sodium_crypto_sign_keypair();
-        $version = '1.0.0-rc.6';
+        $version = '1.0.0-rc.7';
         $name = 'me-releases/NEXVARY-ME-'.$version;
         $disk->put($name.'.files.json', '{}');
         $raw = json_encode(['source' => str_repeat('a', 40), 'signer_sha256' => hash('sha256', sodium_crypto_sign_publickey($key)), 'files_sha256' => hash('sha256', '{}'), 'product' => 'NEXVARY-ME', 'version' => $version, 'from' => [PersonalRelease::VERSION], 'php' => '8.3', 'sha256' => hash('sha256', 'example')]);
@@ -446,7 +446,7 @@ class PortfolioTest extends TestCase
         $password = bin2hex(random_bytes(18));
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
-        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.5')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6')->assertHeader('X-Frame-Options', 'DENY');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());
@@ -465,7 +465,7 @@ class PortfolioTest extends TestCase
         Storage::fake('local');
         $this->actingAs($this->owner());
         $this->post('/secure-control/save', ['kind' => 'site', 'slug' => 'home', 'original' => 'me.site.home', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Hero Subject', 'summary' => 'Intro text', 'hero_order' => 'summary,title', 'specialties' => 'Hidden subject', 'lab_visibility' => 'Hidden', 'reactor_visibility' => 'Hidden']])->assertSessionHasNoErrors();
-        $this->get('/')->assertSeeInOrder(['<div class="identity">', 'Intro text', '<h1>Hero'], false)->assertDontSee('Hidden subject')->assertDontSee('class="blueprint"', false);
+        $this->get('/')->assertSeeInOrder(['<div class="intro">', 'Intro text', '<h1>Hero'], false)->assertDontSee('Hidden subject')->assertDontSee('fetchpriority="high"', false);
         $pdf = UploadedFile::fake()->createWithContent('file.pdf', "%PDF-1.4\n%%EOF");
         $hash = hash_file('sha256', $pdf->getRealPath());
         $this->post('/secure-control/upload', ['assets' => [$pdf], 'public' => 1])->assertSessionHasNoErrors();
@@ -482,7 +482,7 @@ class PortfolioTest extends TestCase
         }
     }
 
-    public function test_rc5_private_errors_and_locale_retention(): void
+    public function test_rc6_private_errors_and_locale_retention(): void
     {
         foreach (['ar', 'en'] as $i => $lang) {
             $this->get('/media/'.str_repeat('a', 64).'?lang='.$lang)->assertNotFound()->assertSee(config('personal-errors.404')[1 - $i])->assertHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -493,7 +493,47 @@ class PortfolioTest extends TestCase
         foreach (config('personal-errors') as $messages) {
             $this->assertCount(2, $messages);
             $this->assertMatchesRegularExpression('/[a-z]/i', $messages[0]);
-            $this->assertMatchesRegularExpression('/[\x{0600}-\x{06ff}]/u',$messages[1]);
+            $this->assertMatchesRegularExpression('/[\x{0600}-\x{06ff}]/u', $messages[1]);
         }
+    }
+
+    public function test_rc6_showcase_is_additive_localized_and_limited(): void
+    {
+        $this->artisan('personal:showcase')->assertSuccessful();
+        $this->get('/?lang=ar')->assertSee('هندسة المستقبل')->assertSee('NEXVARY RankForge')->assertSee('الصيانة التنبؤية');
+        $this->get('/publications/zenodo-24525493?lang=en')->assertSee('L-READY')->assertSee('https://zenodo.org/doi/10.5281/zenodo.24525493')->assertDontSee('Peer Reviewed');
+        PersonalCatalog::write('me.projects.rankforge', ['en' => ['title' => 'Owner edit']], 'draft', 2, true);
+        $this->artisan('personal:showcase')->assertSuccessful();
+        $this->get('/')->assertDontSee('Owner edit')->assertDontSee('NEXVARY RankForge');
+        foreach (range(1, 7) as $i) {
+            PersonalCatalog::write('research.study-'.$i, ['en' => ['title' => 'Study '.$i]], 'published', 10 + $i, true);
+        }
+        $this->assertSame(6, substr_count($this->get('/')->getContent(), 'class="tile paper"'));
+    }
+
+    public function test_rc6_github_is_owner_only_and_never_publishes_or_copies_private_metadata(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.github.com/users/nexvary/repos*' => Http::response([['name' => 'Visible', 'owner' => ['login' => 'nexvary']], ['name' => 'Other', 'owner' => ['login' => 'another']]]),
+            'api.github.com/repos/nexvary/Visible' => Http::response(['name' => 'Visible', 'full_name' => 'nexvary/Visible', 'private' => false, 'visibility' => 'public', 'description' => 'Draft summary']),
+            'api.github.com/repos/nexvary/Hidden' => Http::response(['full_name' => 'nexvary/Hidden', 'private' => true, 'description' => 'Confidential']),
+        ]);
+        $path = '/secure-control/repository';
+        $this->post($path)->assertRedirect();
+        Http::assertNothingSent();
+        $this->actingAs($this->owner())->post($path)->assertSessionHas('repositories', ['Visible']);
+        $this->get('/secure-control?kind=projects')->assertSee('Visible')->assertDontSee('>Other<', false);
+        $this->post($path, ['repository' => '../other'])->assertSessionHasErrors('repository');
+        foreach (['Hidden', 'Visible'] as $repo) {
+            $this->post($path, ['repository' => $repo, 'status' => 'published'])->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $drafts = DB::table('content_blocks')->where('key', 'like', 'me.projects.review-%')->get();
+        $this->assertCount(2, $drafts);
+        $this->assertSame(0, $drafts->sum('is_published'));
+        $this->assertStringContainsString('Draft summary', $drafts->toJson());
+        $this->assertStringNotContainsString('Confidential', $drafts->toJson());
+        $this->assertStringNotContainsString('Hidden', $drafts->toJson());
+        $this->get('/projects')->assertDontSee('Draft summary');
     }
 }

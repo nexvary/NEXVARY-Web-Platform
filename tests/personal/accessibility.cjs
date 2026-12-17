@@ -18,7 +18,7 @@ const assert = require("node:assert/strict");
         const page = await ctx.newPage();
         await page.goto("https://localhost:8444/?lang=" + lang);
         await page.evaluate(() => document.fonts.ready);
-        if (process.env.LIGHT_MODE) {
+        if (!process.env.LIGHT_MODE) {
           if (width === 390) {
             await page.tap("#menu");
             await page.locator("#nav.open").waitFor();
@@ -28,7 +28,7 @@ const assert = require("node:assert/strict");
             await page.focus("#palette");
             await page.keyboard.press("Space");
           }
-          await page.locator("body.light").waitFor();
+          await page.locator("body.dark").waitFor();
         }
         const { violations } = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

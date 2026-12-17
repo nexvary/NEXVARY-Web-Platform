@@ -1,57 +1,10 @@
 @if($section==='home')
-<section class="hero">
-<img @if(($site['lab_visibility']??'')==='Hidden') hidden @endif class="lab"  fetchpriority="high" alt="{{ $t('Illustrative research laboratory','صورة توضيحية لمختبر أبحاث') }}" src="{{ isset($site['lab'])?'/media/'.$site['lab']:$asset.'lab.webp' }}">
-<div class="identity">
-@foreach(array_unique(explode(',',$site['hero_order']??'title,summary,specialties')) as $part)
-@if($part==='title')
-<h1>{{ Str::before($name,' ') }} <span>{{ Str::contains($name,' ')?Str::after($name,' '):'' }}</span></h1>
-@elseif($part==='summary')
-<p>{{ $site['summary']??'' }}</p>
-@elseif($part==='specialties')
-<ul>
-@foreach(explode('|',$site['specialties']??$t('Nuclear Research|Advanced Technology|Sustainability|Scientific Strategy','البحث النووي|التكنولوجيا المتقدمة|الاستدامة|الاستراتيجية العلمية')) as $specialty)
-<li><b><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#{{ ['Atom','Layers','Leaf','ChartColumnIncreasing'][$loop->index%4] }}"/></svg></b>{{ $specialty }}</li>
-@endforeach
-</ul>
-@endif
-@endforeach
-</div>
-@if(($site['reactor_visibility']??'')!=='Hidden')
-@if(isset($site['reactor']))<img class="blueprint" alt="" src="{{ $site['reactor']==='photo'?$asset.'reactor.webp':'/media/'.$site['reactor'] }}">@else @include('personal.blueprint') @endif
-@endif
-</section>
-@foreach(array_unique(explode(',',str_replace(' ','',$site['sections']??'about,areas,projects,research,achievements,profiles'))) as $block)
-@php($cards = $rows->where('kind',$block)->where('featured',true)->take($site['limit']??($block==='projects'?4:12)))
-@if($block==='about' && $bio)
-<a href="/about" class="bio glass"><h2><svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="18" cy="10" r="7"/><path d="M3 33Q3 19 18 19T33 33Z"/></svg>{{ $bio['title'] }}</h2><p>{{ $bio['summary']??'' }}</p><span><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#Factory"/></svg><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#FlaskConical"/></svg><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#Atom"/></svg></span></a>
-@elseif($block==='profiles')
-<section class="profiles"><h2><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#Contact"/></svg>　{{ $t('Profiles & IDs','الحسابات والمعرّفات') }}</h2><em>{{ $t('Academic, research and professional profiles.','حسابات أكاديمية وبحثية ومهنية.') }}</em>
-@foreach($cards as $card)<a class="glass" href="{{ $card['url']??$path($card) }}">{{ $card['title'] }}　{{ $card['identifier']??'' }} ↗</a>@endforeach
-<a class="glass" href="https://nexvary.com">Nexvary Inc.　↗</a><a class="glass" href="https://github.com/nexvary">GitHub · nexvary　↗</a></section>
-@elseif($cards->count() || $block==='projects')
-@php($dest = ['areas'=>'research','research'=>'publications'][$block]??$block)
-<section class="shelf">
-<div class="heading"><h2><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#{{ $block==='projects'?'Rocket':'Layers' }}"/></svg> {{ $site[($block==='areas'?'research':$block).'_heading']??($block==='areas'?$t('Research & Publications','الأبحاث والمنشورات'):($block==='projects'?$t('Projects & Innovation','المشروعات والابتكار'):config('portfolio.types.'.$block.'.'.(int)$ar))) }}</h2>
-<em>{{ $site[($block==='areas'?'research':$block).'_text']??($block==='areas'?$t('Selected research areas at the intersection of science, technology, resources, and strategy.','مجالات بحثية تجمع بين العلوم والتكنولوجيا والموارد والاستراتيجية.'):($block==='projects'?$t('From research to real-world impact — selected initiatives and technology projects.','من البحث إلى التطبيق — مبادرات ومشروعات تقنية مختارة.'):'') ) }}</em>
-<a href="/{{ $block==='areas'?'publications':$dest }}">{{ $block==='projects'?$t('Explore All Projects','جميع المشروعات'):$t('View All','عرض الكل') }} {{ $block==='areas'?$nav['publications']:'' }} →</a></div>
-<div class="cards {{ $block }}">
-@forelse($cards as $card)
-<a href="{{ $path($card) }}" class="glass card">
-@if(isset($card['cover']))<img loading="lazy" alt="" src="/media/{{ $card['cover'] }}">
-@elseif($block==='areas' && in_array($card['slug'],['ai','water','nuclear','green','strategy']))<img alt="" src="{{ $asset.$card['slug'] }}.{{ $card['slug']==='strategy'?'svg':'webp' }}">@endif
-<strong>{{ $card['title'] }} @if($card['locale']!==$lang)<small>{{ strtoupper($card['locale']) }}</small>@endif</strong><span>{{ $card['summary']??'' }}</span><i>→</i>
-</a>
-@empty
-<a class="glass empty" href="/projects">{{ $t('No projects have been published yet.','لم تُنشر مشروعات بعد.') }}</a>
-@endforelse
-</div></section>
-@endif
-@endforeach
+@include('personal.home')
 @elseif($section==='portfolio' && $item)
 @include('personal.portfolio')
 @else
-<article>
-<a href="/">{{ $nav['home'] }}</a> / {{ $title }}
+<article class="{{ $section==='publications'?'library':'' }}">
+<a href="/">{{ $nav['home'] }}</a> / @if($item && isset($nav[$section]))<a href="/{{ $section }}">{{ $nav[$section] }}</a>@else {{ $title }} @endif
 <h1>{{ $section==='search'?$t('Search','بحث'):($section==='achievements'?$t('Achievements & Recognition','الإنجازات والتكريم'):$title) }}</h1>
 @if($section==='contact')
 @if(session('sent'))<p role="status">{{ $t('Message received. Thank you.','شكرًا، استلمنا رسالتك.') }}</p>@endif
@@ -86,20 +39,41 @@
 @if($item['locale']!==$lang)<p>{{ $t('Available in Arabic only','متاح بالإنجليزية فقط') }}</p>@endif
 @if(isset($item['cover']))<img class="cover" src="/media/{{ $item['cover'] }}" alt="">@endif
 @if($item['key']==='me.areas.nuclear')<img class="cover" src="{{ $asset }}reactor.webp" alt="{{ $t('Illustrative concept only','تصور توضيحي فقط') }}">@endif
+@if(!isset($item['cover']) && isset($item['screen']))<img class="cover" alt="{{ $item['title'] }}" src="{{ $asset.$item['screen'] }}.png">@endif
 @if($section==='about')
 @if(isset($site['portrait']) && ($site['person_visibility']??'')!=='Hidden')<img class="cover" src="/media/{{ $site['portrait'] }}" alt="{{ $name }}">@endif
 @foreach(['cv','dossier'] as $f) @isset($site[$f])<a href="/media/{{ $site[$f] }}?download">{{ strtoupper($f) }} PDF</a>@endisset @endforeach
 <p><a href="/achievements">{{ $t('Achievements & Recognition','الإنجازات والتكريم') }} →</a></p>
 @endif
 @if($section==='verify')
-<p>{{ $name }} · {{ $item['slug'] }}</p>@php($state=($item['verification']??null)==='Revoked'?'Revoked':(isset($item['expiry']) && $item['expiry']<date('Y-m-d')?'Expired':($item['verification']??'Self-Declared')))
+<p>{{ $name }} · {{ $item['slug'] }}</p>@php $state=($item['verification']??null)==='Revoked'?'Revoked':(isset($item['expiry']) && $item['expiry']<date('Y-m-d')?'Expired':($item['verification']??'Self-Declared')); @endphp
 <b>{{ $t($state,config('personal-options.'.$state,$state)) }}</b>
 <p>{{ $t('A SHA-256 checksum verifies file integrity only. Self-declared records are not independent accreditation.','البصمة تثبت سلامة الملف فقط. الإقرار الذاتي لا يعني اعتمادًا مستقلًا.') }}</p>
 <div data-qr="{{ $canonical }}"></div>
 @endif
-@foreach(App\Support\PersonalCatalog::fields($kind) as $field)
-@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description','program']))
-@if($field==='clip')
+@php
+$fields=App\Support\PersonalCatalog::fields($kind);
+$meta=match($kind){
+    'research'=>['authors','date','category','type','doi','publisher','license','version'],
+    'projects'=>['stage','version','date','technology'],
+    default=>[]
+};
+$meta=array_intersect($meta,array_keys($item));
+if($kind==='research') $fields=array_unique(array_merge(['summary','abstract','objectives','methodology','findings','conclusions','limitations'],$fields));
+@endphp
+@if($meta)
+<dl class="facts">
+@foreach($meta as $key)
+<dt>{{ $key==='date' && $kind==='projects'?$t('Last update','آخر تحديث'):$t($key==='doi'?'DOI':ucfirst($key),config('personal-fields.'.$key)) }}</dt>
+<dd dir="auto">{{ $key==='category'?($rows->get('me.areas.'.$item[$key])['title']??$item[$key]):($ar && $key==='stage'?config('personal-options.'.$item[$key],$item[$key]):$item[$key]) }}</dd>
+@endforeach
+</dl>
+@endif
+@foreach(array_diff($fields,$meta) as $field)
+@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description','program','icon','theme_icon','card_title','screen','theme_title','theme_summary','theme_position']))
+@if($field==='zenodo')
+@continue
+@elseif($field==='clip')
 <video controls preload="metadata" src="/media/{{ $item[$field] }}" aria-label="{{ $item['title'] }}"></video>
 @elseif($field==='credential')
 <p>{{ $rows->get('me.credentials.'.$item[$field])['title']??'' }}</p>
@@ -120,6 +94,7 @@
 @endif
 @endforeach
 @if($kind==='research')
+@isset($item['zenodo'])<p><a class="original" href="{{ $item['zenodo'] }}" rel="noopener noreferrer">{{ $t('Read the original on Zenodo','قراءة البحث الأصلي على Zenodo') }} ↗</a></p>@endisset
 @foreach($versions??[] as $locale=>$edition)
 @if(isset($edition['pdf']) && $locale!==$item['locale'])<p><a href="/media/{{ $edition['pdf'] }}?download">PDF · {{ strtoupper($locale) }} ↓</a></p>@endif
 @endforeach
@@ -131,7 +106,9 @@
 @forelse($items as $entry)
 @if($entry['kind']==='timeline')<details><summary>{{ $entry['date']??'' }} · {{ $entry['title'] }}</summary>{{ $entry['summary']??'' }}</details>
 @else
-<a id="chapter-{{ $loop->iteration }}" class="result glass" href="{{ $path($entry) }}"><strong>{{ $entry['title'] }} ↗</strong> <small>{{ strtoupper($entry['locale']) }}</small><p>{{ $entry['summary']??'' }}</p></a>
+<a id="chapter-{{ $loop->iteration }}" class="result glass" href="{{ $path($entry) }}">@if(isset($entry['cover']))<img width="100" alt="" src="/media/{{ $entry['cover'] }}">@elseif(isset($entry['screen']))<img width="180" alt="" src="{{ $asset.$entry['screen'] }}.png">@endif
+@if($entry['kind']==='research')@include('personal.mark',['mark'=>$entry['icon']??'book-open'])<small>{{ $entry['date']??'' }} · {{ $entry['doi']??'' }}</small><br>@endif
+<strong>{{ $entry['title'] }} ↗</strong> <small>{{ strtoupper($entry['locale']) }}</small><p>{{ $entry['summary']??'' }}</p></a>
 @endif
 @empty
 @if(!$item || $kind==='areas')<p>{{ $t('No published entries to display.','لا توجد مواد منشورة للعرض.') }}</p>@endif

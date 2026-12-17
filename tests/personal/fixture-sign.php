@@ -1,11 +1,11 @@
 <?php
 
 // Isolated integration fixture only. Never sign the release ZIP or write a secret key.
-if (PHP_SAPI !== 'cli' || ! preg_match('~^/tmp/personal-rc5\.[A-Za-z0-9]{8}$~D', $argv[1]) || realpath($argv[1]) !== $argv[1]) {
+if (PHP_SAPI !== 'cli' || ! preg_match('~^/tmp/personal-rc6\.[A-Za-z0-9]{8}$~D', $argv[1]) || realpath($argv[1]) !== $argv[1]) {
     exit(1);
 }
 $root = $argv[1];
-$base = $root.'/me-releases/NEXVARY-ME-1.0.0-rc.5';
+$base = $root.'/me-releases/NEXVARY-ME-1.0.0-rc.6';
 if (! is_file($base.'.zip') || file_exists($root.'/me-trust.pub')) {
     exit(1);
 }

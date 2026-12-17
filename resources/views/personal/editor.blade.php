@@ -30,6 +30,21 @@ $duplicate=request()->boolean('duplicate');
 </aside>
 <div>
 <h2>{{ $types[$kind][(int)$ar] }}</h2>
+@if($kind==='projects')
+<form method="post" action="{{ $prefix }}/repository">@csrf
+<p>{{ $t('Private repositories create a blank draft. Enter only approved public information.','تنشئ المستودعات الخاصة مسودة فارغة. أدخل فقط ما أُجيز نشره.') }}</p>
+@if(session('repositories'))
+<label>GitHub · Nexvary <select name="repository" required>
+@foreach(session('repositories') as $repo)<option>{{ $repo }}</option>@endforeach
+</select></label>
+<button>{{ $t('Import draft','استيراد مسودة') }}</button>
+@endif
+</form>
+<form method="post" action="{{ $prefix }}/repository">@csrf
+<label>{{ $t('Page','الصفحة') }} <input type="number" name="page" min="1" max="100" value="{{ session('repo_page',1) }}"></label>
+<button>{{ $t('List GitHub repositories','عرض مستودعات GitHub') }}</button>
+</form>
+@endif
 @if($kind==='achievements')
 <div class="filters">@foreach(['Certificate','Membership','Conference','Award'] as $type)
 <a href="{{ $prefix }}?kind=achievements&amp;type={{ $type }}#edit">{{ $t($type,config('personal-options.'.$type)) }}</a>
@@ -110,7 +125,7 @@ $duplicate=request()->boolean('duplicate');
 <option value="{{ $area['slug'] }}" @selected($value===$area['slug'])>{{ $area['title'] }}</option>
 @endforeach
 @if($value && !$list->where('kind',$kind==='research'?'areas':'categories')->firstWhere('slug',$value))<option selected>{{ $value }}</option>@endif</select>
-@elseif(in_array($field,['summary','body','abstract','methodology','findings','references','limitations','citation']))
+@elseif(in_array($field,['summary','body','abstract','methodology','findings','objectives','conclusions','references','limitations','citation']))
 <textarea name="{{ $locale }}[{{ $field }}]">{{ $value }}</textarea>
 @elseif($field==='gallery')
 <input type="hidden" data-order name="{{ $locale }}[gallery]" value="{{ $value }}">

@@ -59,6 +59,17 @@ if (config('nexvary.personal')) {
         PersonalCatalog::initialize();
         $this->info('Personal content initialized. Projects and identifiers remain private.');
     });
+    Artisan::command('personal:showcase', function () {
+        $entries = json_decode(file_get_contents(database_path('personal/showcase.json')), true, 16, JSON_THROW_ON_ERROR);
+        DB::transaction(function () use ($entries) {
+            foreach ($entries as $key => $entry) {
+                if (! DB::table('content_blocks')->where('key', $key)->exists()) {
+                    PersonalCatalog::write($key, $entry['translations'], 'published', $entry['position'], true);
+                }
+            }
+        });
+        $this->info('Showcase added. Existing entries were preserved.');
+    })->purpose('Publish the curated bilingual showcase on this installation');
     Artisan::command('personal:owner', function () {
         if (DB::table('users')->exists()) {
             $this->error('Initial installation only.');

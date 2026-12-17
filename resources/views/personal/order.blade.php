@@ -1,6 +1,6 @@
 @php
 $available=config('portfolio.orders.'.$field);
-$enabled=explode(',',$value?:implode(',',array_slice($available,0,6)));
+$enabled=explode(',',$value?:(config('portfolio.default_'.$field)??implode(',',$available)));
 @endphp
 <span class="order-fields">
 <input type="hidden" name="{{ $locale }}[{{ $field }}]" value="{{ implode(',',$enabled) }}">

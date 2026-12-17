@@ -241,7 +241,7 @@ if (palette) {
   let light = document.body.classList.contains("light");
   try {
     if (document.body.dataset.preview !== "yes")
-      light = window.localStorage.getItem("me-theme") === "light";
+      light = (window.localStorage.getItem("me-theme") ?? "light") === "light";
   } catch {
     /* Storage may be disabled in private browsing. */
   }

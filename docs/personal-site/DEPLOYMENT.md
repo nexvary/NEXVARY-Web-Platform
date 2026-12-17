@@ -2,7 +2,15 @@
 
 No live deployment is authorized. Use an isolated staging account first. This package does not install through a web setup script.
 
-## RC5 signed candidate — production hold
+## RC6 · 1.0.0-rc.6 · isolated candidate
+
+Unsigned until a new protected run delivers and independently verifies a detached signature. Never apply this unsigned candidate to an installation. The RC5 run below authenticates only RC5. Preserve its permanent pin. Do not sign locally. The owner must approve a workflow-only change for the new release pins on both branches before dispatch and review the exact build in personal-release-signing. See AGENTS.md in the source checkout.
+
+For an isolated fresh fixture use the install sequence below. After personal:init, run `php artisan personal:showcase` only where the owner wants the public sample selection. This explicit command publishes three project profiles, three reports with related themes and three self-declared experience entries. Existing keys remain unchanged. Skip it during migration. Review both locales and any existing settings before enabling the showcase on an older database. The default private catalog and existing editorial controls remain in place. Use an isolated database and no live traffic throughout qualification.
+
+Optional GitHub discovery uses public metadata by default. To see restricted choices use a server-side PERSONAL_GITHUB_TOKEN limited to selected Nexvary repository metadata, then rebuild configuration cache. Protect cached configuration like .env. Never enter a token in the studio. Import in Projects, review the draft, add each translation, verify all images and links, then select visibility, order and homepage placement. Restricted records require manual public copy. Re-selecting the repository reopens the existing record.
+
+## Historical RC5 signed candidate — production hold
 
 The exact successor candidate has been signed in protected run 50098888876 and separately verified with OpenSSL. Exact signed isolated installation, upgrade and rollback are still pending. **Do not install it on a live host, change the trust anchor, or run an upgrade without a valid publisher signature.** Only disposable offline testing is authorized. The following hosting instructions are for an approved, signed release. RC4 remains the historical baseline for an isolated trust-transition rehearsal; RC5 is not approved for live use.
 
@@ -23,7 +31,7 @@ In the approved isolated signer, restore the encrypted backup under the recorded
 
 ## Build and verify
 
-Use Linux with PHP 8.3+ (tested locally with 8.4), Composer 2, Node 24, zip, git, Python 3, PHP extensions mbstring, fileinfo, PDO MySQL, OpenSSL, XML, cURL, ZIP and GD. Use a clean checkout of this branch. Run `npm ci && npm run build && bash scripts/build-personal.sh`. Verify with `sha256sum -c NEXVARY-ME-1.0.0-rc.5.zip.sha256`. The script stages only tracked runtime sources, compiled assets and production dependencies. Its temporary stage contains another copy of the runtime.
+Use Linux with PHP 8.3+ (tested locally with 8.4), Composer 2, Node 24, zip, git, Python 3, PHP extensions mbstring, fileinfo, PDO MySQL, OpenSSL, XML, cURL, ZIP and GD. Use a clean checkout of this branch. Run `npm ci && npm run build && bash scripts/build-personal.sh`. Verify with `sha256sum -c NEXVARY-ME-1.0.0-rc.6.zip.sha256`. The script stages only tracked runtime sources, compiled assets and production dependencies. Its temporary stage contains another copy of the runtime.
 
 ## cPanel
 
@@ -76,24 +84,24 @@ The production app requires an exact HTTPS origin matching APP_URL even for dyna
 
 For automated bilingual A4 export, use the source checkout on a trusted workstation with Node and Playwright Chromium installed. Select published entries in the private portfolio editor first. Run `node scripts/export-personal.cjs bahrain` after an authorized deployment. Complete login and MFA in the browser. The script saves en.pdf and ar.pdf under a new private subdirectory of artifacts. Review every link and page before sharing. The separate --local-test option is restricted to a disposable localhost fixture. Never supply production credentials to that fixture.
 
-## Signed RC5 maintenance
+## RC5 to RC6 maintenance after independent signing and approval
 
 Keep PHP 8.3+ with sodium, Python 3.11+ on Linux, disk capacity for several copies of the installation, and a dedicated database. MySQL-compatible databases need the matching dump and client tools with local socket access or protected transport. SQLite requires an absolute database path with all writers stopped. The updater assumes the split installation above with real directories, no symlinks or shared mounts, and unchanged credentials. Keep its snapshots on encrypted private storage. Take a separate off-host backup first. They contain .env, keys, private media and accounts.
 
-The build creates an unsigned ZIP, SHA-256, file inventory, JSON manifest and a copy of the permanent successor public key. Only the separately approved workflow may create the detached signature. Preserve the preinstalled me-trust.pub. The original RC4 pin applies only to historical verification and isolated rehearsals. For a new installation, obtain the successor fingerprint `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6` and public key independently from the owner, verify SHA-256 over the decoded 32 bytes and install the pin offline. Stop if the authenticated fingerprint is unavailable. Never trust an accompanying key. Reject unsigned releases. Before extracting a signed release, stage the files and use the reviewed RC5 verifier from a separate trusted checkout.
+The build creates an unsigned ZIP, SHA-256, file inventory, JSON manifest and a copy of the permanent successor public key. Only the separately approved workflow may create the detached signature. Preserve the preinstalled me-trust.pub. The original RC4 pin applies only to historical verification and isolated rehearsals. For a new installation, obtain the successor fingerprint `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6` and public key independently from the owner, verify SHA-256 over the decoded 32 bytes and install the pin offline. Stop if the authenticated fingerprint is unavailable. Never trust an accompanying key. Reject unsigned releases. Before extracting a signed release, stage the files and use the reviewed RC6 verifier from a separate trusted checkout.
 
 ```sh
-php -r 'require "app/Support/PersonalRelease.php"; App\Support\PersonalRelease::verify($argv[1],"1.0.0-rc.5","1.0.0-rc.4");' /absolute/ROOT
+php -r 'require "app/Support/PersonalRelease.php"; App\Support\PersonalRelease::verify($argv[1],"1.0.0-rc.6","1.0.0-rc.5");' /absolute/ROOT
 python3 scripts/personal-manifest.py /absolute/ROOT/me-releases REVIEWED_FULL_SOURCE_SHA --verify
 ```
 
 The manifest command also requires the informational .pub and .zip.sha256 files. Only the separate pin authorizes verification. Make the pin, installation tools, staged files, logs and backups inaccessible for modification by the web user. The web process requires read access to the pin and staged releases, and write access to application storage and cache only.
 
-Place the matching .zip, .sig, .json, .files.json, .pub and .zip.sha256 files in ROOT/me-releases. Use the trusted scripts/me-update.py and app/Support/PersonalRelease.php from this source checkout, or their copies under nexvary_me from an independently verified extraction. RC4 can request a newer signed release. Run the independently reviewed RC5 CLI, which checks the inventory before switching. Verify the dedicated ROOT, stop all web traffic, scheduled commands and queue workers and run from the trusted checkout with the installation's PHP on PATH. Do not use deployment credentials from other sites.
+Place the matching .zip, .sig, .json, .files.json, .pub and .zip.sha256 files in ROOT/me-releases. Use the trusted scripts/me-update.py and app/Support/PersonalRelease.php from this source checkout, or their copies under nexvary_me from an independently verified extraction. RC5 can request a newer signed release. Run the independently reviewed RC6 CLI, which checks the inventory before switching. Verify the dedicated ROOT, stop all web traffic, scheduled commands and queue workers and run from the trusted checkout with the installation's PHP on PATH. Do not use deployment credentials from other sites.
 
 ```sh
-python3 scripts/me-update.py /absolute/ROOT rehearse 1.0.0-rc.5 --offline
-python3 scripts/me-update.py /absolute/ROOT apply 1.0.0-rc.5 --offline
+python3 scripts/me-update.py /absolute/ROOT rehearse 1.0.0-rc.6 --offline
+python3 scripts/me-update.py /absolute/ROOT apply 1.0.0-rc.6 --offline
 ```
 
 The tool locks maintenance, checks the signed compatibility list, rejects downgrades and unsafe paths, snapshots code, environment, storage and database, switches directories, migrates and rebuilds caches. It rolls back on a caught failure. A rehearsal also restores after success. The maintenance account must retain original file permissions and set application ownership for the PHP pool before reopening. Verify health, login, media, both languages and database integrity in isolation. Never expose backup directories. Record the snapshot name printed by the tool.

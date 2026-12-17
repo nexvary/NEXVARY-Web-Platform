@@ -1,14 +1,16 @@
 /* global process, console, document, Image, XMLSerializer */
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const url = "https://localhost:8444";
-const target = "docs/personal-site/screens/";
+const url = process.env.PERSONAL_TEST_URL || "https://localhost:8444";
+const target = "docs/personal-site/screens/rc6/";
+require("node:fs").mkdirSync(target, { recursive: true });
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || undefined,
   });
   try {
-    const p = await browser.newPage({ ignoreHTTPSErrors: true });
+    const context = await browser.newContext({ ignoreHTTPSErrors: true });
+    const p = await context.newPage();
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("response", (r) => {
@@ -18,7 +20,7 @@ const target = "docs/personal-site/screens/";
     for (const lang of process.env.ONLY_ADMIN ? [] : ["en", "ar"]) {
       for (const [width, height] of [
         [1920, 1080],
-        [1536, 864],
+        [1518, 1036],
         [1440, 900],
         [1366, 768],
         [1280, 720],
@@ -35,57 +37,81 @@ const target = "docs/personal-site/screens/";
           await p.locator("html").getAttribute("dir"),
           lang === "ar" ? "rtl" : "ltr",
         );
-        assert.equal(await p.locator(".areas .card").count(), 5);
+        assert.equal(await p.locator(".tile.paper").count(), 6);
+        assert.equal(await p.locator(".projects-tiles a").count(), 3);
+        await p.evaluate(async () =>
+          Promise.all([...document.images].map((img) => img.decode())),
+        );
         assert.equal(
           await p.evaluate(() => document.documentElement.scrollWidth),
           width,
         );
-        if (width === 1536 && lang === "en") {
-          const bounds = {};
-          for (const [selector, top, height] of [
-            ["header", 0, 46],
-            [".hero", 46, 201],
-            [".bio", 247, 77],
-            [".areas", 369, 131],
-            [".projects", 538, 77],
-            [".profiles", 620, 67],
-            ["footer", 687, 121],
-          ]) {
-            const box = await p.locator(selector).first().boundingBox();
-            bounds[selector] = {
-              reference: [top, height],
-              rendered: [Math.round(box.y), Math.round(box.height)],
-            };
-            assert.ok(
-              Math.abs(box.y - top) < 20 && Math.abs(box.height - height) < 24,
-              selector + JSON.stringify(box),
-            );
+        if ([1518, 768, 390].includes(width)) {
+          for (const theme of ["light", "dark"]) {
+            if (!(await p.locator("body." + theme).count()))
+              await p.locator("#palette").click();
+            await p.locator("body." + theme).waitFor();
+            await p.screenshot({
+              path: target + lang + "-" + width + "-" + theme + ".png",
+              fullPage: true,
+            });
+            const { violations } =
+              await new (require("@axe-core/playwright").AxeBuilder)({
+                page: p,
+              })
+                .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+                .analyze();
+            if (violations.length)
+              errors.push([
+                lang,
+                width,
+                theme,
+                violations.map((v) => [v.id, v.nodes[0].target]),
+              ]);
           }
-          require("node:fs").writeFileSync(
-            target + "geometry.json",
-            JSON.stringify(bounds, null, 2) + "\n",
-          );
+          await p.locator("#palette").click();
         }
-        if (width === 1536 || width === 390)
-          await p.screenshot({
-            path: target + lang + "-" + width + ".png",
-            fullPage: true,
-          });
         console.log(lang, width, "OK");
       }
+      await p.locator(".paper").first().click();
+      await p.locator("#abstract").waitFor();
+      assert.match(
+        await p.locator("a.original").getAttribute("href"),
+        /^https:\/\/zenodo\.org\//,
+      );
+      await p.goto(url + "/?lang=" + lang);
       await p.locator("#menu").click();
       await p.locator("nav a").first().waitFor();
       for (const path of [
         "/research",
         "/research/nuclear",
         "/publications",
+        "/publications/zenodo-24525493",
+        "/projects/cx-cloud",
         "/projects",
         "/achievements",
         "/search?q=AI",
         "/about",
         "/contact",
       ]) {
-        await p.goto(url + path);
+        await p.goto(
+          url + path + (path.includes("?") ? "&" : "?") + "lang=" + lang,
+        );
+        if (
+          [
+            "/publications",
+            "/publications/zenodo-24525493",
+            "/projects/cx-cloud",
+          ].includes(path)
+        ) {
+          await p.setViewportSize({ width: 1280, height: 900 });
+          await p.evaluate(() => document.fonts.ready);
+          await p.screenshot({
+            path: target + lang + path.replaceAll("/", "-") + ".png",
+            fullPage: true,
+          });
+          await p.setViewportSize({ width: 360, height: 800 });
+        }
         assert.equal(
           await p.evaluate(() => document.documentElement.scrollWidth),
           360,
