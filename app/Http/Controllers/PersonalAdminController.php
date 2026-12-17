@@ -112,6 +112,19 @@ final class PersonalAdminController
                 throw ValidationException::withMessages([$lang => app()->isLocale('ar') ? 'المحتوى أكبر من السعة المسموحة.' : 'Content exceeds storage limit.']);
             }
         }
+        if ($kind === 'achievements') {
+            foreach (['verification', 'expiry', 'reviewed', 'date'] as $field) {
+                $values = array_unique(array_filter(array_column($translations, $field)));
+                if (count($values) > 1) {
+                    throw ValidationException::withMessages([$field => app()->isLocale('ar') ? 'يجب أن تتطابق حالة التحقق والتواريخ في اللغتين.' : 'Verification status and dates must agree in both languages.']);
+                }
+                foreach (['en', 'ar'] as $lang) {
+                    if ($values && filled($translations[$lang]['title'] ?? null)) {
+                        $translations[$lang][$field] = reset($values);
+                    }
+                }
+            }
+        }
         if (blank($translations['en']['title'] ?? '') && blank($translations['ar']['title'] ?? '')) {
             throw ValidationException::withMessages(['title' => app()->isLocale('ar') ? 'أدخل عنوانًا بلغة واحدة على الأقل.' : 'Enter at least one title.']);
         }

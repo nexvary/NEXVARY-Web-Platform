@@ -1,4 +1,14 @@
 @font-face {
+  font-family: MeSans;
+  src: url(./LiberationSans-Regular.ttf) format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: MeSerif;
+  src: url(./LiberationSerif-Regular.ttf) format("truetype");
+  font-display: swap;
+}
+@font-face {
   font-family: Kufi;
   src: url(/assets/corporate/research/kufi-400.woff2);
   font-display: swap;
@@ -8,7 +18,7 @@
   --gold: #eaca83;
   --surface: #121921;
   --line: #856e46;
-  --display: Georgia, "Times New Roman", serif;
+  --display: MeSerif, Georgia, "Times New Roman", serif;
 }
 * {
   box-sizing: border-box;
@@ -23,7 +33,8 @@ body {
     #080b0e
   );
   font:
-    clamp(14px, 1vw, 18px)/1.4 Arial,
+    clamp(14px, 1vw, 18px)/1.4 MeSans,
+    Arial,
     sans-serif;
   min-height: 100vh;
   overflow-wrap: anywhere;
@@ -98,7 +109,8 @@ header {
 }
 .brand small {
   font:
-    0.5em Arial,
+    0.5em MeSans,
+    Arial,
     sans-serif;
   display: block;
   color: var(--gold);
@@ -236,7 +248,9 @@ footer:after {
 .identity b {
   display: inline-block;
   width: 1.8em;
-  font: 1.4em/1 Arial;
+  font:
+    1.4em/1 MeSans,
+    Arial;
   vertical-align: middle;
 }
 .blueprint {
@@ -273,7 +287,9 @@ h2 {
   gap: 1vw;
 }
 .bio span {
-  font: 2.35vw Georgia;
+  font:
+    2.35vw MeSerif,
+    Georgia;
   filter: drop-shadow(0 0 6px #e7b151);
 }
 .bio p {
@@ -422,7 +438,9 @@ footer h2 {
   font-size: 1.8em;
 }
 .atom {
-  font: 6vw/0.8 Georgia;
+  font:
+    6vw/0.8 MeSerif,
+    Georgia;
   filter: drop-shadow(0 0 8px #f2ad42);
 }
 .waves {

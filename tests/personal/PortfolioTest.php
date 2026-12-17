@@ -24,6 +24,18 @@ class PortfolioTest extends TestCase
         $this->artisan('personal:init')->assertSuccessful();
     }
 
+    public function test_production_origin_is_checked_before_sessions(): void
+    {
+        $this->app['env'] = 'production';
+        config(['app.url' => 'https://me.nexvary.com']);
+        foreach (['http://me.nexvary.com', 'https://nexvary.com', 'https://me.nexvary.com:8443'] as $origin) {
+            $response = $this->get($origin.'/');
+            $response->assertStatus(421);
+            $this->assertEmpty($response->headers->getCookies());
+        }
+        $this->get('https://me.nexvary.com/')->assertOk();
+    }
+
     private function owner(): User
     {
         return User::create(['email' => uniqid().'@example.test', 'name' => 'Test', 'password' => bin2hex(random_bytes(20)), 'is_admin' => true, 'role' => 'owner', 'email_verified_at' => now()]);
@@ -240,5 +252,71 @@ class PortfolioTest extends TestCase
         $this->post('/secure-control/save', $data)->assertSessionHasNoErrors();
         $this->get('/')->assertSee('Case studies')->assertSee('SEO example')->assertDontSee('Nuclear Energy');
         $this->get('/secure-control')->assertSee('Translation coverage')->assertSee('Page views');
+    }
+
+    public function test_catalog_defaults_are_private_and_idempotent(): void
+    {
+        $this->artisan('personal:init')->assertSuccessful();
+        $rows = PersonalCatalog::localized(PersonalCatalog::records(false));
+        foreach (['profiles' => 12, 'portfolio' => 5, 'projects' => 10] as $kind => $count) {
+            $this->assertCount($count, $rows->where('kind', $kind));
+            $this->assertCount(0, PersonalCatalog::localized(PersonalCatalog::records())->where('kind', $kind));
+        }
+        $this->assertSame('0009-0004-6718-2360', $rows['me.profiles.orcid']['identifier']);
+        $this->assertSame('ROA-2286-2026', $rows['me.profiles.researcherid']['identifier']);
+        $this->get('/profiles')->assertDontSee('ROA-2286-2026')->assertDontSee('0009-0004-6718-2360');
+        $this->get('/')->assertSee('hreflang="ar"', false)->assertSee('ProfilePage')->assertSee('og:image')->assertSee('rel="canonical"', false);
+        $this->get('/robots.txt')->assertOk()->assertSee('Disallow:');
+        $this->actingAs($this->owner());
+        foreach (array_keys(config('portfolio.types')) as $type) {
+            $this->get('/secure-control?kind='.$type.'&lang=ar')->assertOk()->assertSee(config("portfolio.types.$type.1"));
+        }
+        $this->post('/secure-control/save', ['kind' => 'portfolio', 'position' => 1, 'status' => 'published', 'slug' => 'example', 'en' => ['title' => 'Selected studies', 'selection' => 'me.areas.ai,me.projects.nexvary-cx-cloud']])->assertSessionHasNoErrors();
+        $this->get('/portfolio/example?lang=en')->assertSee('Selected studies')->assertSee('Artificial Intelligence')->assertDontSee('CX Cloud')->assertSee('data-qr');
+        $this->get('/sitemap.xml')->assertDontSee('portfolio/example');
+    }
+
+    public function test_achievement_evidence_and_consistent_expiry(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->owner());
+        $file = UploadedFile::fake()->createWithContent('proof.pdf', "%PDF-1.4\n%%EOF");
+        $hash = hash_file('sha256', $file->getRealPath());
+        $this->post('/secure-control/upload', ['assets' => [$file]])->assertSessionHasNoErrors();
+        $this->post('/secure-control/media/'.$hash, ['action' => 'public'])->assertSessionHasNoErrors();
+        $data = ['kind' => 'achievements', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Example credential', 'type' => 'Certificate', 'organization' => 'Example issuer', 'verification' => 'Documented', 'date' => '2020-01-01', 'reviewed' => '2023-01-02', 'expiry' => '2024-01-01', 'evidence' => $hash, 'url' => 'https://example.org/proof'], 'ar' => ['title' => 'مثال تجريبي']];
+        $this->post('/secure-control/save', $data)->assertSessionHasNoErrors();
+        $row = PersonalCatalog::localized(PersonalCatalog::records())->firstWhere('kind', 'achievements');
+        $this->get('/verify/'.$row['slug'])->assertSee('Expired')->assertSee('Example issuer')->assertSee($hash)->assertSee('2023-01-02')->assertSee('https://example.org/proof');
+        $this->get('/verify/'.$row['slug'].'?lang=ar')->assertSee('منتهي الصلاحية');
+        $this->get('/achievements?lang=en&type=Certificate')->assertSee('Example credential');
+        $this->get('/achievements?type=Membership')->assertDontSee('Example credential');
+        $data['original'] = $row['key'];
+        $data['slug'] = $row['slug'];
+        $data['en']['verification'] = 'Revoked';
+        $this->post('/secure-control/save', $data)->assertSessionHasNoErrors();
+        $this->get('/verify/'.$row['slug'])->assertSee('Revoked');
+        $data['ar']['verification'] = 'Documented';
+        $this->post('/secure-control/save', $data)->assertSessionHasErrors('verification');
+    }
+
+    public function test_expanded_editorial_fields_and_relations(): void
+    {
+        $this->actingAs($this->owner());
+        foreach ([
+            ['timeline', 'sample', ['title' => 'Test milestone', 'date' => '2023-03-01']],
+            ['about', 'bio', ['title' => 'Bio', 'experience' => 'Test experience', 'skills' => 'Test skills', 'interests' => 'Sample interests', 'entrepreneurship' => 'Test venture', 'vision' => 'Test vision']],
+            ['areas', 'field', ['title' => 'New field']],
+            ['categories', 'sample', ['title' => 'Sample category']],
+            ['research', 'demo', ['title' => 'Sample paper', 'category' => 'field', 'authors' => 'Test author', 'abstract' => 'Test abstract', 'methodology' => 'Test methodology', 'findings' => 'Test findings', 'limitations' => 'Test limitations', 'references' => 'Test references', 'review' => 'Under Review', 'license' => 'Test license']],
+            ['projects', 'study', ['title' => 'Test platform', 'stage' => 'Prototype', 'contribution' => 'Sample contribution', 'category' => 'sample', 'related' => 'research.demo', 'documentation' => 'https://example.org/manual']],
+        ] as [$kind,$slug,$en]) {
+            $this->post('/secure-control/save', compact('kind', 'slug', 'en') + ['status' => 'published', 'position' => 4, 'original' => $kind === 'about' ? 'me.about.bio' : null])->assertSessionHasNoErrors();
+        }
+        $this->get('/about')->assertSee('Test milestone')->assertSee('Test experience')->assertSee('Test skills')->assertSee('Test vision')->assertSee('Test venture')->assertSee('Sample interests');
+        $this->get('/research/field')->assertSee('Sample paper');
+        $this->get('/publications/demo')->assertSee('Test author')->assertSee('Test abstract')->assertSee('Test methodology')->assertSee('Test findings')->assertSee('Test limitations')->assertSee('Test references')->assertSee('Under Review')->assertSee('Test license')->assertSee('ScholarlyArticle');
+        $this->get('/projects?category=sample')->assertSee('Test platform');
+        $this->get('/projects/study')->assertSee('Sample paper')->assertSee('Prototype')->assertSee('Sample contribution')->assertSee('https://example.org/manual');
     }
 }

@@ -39,6 +39,9 @@ final class PersonalController
         } elseif ($item) {
             $items = $kind === 'areas' ? $rows->where('kind', 'research')->where('category', $slug) : collect();
         }
+        if ($section === 'achievements' && ! $slug && $request->filled('type')) {
+            $items = $items->where('type', $request->validate(['type' => 'string|max:120'])['type']);
+        }
         if ($section === 'projects' && ! $slug && $request->filled('category')) {
             $items = $items->where('category', $request->validate(['category' => 'string|max:80'])['category']);
         }

@@ -87,6 +87,13 @@ $duplicate=request()->boolean('duplicate');
 @foreach($list->where('status','published')->whereIn('kind',['projects','research','areas','achievements']) as $linked)
 <span><input type="checkbox" value="{{ $linked['key'] }}" aria-label="{{ $linked['title'] }}" @checked(in_array($linked['key'],array_map('trim',explode(',',$value))))> {{ $linked['title'] }}</span>
 @endforeach</span>
+@elseif($field==='type' && $kind==='achievements')
+<input name="{{ $locale }}[type]" list="achievement-{{ $locale }}" value="{{ $value }}">
+<datalist id="achievement-{{ $locale }}">
+@foreach(['Certificate','Membership','Conference','Technical','Award','Competition','Patent','Recommendation','Volunteer','Scientific participation'] as $type)
+<option value="{{ $locale==='ar'?config('personal-options.'.$type):$type }}"></option>
+@endforeach
+</datalist>
 @elseif($field==='category')
 <select name="{{ $locale }}[category]"><option value="">—</option>
 @foreach($list->where('kind',$kind==='research'?'areas':'categories') as $area)

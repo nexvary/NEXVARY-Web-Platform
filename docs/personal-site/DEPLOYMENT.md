@@ -4,7 +4,7 @@ No live deployment is authorized. Use an isolated staging account first. This pa
 
 ## Build and verify
 
-Use Linux with PHP 8.3+ (tested locally with 8.4), Composer 2, Node 24, zip, git, Python 3, PHP extensions mbstring, fileinfo, PDO MySQL, OpenSSL, XML, cURL, ZIP and GD. Use a clean checkout of this branch. Run `npm ci && npm run build && bash scripts/build-personal.sh`. Verify with `sha256sum -c NEXVARY-ME-1.0.0-rc.1.zip.sha256`. The script stages only tracked runtime sources, compiled assets and production dependencies. Its temporary stage contains another copy of the runtime.
+Use Linux with PHP 8.3+ (tested locally with 8.4), Composer 2, Node 24, zip, git, Python 3, PHP extensions mbstring, fileinfo, PDO MySQL, OpenSSL, XML, cURL, ZIP and GD. Use a clean checkout of this branch. Run `npm ci && npm run build && bash scripts/build-personal.sh`. Verify with `sha256sum -c NEXVARY-ME-1.0.0-rc.2.zip.sha256`. The script stages only tracked runtime sources, compiled assets and production dependencies. Its temporary stage contains another copy of the runtime.
 
 ## cPanel
 
@@ -50,3 +50,9 @@ Daily and before upgrades, capture an encrypted full MySQL dump in a consistent 
 Reconcile upstream commits in a separate review branch. Run both suites. Build a new release in a sibling directory, preserve the existing personal environment, key and private storage, test migrations on a restored copy, then use maintenance mode and an atomic release switch after approval. Do not run key:generate or personal:init on updates. Rebuild config and view caches, restart the dedicated pool and repeat health checks. For rollback, restore the matching previous code, database and media snapshot together before reopening traffic. Never run migrate:fresh on an existing installation.
 
 Owner recovery from a trusted shell uses `php artisan personal:recover owner@example.org` with a hidden password prompt. It revokes database sessions and remember tokens and preserves MFA. Keep recovery codes offline.
+
+## Review and portfolio export
+
+The production app requires an exact HTTPS origin matching APP_URL even for dynamic health checks. Pass HTTPS from the trusted vhost to PHP. Never trust client-supplied forwarded headers. After installation review private profile identifiers, translations, verification evidence and image rights. Run `php artisan help personal:research-drafts` to review optional import syntax. Check each DOI and author before publication.
+
+For automated bilingual A4 export, use the source checkout on a trusted workstation with Node and Playwright Chromium installed. Select published entries in the private portfolio editor first. Run `node scripts/export-personal.cjs bahrain` after an authorized deployment. Complete login and MFA in the browser. The script saves en.pdf and ar.pdf under a new private subdirectory of artifacts. Review every link and page before sharing. The separate --local-test option is restricted to a disposable localhost fixture. Never supply production credentials to that fixture.

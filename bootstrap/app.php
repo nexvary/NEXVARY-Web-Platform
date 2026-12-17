@@ -4,6 +4,7 @@ use App\Http\Middleware\AuditAdminActivity;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAppCenter;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PersonalOrigin;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseCspNonce;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(PersonalOrigin::class);
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'app.center' => EnsureAppCenter::class,

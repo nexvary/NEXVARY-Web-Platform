@@ -100,7 +100,13 @@ final class PersonalCatalog
             foreach ($names as $i => $title) {
                 $key = "me.$kind.".Str::slug($title);
                 if (! DB::table('content_blocks')->where('key', $key)->exists()) {
-                    self::write($key, ['en' => compact('title')], 'draft', $i + 1, false);
+                    $draft = compact('title') + match ($title) {
+                        'ORCID' => ['identifier' => '0009-0004-6718-2360', 'url' => 'https://orcid.org/0009-0004-6718-2360'],
+                        'ResearcherID' => ['identifier' => 'ROA-2286-2026', 'url' => 'https://www.webofscience.com/wos/author/record/ROA-2286-2026'],
+                        'Official Website' => ['url' => 'https://nexvary.com'],
+                        default => [],
+                    };
+                    self::write($key, ['en' => $draft], 'draft', $i + 1, false);
                 }
             }
         }

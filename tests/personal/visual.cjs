@@ -1,4 +1,4 @@
-/* global process, console, document */
+/* global process, console, document, Image, XMLSerializer */
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const url = "https://localhost:8444";
@@ -108,6 +108,31 @@ const target = "docs/personal-site/screens/";
         if (process.env.CHECK_FOLIO) {
           await p.goto(url + "/portfolio/bahrain?lang=" + lang);
           await p.locator("[data-qr] svg").first().waitFor({ timeout: 5000 });
+          const qr = await p
+            .locator("[data-qr] svg")
+            .first()
+            .evaluate(async (svg) => {
+              const img = new Image();
+              img.src =
+                "data:image/svg+xml;charset=utf-8," +
+                encodeURIComponent(new XMLSerializer().serializeToString(svg));
+              await img.decode();
+              const canvas = document.createElement("canvas");
+              canvas.width = canvas.height = 300;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "white";
+              ctx.fillRect(0, 0, 300, 300);
+              ctx.drawImage(img, 0, 0, 300, 300);
+              return {
+                rgba: Array.from(ctx.getImageData(0, 0, 300, 300).data),
+                expected: svg.closest("[data-qr]").dataset.qr,
+              };
+            });
+          assert.ok(qr.expected.startsWith("https://"));
+          assert.equal(
+            require("jsqr")(Uint8ClampedArray.from(qr.rgba), 300, 300)?.data,
+            qr.expected,
+          );
           const pdf = await p.pdf({
             format: "A4",
             path: "artifacts/folio-" + lang + ".pdf",

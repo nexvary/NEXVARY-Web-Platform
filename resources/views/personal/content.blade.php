@@ -55,6 +55,12 @@
 <label class="wide">{{ $t('Message','الرسالة') }}<textarea name="message" minlength="10" required>{{ old('message') }}</textarea></label><button class="gold">{{ $t('Send message','إرسال الرسالة') }}</button>
 </form>
 @else
+@if($section==='achievements' && !$item)
+<div class="filters"><a href="/achievements">{{ $t('All','الكل') }}</a>
+@foreach($rows->where('kind','achievements')->pluck('type')->filter()->unique() as $type)
+<a href="/achievements?type={{ rawurlencode($type) }}">{{ $type }}</a>
+@endforeach</div>
+@endif
 @if($section==='projects' && !$item)
 <div class="filters"><a href="/projects">{{ $t('All','الكل') }}</a>
 @foreach($rows->where('kind','categories') as $category)<a href="/projects?category={{ $category['slug'] }}">{{ $category['title'] }}</a>@endforeach</div>

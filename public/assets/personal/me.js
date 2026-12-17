@@ -90,7 +90,7 @@ let previewTimer;
 const editor = document.querySelector("#edit");
 editor?.addEventListener("submit", (event) => {
   if (!event.submitter || event.submitter.name !== "preview") {
-    clearTimeout(previewTimer);
+    window.clearTimeout(previewTimer);
     activePreview = null;
     if (
       editor.elements.status.value === "deleted" &&
@@ -191,7 +191,7 @@ document.querySelectorAll(".order-fields").forEach((box) => {
 });
 
 editor?.addEventListener("input", () => {
-  clearTimeout(previewTimer);
+  window.clearTimeout(previewTimer);
   previewTimer = window.setTimeout(() => {
     if (!activePreview || activePreview.popup.closed) return;
     const { popup, button } = activePreview;
