@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli' || getenv('GITHUB_ACTIONS') !== 'true' || getenv('GITHUB_
     || getenv('GITHUB_REF') !== 'refs/heads/feature/me-nexvary-personal-portfolio') {
     exit(1);
 }
-$pin = '26691b932197e7a1c694ed536a9e95512fc9d647ba4bc86c58b7cadc24f5d33a';
+$pin = '1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7';
 $base = 'docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5';
 $raw = file_get_contents($base.'.json');
 $data = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);

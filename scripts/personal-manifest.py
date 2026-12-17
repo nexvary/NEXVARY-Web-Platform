@@ -7,7 +7,7 @@ import stat
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
-PIN = '26691b932197e7a1c694ed536a9e95512fc9d647ba4bc86c58b7cadc24f5d33a'
+PIN = '1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7'
 VERSION = '1.0.0-rc.5'
 parser = argparse.ArgumentParser()
 parser.add_argument('directory', type=Path)

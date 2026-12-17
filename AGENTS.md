@@ -20,12 +20,12 @@ The [inventory](docs/personal-site/HANDOFF.md#rc5-audit) found no recoverable pr
 
 | Control | Verified state |
 |---|---|
-| Successor publisher | NEXVARY ME Ed25519 authorized for initial installations only. Key not generated. No public fingerprint yet. |
-| Isolated provisioning system, custodian and owner-controlled recovery vault reference | Unassigned. No escrow or restore test. Record approved non-secret references here when available. |
-| GitHub environment | `personal-release-signing` created on 2026-12-17 through the owner's local browser; environment ID 31170702768. Owner-authenticated API verified exact branch `feature/me-nexvary-personal-portfolio`, owner required reviewer, administrator bypass disabled and owner self-review enabled by explicit approved sole-custodian exception. No secret provisioned yet. |
+| Successor publisher | NEXVARY ME permanent Ed25519 identity provisioned once on the owner-controlled isolated signer on 2026-12-17. Raw public-key SHA-256: `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6`; public key hex: `1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7`. Initial installations only; no live RC4 trust migration. |
+| Isolated provisioning system, custodian and owner-controlled recovery vault reference | Custodian and sole reviewer/requester: owner `nexvary`. Isolated local provisioning and DPAPI operational vault `ME-ED25519-20261217-01`; separate passphrase-encrypted PKCS#8 recovery copy tested by fresh challenge and fingerprint verification. Owner acknowledged separate passphrase custody. Physically offline/off-site copy not independently verified; owner should retain the encrypted recovery copy separately. No private material in Git. |
+| GitHub environment | `personal-release-signing` created on 2026-12-17 through the owner's local browser; environment ID 31170702768. Owner-authenticated API verified exact branch `feature/me-nexvary-personal-portfolio`, owner required reviewer, administrator bypass disabled and owner self-review enabled by explicit approved sole-custodian exception. No secret provisioned yet; wait for reviewed successor workflow and candidate. |
 | Workflow | [.github/workflows/personal-release-signing.yml](.github/workflows/personal-release-signing.yml) active, still pinned to the old candidate. |
 | Requester and reviewer | Owner `nexvary` (ID 325503741) is authorized as sole requester, reviewer and custodian; no separate account required. Owner explicitly approved self-review exception; administrator bypass remains disabled. Exact reviewed SHA and branch checks remain mandatory. |
-| RC5 | [Unsigned candidate and digests](docs/personal-site/RELEASE-NOTES.md) only. No signed package or transition approval for existing installations. |
+| RC5 | [Unsigned candidate and digests](docs/personal-site/RELEASE-NOTES.md) only. No signed package or live transition approval for existing installations. The new successor-pinned candidate must be built and independently verified before signing. |
 
 ## Signing and recovery
 

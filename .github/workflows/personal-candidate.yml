@@ -1,0 +1,50 @@
+name: Personal candidate — RC5 successor
+on:
+  push:
+    branches: [feature/me-nexvary-personal-portfolio]
+    paths:
+      - '.github/workflows/personal-candidate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: personal-rc5-successor-candidate
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, sodium, pdo_sqlite, intl, mbstring, curl, xml
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Build unsigned candidate with no signing credential
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction
+          php artisan key:generate
+          npm ci
+          npm run build
+          npm run types:check
+          npm run security:gate
+          NEXVARY_SITE_MODE=corporate php artisan test
+          NEXVARY_SITE_MODE=personal php artisan test tests/personal
+          bash scripts/build-personal.sh "$RUNNER_TEMP/personal-candidate"
+          python3 scripts/personal-manifest.py "$RUNNER_TEMP/personal-candidate" "$GITHUB_SHA" --verify
+          sha256sum "$RUNNER_TEMP/personal-candidate"/NEXVARY-ME-1.0.0-rc.5.*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: personal-rc5-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/personal-candidate/NEXVARY-ME-1.0.0-rc.5.*
+          if-no-files-found: error
+          retention-days: 7
