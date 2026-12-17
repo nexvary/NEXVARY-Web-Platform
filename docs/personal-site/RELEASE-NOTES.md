@@ -1,3 +1,21 @@
+# NEXVARY ME 1.0.0-rc.6.1 · unsigned review candidate
+
+[ZIP](dist/NEXVARY-ME-1.0.0-rc.6.1.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.6.1.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.6.1.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.6.1.files.json) · [Screens](screens/rc61) · [Workflow review #89](https://github.com/nexvary/NEXVARY-Web-Platform/pull/89)
+
+Full project images, a keyboard-accessible zoom viewer, profile marks, report source citations and patch-version verification. The verified upgrade source is RC5. Use the reviewed RC6.1 CLI since RC5 cannot parse this suffix. The ZIP was fetched back from GitHub and compared byte for byte. No detached RC6.1 signature yet. Preserve the candidate and permanent identity.
+
+| Review input | Exact value |
+|---|---|
+| Runtime | `b4c579984aec3bb1d909bdd83aaac86a594ddcb9` |
+| Candidate | `c86985aeb9c688aed4bf78604fb1d80f6ce75f0a` |
+| Signing workflow proposal | `7d6bfc5b865bb38d23de4cf2614d446e2d18d9f2` |
+| ZIP SHA-256 | `50ba1ee0e6705f708bd717c9acca075548e19ce5c113187b50bbb767e58bc039` |
+| Manifest SHA-256 | `58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619` |
+| Inventory SHA-256 | `6d59c96689320a33cee81634021114429e69863036e14ee5dea5d1bb54dd79dc` |
+| Signer PHP SHA-256 | `9aacc44aebab907413dfac9e2d70c713c53f8ceee360a61f84e86a99dc37862c` |
+
+---
+
 # NEXVARY ME 1.0.0-rc.6 · UNSIGNED · isolated qualification only
 
 [ZIP](dist/NEXVARY-ME-1.0.0-rc.6.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.6.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.6.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.6.files.json) · [Public key](dist/NEXVARY-ME-1.0.0-rc.6.pub) · [Screens](screens/rc6)

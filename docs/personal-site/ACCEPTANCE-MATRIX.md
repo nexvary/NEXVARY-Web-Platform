@@ -1,3 +1,22 @@
+# RC6.1 evidence · production hold
+
+**69 of 84 groups previously verified (82.1%).** No additional group credited. This is a cumulative baseline, not a fresh run of 84 groups. [Review #89](https://github.com/nexvary/NEXVARY-Web-Platform/pull/89) awaits the owner. No signed RC6.1 result is claimed.
+
+| Scope | Evidence |
+|---|---|
+| Focused tests | 8 tests with 186 assertions plus one catalog privacy case with 49 assertions. Targeted ESLint passed. Security gate passed with the existing CI debug marker warning. |
+| Studio | Live public GitHub selection and CX Cloud draft creation on isolated local studio. Edited two summaries, stage, version and screenshot, saved and reopened, anonymous access 404. The local HTTP login redirected to HTTPS so the authenticated studio route was opened directly. No live private repo credentials used. Mock tests cover private metadata, owner gate, uploads, edits and publication. |
+| Research | Three bilingual records matched cached DataCite DOI, title, abstract and Zenodo URLs. Verified rendered summaries, methodology, findings, conclusions and DOI links. External Zenodo returned 403. Full bibliography and PDF review remain open. |
+| Browser | tests/personal/rc61.cjs in Chromium with AR and EN at widths 1518, 768 and 390. 12 home captures with zero selected axe violations, 18 project zoom/close checks and 18 report visits. Extra multi-image keyboard and wrap checks in both directions. [18 captures](screens/rc61). Emulated viewports only. |
+| Candidate | Local inventory verification for 8,479 files and byte-identical ZIP fetched from GitHub. Independent OpenSSL verification and tampered-manifest rejection passed for historical RC5 only. The signed upgrade harness refused RC6.1 without its detached signature. |
+| Database preflight | Exact unsigned ZIP in disposable local instances. Fresh migration, initialization, showcase, configuration and view cache, six bilingual kernel checks on each engine. Separately ran RC6.1 migrations on isolated RC5 fixture data, compared SHA-256 over users, passkeys, all content blocks including research, projects and settings, app key and a private sample file. Injected a changed research title and restored the database snapshot. |
+| SQLite 3.46.1 | Clean, unchanged migration state and database recovery passed. |
+| MariaDB 11.8.9 | Clean, unchanged migration state and database recovery passed. |
+| MySQL 8.4.13 | Clean, unchanged migration state and database recovery passed. |
+| Required after approval | Protected signature, independent RC6.1 verification, signed clean installs and full updater failure recovery, rehearsal, install and explicit rollback on all three engines. External acceptance and production authorization remain open. |
+
+---
+
 # RC6 local qualification · hold
 
 The 84 historical groups below remain the RC5 baseline. No new aggregate percentage or production approval is claimed. This delta records the RC6 cycle on Debian, PHP 8.4.27, Node 24 and disposable SQLite.

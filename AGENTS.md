@@ -1,3 +1,11 @@
+# NEXVARY ME 1.0.0-rc.6.1 · owner review pending
+
+Continue from the RC6.1 sections of HANDOFF, RELEASE-NOTES, ACCEPTANCE-MATRIX, DEPLOYMENT and DESIGN-SPECIFICATION in docs/personal-site. The owner authorized preparation and submission of [workflow-only PR #89](https://github.com/nexvary/NEXVARY-Web-Platform/pull/89) for review before merge. The feature PR #86 stays draft. No live publication, DNS changes, replacement keys or new custody statements.
+
+After explicit owner approval and workflow merge, sync just the reviewed workflow to feature/me-nexvary-personal-portfolio. Verify the exact signing file on both branches, the approved release pins, candidate ancestry, requester identity and protected environment again before dispatch. No administrator bypass. Require owner review at the environment gate. Use the permanent pin below. Verify the detached artifact independently with scripts/verify-personal-signature.py and the reviewed manifest digest. Run the signed install and offline upgrade suite on disposable databases as described in DEPLOYMENT. Never use a fixture signature for qualification. Keep the reviewed ZIP unchanged.
+
+---
+
 # NEXVARY ME · 1.0.0-rc.6 · unsigned qualification hold
 
 Start with the RC6 entries in HANDOFF, ACCEPTANCE-MATRIX, DESIGN-SPECIFICATION, RELEASE-NOTES and DEPLOYMENT under docs/personal-site. Keep PR #86 a draft. No main changes, live deployment, DNS, key changes or distribution approval. The owner supplied the RC6 Arabic and English references and standalone reactor. Do not request them or the prior custody statement again. Use personal:showcase only on a reviewed installation. It makes curated entries visible. All GitHub imports remain drafts until manual publication.
