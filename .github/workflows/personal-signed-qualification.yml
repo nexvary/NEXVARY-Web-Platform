@@ -81,9 +81,12 @@ jobs:
             -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=yes \
             -v "$socketdir:$socketdir" "$DB_IMAGE" --socket="$socket" --skip-networking
           for attempt in $(seq 1 90); do
-            if docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT 1' >/dev/null 2>&1; then break; fi
+            # The official image uses a temporary initialization daemon before exec of the final server.
+            if [[ "$ENGINE" == mysql ]] && ! docker exec rc61-qualification sh -c 'test "$(cat /proc/1/comm)" = mysqld'; then sleep 2; continue; fi
+            if [[ -S "$socket" ]] && docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT 1' >/dev/null 2>&1; then break; fi
             sleep 2
           done
+          test -S "$socket"
           docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT VERSION()'
           docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "CREATE DATABASE rc61_fresh; CREATE DATABASE rc61_upgrade_fixture; CREATE USER 'rc61_fixture'@'localhost' IDENTIFIED BY ''; GRANT ALL ON rc61_fresh.* TO 'rc61_fixture'@'localhost'; GRANT ALL ON rc61_upgrade_fixture.* TO 'rc61_fixture'@'localhost';"
           if [[ "$ENGINE" == mysql ]]; then
