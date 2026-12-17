@@ -407,7 +407,7 @@ class PortfolioTest extends TestCase
         $disk = Storage::fake('local');
         $root = $disk->path('');
         $key = sodium_crypto_sign_keypair();
-        $version = '1.0.0-rc.5';
+        $version = '1.0.0-rc.6';
         $name = 'me-releases/NEXVARY-ME-'.$version;
         $raw = json_encode(['product' => 'NEXVARY-ME', 'version' => $version, 'from' => [PersonalRelease::VERSION], 'php' => '8.3', 'sha256' => hash('sha256', 'example')]);
         $disk->put($name.'.json', $raw);
@@ -431,7 +431,7 @@ class PortfolioTest extends TestCase
         $password = bin2hex(random_bytes(18));
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
-        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.4')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.5')->assertHeader('X-Frame-Options', 'DENY');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());

@@ -5,6 +5,7 @@ root=$(pwd)
 out=${1:-"$root/artifacts"}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
+test ! -e "$out/NEXVARY-ME-1.0.0-rc.5.sig" || exit 1
 stage=$(mktemp -d "$out/stage.XXXXXXXX")
 app="$stage/nexvary_me"
 web="$stage/public_html"
@@ -28,8 +29,9 @@ assert not json.loads((app/'vendor/composer/installed.json').read_text())['dev']
 assert not (app/'.env').exists()
 assert not list(app.glob('database/*.sqlite*'))
 PY
-name=NEXVARY-ME-1.0.0-rc.4.zip
+name=NEXVARY-ME-1.0.0-rc.5.zip
 cp scripts/me-update.py app/Support/PersonalRelease.php "$app/"
 (cd "$stage" && zip -qr "$name" nexvary_me public_html INSTALL.md && mv "$name" "$out/")
 (cd "$out" && sha256sum "$name" > "$name.sha256" && sha256sum -c "$name.sha256")
-php scripts/sign-personal.php "$out"
+python3 scripts/personal-manifest.py "$out" "$(git rev-parse HEAD)"
+echo "UNSIGNED candidate. Protected publisher signature required."
