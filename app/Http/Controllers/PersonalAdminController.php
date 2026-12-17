@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Support\PersonalCatalog as Catalog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class PersonalAdminController
+{
+    public function index(Request $request)
+    {
+        $request->validate(['edit'=>'nullable|string|max:120','kind'=>'nullable|string|max:40']);
+        $groups = Catalog::records(false);
+        $edit = $groups->get($request->query('edit',''),collect());
+        $kind = $edit->first()['kind'] ?? $request->query('kind','site');
+        abort_unless(array_key_exists($kind,config('portfolio.types')),404);
+        $history = DB::table('content_blocks')->where('key','like','revision.%')->orderByDesc('id')->limit(60)->get();
+        $messages = DB::table('contact_requests')->latest('id')->paginate(20);
+        $media = DB::table('content_blocks')->where('key','like','asset.%')->latest('id')->get();
+        $events = DB::table('security_audit_events')->latest('id')->limit(20)->get();
+        return view('personal.admin', compact('groups','edit','kind','history','messages','media','events'));
+    }
+
+    public function save(Request $request)
+    {
+        $data = $request->validate([
+            'kind'=>['required',Rule::in(array_keys(config('portfolio.types')))],
+            'slug'=>'nullable|regex:/^[a-zA-Z0-9-]{1,80}$/D','position'=>'required|integer|between:0,9999',
+            'status'=>'required|in:draft,published,archived,deleted','original'=>'nullable|string|max:120',
+            'featured'=>'nullable|boolean',
+        ]);
+        $kind = $data['kind'];
+        $slug = $data['slug'] ?? null;
+        if ($kind === 'achievements' && empty($data['original'])) {
+            $slug = 'AM-'.date('Y').'-'.strtoupper(Str::random(12));
+        }
+        abort_unless($slug,422);
+        $key = ($kind === 'research' ? '' : 'me.').$kind.'.'.$slug;
+        $exists = DB::table('content_blocks')->where('key',$key)->exists();
+        if (($exists && ($data['original'] ?? '') !== $key) || (!$exists && !empty($data['original']))) {
+            throw ValidationException::withMessages(['slug'=>'Choose a unique slug.']);
+        }
+        $translations = [];
+        foreach (['en','ar'] as $lang) {
+            $rules = [];
+            foreach (Catalog::fields($kind) as $field) {
+                $rules[$field] = match (true) {
+                    in_array($field,config('portfolio.urls'))=>'nullable|string|url:https|max:500',
+                    in_array($field,config('portfolio.files'))=>'nullable|string|regex:/^[a-f0-9]{64}$/D',
+                    config("portfolio.options.$field") !== null=>['nullable',Rule::in(config("portfolio.options.$field"))],
+                    $field === 'accent'=>'nullable|regex:/^#[0-9A-Fa-f]{6}$/D',
+                    $field === 'limit'=>'nullable|integer|between:1,20',
+                    $field === 'title'=>'nullable|string|max:180',
+                    in_array($field,['start','date','expiry'])=>'nullable|date_format:Y-m-d',
+                    default=>'nullable|string|max:8000',
+                };
+            }
+            $translations[$lang] = validator($request->array($lang),$rules)->validate();
+            if (strlen(json_encode($translations[$lang])) > 58000) {
+                throw ValidationException::withMessages([$lang=>'Content exceeds storage limit.']);
+            }
+        }
+        if (blank($translations['en']['title'] ?? '') && blank($translations['ar']['title'] ?? '')) {
+            throw ValidationException::withMessages(['title'=>'Enter at least one title.']);
+        }
+        Catalog::write($key,$translations,$data['status'],(int)$data['position'],$request->boolean('featured'));
+        return redirect()->route('admin.dashboard',['kind'=>$kind])->with('saved',true);
+    }
+
+    public function restore(int $id)
+    {
+        $revision = DB::table('content_blocks')->where('key','like','revision.%')->find($id);
+        abort_unless($revision,404);
+        $translations = [];
+        foreach (json_decode($revision->body,true,flags:JSON_THROW_ON_ERROR) as $old) {
+            $body = json_decode($old['body'],true);
+            $translations[$old['locale']] = ['title'=>$old['title']] + $body;
+        }
+        Catalog::write($revision->title,$translations,'draft',$body['position'],$body['featured']);
+        return redirect()->route('admin.dashboard',['edit'=>$revision->title]);
+    }
+
+    public function upload(Request $request)
+    {
+        $data = $request->validate(['assets'=>'required|array|max:10','assets.*'=>'required|file|max:20480|mimetypes:image/jpeg,image/png,image/webp,application/pdf,video/mp4',
+            'alt_en'=>'nullable|string|max:180','alt_ar'=>'nullable|string|max:180','folder'=>'nullable|string|max:80','public'=>'nullable|boolean']);
+        foreach ($data['assets'] as $file) {
+            $hash = hash_file('sha256',$file->getRealPath());
+            $mime = $file->getMimeType();
+            if (str_starts_with($mime,'image/')) {
+                $size = getimagesize($file->getRealPath());
+                abort_unless($size && $size[0]*$size[1] <= 16000000,422);
+            }
+            if (DB::table('content_blocks')->where('key','asset.'.$hash)->exists()) {
+                continue;
+            }
+            abort_unless($file->storeAs('personal',$hash,'local'),500);
+            DB::table('content_blocks')->insert(['key'=>'asset.'.$hash,'locale'=>'en','title'=>Str::limit($file->getClientOriginalName(),150),
+                'body'=>json_encode(compact('mime')+$request->only('alt_en','alt_ar','folder'),JSON_THROW_ON_ERROR),
+                'is_published'=>$request->boolean('public'),'created_at'=>now(),'updated_at'=>now()]);
+        }
+        return back()->with('saved',true);
+    }
+
+    public function file(Request $request,string $hash)
+    {
+        $row = DB::table('content_blocks')->where('key','asset.'.$hash)->first();
+        abort_unless($row && ($row->is_published || $request->user()?->can('personal-owner')),404);
+        $mime = json_decode($row->body,true)['mime'];
+        return Storage::disk('local')->response('personal/'.$hash,$hash.'.'.explode('/',$mime)[1],
+            ['Content-Type'=>$mime,'Cache-Control'=>'private, no-store','X-Robots-Tag'=>'noindex'],$request->has('download')?'attachment':'inline');
+    }
+
+    public function reply(Request $request,int $id)
+    {
+        abort_unless(config('mail.default') === 'smtp',403);
+        $data = $request->validate(['reply'=>'required|string|max:5000']);
+        $row = DB::table('contact_requests')->find($id);
+        abort_unless($row,404);
+        Mail::raw($data['reply'],fn ($mail) => $mail->to($row->email)->subject('Re: Nexvary collaboration'));
+        DB::table('contact_requests')->where('id',$id)->update(['status'=>'replied','updated_at'=>now()]);
+        return back()->with('saved',true);
+    }
+
+    public function lookup(Request $request)
+    {
+        $id = $request->validate(['identifier'=>'required|string|max:150'])['identifier'];
+        $url = match (true) {
+            (bool)preg_match('~^10\.\d{4,9}/[a-zA-Z0-9._/-]+$~D',$id)=>'https://api.crossref.org/works/'.rawurlencode($id),
+            ctype_digit($id)=>'https://zenodo.org/api/records/'.$id,
+            (bool)preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[X0-9]$/D',$id)=>"https://pub.orcid.org/v3.0/$id/works",
+            default=>abort(422),
+        };
+        try {
+            $json = Http::acceptJson()->withoutRedirecting()->timeout(6)->get($url)->throw()->json();
+            $title = data_get($json,'message.title.0') ?? data_get($json,'metadata.title') ?? data_get($json,'group.0.work-summary.0.title.title.value');
+            if (is_string($title)) {
+                return redirect()->route('admin.dashboard',['kind'=>'research'])->withInput(['en'=>['title'=>Str::limit($title,175),'doi'=>data_get($json,'message.DOI') ?? data_get($json,'doi')]]);
+            }
+        } catch (\Illuminate\Http\Client\HttpClientException) {
+            // Keep remote responses and provider diagnostics out of the session.
+        }
+        return back()->withErrors(['identifier'=>'Metadata unavailable.']);
+    }
+}

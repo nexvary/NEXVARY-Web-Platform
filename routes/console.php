@@ -48,3 +48,21 @@ Artisan::command('security:audit-verify', function (): int {
 })->purpose('Verify the tamper-evident security audit chain');
 
 Schedule::command('model:prune')->daily();
+
+if (config('nexvary.personal')) {
+    Artisan::command('personal:init', function () {
+        \App\Support\PersonalCatalog::initialize();
+        $this->info('Personal content initialized. Projects and identifiers remain private.');
+    });
+    Artisan::command('personal:owner', function () {
+        if (DB::table('users')->exists()) {
+            $this->error('Initial installation only.');
+            return 1;
+        }
+        $email = $this->ask('Email');
+        $password = $this->secret('New password (16+ characters)');
+        validator(compact('email','password'), ['email'=>'required|email','password'=>'required|string|min:16|max:72'])->validate();
+        \App\Models\User::create(compact('email','password')+['name'=>'Owner','role'=>'owner','is_admin'=>true,'email_verified_at'=>now()]);
+        return 0;
+    });
+}

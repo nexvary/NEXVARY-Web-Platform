@@ -39,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        Gate::define('personal-owner', fn (User $user): bool => config('nexvary.personal') && $user->role === 'owner' && $user->is_admin);
         Gate::define('manage-redirects', fn (User $user): bool => $user->role === 'owner' && $user->is_admin);
         RateLimiter::for('short-links', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
 

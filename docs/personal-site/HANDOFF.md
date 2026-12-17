@@ -1,1 +1,2 @@
 1. Based on main 7cbe9b7. Default route signatures compared locally. Personal runtime opts out of corporate front end, deployment API and updater. Never reuse corporate storage or credentials. No deployment authorized.
+2. Catalog and owner operations use existing content_blocks, ResearchPublication, contact_requests, local disk and admin audit. Run personal:init once on a dedicated migrated DB. Editor and public templates follow in the next change. GitHub update artifact upload encountered account storage quota.

@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\ResearchPublication;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+final class PersonalCatalog
+{
+    public static function fields(string $kind): array
+    {
+        $extra = config("portfolio.types.$kind.2");
+        abort_if($extra === null, 404);
+
+        return explode(' ', trim("title summary body cover url $extra"));
+    }
+
+    public static function records(bool $public = true): Collection
+    {
+        $blocks = DB::table('content_blocks')->where('key', 'like', 'me.%')
+            ->when($public, fn ($q) => $q->where('is_published', true))->get();
+        $research = $public ? ResearchPublication::visible() : ResearchPublication::query();
+        return $blocks->concat($research->get())->map(function ($row) {
+            $data = is_array($row->body) ? $row->body : json_decode($row->body, true);
+            [$kind,$slug] = explode('.', Str::after($row->key, 'me.'), 2) + [1=>''];
+            return ['key'=>$row->key,'kind'=>$kind,'slug'=>$slug,'locale'=>$row->locale,'title'=>$row->title] + ($data ?? []);
+        })->filter(fn ($r) => isset($r['position']) && config('portfolio.types.'.$r['kind']))
+            ->sortBy('position')->groupBy('key')->map(fn ($rows) => $rows->keyBy('locale'));
+    }
+
+    public static function localized(Collection $groups): Collection
+    {
+        return $groups->map(fn ($rows) => $rows->get(app()->getLocale()) ?? $rows->first());
+    }
+
+    public static function write(string $key, array $translations, string $status, int $position, bool $featured): void
+    {
+        DB::transaction(function () use ($key,$translations,$status,$position,$featured) {
+            $old = DB::table('content_blocks')->where('key',$key)->lockForUpdate()->get();
+            if ($old->isNotEmpty()) {
+                DB::table('content_blocks')->insert(['key'=>'revision.'.Str::uuid(),'locale'=>'en','title'=>$key,
+                    'body'=>json_encode($old, JSON_THROW_ON_ERROR),'created_at'=>now(),'updated_at'=>now()]);
+            }
+            DB::table('content_blocks')->where('key',$key)->delete();
+            if ($status === 'deleted') {
+                return;
+            }
+            foreach ($translations as $locale=>$data) {
+                if (blank($data['title'] ?? null)) {
+                    continue;
+                }
+                $data = array_filter($data, fn ($v) => filled($v));
+                $title = $data['title'];
+                unset($data['title']);
+                $body = compact('position','featured','status') + $data;
+                $live = $status === 'published' && ! str_starts_with($key,'me.portfolio.');
+                if (str_starts_with($key,ResearchPublication::PREFIX)) {
+                    $paper = new ResearchPublication();
+                    $paper->slug = Str::after($key,ResearchPublication::PREFIX);
+                    $paper->locale = $locale;
+                    $paper->title = $title;
+                    $paper->body = $body;
+                    $paper->status = $status;
+                    $paper->published_at = $live ? now() : null;
+                    $paper->save();
+                } else {
+                    DB::table('content_blocks')->insert(compact('key','locale','title')+[
+                        'body'=>json_encode($body, JSON_THROW_ON_ERROR),'is_published'=>$live,'created_at'=>now(),'updated_at'=>now()]);
+                }
+            }
+        });
+    }
+
+    public static function initialize(): void
+    {
+        $defaults = [
+            'site.home'=>['Ahmed Mahmoud','أحمد محمود','Founder of Nexvary Inc. | Independent Researcher | Technology Strategist','مؤسس شركة Nexvary Inc. | باحث مستقل | استراتيجي تقني'],
+            'about.bio'=>['About Me','نبذة عني','I am Ahmed Mahmoud, Founder of Nexvary Inc., an independent researcher and technology strategist with interests in software engineering, artificial intelligence, peaceful nuclear energy, technological sovereignty and sustainable development.','أنا أحمد محمود، مؤسس شركة Nexvary Inc. وباحث مستقل واستراتيجي تقني. تتركز اهتماماتي على هندسة البرمجيات والذكاء الاصطناعي والاستخدامات السلمية للطاقة النووية والسيادة التكنولوجية والتنمية المستدامة.'],
+            'areas.nuclear'=>['Nuclear Energy','الطاقة النووية','Reactor safety, the fuel cycle and peaceful energy systems.','سلامة المفاعلات ودورة الوقود وتطبيقات الطاقة السلمية.'],
+            'areas.ai'=>['Artificial Intelligence (AI)','الذكاء الاصطناعي','AI applications for research and scientific modeling.','تطبيقات الذكاء الاصطناعي في البحث والنمذجة العلمية.'],
+            'areas.water'=>['Water Security','الأمن المائي','Technology and policy for resilient water systems.','التقنيات والسياسات الداعمة لاستدامة موارد المياه.'],
+            'areas.strategy'=>['Scientific Strategy','الاستراتيجية العلمية','Research planning, innovation ecosystems and science policy.','تخطيط البحوث ومنظومات الابتكار والسياسات العلمية.'],
+            'areas.green'=>['Sustainability','الاستدامة','Clean energy, resource efficiency and environmental resilience.','الطاقة النظيفة وكفاءة الموارد والمرونة البيئية.'],
+        ];
+        $position = 0;
+        foreach ($defaults as $id=>[$en,$ar,$summary,$arabic]) {
+            if (! DB::table('content_blocks')->where('key','me.'.$id)->exists()) {
+                self::write('me.'.$id,['en'=>['title'=>$en,'summary'=>$summary],'ar'=>['title'=>$ar,'summary'=>$arabic]],'published',++$position,true);
+            }
+        }
+        foreach (['projects'=>['NEXVARY CX Cloud','NEXVARY MR – Black Eagle','NEXVARY Design','NEXVARY MQ','NEXVARY Intelligence','NEXVARY Mail Center','NEXVARY DeskClock','NEXVARY Voice','P-Urban','Quran Intelligence'],
+            'portfolio'=>['Bahrain','Turkiye','Global Talent','Research','Entrepreneurship'],
+            'profiles'=>['ORCID','ResearcherID','Zenodo','GitHub','APS','IEEE SIGHT','Google Scholar','ResearchGate','LinkedIn','CERN Indico','Official Website','X']] as $kind=>$names) {
+            foreach ($names as $i=>$title) {
+                $key = "me.$kind.".Str::slug($title);
+                if (! DB::table('content_blocks')->where('key',$key)->exists()) {
+                    self::write($key,['en'=>compact('title')],'draft',$i+1,false);
+                }
+            }
+        }
+    }
+}
