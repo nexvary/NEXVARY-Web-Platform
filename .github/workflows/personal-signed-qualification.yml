@@ -50,6 +50,7 @@ jobs:
             /scripts/verify-personal-signature.py
             /scripts/personal-manifest.py
             /scripts/me-update.py
+            /app/Support/PersonalRelease.php
             /tests/personal/upgrade.sh
       - name: Authenticate exact packages and reviewed tools
         run: |
@@ -57,6 +58,7 @@ jobs:
           test "$(git hash-object scripts/verify-personal-signature.py)" = 6ee9061fe238fb8a69a1fcb2b53ccfe1799da42b
           test "$(git hash-object scripts/personal-manifest.py)" = 6babb1bdc9a08e1b5f9fb230bde09aecee67eadb
           test "$(git hash-object scripts/me-update.py)" = ac5d9301cef5b16ac02635e7cec7d8dc4bb47634
+          test "$(git hash-object app/Support/PersonalRelease.php)" = 7c73c881a249fc83a4ecf7913ccff592f0bc27ba
           test "$(git hash-object tests/personal/upgrade.sh)" = ad86b45ac2167bd95312618074f6776a7fa81299
           dist=docs/personal-site/dist
           python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.5 f640f5be6341601ac12c20cb63c2a8ad0307d509b6612ac99513b3174339e85b
@@ -84,6 +86,10 @@ jobs:
           done
           docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT VERSION()'
           docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "CREATE DATABASE rc61_fresh; CREATE DATABASE rc61_upgrade_fixture; CREATE USER 'rc61_fixture'@'localhost' IDENTIFIED BY ''; GRANT ALL ON rc61_fresh.* TO 'rc61_fixture'@'localhost'; GRANT ALL ON rc61_upgrade_fixture.* TO 'rc61_fixture'@'localhost';"
+          if [[ "$ENGINE" == mysql ]]; then
+            # mysqldump tablespace metadata requires PROCESS on this disposable instance.
+            docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "GRANT PROCESS ON *.* TO 'rc61_fixture'@'localhost';"
+          fi
           mkdir "$RUNNER_TEMP/rc61-bin"
           printf '#!/bin/sh\nexec docker exec -i rc61-qualification %s "$@"\n' "$DB_CLIENT" > "$RUNNER_TEMP/rc61-bin/mariadb"
           printf '#!/bin/sh\nexec docker exec -i rc61-qualification %s "$@"\n' "$DB_DUMP" > "$RUNNER_TEMP/rc61-bin/mariadb-dump"
@@ -124,7 +130,14 @@ jobs:
           else
             export DB_DATABASE=rc61_upgrade_fixture
           fi
-          bash tests/personal/upgrade.sh docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.zip docs/personal-site/dist "$REVIEWED_MANIFEST"
+          if ! bash tests/personal/upgrade.sh docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.zip docs/personal-site/dist "$REVIEWED_MANIFEST"; then
+            for fixture in /tmp/personal-rc61.*; do
+              for report in failure rehearsal installation; do
+                if [[ -f "$fixture/$report" ]]; then printf '\n--- %s ---\n' "$report"; tail -50 "$fixture/$report"; fi
+              done
+            done
+            exit 1
+          fi
       - name: Dispose of private SQL service
         if: always() && matrix.engine != 'sqlite'
         run: docker rm -f -v rc61-qualification || true
