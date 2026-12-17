@@ -203,4 +203,27 @@ class PortfolioTest extends TestCase
         $this->assertAuthenticatedAs($owner);
         $this->assertNotContains($recovery, $owner->fresh()->recoveryCodes());
     }
+
+    public function test_media_crop_gallery_metadata_and_revocation(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->owner());
+        $image = UploadedFile::fake()->image('sample.jpg', 200, 100);
+        $hash = hash_file('sha256', $image->getRealPath());
+        $this->post('/secure-control/upload', ['assets' => [$image], 'public' => 1])->assertSessionHasNoErrors();
+        $this->get('/secure-control?kind=projects')->assertOk()->assertSee('sample.jpg');
+        $this->post('/secure-control/media/'.$hash, ['action' => 'details', 'alt_ar' => 'صورة اختبار'])->assertSessionHasNoErrors();
+        $this->post('/secure-control/media/'.$hash, ['action' => 'crop', 'width' => 96, 'height' => 64, 'x' => 25, 'y' => 60])->assertRedirect();
+        $copy = DB::table('content_blocks')->where('key', 'like', 'asset.%')->where('is_published', false)->firstOrFail();
+        $bytes = Storage::disk('local')->get('personal/'.substr($copy->key, 6));
+        $this->assertSame([96, 64], array_slice(getimagesizefromstring($bytes), 0, 2));
+        $this->post('/secure-control/media/'.substr($copy->key, 6), ['action' => 'delete'])->assertRedirect();
+        $this->assertDatabaseMissing('content_blocks', ['key' => $copy->key]);
+        $this->post('/secure-control/media/'.$hash, ['action' => 'private'])->assertRedirect();
+        $this->assertDatabaseHas('content_blocks', ['key' => 'asset.'.$hash, 'is_published' => false]);
+        $this->post('/secure-control/media/'.$hash, ['action' => 'public'])->assertRedirect();
+        $this->post('/secure-control/save', ['kind' => 'projects', 'slug' => 'gallery', 'status' => 'published', 'position' => 2, 'ar' => ['title' => 'عرض', 'gallery' => $hash]])->assertSessionHasNoErrors();
+        $this->get('/projects/gallery?lang=ar')->assertSee('صورة اختبار');
+        $this->post('/secure-control/media/'.$hash, ['action' => 'delete'])->assertSessionHasErrors('asset');
+    }
 }

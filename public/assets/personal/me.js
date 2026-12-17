@@ -97,3 +97,35 @@ document.querySelector("#edit")?.addEventListener("submit", (event) => {
   );
   if (popup) event.submitter.formTarget = "portfolioPreview";
 });
+document.querySelectorAll("[data-confirm]").forEach((button) =>
+  button.addEventListener("click", (event) => {
+    if (!window.confirm(button.dataset.confirm)) event.preventDefault();
+  }),
+);
+document.querySelectorAll(".gallery-picker").forEach((picker) => {
+  const update = () =>
+    (picker.previousElementSibling.value = Array.from(
+      picker.querySelectorAll("[aria-pressed=true]"),
+      (p) => p.dataset.photo,
+    ).join(","));
+  let selected;
+  picker.querySelectorAll("button").forEach((button) => {
+    button.onclick = () => {
+      button.setAttribute(
+        "aria-pressed",
+        button.getAttribute("aria-pressed") !== "true",
+      );
+      update();
+    };
+    button.ondragstart = () => (selected = button);
+    button.ondragover = (e) => e.preventDefault();
+    button.ondrop = (e) => {
+      e.preventDefault();
+      if (selected) {
+        picker.insertBefore(selected, button);
+        update();
+      }
+    };
+    button.ondragend = () => (selected = null);
+  });
+});

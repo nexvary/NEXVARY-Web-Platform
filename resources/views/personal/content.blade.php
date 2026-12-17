@@ -76,7 +76,13 @@
 @endif
 @foreach(App\Support\PersonalCatalog::fields($kind) as $field)
 @if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification']))
-@if(in_array($field,config('portfolio.files')))
+@if($field==='gallery')
+<div class="gallery">@foreach(explode(',',$item['gallery']) as $hash)
+@if(isset($gallery[$hash]))<a href="/media/{{ $hash }}"><img loading="lazy" src="/media/{{ $hash }}?thumb" alt="{{ $gallery[$hash]['alt_'.$lang]??$item['title'] }}"></a>@endif
+@endforeach</div>
+@elseif($field==='related')
+@foreach($rows->only(array_map('trim',explode(',',$item['related'])))->whereIn('kind',['projects','achievements','research','areas']) as $linked)<p><a href="{{ $path($linked) }}">{{ $linked['title'] }} ↗</a></p>@endforeach
+@elseif(in_array($field,config('portfolio.files')))
 <p><a href="/media/{{ $item[$field] }}">{{ $t(ucfirst($field),config('personal-fields.'.$field)) }} ↗</a>　<a href="/media/{{ $item[$field] }}?download">{{ $t('Download','تنزيل') }}</a></p>
 @if($field==='evidence')<code>SHA-256 {{ $item[$field] }}</code>@endif
 @elseif(in_array($field,config('portfolio.urls')))<p><a href="{{ $item[$field] }}" rel="noopener noreferrer">{{ $t(ucfirst($field),config('personal-fields.'.$field)) }} ↗</a></p>

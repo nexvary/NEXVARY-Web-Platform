@@ -72,6 +72,12 @@ final class PersonalAdminController
                 };
             }
             $translations[$lang] = validator($request->array($lang), $rules)->validate();
+            $pictures = array_unique(array_filter(explode(',', $translations[$lang]['gallery'] ?? '')));
+            if ($pictures) {
+                $valid = DB::table('content_blocks')->where('is_published', true)->whereIn('key', array_map(fn ($h) => 'asset.'.$h, $pictures))->get();
+                abort_unless(count($pictures) <= 30 && count($pictures) === $valid->count() && $valid->every(fn ($f) => str_starts_with(json_decode($f->body)->mime, 'image/')), 422);
+                $translations[$lang]['gallery'] = implode(',', $pictures);
+            }
             foreach (array_merge(config('portfolio.files'), ['reactor']) as $field) {
                 $hash = $translations[$lang][$field] ?? null;
                 if (! $hash || ($field === 'reactor' && $hash === 'photo')) {

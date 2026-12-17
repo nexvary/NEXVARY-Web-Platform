@@ -1008,3 +1008,26 @@ summary {
     padding-block: 0.65vw 1.45vw;
   }
 }
+.gallery-picker,
+.gallery {
+  display: flex;
+  gap: 0.6em;
+  flex-wrap: wrap;
+}
+.gallery img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+.gallery-picker button {
+  padding: 4px;
+}
+.gallery-picker button[aria-pressed="true"] {
+  outline: 3px solid var(--gold);
+}
+.media-row details {
+  width: 100%;
+}
+input[type="file"] {
+  padding: 2em;
+  border: 2px dashed var(--line);
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\ChangeOwnPasswordController;
 use App\Http\Controllers\PersonalAdminController as Panel;
 use App\Http\Controllers\PersonalController as Site;
+use App\Http\Controllers\PersonalMediaController;
 use App\Http\Controllers\PersonalSecurityController as Security;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,7 @@ Route::middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin',
         Route::post('/batch', [Panel::class, 'batch']);
         Route::post('/save', [Panel::class, 'save']);
         Route::post('/restore/{id}', [Panel::class, 'restore']);
+        Route::post('/media/{hash}', [PersonalMediaController::class, 'update'])->where('hash', '[a-f0-9]{64}');
         Route::post('/upload', [Panel::class, 'upload']);
         Route::post('/reply/{id}', [Panel::class, 'reply']);
         Route::post('/import', [Panel::class, 'lookup'])->middleware('throttle:6,1');

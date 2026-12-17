@@ -2,6 +2,7 @@
 $ar = app()->isLocale('ar');
 $lang = app()->getLocale();
 $t = fn($en,$arabic) => $ar ? $arabic : $en;
+$gallery=isset($item['gallery']) ? Illuminate\Support\Facades\DB::table('content_blocks')->where('is_published',true)->whereIn('key',array_map(fn($s)=>'asset.'.$s,explode(',',$item['gallery'])))->get()->mapWithKeys(fn($f)=>[substr($f->key,6)=>json_decode($f->body,true)]) : [];
 $base = config('app.url');
 $asset = '/assets/personal/';
 $path = fn($row) => App\Http\Controllers\PersonalController::path($row);

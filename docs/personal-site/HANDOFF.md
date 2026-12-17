@@ -43,3 +43,6 @@ The public ORCID person endpoint returned Ahmed Mahmoud, Nexvary founder and nex
 
 ## RC2 · owner security
 Added verified owner controls for contributor accounts, authenticator enrollment, recovery, passkeys, session revocation and encrypted downloads. Contributors may submit drafts only. Run tests/personal/webauthn.cjs on the disposable HTTPS harness with LOCAL_OWNER_PASSWORD. Virtual CTAP2 enrollment and login passed, and the 12-test suite passed 126 assertions. The MariaDB import produced ten research drafts and zero published research entries.
+
+## RC2 · media
+Private WebP crops, resize and focus controls, metadata edits, revocation, ordered project galleries and guarded deletion now ship in the editor. Linked records block revocation, and historical references also block deletion. MariaDB 11.8.9 on a local Unix socket passed 13 tests and 143 assertions with the local SMTP fixture.

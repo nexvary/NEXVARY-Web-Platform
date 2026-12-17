@@ -76,6 +76,13 @@ $duplicate=request()->boolean('duplicate');
 <label>{{ $locale==='ar'?config('personal-fields.'.$field,$field):ucfirst($field) }}
 @if(in_array($field,['summary','body','abstract','methodology','findings','references','limitations','citation']))
 <textarea name="{{ $locale }}[{{ $field }}]">{{ $value }}</textarea>
+@elseif($field==='gallery')
+<input type="hidden" data-order name="{{ $locale }}[gallery]" value="{{ $value }}">
+<span class="gallery-picker">
+@php($order=array_flip(explode(',',$value)))
+@foreach($media->where('is_published',1)->filter(fn($f)=>str_starts_with(json_decode($f->body)->mime,'image/'))->sortBy(fn($f)=>$order[substr($f->key,6)]??PHP_INT_MAX) as $pic)
+<button type="button" draggable="true" aria-pressed="{{ isset($order[substr($pic->key,6)])?'true':'false' }}" data-photo="{{ substr($pic->key,6) }}"><img draggable="false" loading="lazy" width="64" height="64" src="/media/{{ substr($pic->key,6) }}?thumb" alt="{{ $pic->title }}"></button>
+@endforeach</span>
 @elseif(in_array($field,config('portfolio.files'))||$field==='reactor'||config('portfolio.options.'.$field))
 <select name="{{ $locale }}[{{ $field }}]"><option value="">—</option>
 @if($field==='reactor')<option value="photo" @selected($value==='photo')>260877 · {{ $t('Adaptation','نسخة مشتقة') }}</option>@endif
@@ -111,8 +118,9 @@ $duplicate=request()->boolean('duplicate');
 @if(str_starts_with($info['mime'],'image/'))<img loading="lazy" width="70" height="70" src="/media/{{ substr($file->key,6) }}?thumb" alt="{{ $info['alt_'.$lang]??'' }}">@endif
 <a href="/media/{{ substr($file->key,6) }}">{{ $file->title }}</a> · {{ $file->is_published?$t('Public','عام'):$t('Private','خاص') }} · {{ $info['folder']??'' }}
 @foreach($groups as $key=>$variants)
-@if($variants->contains(fn($row)=>in_array(substr($file->key,6),$row,true)))<a href="{{ $prefix }}?edit={{ $key }}#edit">{{ $key }}</a>@endif
+@if($variants->contains(fn($row)=>str_contains(json_encode($row),substr($file->key,6))))<a href="{{ $prefix }}?edit={{ $key }}#edit">{{ $key }}</a>@endif
 @endforeach
+@include('personal.media-actions')
 </div>@endforeach
 </details>
 <details id="messages"><summary>{{ $t('Messages','الرسائل') }}</summary>
