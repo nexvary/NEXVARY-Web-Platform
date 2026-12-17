@@ -1232,6 +1232,9 @@ video {
   display: none !important;
 }
 @media (max-width: 460px) {
+  header {
+    flex-wrap: wrap;
+  }
   .langs {
     gap: 0.28em;
   }
