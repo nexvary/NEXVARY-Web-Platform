@@ -1,6 +1,6 @@
-# RC4 acceptance matrix
+# RC5 acceptance matrix
 
-**69/84 = 82.1%** of the original equally weighted groups have local verification evidence. RC3 verified 51. 7 remain partial and 8 blocked. Only VERIFIED counts. Live launch, external credentials and third-party evidence are separate from local software checks.
+**69/84 = 82.1%** of the original equally weighted groups have local verification evidence. RC4 and RC5 both verify 69. RC5 publisher authorization is a separate mandatory release gate and remains blocked. Historical signed upgrade results apply to RC4 only. 7 remain partial and 8 blocked. Only VERIFIED counts. Live launch, external credentials and third-party evidence are separate from local software checks.
 
 [Handoff](HANDOFF.md) · [Tests](../../tests/personal) · [Screens](DESIGN-SPECIFICATION.md) · [Package](RELEASE-NOTES.md)
 
@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 01 | Official existing checkout, nexvary identity, independent branch and draft PR, no merge or deployment | VERIFIED | git history and PR 86 |
 | 01 | Base audit and default route comparison | VERIFIED | ARCHITECTURE and 112 tuples |
-| 01 | Green remote workflows | BLOCKED | GitHub billing restriction and earlier artifact quota |
+| 01 | Green remote workflows | BLOCKED | Previous GitHub billing and artifact restrictions. No passing remote RC5 qualification recorded. |
 | 02 | Blade routing and base compatibility | VERIFIED | 90 corporate tests |
 | 02 | Existing research, content, authentication, audit and contact persistence | VERIFIED | PortfolioTest and owner browser flow |
 | 02 | Reconcile personal projects with corporate portfolio_apps | VERIFIED | ARCHITECTURE documents separate datasets. Project lifecycle and corporate suite run independently without app distribution writes |
@@ -58,13 +58,13 @@
 | 17 | Sections 02–10 personal information, homepage, biography, timeline, research, publications, areas and projects | VERIFIED | All editor kinds opened in Arabic and active records exercised in content tests |
 | 17 | Sections 10–18 project categories, achievements, certificates, memberships, conferences, profiles, media, documents and verification | VERIFIED | Arabic editor navigation, category and profile drafts, all four credential paths, media, download and verification integration tests. |
 | 17 | Sections 19–24 messages, menus, translation, appearance, SEO and analytics | VERIFIED | Inbox, preview, custom navigation and SEO, translation report and anonymous view count tests |
-| 17 | Sections 25–30 users, security, audit, backups, updates, settings | VERIFIED | Owner security, contributor controls, password-gated release request, displayed version, signed maintenance, recorded backups and rollback tests. |
+| 17 | Sections 25–30 users, security, audit, backups, updates, settings | VERIFIED | Owner security, contributor controls, password-gated release request, displayed version, recorded backups and rollback tests. RC5 rejects unsigned input. Signed fixture only for maintenance. |
 | 17 | Revision restore, bulk archive and order persistence | VERIFIED | batch and lifecycle tests |
 | 17 | Duplicate, drag, search, draft, unpublish and filter | VERIFIED | rc4.cjs verifies duplicate as draft, filtering and reorder. PortfolioTest checks batch unpublish, archive and restoration. |
 | 18 | Builder text, logo, cover, portrait, reactor, order, card counts, features, colors, links and downloads | VERIFIED | Home asset selection, labels, limits, links, downloads, ordering and color tests. Browser previews on three sizes. |
 | 18 | Pre-save desktop, tablet, mobile, dark and light preview | VERIFIED | builder.cjs previews at 1536, 768 and 390 with dark and light themes. Edits update previews without persisting |
 | 19 | EN/AR direction and home navigation in both languages | VERIFIED | 20 viewport checks |
-| 19 | Full localized admin, validation, statuses, SEO, language retention and translated data | IN PROGRESS | Arabic field labels checked across the catalog, status, validation, theme and login copy improved. No exhaustive linguistic review of every system path or all draft translations. |
+| 19 | Full localized admin, validation, statuses, SEO, language retention and translated data | IN PROGRESS | Added 13 localized HTTP states, update failure reasons, MFA and password confirmation. Language persistence tested. No exhaustive linguistic review of every system path or all draft translations. |
 | 20 | Private portfolio access and noindex | VERIFIED | access test |
 | 20 | Five seeded variants, custom slugs and selection | VERIFIED | Five default portfolio drafts, custom private slug, published-only selection and noindex tests |
 | 20 | Browser PDFs in both languages with cover, contents, biography, date and rendered QR | VERIFIED | CHECK_FOLIO test and pdfinfo |
@@ -78,13 +78,13 @@
 | 22 | MFA, passkeys, recovery, log redaction, rate limits and cross-host tests | VERIFIED | TOTP recovery code rotation, virtual WebAuthn registration and login, request throttling, secret-free audit metadata, HTTPS and foreign-host rejection. |
 | 23 | All requested resolutions in both directions without horizontal overflow | VERIFIED | visual.cjs |
 | 23 | Mobile Lighthouse targets on local home | VERIFIED | lighthouse.json |
-| 23 | Touch, zoom, lazy images, reduced motion, assistive technologies and full WCAG review | IN PROGRESS | axe checks on both themes, directions and two widths plus keyboard skip, touch menu and zoom passed. No full WCAG audit or physical assistive-device testing. |
+| 23 | Touch, zoom, lazy images, reduced motion, assistive technologies and full WCAG review | IN PROGRESS | axe checks on both themes, directions and two widths plus keyboard skip, touch menu and zoom passed. Eight accessibility-tree checks. No full WCAG audit or physical assistive-device testing. |
 | 24 | Actual screenshots and seven geometry comparisons | VERIFIED | screens/geometry.json and iteration.jpg |
 | 24 | Pixel overlay against original and masked visual regression | BLOCKED | compare-personal.sh passed a zero-difference control including masking. Source screenshot file unavailable |
-| 25 | Composer, npm ci, PHP suites, lint, types, security gate, manifest and build | VERIFIED | HANDOFF commands |
-| 25 | Corporate browser scenarios including login, owner and redirects | VERIFIED | Corporate 82 browser cases exercised in RC3 with two reruns. RC4 repeated the upstream PHP suite and targeted affected personal browser flows only. |
+| 25 | Composer, npm ci, PHP suites, lint, types, security gate, manifest and build | VERIFIED | HANDOFF qualification summary |
+| 25 | Corporate browser scenarios including login, owner and redirects | VERIFIED | Corporate 82 browser cases exercised in RC3 with two reruns. RC4 and RC5 repeated the upstream PHP suite and targeted affected personal browser flows only. |
 | 25 | Clean repository-wide format check | BLOCKED | Prettier reports 45 untouched resources files compared with 7cbe9b7. Personal files pass separately |
-| 25 | Full feature coverage, upgrades and restore on MySQL | VERIFIED | 26 tests on each engine. Clean MariaDB package install plus real RC3 migrations, fault injection and snapshot restoration on SQLite, MariaDB and Oracle MySQL 8.4.13. |
+| 25 | Full feature coverage, upgrades and restore on MySQL | VERIFIED | 27 tests per engine. MariaDB clean install. RC4 to altered RC5 test fixture, injected failure and rollback on SQLite, MariaDB and Oracle MySQL 8.4.13. No publisher-signed RC5 upgrade. |
 | 26 | Independent ZIP, fresh installation smoke, repeated migration, health, cached views and SHA-256 download check | VERIFIED | release notes |
 | 26 | Installation, cPanel split, Debian, update, backup and rollback instructions | VERIFIED | DEPLOYMENT describes both hosts, scoped installation, updates, recovery and rollback. Local package and upgrade exercised |
 | 26 | Live host compatibility and launch | BLOCKED | no approval, no deployment |
