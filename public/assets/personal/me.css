@@ -1273,3 +1273,15 @@ video {
     min-height: 44px;
   }
 }
+.langs a {
+  min-width: 26px;
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (pointer: coarse) {
+  .langs a {
+    min-height: 44px;
+  }
+}

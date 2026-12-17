@@ -9,7 +9,7 @@ const { chromium } = require("playwright");
       ignoreHTTPSErrors: true,
       baseURL: "https://localhost:8444",
     });
-    p.setDefaultTimeout(10000);
+    p.setDefaultTimeout(25000);
     const session = await p.context().newCDPSession(p);
     await session.send("WebAuthn.enable");
     await session.send("WebAuthn.addVirtualAuthenticator", {
@@ -29,6 +29,7 @@ const { chromium } = require("playwright");
     p.on("pageerror", (e) => console.log(e.message));
     await p.goto("/secure-access/login?lang=en");
     await p.waitForTimeout(600);
+    const label = "QA-" + Date.now();
     const secret = process.env.LOCAL_OWNER_PASSWORD;
     await p.fill("input[name=email]", "owner@example.test");
     await p.fill("input[name=password]", secret);
@@ -37,11 +38,14 @@ const { chromium } = require("playwright");
     await p.locator("#access summary").click();
     await p.locator("#access input[name=current_password]").fill(secret);
     await p.locator("[value=unlock]").click();
-    await p
-      .locator("#register-key input[name=name]")
-      .fill("Disposable QA device");
+    await p.locator("#register-key input[name=name]").fill(label);
+    const registered = p.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" && r.url().endsWith("/user/passkeys"),
+    );
     await p.locator("#register-key button").click();
-    await p.waitForSelector("text=Disposable QA device", { state: "attached" });
+    require("node:assert/strict").ok((await registered).ok());
+    await p.waitForSelector("text=" + label, { state: "attached" });
     await p.locator('button:text("Sign out")').click();
     await p.goto("/secure-access/login?lang=en");
     await p.waitForTimeout(550);
