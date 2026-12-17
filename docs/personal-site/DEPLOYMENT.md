@@ -15,6 +15,12 @@ Do not provision or rotate until the two records in AGENTS.md are verified. No a
 3. Review signer, manifest and workflow pins together. Build from the exact reviewed source. This runbook becomes INSTALL.md during packaging, so rebuilding from a later checkout changes the candidate and requires fresh qualification. Never overwrite fedfc93.
 4. Verify clean install, forged signature, altered ZIP, unauthorized key changes, upgrade, failure recovery and explicit rollback. Restore the prior pin separately alongside the corresponding snapshot and recheck data and identity. No live transition is authorized.
 
+### Before requesting a signature
+
+The [2026-12-17 audit](HANDOFF.md#rc5-audit) found no protected environment. After clearance, verify the exact branch policy, sole owner reviewer, disabled self-review and disabled admin bypass. Confirm an unauthorized request is rejected. Check for same-name repository or organization secrets before enabling the environment secret. Require a separate authorized requester and compare both workflow blobs again at dispatch.
+
+In the approved isolated signer, restore the encrypted backup under dual control and sign a fresh challenge. Verify the challenge against the independently authenticated pin. Record only the approved non-secret reference, date, public fingerprint and outcome. A different pin invalidates the existing manifest for signing. Preserve the original candidate and all RC4 releases.
+
 ## Build and verify
 
 Use Linux with PHP 8.3+ (tested locally with 8.4), Composer 2, Node 24, zip, git, Python 3, PHP extensions mbstring, fileinfo, PDO MySQL, OpenSSL, XML, cURL, ZIP and GD. Use a clean checkout of this branch. Run `npm ci && npm run build && bash scripts/build-personal.sh`. Verify with `sha256sum -c NEXVARY-ME-1.0.0-rc.5.zip.sha256`. The script stages only tracked runtime sources, compiled assets and production dependencies. Its temporary stage contains another copy of the runtime.

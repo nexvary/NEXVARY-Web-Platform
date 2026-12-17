@@ -2,6 +2,8 @@
 
 **69/84 = 82.1%** of the original equally weighted groups have local verification evidence. RC4 and RC5 both verify 69. RC5 publisher authorization is a separate mandatory release gate and remains blocked. Historical signed upgrade results apply to RC4 only. 7 remain partial and 8 blocked. Only VERIFIED counts. Live launch, external credentials and third-party evidence are separate from local software checks.
 
+[2026-12-17 signing check](HANDOFF.md#rc5-audit) confirmed workflow and candidate integrity. Environment protection, recovery rehearsal, successor rejection under the old pin, signed RC5 tamper checks, upgrade and rollback remain untested for this transition. No group changed.
+
 **Publisher gate remains closed.** Both historical RC4 signatures and the RC5 inventory verified. Missing custodian and relying-user records prevent rotation. No successor signing or migration credit.
 
 [Handoff](HANDOFF.md) · [Tests](../../tests/personal) · [Screens](DESIGN-SPECIFICATION.md) · [Package](RELEASE-NOTES.md)

@@ -22,6 +22,10 @@ Both historical signatures and signed ZIP hashes verified. SHA-256 fingerprints 
 
 No successor key or signature exists. The RC5 manifest binds the final RC4 fingerprint. A successor must use a newly reviewed manifest and matching signer checks. Preserve all historical artifacts.
 
+### RC5 evidence check · 2026-12-17 UTC
+
+All five RC5 artifact blob IDs at 2b65b76 match fedfc93. The manifest digest and SHA-256 of the hex-decoded public key were independently recomputed. The key matches f42b37d. The signing workflow blob on both main and the feature branch was `f590d5b541a05a22a4511ca12e0d9be8580316e9`. There is no signed RC5 download. See [custody and distribution evidence](HANDOFF.md#rc5-audit).
+
 ## Signed baseline · NEXVARY ME 1.0.0-rc.4
 
 [ZIP](dist/NEXVARY-ME-1.0.0-rc.4.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.4.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.4.json) · [Signature](dist/NEXVARY-ME-1.0.0-rc.4.sig) · [Public key](dist/NEXVARY-ME-1.0.0-rc.4.pub) · [Maintenance guide](DEPLOYMENT.md)

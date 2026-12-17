@@ -17,6 +17,8 @@ The owner conditionally authorized a permanent successor for NEXVARY ME. No succ
 
 Vault reference unavailable. No approved locator or restore evidence is on record. Obtain a non-secret owner vault identifier before provisioning. Never create replacement keys outside explicit owner authorization. Once both conditions are documented, use an owner-approved isolated signer, escrow and test recovery before activation. Record the new raw public-key fingerprint through an independently authenticated channel. Follow DEPLOYMENT for offline pinning. Never let a package or web request authorize a key change.
 
+See [the dated custody and distribution check](docs/personal-site/HANDOFF.md#rc5-audit) before resuming. The combined evidence request is pending. Reuse the responses once recorded. Do not repeat qualification or treat an empty GitHub inventory as clearance. Recovery of the earlier 845a608 identity alone does not satisfy the f42b37d pin.
+
 ## Signing and recovery
 
 1. Confirm the RC4 publisher against independently authenticated f42b37de877b24f94068af75f2bbc3fc11057718 and RELEASE-NOTES. SHA-256 of the raw Ed25519 public key is 1f49cb681b3c7a0aebe41e3d0cd3b6edbe8c47d70a7a890c2c313d4f72f3395a. Never import a key based on a download alone. RC4 source 577141f generated a transient pair. No authorized private backup was identified. Only the owner-appointed custodian can recover the original. Keep signing disabled if unavailable. The conditional approval above does not permit migration of existing users.
