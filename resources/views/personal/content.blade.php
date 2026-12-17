@@ -1,6 +1,6 @@
 @if($section==='home')
 <section class="hero">
-<img class="lab" fetchpriority="high" alt="{{ $t('Illustrative research laboratory','صورة توضيحية لمختبر أبحاث') }}" src="{{ isset($site['lab'])?'/media/'.$site['lab']:$asset.'lab.webp' }}">
+<img @if(($site['lab_visibility']??'')==='Hidden') hidden @endif class="lab"  fetchpriority="high" alt="{{ $t('Illustrative research laboratory','صورة توضيحية لمختبر أبحاث') }}" src="{{ isset($site['lab'])?'/media/'.$site['lab']:$asset.'lab.webp' }}">
 <div class="identity">
 <h1>{{ Str::before($name,' ') }} <span>{{ Str::contains($name,' ')?Str::after($name,' '):'' }}</span></h1>
 <p>{{ $site['summary']??'' }}</p>
@@ -9,7 +9,9 @@
 <li><b><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#{{ ['Atom','Layers','Leaf','ChartColumnIncreasing'][$loop->index%4] }}"/></svg></b>{{ $specialty }}</li>
 @endforeach
 </ul></div>
+@if(($site['reactor_visibility']??'')!=='Hidden')
 @if(isset($site['reactor']))<img class="blueprint" alt="" src="{{ $site['reactor']==='photo'?$asset.'reactor.webp':'/media/'.$site['reactor'] }}">@else @include('personal.blueprint') @endif
+@endif
 </section>
 @foreach(array_unique(explode(',',str_replace(' ','',$site['sections']??'about,areas,projects,research,achievements,profiles'))) as $block)
 @php($cards = $rows->where('kind',$block)->where('featured',true)->take($site['limit']??($block==='projects'?4:12)))
@@ -22,8 +24,8 @@
 @elseif($cards->count() || $block==='projects')
 @php($dest = ['areas'=>'research','research'=>'publications'][$block]??$block)
 <section class="shelf">
-<div class="heading"><h2><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#{{ $block==='projects'?'Rocket':'Layers' }}"/></svg> {{ $block==='areas'?$t('Research & Publications','الأبحاث والمنشورات'):($block==='projects'?$t('Projects & Innovation','المشروعات والابتكار'):config('portfolio.types.'.$block.'.'.(int)$ar)) }}</h2>
-<em>{{ $block==='areas'?$t('Selected research areas at the intersection of science, technology, resources, and strategy.','مجالات بحثية تجمع بين العلوم والتكنولوجيا والموارد والاستراتيجية.'):($block==='projects'?$t('From research to real-world impact — selected initiatives and technology projects.','من البحث إلى التطبيق — مبادرات ومشروعات تقنية مختارة.'):'') }}</em>
+<div class="heading"><h2><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#{{ $block==='projects'?'Rocket':'Layers' }}"/></svg> {{ $site[($block==='areas'?'research':$block).'_heading']??($block==='areas'?$t('Research & Publications','الأبحاث والمنشورات'):($block==='projects'?$t('Projects & Innovation','المشروعات والابتكار'):config('portfolio.types.'.$block.'.'.(int)$ar))) }}</h2>
+<em>{{ $site[($block==='areas'?'research':$block).'_text']??($block==='areas'?$t('Selected research areas at the intersection of science, technology, resources, and strategy.','مجالات بحثية تجمع بين العلوم والتكنولوجيا والموارد والاستراتيجية.'):($block==='projects'?$t('From research to real-world impact — selected initiatives and technology projects.','من البحث إلى التطبيق — مبادرات ومشروعات تقنية مختارة.'):'') ) }}</em>
 <a href="/{{ $block==='areas'?'publications':$dest }}">{{ $block==='projects'?$t('Explore All Projects','جميع المشروعات'):$t('View All','عرض الكل') }} {{ $block==='areas'?$nav['publications']:'' }} →</a></div>
 <div class="cards {{ $block }}">
 @forelse($cards as $card)
@@ -53,6 +55,10 @@
 <label class="wide">{{ $t('Message','الرسالة') }}<textarea name="message" minlength="10" required>{{ old('message') }}</textarea></label><button class="gold">{{ $t('Send message','إرسال الرسالة') }}</button>
 </form>
 @else
+@if($section==='projects' && !$item)
+<div class="filters"><a href="/projects">{{ $t('All','الكل') }}</a>
+@foreach($rows->where('kind','categories') as $category)<a href="/projects?category={{ $category['slug'] }}">{{ $category['title'] }}</a>@endforeach</div>
+@endif
 @if(in_array($section,['search','publications']) && !$item)
 <form class="filters">
 <input aria-label="{{ $t('Search','بحث') }}" name="q" placeholder="{{ $t('Search','بحث') }}" value="{{ request('q') }}">
@@ -65,17 +71,18 @@
 @if(isset($item['cover']))<img class="cover" src="/media/{{ $item['cover'] }}" alt="">@endif
 @if($item['key']==='me.areas.nuclear')<img class="cover" src="{{ $asset }}reactor.webp" alt="{{ $t('Illustrative concept only','تصور توضيحي فقط') }}">@endif
 @if($section==='about')
-@if(isset($site['portrait']))<img class="cover" src="/media/{{ $site['portrait'] }}" alt="{{ $name }}">@endif
+@if(isset($site['portrait']) && ($site['person_visibility']??'')!=='Hidden')<img class="cover" src="/media/{{ $site['portrait'] }}" alt="{{ $name }}">@endif
 @foreach(['cv','dossier'] as $f) @isset($site[$f])<a href="/media/{{ $site[$f] }}?download">{{ strtoupper($f) }} PDF</a>@endisset @endforeach
 <p><a href="/achievements">{{ $t('Achievements & Recognition','الإنجازات والتكريم') }} →</a></p>
 @endif
 @if($section==='verify')
-<p>{{ $name }} · {{ $item['slug'] }}</p><b>{{ isset($item['expiry']) && $item['expiry']<date('Y-m-d')?'Expired':($item['verification']??'Self-Declared') }}</b>
+<p>{{ $name }} · {{ $item['slug'] }}</p>@php($state=($item['verification']??null)==='Revoked'?'Revoked':(isset($item['expiry']) && $item['expiry']<date('Y-m-d')?'Expired':($item['verification']??'Self-Declared')))
+<b>{{ $t($state,config('personal-options.'.$state,$state)) }}</b>
 <p>{{ $t('A SHA-256 checksum verifies file integrity only. Self-declared records are not independent accreditation.','البصمة تثبت سلامة الملف فقط. الإقرار الذاتي لا يعني اعتمادًا مستقلًا.') }}</p>
 <div data-qr="{{ $canonical }}"></div>
 @endif
 @foreach(App\Support\PersonalCatalog::fields($kind) as $field)
-@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification']))
+@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description']))
 @if($field==='gallery')
 <div class="gallery">@foreach(explode(',',$item['gallery']) as $hash)
 @if(isset($gallery[$hash]))<a href="/media/{{ $hash }}"><img loading="lazy" src="/media/{{ $hash }}?thumb" alt="{{ $gallery[$hash]['alt_'.$lang]??$item['title'] }}"></a>@endif
@@ -88,7 +95,7 @@
 @elseif(in_array($field,config('portfolio.urls')))<p><a href="{{ $item[$field] }}" rel="noopener noreferrer">{{ $t(ucfirst($field),config('personal-fields.'.$field)) }} ↗</a></p>
 @else
 @if(!in_array($field,['summary','body']))<h3>{{ $t(ucfirst($field),config('personal-fields.'.$field)) }}</h3>@endif
-<p class="prose" id="{{ $field }}">{{ $item[$field] }}</p>
+<p class="prose" id="{{ $field }}">{{ $ar && isset(config('portfolio.options')[$field])?(config('personal-options')[$item[$field]]??$item[$field]):$item[$field] }}</p>
 @endif
 @endif
 @endforeach

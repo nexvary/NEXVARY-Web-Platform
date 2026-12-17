@@ -26,6 +26,9 @@ final class PersonalAdminController
         $request->validate(['edit' => 'nullable|string|max:120', 'kind' => 'nullable|string|max:40']);
         $groups = Catalog::records(false);
         $edit = $groups->get($request->query('edit', ''), collect());
+        if ($edit->isEmpty() && ! $request->filled('edit') && in_array($request->query('kind', 'site'), ['site', 'about'], true)) {
+            $edit = $groups->get($request->query('kind', 'site') === 'site' ? 'me.site.home' : 'me.about.bio', collect());
+        }
         $kind = $edit->first()['kind'] ?? $request->query('kind', 'site');
         abort_unless(array_key_exists($kind, config('portfolio.types')), 404);
         $history = DB::table('personal_revisions')->orderByDesc('id')->limit(60)->get();
@@ -34,6 +37,13 @@ final class PersonalAdminController
         $events = DB::table('security_audit_events')->latest('id')->limit(20)->get();
 
         return view('personal.admin', compact('groups', 'edit', 'kind', 'history', 'messages', 'media', 'events'));
+    }
+
+    public function preview(Request $request)
+    {
+        $request->validate(['preview' => 'required|in:ar,en']);
+
+        return $this->save($request);
     }
 
     public function save(Request $request)
@@ -51,9 +61,10 @@ final class PersonalAdminController
         }
         abort_unless($slug, 422);
         $key = ($kind === 'research' ? '' : 'me.').$kind.'.'.$slug;
+        abort_if(($kind === 'site' && $slug !== 'home') || ($kind === 'about' && $slug !== 'bio'), 422);
         $exists = DB::table('content_blocks')->where('key', $key)->exists();
         if (($exists && ($data['original'] ?? '') !== $key) || (! $exists && ! empty($data['original']))) {
-            throw ValidationException::withMessages(['slug' => 'Choose a unique slug.']);
+            throw ValidationException::withMessages(['slug' => app()->isLocale('ar') ? 'اختر معرّف رابط غير مستخدم.' : 'Choose a unique slug.']);
         }
         $translations = [];
         foreach (['en', 'ar'] as $lang) {
@@ -66,12 +77,20 @@ final class PersonalAdminController
                     $field === 'reactor' => ['nullable', 'regex:/^(photo|[a-f0-9]{64})$/D'],
                     $field === 'accent' => 'nullable|regex:/^#[0-9A-Fa-f]{6}$/D',
                     $field === 'limit' => 'nullable|integer|between:1,20',
+                    $field === 'seo_title' => 'nullable|string|max:70',
+                    $field === 'seo_description' => 'nullable|string|max:180',
+                    str_starts_with($field, 'nav_') => 'nullable|string|max:28',
                     $field === 'title' => 'nullable|string|max:180',
                     in_array($field, ['start', 'date', 'expiry', 'reviewed']) => 'nullable|date_format:Y-m-d',
                     default => 'nullable|string|max:8000',
                 };
             }
             $translations[$lang] = validator($request->array($lang), $rules)->validate();
+            foreach (config('portfolio.orders') as $order => $allowed) {
+                if (! empty($translations[$lang][$order]) && array_diff(explode(',', $translations[$lang][$order]), $allowed)) {
+                    throw ValidationException::withMessages([$order => app()->isLocale('ar') ? 'ترتيب غير صالح.' : 'Invalid order.']);
+                }
+            }
             $pictures = array_unique(array_filter(explode(',', $translations[$lang]['gallery'] ?? '')));
             if ($pictures) {
                 $valid = DB::table('content_blocks')->where('is_published', true)->whereIn('key', array_map(fn ($h) => 'asset.'.$h, $pictures))->get();
@@ -86,25 +105,28 @@ final class PersonalAdminController
                 $asset = DB::table('content_blocks')->where('key', 'asset.'.$hash)->where('is_published', true)->first();
                 $mime = $asset ? json_decode($asset->body, true)['mime'] : '';
                 if (! $asset || (in_array($field, ['cover', 'lab', 'reactor', 'logo', 'portrait']) && ! str_starts_with($mime, 'image/')) || (in_array($field, ['pdf', 'cv', 'dossier']) && $mime !== 'application/pdf')) {
-                    throw ValidationException::withMessages([$field => 'Select a public asset of the correct type.']);
+                    throw ValidationException::withMessages([$field => app()->isLocale('ar') ? 'اختر ملفًا عامًا بالنوع المناسب.' : 'Select a public asset of the correct type.']);
                 }
             }
             if (strlen(json_encode($translations[$lang])) > 58000) {
-                throw ValidationException::withMessages([$lang => 'Content exceeds storage limit.']);
+                throw ValidationException::withMessages([$lang => app()->isLocale('ar') ? 'المحتوى أكبر من السعة المسموحة.' : 'Content exceeds storage limit.']);
             }
         }
         if (blank($translations['en']['title'] ?? '') && blank($translations['ar']['title'] ?? '')) {
-            throw ValidationException::withMessages(['title' => 'Enter at least one title.']);
+            throw ValidationException::withMessages(['title' => app()->isLocale('ar') ? 'أدخل عنوانًا بلغة واحدة على الأقل.' : 'Enter at least one title.']);
         }
         if (in_array($request->input('preview'), ['en', 'ar'], true)) {
             $lang = $request->input('preview');
             app()->setLocale($lang);
             $rows = Catalog::localized(Catalog::records());
             $item = array_filter($translations[$lang], fn ($v) => filled($v)) + compact('key', 'kind', 'slug') + ['locale' => $lang, 'featured' => $request->boolean('featured')];
+            if (empty($item['title'])) {
+                throw ValidationException::withMessages(['title' => $lang === 'ar' ? 'أدخل العنوان العربي للمعاينة.' : 'Enter an English title to preview.']);
+            }
             $rows[$key] = $item;
             $site = $rows['me.site.home'] ?? [];
             $bio = $rows['me.about.bio'] ?? [];
-            $items = collect();
+            $items = $kind === 'portfolio' ? $rows->whereIn('kind', ['projects', 'research', 'achievements', 'areas'])->only(array_map('trim', explode(',', $item['selection'] ?? ''))) : collect();
             $preview = $request->validate(['size' => 'nullable|in:desktop,tablet,mobile', 'theme' => 'nullable|in:dark,light']);
             $section = match ($kind) {
                 'site' => 'home','research' => 'publications','achievements' => 'verify',default => $kind,

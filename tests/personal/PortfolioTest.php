@@ -226,4 +226,19 @@ class PortfolioTest extends TestCase
         $this->get('/projects/gallery?lang=ar')->assertSee('صورة اختبار');
         $this->post('/secure-control/media/'.$hash, ['action' => 'delete'])->assertSessionHasErrors('asset');
     }
+
+    public function test_custom_navigation_seo_locale_metrics_and_preview(): void
+    {
+        $this->get('/?lang=ar')->assertOk();
+        $this->post('/contact', [])->assertSessionHasErrors(['name' => 'حقل الاسم مطلوب.']);
+        $this->assertDatabaseHas('personal_views', ['section' => 'home', 'locale' => 'ar', 'views' => 1]);
+        $this->actingAs($this->owner());
+        $data = ['kind' => 'site', 'slug' => 'home', 'original' => 'me.site.home', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Edited Name', 'seo_title' => 'SEO example', 'menu' => 'projects,home', 'nav_projects' => 'Case studies', 'sections' => 'about', 'lighting' => 'Off']];
+        $this->post('/secure-control/preview', $data)->assertSessionHasErrors('preview');
+        $this->post('/secure-control/preview', $data + ['preview' => 'en', 'theme' => 'light'])->assertOk()->assertSee('Case studies')->assertSee('class="light"', false);
+        $this->get('/?lang=en')->assertDontSee('Edited Name');
+        $this->post('/secure-control/save', $data)->assertSessionHasNoErrors();
+        $this->get('/')->assertSee('Case studies')->assertSee('SEO example')->assertDontSee('Nuclear Energy');
+        $this->get('/secure-control')->assertSee('Translation coverage')->assertSee('Page views');
+    }
 }

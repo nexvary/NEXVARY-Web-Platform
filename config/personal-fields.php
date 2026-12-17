@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'menu' => 'ترتيب القائمة', 'nav_home' => 'الرئيسية', 'nav_about' => 'نبذة عني', 'nav_research' => 'الأبحاث', 'nav_projects' => 'المشروعات', 'nav_publications' => 'المنشورات', 'nav_achievements' => 'الإنجازات', 'nav_profiles' => 'الحسابات', 'nav_contact' => 'تواصل',
+    'lighting' => 'الإضاءة', 'lab_visibility' => 'إظهار المختبر', 'reactor_visibility' => 'إظهار المفاعل', 'person_visibility' => 'إظهار الصورة الشخصية', 'footer_title' => 'عنوان التذييل', 'footer_text' => 'نص التذييل', 'contact_label' => 'زر التواصل', 'brand' => 'اسم العلامة', 'research_heading' => 'عنوان الأبحاث', 'projects_heading' => 'عنوان المشروعات', 'research_text' => 'مقدمة الأبحاث', 'projects_text' => 'مقدمة المشروعات', 'seo_title' => 'عنوان محركات البحث', 'seo_description' => 'وصف محركات البحث',
+
     'reviewed' => 'آخر مراجعة',
     'title' => 'العنوان',
     'summary' => 'الملخص',

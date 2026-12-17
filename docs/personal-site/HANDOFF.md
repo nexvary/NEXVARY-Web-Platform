@@ -46,3 +46,6 @@ Added verified owner controls for contributor accounts, authenticator enrollment
 
 ## RC2 · media
 Private WebP crops, resize and focus controls, metadata edits, revocation, ordered project galleries and guarded deletion now ship in the editor. Linked records block revocation, and historical references also block deletion. MariaDB 11.8.9 on a local Unix socket passed 13 tests and 143 assertions with the local SMTP fixture.
+
+## RC2 · homepage, translation and analytics
+Run migrations on the personal database before serving this change. The personal_views table counts guest page requests per locale and day, excluding searches, without viewer identifiers. Use the homepage record to reorder and rename menus and sections, choose lighting, select imagery and change SEO. A separate authenticated preview endpoint requires a locale and cannot save changes. tests/personal/builder.cjs verified a 390 px preview, automatic refresh after edits and the unchanged guest-facing home. The translation report measures presence across populated fields, not linguistic accuracy.

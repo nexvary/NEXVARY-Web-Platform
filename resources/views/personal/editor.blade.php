@@ -19,6 +19,10 @@ $duplicate=request()->boolean('duplicate');
 <aside>
 @foreach($types as $key=>$labels)<a @if($kind===$key) aria-current="page" @endif href="{{ $prefix }}?kind={{ $key }}">{{ $labels[(int)$ar] }}</a>@endforeach
 <a href="#files">{{ $t('Media library','الوسائط') }}</a><a href="#messages">{{ $t('Messages','الرسائل') }}</a>
+<a href="{{ $prefix }}?edit=me.site.home#edit">{{ $t('Menus, theme & SEO','القوائم والمظهر ومحركات البحث') }}</a>
+<a href="#languages">{{ $t('Translation coverage','اكتمال الترجمة') }}</a>
+<a href="#analytics">{{ $t('Analytics','التحليلات') }}</a>
+<a href="#updates">{{ $t('Updates','التحديثات') }}</a>
 <a href="#accounts">{{ $t('Users & permissions','المستخدمون والصلاحيات') }}</a>
 <a href="#access">{{ $t('Two-factor & passkeys','المصادقة ومفاتيح المرور') }}</a>
 <a href="#archives">{{ $t('Backup & restore','النسخ والاستعادة') }}</a>
@@ -31,8 +35,8 @@ $duplicate=request()->boolean('duplicate');
 <div id="records">
 @foreach($list->where('kind',$kind) as $entry)
 <div class="record" draggable="true"><input type="checkbox" name="keys[]" value="{{ $entry['key'] }}" aria-label="{{ $entry['title'] }}"><a href="{{ $prefix }}?edit={{ $entry['key'] }}#edit">{{ $entry['title'] }}</a>
-<small>{{ $entry['key'] }} · {{ $entry['status'] }}</small>
-<a href="{{ $prefix }}?edit={{ $entry['key'] }}&duplicate=1#edit">{{ $t('Duplicate','نسخ') }}</a></div>
+<small>{{ $entry['key'] }} · {{ $t($entry['status'],config('personal-options.'.$entry['status'])) }}</small>
+@if(!in_array($kind,['site','about']))<a href="{{ $prefix }}?edit={{ $entry['key'] }}&duplicate=1#edit">{{ $t('Duplicate','نسخ') }}</a>@endif</div>
 @endforeach
 </div>
 @if($list->where('kind',$kind)->count()>1)
@@ -65,8 +69,8 @@ $duplicate=request()->boolean('duplicate');
 @endforeach</select></label>
 <label><input type="checkbox" name="featured" value="1" @checked($current['featured']??false)> {{ $t('Feature on homepage','تمييز على الرئيسية') }}</label>
 </div>
-@if($kind==='site')<p dir="ltr">sections → about,areas,projects,research,achievements,profiles<br>specialties → A | B | C<br>accent → #EACA83</p>@endif
-@if($kind==='portfolio')<p>{{ $t('Selection accepts comma-separated published keys.','أدخل مفاتيح السجلات المنشورة مفصولة بفواصل إنجليزية.') }}</p>@endif
+@if($kind==='site')<p>{{ $t('Separate specialties with |. Open a preview to see edits as you type. Use the arrows to order visible sections.','افصل التخصصات بالرمز | وافتح المعاينة لرؤية التعديلات أثناء الكتابة. استخدم الأسهم لترتيب الأقسام الظاهرة.') }}</p>@endif
+@if($kind==='portfolio')<p>{{ $t('Select published entries for each language.','اختر السجلات المنشورة لكل لغة.') }}</p>@endif
 <div class="grid">
 @foreach(['en','ar'] as $locale)
 <div dir="{{ $locale==='ar'?'rtl':'ltr' }}">
@@ -74,7 +78,22 @@ $duplicate=request()->boolean('duplicate');
 @foreach(App\Support\PersonalCatalog::fields($kind) as $field)
 @php($value=old($locale.'.'.$field,$edit->get($locale)[$field]??''))
 <label>{{ $locale==='ar'?config('personal-fields.'.$field,$field):ucfirst($field) }}
-@if(in_array($field,['summary','body','abstract','methodology','findings','references','limitations','citation']))
+@if(in_array($field,['sections','menu']))
+@include('personal.order')
+@elseif($field==='accent')<input name="{{ $locale }}[accent]" type="color" value="{{ $value?:'#eaca83' }}">
+@elseif($field==='selection'||$field==='related')
+<input type="hidden" name="{{ $locale }}[{{ $field }}]" value="{{ $value }}">
+<span class="linked-picker">
+@foreach($list->where('status','published')->whereIn('kind',['projects','research','areas','achievements']) as $linked)
+<span><input type="checkbox" value="{{ $linked['key'] }}" aria-label="{{ $linked['title'] }}" @checked(in_array($linked['key'],array_map('trim',explode(',',$value))))> {{ $linked['title'] }}</span>
+@endforeach</span>
+@elseif($field==='category')
+<select name="{{ $locale }}[category]"><option value="">—</option>
+@foreach($list->where('kind',$kind==='research'?'areas':'categories') as $area)
+<option value="{{ $area['slug'] }}" @selected($value===$area['slug'])>{{ $area['title'] }}</option>
+@endforeach
+@if($value && !$list->where('kind',$kind==='research'?'areas':'categories')->firstWhere('slug',$value))<option selected>{{ $value }}</option>@endif</select>
+@elseif(in_array($field,['summary','body','abstract','methodology','findings','references','limitations','citation']))
 <textarea name="{{ $locale }}[{{ $field }}]">{{ $value }}</textarea>
 @elseif($field==='gallery')
 <input type="hidden" data-order name="{{ $locale }}[gallery]" value="{{ $value }}">
@@ -87,7 +106,7 @@ $duplicate=request()->boolean('duplicate');
 <select name="{{ $locale }}[{{ $field }}]"><option value="">—</option>
 @if($field==='reactor')<option value="photo" @selected($value==='photo')>260877 · {{ $t('Adaptation','نسخة مشتقة') }}</option>@endif
 @if(config('portfolio.options.'.$field))
-@foreach(config('portfolio.options.'.$field) as $option)<option @selected($value===$option)>{{ $option }}</option>@endforeach
+@foreach(config('portfolio.options.'.$field) as $option)<option value="{{ $option }}" @selected($value===$option)>{{ $locale==='ar'?config('personal-options.'.$option,$option):$option }}</option>@endforeach
 @else
 @foreach($media->where('is_published',1) as $file)<option value="{{ substr($file->key,6) }}" @selected($value===substr($file->key,6))>{{ $file->title }}</option>@endforeach
 @endif</select>
@@ -101,7 +120,7 @@ $duplicate=request()->boolean('duplicate');
 <button class="gold">{{ $t('Save changes','حفظ التغييرات') }}</button>
 <select name="size" aria-label="Viewport"><option value="desktop">{{ $t('Desktop','حاسوب') }}</option><option value="tablet">{{ $t('Tablet','جهاز لوحي') }}</option><option value="mobile">{{ $t('Mobile','هاتف') }}</option></select>
 <select name="theme" aria-label="Theme"><option value="dark">{{ $t('Dark','داكن') }}</option><option value="light">{{ $t('Light','فاتح') }}</option></select>
-@foreach(['en','ar'] as $l)<button formtarget="_blank" name="preview" value="{{ $l }}">{{ $t('Preview','معاينة') }} {{ strtoupper($l) }}</button>@endforeach
+@foreach(['en','ar'] as $l)<button formaction="{{ $prefix }}/preview" formtarget="_blank" name="preview" value="{{ $l }}">{{ $t('Preview','معاينة') }} {{ strtoupper($l) }}</button>@endforeach
 </form>
 </div>
 </div>
@@ -124,7 +143,7 @@ $duplicate=request()->boolean('duplicate');
 </div>@endforeach
 </details>
 <details id="messages"><summary>{{ $t('Messages','الرسائل') }}</summary>
-@foreach($messages as $message)<h3>{{ $message->name }} · {{ $message->email }}</h3><p>{{ $message->company }} · {{ $message->country }} · {{ $message->reason }}</p><p class="prose">{{ $message->message }}</p>
+@foreach($messages as $message)<h3>{{ $message->name }} · {{ $message->email }}</h3><p>{{ $message->company }} · {{ $message->country }} · {{ $t($message->reason,config('portfolio.reasons.'.$message->reason,$message->reason)) }}</p><p class="prose">{{ $message->message }}</p>
 @if(config('mail.default')==='smtp')<form method="post" action="{{ $prefix }}/reply/{{ $message->id }}">@csrf<textarea name="reply" required></textarea><button>{{ $t('Reply','رد') }}</button></form>@endif
 @endforeach
 @if($messages->previousPageUrl())<a href="{{ $messages->previousPageUrl() }}#messages">←</a>@endif
@@ -133,6 +152,7 @@ $duplicate=request()->boolean('duplicate');
 <details id="versions"><summary>{{ $t('Revision history','سجل الإصدارات') }}</summary>
 @foreach($history as $version)<form method="post" action="{{ $prefix }}/restore/{{ $version->id }}">@csrf{{ $version->title }} · {{ $version->created_at }} <button>{{ $t('Restore as draft','استعادة كمسودة') }}</button></form>@endforeach
 </details>
+@include('personal.insights')
 @include('personal.security')
 <details id="security"><summary>{{ $t('Security & audit','الأمان والتدقيق') }}</summary>
 <form method="post" action="{{ $prefix }}/users/password">@csrf @method('PUT')

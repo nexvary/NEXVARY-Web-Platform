@@ -16,7 +16,7 @@ final class PersonalCatalog
         $extra = config("portfolio.types.$kind.2");
         abort_if($extra === null, 404);
 
-        return explode(' ', trim("title summary body cover url $extra"));
+        return explode(' ', trim("title summary body cover url seo_title seo_description $extra"));
     }
 
     public static function records(bool $public = true): Collection

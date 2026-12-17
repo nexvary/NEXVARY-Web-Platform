@@ -1,4 +1,4 @@
-/* global document, navigator, window, location, addEventListener */
+/* global Event, document, navigator, window, location, addEventListener */
 const menu = document.querySelector("#menu");
 menu.onclick = () =>
   menu.setAttribute(
@@ -85,8 +85,25 @@ document
             .includes(e.target.value.toLowerCase())),
       ),
   );
-document.querySelector("#edit")?.addEventListener("submit", (event) => {
-  if (event.submitter.name !== "preview") return;
+let activePreview;
+let previewTimer;
+const editor = document.querySelector("#edit");
+editor?.addEventListener("submit", (event) => {
+  if (!event.submitter || event.submitter.name !== "preview") {
+    clearTimeout(previewTimer);
+    activePreview = null;
+    if (
+      editor.elements.status.value === "deleted" &&
+      !window.confirm(
+        document.documentElement.lang === "ar"
+          ? "حذف السجل؟"
+          : "Delete this entry?",
+      )
+    )
+      event.preventDefault();
+    return;
+  }
+
   const width = { desktop: 1536, tablet: 768, mobile: 390 }[
     event.target.elements.size.value
   ];
@@ -95,7 +112,10 @@ document.querySelector("#edit")?.addEventListener("submit", (event) => {
     "portfolioPreview",
     "popup,width=" + width + ",height=844",
   );
-  if (popup) event.submitter.formTarget = "portfolioPreview";
+  if (popup) {
+    event.submitter.formTarget = "portfolioPreview";
+    activePreview = { popup, button: event.submitter };
+  }
 });
 document.querySelectorAll("[data-confirm]").forEach((button) =>
   button.addEventListener("click", (event) => {
@@ -128,4 +148,81 @@ document.querySelectorAll(".gallery-picker").forEach((picker) => {
     };
     button.ondragend = () => (selected = null);
   });
+});
+document.querySelectorAll(".order-fields").forEach((box) => {
+  const output = box.querySelector("[type=hidden]");
+  function sync() {
+    const checked = box.querySelectorAll(":checked");
+    if (!checked.length)
+      box.querySelector("input[type=checkbox]").checked = true;
+    output.value = Array.from(
+      box.querySelectorAll(":checked"),
+      (x) => x.value,
+    ).join(",");
+    output.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  let drag;
+  box.querySelectorAll("span").forEach((row) => {
+    row.querySelector("input").onchange = sync;
+    const [up, down] = row.querySelectorAll("button");
+    up.onclick = () => {
+      if (row.previousElementSibling !== output) {
+        box.insertBefore(row, row.previousElementSibling);
+        sync();
+      }
+    };
+    down.onclick = () => {
+      if (row.nextElementSibling) {
+        row.nextElementSibling.after(row);
+        sync();
+      }
+    };
+    row.ondragstart = () => (drag = row);
+    row.ondragover = (e) => e.preventDefault();
+    row.ondrop = (e) => {
+      e.preventDefault();
+      if (drag && drag !== row) {
+        box.insertBefore(drag, row);
+        sync();
+      }
+    };
+    row.ondragend = () => (drag = null);
+  });
+});
+
+editor?.addEventListener("input", () => {
+  clearTimeout(previewTimer);
+  previewTimer = window.setTimeout(() => {
+    if (!activePreview || activePreview.popup.closed) return;
+    const { popup, button } = activePreview;
+    try {
+      if (popup.document.body.dataset.preview !== "yes") return;
+      const clone = editor.cloneNode(true);
+      clone.id = "preview-copy";
+      clone.hidden = true;
+      clone.target = "portfolioPreview";
+      clone.action = button.formAction;
+      const flag = document.createElement("input");
+      flag.name = "preview";
+      flag.value = button.value;
+      clone.append(flag);
+      document.body.append(clone);
+      const values = new window.FormData(editor);
+      for (const field of clone.elements) {
+        if (field.tagName === "SELECT") field.value = values.get(field.name);
+      }
+      clone.submit();
+      clone.remove();
+    } catch {
+      activePreview = null;
+    }
+  }, 1100);
+});
+document.querySelectorAll(".linked-picker").forEach((box) => {
+  box.onchange = () => {
+    box.previousElementSibling.value = Array.from(
+      box.querySelectorAll(":checked"),
+      (el) => el.value,
+    ).join(",");
+  };
 });

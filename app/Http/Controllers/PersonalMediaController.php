@@ -67,9 +67,9 @@ final class PersonalMediaController
             DB::table('content_blocks')->where('id', $asset->id)->update(['is_published' => match ($data['action']) {
                 'public' => true,'private' => false,default => $asset->is_published
             },
-                'body' => json_encode($meta,JSON_THROW_ON_ERROR), 'updated_at' => now()]);
+                'body' => json_encode($meta, JSON_THROW_ON_ERROR), 'updated_at' => now()]);
         });
 
-        return back()->with('saved',true);
+        return back()->with('saved', true);
     }
 }

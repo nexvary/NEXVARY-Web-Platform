@@ -1031,3 +1031,55 @@ input[type="file"] {
   padding: 2em;
   border: 2px dashed var(--line);
 }
+.order-fields,
+.order-fields span {
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+}
+.order-fields {
+  flex-direction: column;
+  margin: 0.5em 0 1em;
+}
+.order-fields span {
+  width: 100%;
+  border: 1px solid #605744;
+  border-radius: 7px;
+  padding: 0 0.5em;
+  cursor: grab;
+}
+.order-fields button {
+  padding: 0.2em 0.55em;
+}
+.order-fields button:first-of-type {
+  margin-inline-start: auto;
+}
+.panel input[type="color"] {
+  height: 3em;
+  padding: 4px;
+}
+body[data-lighting="Off"] :is(.atom, .bio span, .blueprint, .lab, .card) {
+  filter: none;
+  box-shadow: none;
+}
+body[data-lighting="Off"] :is(.waves, .glass:after, .identity p:after) {
+  display: none;
+}
+body[data-lighting="Subtle"] :is(.waves, .glass:after, .identity p:after) {
+  opacity: 0.42;
+}
+body[data-lighting="Subtle"] .blueprint {
+  filter: none;
+}
+.linked-picker {
+  max-height: 18em;
+  overflow: auto;
+  display: grid;
+  gap: 0.5em;
+  padding: 0.4em;
+}
+.linked-picker span {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}

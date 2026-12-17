@@ -39,6 +39,9 @@ final class PersonalController
         } elseif ($item) {
             $items = $kind === 'areas' ? $rows->where('kind', 'research')->where('category', $slug) : collect();
         }
+        if ($section === 'projects' && ! $slug && $request->filled('category')) {
+            $items = $items->where('category', $request->validate(['category' => 'string|max:80'])['category']);
+        }
         if (in_array($section, ['search', 'publications']) && ! $slug) {
             $filters = $request->validate(['q' => 'nullable|string|max:120', 'year' => 'nullable|digits:4', 'category' => 'nullable|string|max:90', 'language' => 'nullable|in:ar,en']);
             if ($section === 'search') {
@@ -54,6 +57,11 @@ final class PersonalController
             });
         }
 
+        if ($request->isMethod('GET') && ! $request->user() && $section !== 'search') {
+            $metric = ['day' => today()->toDateString(), 'section' => $section, 'locale' => app()->getLocale()];
+            DB::table('personal_views')->insertOrIgnore($metric);
+            DB::table('personal_views')->where($metric)->increment('views');
+        }
         $versions = $item ? $groups->get($item['key'], collect()) : collect();
 
         return view('personal.page', compact('versions', 'rows', 'site', 'bio', 'section', 'items', 'item', 'kind'));
@@ -84,8 +92,15 @@ final class PersonalController
         foreach (['title' => 'TI', 'authors' => 'AU', 'date' => 'DA', 'publisher' => 'PB', 'doi' => 'DO', 'url' => 'UR'] as $field => $tag) {
             if (isset($paper[$field])) {
                 $value = str_replace(["\n", "\r", '\\', '{', '}', '%'], ' ', $paper[$field]);
-                $bib .= ",\n  ".($field === 'authors' ? 'author' : $field).' = {'.$value.'}';
-                $ris .= "$tag  - $value\r\n";
+                $bibValue = str_replace(['&', '_', '#'], ['\&', '\_', '\#'], $field === 'authors' ? str_replace(';', ' and ', $value) : $value);
+                $bib .= ",\n  ".($field === 'authors' ? 'author' : $field).' = {'.$bibValue.'}';
+                if ($field === 'authors') {
+                    foreach (explode(';', $value) as $author) {
+                        $ris .= 'AU  - '.trim($author)."\r\n";
+                    }
+                } else {
+                    $ris .= "$tag  - $value\r\n";
+                }
             }
         }
 

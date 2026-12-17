@@ -48,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('deployment-hook', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
 
         if (config('nexvary.personal')) {
+            $lines = config('personal-validation');
+            foreach (config('personal-fields') as $key => $value) {
+                $lines['validation.attributes.'.$key] = $value;
+            }
+            app('translator')->addLines($lines, 'ar');
             $this->loadMigrationsFrom(database_path('personal'));
 
             return;
