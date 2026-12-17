@@ -2,13 +2,20 @@
 <section class="hero">
 <img @if(($site['lab_visibility']??'')==='Hidden') hidden @endif class="lab"  fetchpriority="high" alt="{{ $t('Illustrative research laboratory','صورة توضيحية لمختبر أبحاث') }}" src="{{ isset($site['lab'])?'/media/'.$site['lab']:$asset.'lab.webp' }}">
 <div class="identity">
+@foreach(array_unique(explode(',',$site['hero_order']??'title,summary,specialties')) as $part)
+@if($part==='title')
 <h1>{{ Str::before($name,' ') }} <span>{{ Str::contains($name,' ')?Str::after($name,' '):'' }}</span></h1>
+@elseif($part==='summary')
 <p>{{ $site['summary']??'' }}</p>
+@elseif($part==='specialties')
 <ul>
 @foreach(explode('|',$site['specialties']??$t('Nuclear Research|Advanced Technology|Sustainability|Scientific Strategy','البحث النووي|التكنولوجيا المتقدمة|الاستدامة|الاستراتيجية العلمية')) as $specialty)
 <li><b><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#{{ ['Atom','Layers','Leaf','ChartColumnIncreasing'][$loop->index%4] }}"/></svg></b>{{ $specialty }}</li>
 @endforeach
-</ul></div>
+</ul>
+@endif
+@endforeach
+</div>
 @if(($site['reactor_visibility']??'')!=='Hidden')
 @if(isset($site['reactor']))<img class="blueprint" alt="" src="{{ $site['reactor']==='photo'?$asset.'reactor.webp':'/media/'.$site['reactor'] }}">@else @include('personal.blueprint') @endif
 @endif
@@ -40,6 +47,8 @@
 </div></section>
 @endif
 @endforeach
+@elseif($section==='portfolio' && $item)
+@include('personal.portfolio')
 @else
 <article>
 <a href="/">{{ $nav['home'] }}</a> / {{ $title }}
@@ -57,6 +66,7 @@
 @else
 @if($section==='achievements' && !$item)
 <div class="filters"><a href="/achievements">{{ $t('All','الكل') }}</a>
+@foreach($rows->where('kind','credentials') as $cat)<a href="/achievements?credential={{ $cat['slug'] }}">{{ $cat['title'] }}</a>@endforeach
 @foreach($rows->where('kind','achievements')->pluck('type')->filter()->unique() as $type)
 <a href="/achievements?type={{ rawurlencode($type) }}">{{ $type }}</a>
 @endforeach</div>
@@ -70,7 +80,7 @@
 <input aria-label="{{ $t('Search','بحث') }}" name="q" placeholder="{{ $t('Search','بحث') }}" value="{{ request('q') }}">
 <input name="year" aria-label="{{ $t('Year','السنة') }}" placeholder="{{ $t('Year','السنة') }}" value="{{ request('year') }}">
 <select name="category" aria-label="{{ $nav['research'] }}"><option value="">{{ $nav['research'] }}</option>@foreach($rows->where('kind','areas') as $area)<option @selected(request('category')===$area['slug']) value="{{ $area['slug'] }}">{{ $area['title'] }}</option>@endforeach</select>
-<select name="language" aria-label="Language"><option value="">EN / AR</option>@foreach(['en','ar'] as $l)<option @selected(request('language')===$l)>{{ $l }}</option>@endforeach</select><button>{{ $t('Search','بحث') }}</button></form>
+<select name="language" aria-label="{{ $t('Language','اللغة') }}"><option value="">EN / AR</option>@foreach(['en','ar'] as $l)<option @selected(request('language')===$l)>{{ $l }}</option>@endforeach</select><button>{{ $t('Search','بحث') }}</button></form>
 @endif
 @if($item)
 @if($item['locale']!==$lang)<p>{{ $t('Available in Arabic only','متاح بالإنجليزية فقط') }}</p>@endif
@@ -88,8 +98,12 @@
 <div data-qr="{{ $canonical }}"></div>
 @endif
 @foreach(App\Support\PersonalCatalog::fields($kind) as $field)
-@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description']))
-@if($field==='gallery')
+@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description','program']))
+@if($field==='clip')
+<video controls preload="metadata" src="/media/{{ $item[$field] }}" aria-label="{{ $item['title'] }}"></video>
+@elseif($field==='credential')
+<p>{{ $rows->get('me.credentials.'.$item[$field])['title']??'' }}</p>
+@elseif($field==='gallery')
 <div class="gallery">@foreach(explode(',',$item['gallery']) as $hash)
 @if(isset($gallery[$hash]))<a href="/media/{{ $hash }}"><img loading="lazy" src="/media/{{ $hash }}?thumb" alt="{{ $gallery[$hash]['alt_'.$lang]??$item['title'] }}"></a>@endif
 @endforeach</div>
@@ -113,19 +127,21 @@
 <button data-copy="{{ $item['citation']??$item['title'] }}">{{ $t('Copy citation','نسخ الاقتباس') }}</button>
 <button data-copy="{{ $canonical }}">{{ $t('Copy link','نسخ الرابط') }}</button>
 @endif
-@if($section==='portfolio')<button id="print">{{ $t('Print / Save PDF','طباعة / حفظ PDF') }}</button><div class="folio"><img alt="" width="100" src="/assets/corporate/seal-nav.webp"><h2>{{ $name }}</h2><p>{{ $item['title'] }} · {{ today()->toDateString() }}</p></div>
-<h2>{{ $t('Contents','الفهرس') }}</h2><ol>@foreach($items as $chapter)<li><a href="#chapter-{{ $loop->iteration }}">{{ $chapter['title'] }}</a></li>@endforeach</ol>
-<p>{{ $bio['summary']??'' }}</p>@endif
 @endif
 @forelse($items as $entry)
 @if($entry['kind']==='timeline')<details><summary>{{ $entry['date']??'' }} · {{ $entry['title'] }}</summary>{{ $entry['summary']??'' }}</details>
 @else
 <a id="chapter-{{ $loop->iteration }}" class="result glass" href="{{ $path($entry) }}"><strong>{{ $entry['title'] }} ↗</strong> <small>{{ strtoupper($entry['locale']) }}</small><p>{{ $entry['summary']??'' }}</p></a>
-@if($section==='portfolio' && $item)<div data-qr="{{ $base.$path($entry) }}"></div>@endif
 @endif
 @empty
 @if(!$item || $kind==='areas')<p>{{ $t('No published entries to display.','لا توجد مواد منشورة للعرض.') }}</p>@endif
 @endforelse
+@if(isset($pager) && $pager->hasPages())
+<nav class="filters" aria-label="{{ $t('Search pages','صفحات البحث') }}">
+@if($pager->previousPageUrl())<a rel="prev" href="{{ $pager->previousPageUrl() }}">{{ $t('Previous','السابق') }}</a>@endif
+@if($pager->nextPageUrl())<a rel="next" href="{{ $pager->nextPageUrl() }}">{{ $t('Next','التالي') }}</a>@endif
+</nav>
+@endif
 @endif
 </article>
 @endif

@@ -6,7 +6,7 @@ $enabled=explode(',',$value?:implode(',',array_slice($available,0,6)));
 <input type="hidden" name="{{ $locale }}[{{ $field }}]" value="{{ implode(',',$enabled) }}">
 @foreach(array_unique([...$enabled,...$available]) as $key)
 <span draggable="true"><input type="checkbox" value="{{ $key }}" @checked(in_array($key,$enabled)) aria-label="{{ $key }}">
-{{ $field==='menu'?($locale==='ar'?config('personal-fields.nav_'.$key):ucfirst($key)):config('portfolio.types.'.$key.'.'.(int)($locale==='ar')) }}
+{{ $field==='hero_order'?($locale==='ar'?config('personal-fields.'.$key):ucfirst($key)):($field==='menu'?($locale==='ar'?config('personal-fields.nav_'.$key):ucfirst($key)):config('portfolio.types.'.$key.'.'.(int)($locale==='ar'))) }}
 <button type="button" aria-label="{{ $t('Move up','تحريك لأعلى') }}">↑</button>
 <button type="button" aria-label="{{ $t('Move down','تحريك لأسفل') }}">↓</button></span>
 @endforeach

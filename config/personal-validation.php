@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'validation.boolean' => 'اختر قيمة صحيحة.',
+    'validation.array' => 'أدخل قائمة صالحة.',
+    'validation.string' => 'أدخل نصًا صالحًا.',
+    'validation.different' => 'يجب أن تختلف القيمتان.',
+    'validation.distinct' => 'العناصر المكررة غير مقبولة.',
+    'validation.attributes.year' => 'السنة',
+    'validation.attributes.language' => 'اللغة',
+    'validation.attributes.preview' => 'المعاينة',
+    'validation.attributes.operation' => 'العملية',
+    'validation.attributes.q' => 'البحث',
+    'validation.attributes.folder' => 'المجلد',
+    'validation.attributes.assets' => 'الملفات',
+    'validation.attributes.password_confirmation' => 'تأكيد كلمة المرور',
     'validation.required' => 'حقل :attribute مطلوب.',
     'validation.required_if' => 'أدخل قيمة :attribute للمتابعة.',
     'validation.required_without' => 'حقل :attribute مطلوب.',

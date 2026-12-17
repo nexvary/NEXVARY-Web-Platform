@@ -5,7 +5,7 @@ return [
     'lighting' => 'الإضاءة', 'lab_visibility' => 'إظهار المختبر', 'reactor_visibility' => 'إظهار المفاعل', 'person_visibility' => 'إظهار الصورة الشخصية', 'footer_title' => 'عنوان التذييل', 'footer_text' => 'نص التذييل', 'contact_label' => 'زر التواصل', 'brand' => 'اسم العلامة', 'research_heading' => 'عنوان الأبحاث', 'projects_heading' => 'عنوان المشروعات', 'research_text' => 'مقدمة الأبحاث', 'projects_text' => 'مقدمة المشروعات', 'seo_title' => 'عنوان محركات البحث', 'seo_description' => 'وصف محركات البحث',
 
     'reviewed' => 'آخر مراجعة',
-    'title' => 'العنوان',
+    'hero_order' => 'ترتيب عناصر المقدمة', 'file_kind' => 'فئة المرفق', 'title' => 'العنوان',
     'summary' => 'الملخص',
     'body' => 'المحتوى',
     'cover' => 'الغلاف',
@@ -71,5 +71,6 @@ return [
     'evidence' => 'المستند',
     'identifier' => 'المعرّف',
     'membership' => 'العضوية',
-    'selection' => 'السجلات المختارة',
+    'program' => 'قالب التقديم', 'credential' => 'تصنيف الإنجاز', 'clip' => 'ملف فيديو', 'attachment' => 'مرفق المشروع',
+    'venue' => 'مكان الفعالية', 'role' => 'طبيعة المشاركة', 'role_proof' => 'مستند إثبات الدور', 'selection' => 'السجلات المختارة',
 ];

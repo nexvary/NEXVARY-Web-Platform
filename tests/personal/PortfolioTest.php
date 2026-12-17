@@ -5,9 +5,11 @@ namespace Tests\Personal;
 use App\Models\User;
 use App\Support\PersonalArchive;
 use App\Support\PersonalCatalog;
+use App\Support\PersonalRelease;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PragmaRX\Google2FA\Google2FA;
@@ -207,6 +209,10 @@ class PortfolioTest extends TestCase
         $this->post('/secure-control/security', ['action' => 'confirm', 'current_password' => $password, 'code' => $code])->assertSessionHas('show_codes');
         $owner->refresh();
         $this->assertTrue($owner->hasEnabledTwoFactorAuthentication());
+        $original = $owner->recoveryCodes();
+        $this->post('/secure-control/security', ['action' => 'rotate', 'current_password' => $password])->assertSessionHas('show_codes');
+        $owner->refresh();
+        $this->assertEmpty(array_intersect($original, $owner->recoveryCodes()));
         $recovery = $owner->recoveryCodes()[0];
         $this->post('/secure-access/logout');
         $this->post('/secure-access/login', ['email' => $owner->email, 'password' => $password])->assertRedirect(route('two-factor.login'));
@@ -347,5 +353,117 @@ class PortfolioTest extends TestCase
         }
         $this->post('/contact', $data)->assertStatus(429);
         $this->actingAs($this->owner())->get('/secure-control')->assertSee('recipient@example.test')->assertSee('Collaboration request')->assertSee('Technology Partnership');
+    }
+
+    public function test_rc4_search_pages_and_bilingual_filters(): void
+    {
+        foreach (range(1, 50) as $batch) {
+            $rows = [];
+            foreach (range(1, 40) as $i) {
+                $id = sprintf('%04d', ($batch - 1) * 40 + $i);
+                $rows[] = ['key' => 'me.projects.load-'.$id, 'locale' => 'en', 'is_published' => true, 'title' => 'Sample '.$id, 'body' => json_encode(['position' => 1, 'summary' => 'library needle', 'date' => '2025-01-01', 'category' => 'demo', 'status' => 'published'])];
+            }
+            DB::table('content_blocks')->insert($rows);
+        }
+        $query = '/search?q=needle&language=en&year=2025&category=demo';
+        $this->get($query)->assertSee('Sample 0001')->assertSee('Sample 0020')->assertDontSee('Sample 0021')->assertSee('rel="next"', false);
+        $this->get($query.'&page=100')->assertSee('Sample 2000')->assertDontSee('Sample 1980')->assertDontSee('rel="next"', false);
+        $this->get('/search?q=%25')->assertDontSee('Sample 0001');
+        $this->get('/search?q=needle&language=ar')->assertDontSee('Sample 0001');
+        $this->assertCount(20, PersonalCatalog::search(['q' => 'needle'], false));
+    }
+
+    public function test_rc4_credentials_and_categories(): void
+    {
+        $this->actingAs($this->owner());
+        $this->post('/secure-control/save', ['kind' => 'credentials', 'status' => 'published', 'position' => 1, 'slug' => 'example', 'en' => ['title' => 'Example credential group']])->assertSessionHasNoErrors();
+        foreach (['Certificate', 'Membership', 'Conference', 'Award'] as $type) {
+            $this->post('/secure-control/save', ['kind' => 'achievements', 'status' => 'published', 'position' => 1, 'en' => ['title' => 'Example '.$type, 'type' => $type, 'organization' => 'Test issuer', 'venue' => 'Test venue', 'role' => 'Test role', 'credential' => 'example', 'certificate' => 'Number 123', 'date' => '2024-01-01']])->assertSessionHasNoErrors();
+            $this->get('/achievements?type='.$type)->assertSee('Example '.$type);
+        }
+        $this->get('/achievements?credential=example')->assertSee('Example Certificate')->assertSee('Example Membership')->assertSee('Example Conference')->assertSee('Example Award');
+        $this->get('/achievements?credential=unknown')->assertDontSee('Example Membership');
+        $row = PersonalCatalog::localized(PersonalCatalog::records())->firstWhere('type', 'Conference');
+        $this->get('/verify/'.$row['slug'])->assertSee('Test venue')->assertSee('Example credential group')->assertSee('Test role')->assertSee('Number 123');
+    }
+
+    public function test_rc4_programs_and_private_documents(): void
+    {
+        $this->actingAs($this->owner());
+        foreach (config('portfolio.options.program') as $program) {
+            $slug = 'sample-'.strtolower($program);
+            $this->post('/secure-control/save', ['kind' => 'portfolio', 'status' => 'draft', 'position' => 1, 'slug' => $slug, 'en' => ['title' => 'Example dossier', 'program' => $program, 'selection' => 'me.areas.ai,me.projects.nexvary-cx-cloud'], 'ar' => ['title' => 'تجربة', 'program' => $program, 'selection' => 'me.areas.ai']])->assertSessionHasNoErrors();
+            foreach (['ar', 'en'] as $lang) {
+                $this->get("/portfolio/$slug?lang=$lang")->assertOk()->assertSee('data-program="'.$program.'"', false)->assertSee('/research/ai?lang='.$lang)->assertDontSee('CX Cloud')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            }
+        }
+        auth()->logout();
+        $this->get('/portfolio/sample-research')->assertRedirect();
+        $this->get('/search?q=dossier')->assertDontSee('Example dossier');
+    }
+
+    public function test_rc4_release_refuses_modified_unsigned_and_downgraded_bundles(): void
+    {
+        $disk = Storage::fake('local');
+        $root = $disk->path('');
+        $key = sodium_crypto_sign_keypair();
+        $version = '1.0.0-rc.5';
+        $name = 'me-releases/NEXVARY-ME-'.$version;
+        $raw = json_encode(['product' => 'NEXVARY-ME', 'version' => $version, 'from' => [PersonalRelease::VERSION], 'php' => '8.3', 'sha256' => hash('sha256', 'example')]);
+        $disk->put($name.'.json', $raw);
+        $disk->put($name.'.zip', 'example');
+        $this->assertNull(PersonalRelease::catalog($root)[$version]);
+        $disk->put('me-trust.pub', bin2hex(sodium_crypto_sign_publickey($key)));
+        $disk->put($name.'.sig', bin2hex(sodium_crypto_sign_detached($raw, sodium_crypto_sign_secretkey($key))));
+        $this->assertSame($version, PersonalRelease::catalog($root)[$version]['version']);
+        $disk->put($name.'.zip', 'changed');
+        $this->assertNull(PersonalRelease::catalog($root)[$version]);
+        $disk->put($name.'.zip', 'example');
+        $disk->put($name.'.json', $raw.' ');
+        $this->assertNull(PersonalRelease::catalog($root)[$version]);
+        $this->expectException(\RuntimeException::class);
+        PersonalRelease::verify($root, $version, $version);
+    }
+
+    public function test_rc4_password_change_recovery_audit_and_owner_gate(): void
+    {
+        $owner = $this->owner();
+        $password = bin2hex(random_bytes(18));
+        $owner->update(compact('password'));
+        $replacement = bin2hex(random_bytes(18));
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.4')->assertHeader('X-Frame-Options', 'DENY');
+        $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
+        $this->actingAs($owner->fresh());
+        $this->post('/secure-control/security', ['current_password' => $replacement, 'action' => 'update', 'version' => '9.0.0'])->assertSessionHasErrors('version');
+        $audit = DB::table('security_audit_events')->get();
+        $this->assertNotEmpty($audit);
+        $this->assertStringNotContainsString($replacement, $audit->toJson());
+        $this->assertStringNotContainsString($password, $audit->toJson());
+        $next = bin2hex(random_bytes(18));
+        $this->artisan('personal:recover', ['email' => $owner->email])->expectsQuestion('New password (16+ characters)', $next)->assertSuccessful();
+        $this->assertTrue(Hash::check($next, $owner->fresh()->password));
+    }
+
+    public function test_rc4_hero_order_project_assets_and_hidden_content(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->owner());
+        $this->post('/secure-control/save', ['kind' => 'site', 'slug' => 'home', 'original' => 'me.site.home', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Hero Subject', 'summary' => 'Intro text', 'hero_order' => 'summary,title', 'specialties' => 'Hidden subject', 'lab_visibility' => 'Hidden', 'reactor_visibility' => 'Hidden']])->assertSessionHasNoErrors();
+        $this->get('/')->assertSeeInOrder(['<div class="identity">', 'Intro text', '<h1>Hero'], false)->assertDontSee('Hidden subject')->assertDontSee('class="blueprint"', false);
+        $pdf = UploadedFile::fake()->createWithContent('file.pdf', "%PDF-1.4\n%%EOF");
+        $hash = hash_file('sha256', $pdf->getRealPath());
+        $this->post('/secure-control/upload', ['assets' => [$pdf], 'public' => 1])->assertSessionHasNoErrors();
+        $project = ['kind' => 'projects', 'slug' => 'demo', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Demo', 'role_proof' => $hash, 'file_kind' => 'Report', 'attachment' => $hash, 'contribution' => 'Fixture contribution']];
+        $this->post('/secure-control/save', $project)->assertSessionHasNoErrors();
+        $this->get('/projects/demo')->assertSee('Report')->assertSee($hash)->assertSee('Fixture contribution');
+        $project['original'] = 'me.projects.demo';
+        $project['en']['clip'] = $hash;
+        $this->post('/secure-control/save', $project)->assertSessionHasErrors('clip');
+        foreach (config('portfolio.types') as $kind => $labels) {
+            foreach (PersonalCatalog::fields($kind) as $field) {
+                $this->assertNotEmpty(config('personal-fields.'.$field), $field);
+            }
+        }
     }
 }

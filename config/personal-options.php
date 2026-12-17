@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'Report' => 'تقرير', 'Presentation' => 'عرض تقديمي', 'Manual' => 'دليل', 'Dataset' => 'مجموعة بيانات', 'Residence' => 'الإقامة الذهبية', 'Talent' => 'المواهب', 'Entrepreneurship' => 'رواد الأعمال', 'Employment' => 'الوظائف',
     'draft' => 'مسودة', 'published' => 'منشور', 'archived' => 'مؤرشف',
     'Draft' => 'مسودة', 'Preprint' => 'نسخة أولية', 'Submitted' => 'مقدّم للنشر', 'Published' => 'منشور', 'Withdrawn' => 'مسحوب', 'Archived' => 'مؤرشف',
     'Not assessed' => 'لم يُقيّم', 'Under Review' => 'قيد التحكيم', 'Peer Reviewed' => 'مُحكّم',

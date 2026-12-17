@@ -37,14 +37,15 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <script defer src="{{ $asset }}me.js"></script>
 </head>
 <body class="{{ $preview['theme']??'dark' }}" data-lighting="{{ $site['lighting']??'Full' }}" data-preview="{{ isset($preview)?'yes':'no' }}">
+<a class="skip-content" href="#content">{{ $t('Skip to content','انتقل إلى المحتوى') }}</a>
 <header>
 <a class="brand" href="/"><img src="{{ isset($site['logo'])?'/media/'.$site['logo']:'/assets/corporate/seal-nav.webp' }}" width="44" height="44" alt=""><span>{{ $site['brand']??'Nexvary' }}<small>{{ $name }}</small></span></a>
 <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="{{ $t('Menu','القائمة') }}">☰</button>
 <nav id="nav">@foreach($menu as $key)<a href="{{ $key==='home'?'/':'/'.$key }}" @if($section===$key) aria-current="page" @endif>{{ $nav[$key] }}</a>@endforeach</nav>
-<div class="langs"><a href="{{ request()->fullUrlWithQuery(['lang'=>'en']) }}">EN</a> | <a href="{{ request()->fullUrlWithQuery(['lang'=>'ar']) }}">العربية</a>
+<div class="langs"><button type="button" id="palette" aria-label="{{ $t('Light mode','المظهر النهاري') }}" aria-pressed="false">☼</button><a href="{{ request()->fullUrlWithQuery(['lang'=>'en']) }}">EN</a> | <a href="{{ request()->fullUrlWithQuery(['lang'=>'ar']) }}">العربية</a>
 <a href="/search" aria-label="{{ $t('Search','بحث') }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></a></div>
 </header>
-<main>
+<main id="content" tabindex="-1">
 @if($errors->any())<div role="alert">{{ $errors->first() }}</div>@endif
 @include($section==='admin'?(($contributor??false)?'personal.submission':'personal.editor'):'personal.content')
 </main>

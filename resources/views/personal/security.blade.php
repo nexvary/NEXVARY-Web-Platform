@@ -12,6 +12,7 @@
 <form method="post" action="{{ $prefix }}/security#access">@csrf
 <label>{{ $t('Current password','كلمة المرور الحالية') }}<input type="password" name="current_password" autocomplete="current-password" required></label>
 @if($owner->hasEnabledTwoFactorAuthentication())
+<button name="action" value="rotate">{{ $t('Replace recovery codes','استبدال رموز الاسترداد') }}</button>
 <button name="action" value="disable">{{ $t('Disable two-factor authentication','إلغاء المصادقة الثنائية') }}</button>
 @else
 <button name="action" value="enable">{{ $t('Set up authenticator','إعداد تطبيق المصادقة') }}</button>

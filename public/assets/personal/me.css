@@ -1101,3 +1101,144 @@ body[data-lighting="Subtle"] .blueprint {
   align-items: center;
   gap: 0.6em;
 }
+.skip-content {
+  position: fixed;
+  inset-inline-start: 1em;
+  top: -10em;
+  z-index: 9999;
+  background: #15191e;
+  color: white;
+  padding: 1em;
+}
+.skip-content:focus {
+  top: 1em;
+}
+:focus-visible {
+  outline: 3px solid #48bdf4;
+  outline-offset: 3px;
+}
+#palette {
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-width: 28px;
+  min-height: 32px;
+  font-size: 20px;
+  line-height: 1;
+}
+.light .langs a,
+.light .hero h1,
+.light .brand,
+.light .card strong,
+.light .record,
+.light .panel {
+  color: #222;
+}
+.light .panel,
+.light .record,
+.light details {
+  background: #fffdf8;
+}
+.light input,
+.light textarea,
+.light select {
+  background: white;
+  color: #15191e;
+}
+video {
+  max-width: 100%;
+  max-height: 55vh;
+}
+.media-row video {
+  width: 220px;
+}
+.dropping {
+  outline: 2px dashed var(--gold);
+}
+.moves button {
+  padding: 0.35em 0.6em;
+}
+.application {
+  --ink: #b79151;
+  max-width: 840px;
+}
+.application[data-program="Talent"] {
+  --ink: #975080;
+}
+.application[data-program="Research"] {
+  --ink: #26709c;
+}
+.application[data-program="Employment"] {
+  --ink: #525f83;
+}
+.application[data-program="Entrepreneurship"] {
+  --ink: #22725b;
+}
+.application .folio {
+  border-block: 5px solid var(--ink);
+  padding: 3em 1em;
+}
+.application h1 {
+  font-size: 2.5em;
+}
+.chapter {
+  border-inline-start: 3px solid var(--ink);
+  padding-inline-start: 1em;
+  margin-block: 1.5em;
+}
+.reference {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  font-size: 0.84em;
+  overflow-wrap: anywhere;
+}
+.reference svg {
+  width: 25mm;
+  height: 25mm;
+  background: white;
+}
+@media print {
+  .application {
+    width: 100%;
+    max-width: none;
+    font-size: 11pt;
+    color: #1c2733;
+  }
+  .application .folio {
+    padding-top: 26vh;
+    min-height: 75vh;
+  }
+  .application :is(a, h2, h3) {
+    color: #263b51;
+  }
+  .application h2 {
+    border-bottom: 1px solid var(--ink);
+  }
+  .application h3,
+  .application h2 {
+    break-after: avoid;
+  }
+  .chapter,
+  .reference {
+    break-inside: avoid;
+  }
+  .skip-content {
+    display: none;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 460px) {
+  .langs {
+    gap: 0.28em;
+  }
+  .langs svg {
+    margin-inline-start: 0;
+  }
+  .langs #palette {
+    min-width: 26px;
+  }
+}

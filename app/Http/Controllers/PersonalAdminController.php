@@ -104,7 +104,7 @@ final class PersonalAdminController
                 }
                 $asset = DB::table('content_blocks')->where('key', 'asset.'.$hash)->where('is_published', true)->first();
                 $mime = $asset ? json_decode($asset->body, true)['mime'] : '';
-                if (! $asset || (in_array($field, ['cover', 'lab', 'reactor', 'logo', 'portrait']) && ! str_starts_with($mime, 'image/')) || (in_array($field, ['pdf', 'cv', 'dossier']) && $mime !== 'application/pdf')) {
+                if (! $asset || ($field === 'clip' && $mime !== 'video/mp4') || (in_array($field, ['cover', 'lab', 'reactor', 'logo', 'portrait']) && ! str_starts_with($mime, 'image/')) || (in_array($field, ['pdf', 'cv', 'dossier']) && $mime !== 'application/pdf')) {
                     throw ValidationException::withMessages([$field => app()->isLocale('ar') ? 'اختر ملفًا عامًا بالنوع المناسب.' : 'Select a public asset of the correct type.']);
                 }
             }

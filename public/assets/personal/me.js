@@ -18,7 +18,10 @@ document.querySelectorAll("[data-copy]").forEach(
         await navigator.clipboard.writeText(button.dataset.copy);
         button.textContent = "✓";
       } catch {
-        window.prompt("Copy", button.dataset.copy);
+        window.prompt(
+          document.documentElement.lang === "ar" ? "نسخ" : "Copy",
+          button.dataset.copy,
+        );
       }
     }),
 );
@@ -39,7 +42,7 @@ document
   .querySelector("#filter")
   ?.addEventListener("input", (e) =>
     document
-      .querySelectorAll(".record")
+      .querySelectorAll("#records .record")
       .forEach(
         (r) =>
           (r.hidden = !r.textContent
@@ -226,3 +229,56 @@ document.querySelectorAll(".linked-picker").forEach((box) => {
     ).join(",");
   };
 });
+
+const palette = document.querySelector("#palette");
+function setPalette(light) {
+  document.body.classList.toggle("light", light);
+  document.body.classList.toggle("dark", !light);
+  palette.setAttribute("aria-pressed", String(light));
+  palette.textContent = light ? "☾" : "☼";
+}
+if (palette) {
+  let light = document.body.classList.contains("light");
+  try {
+    if (document.body.dataset.preview !== "yes")
+      light = window.localStorage.getItem("me-theme") === "light";
+  } catch {
+    /* Storage may be disabled in private browsing. */
+  }
+  setPalette(light);
+  palette.onclick = () => {
+    setPalette(!document.body.classList.contains("light"));
+    try {
+      if (document.body.dataset.preview !== "yes")
+        window.localStorage.setItem(
+          "me-theme",
+          document.body.classList.contains("light") ? "light" : "dark",
+        );
+    } catch {
+      /* Storage may be disabled in private browsing. */
+    }
+  };
+}
+records?.querySelectorAll("[data-shift]").forEach((button) => {
+  button.onclick = () => {
+    const row = button.closest(".record");
+    const up = button.dataset.shift === "-1";
+    const other = up ? row.previousElementSibling : row.nextElementSibling;
+    if (other) records.insertBefore(up ? row : other, up ? other : row);
+    button.focus();
+  };
+});
+const upload = document.querySelector('input[name="assets[]"]');
+if (upload) {
+  const zone = upload.closest("form");
+  zone.ondragover = (e) => {
+    e.preventDefault();
+    zone.classList.add("dropping");
+  };
+  zone.ondragleave = () => zone.classList.remove("dropping");
+  zone.ondrop = (e) => {
+    e.preventDefault();
+    zone.classList.remove("dropping");
+    if (e.dataTransfer.files.length) upload.files = e.dataTransfer.files;
+  };
+}

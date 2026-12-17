@@ -19,11 +19,15 @@ final class PersonalCatalog
         return explode(' ', trim("title summary body cover url seo_title seo_description $extra"));
     }
 
-    public static function records(bool $public = true): Collection
+    public static function records(bool $public = true, ?array $keys = null): Collection
     {
         $blocks = DB::table('content_blocks')->where('key', 'like', 'me.%')
-            ->when($public, fn ($q) => $q->where('is_published', true))->get();
+            ->when($keys !== null, fn ($q) => $q->whereIn('key', $keys))->when($public, fn ($q) => $q->where('is_published', true))->get();
         $research = $public ? ResearchPublication::visible() : ResearchPublication::query();
+
+        if ($keys !== null) {
+            $research->whereIn('key', $keys);
+        }
 
         return $blocks->concat($research->get())->map(function ($row) {
             $data = is_array($row->body) ? $row->body : json_decode($row->body, true);
@@ -32,6 +36,41 @@ final class PersonalCatalog
             return ['key' => $row->key, 'kind' => $kind, 'slug' => $slug, 'locale' => $row->locale, 'title' => $row->title] + ($data ?? []);
         })->filter(fn ($r) => isset($r['position']) && config('portfolio.types.'.$r['kind']))
             ->sortBy('position')->groupBy('key')->map(fn ($rows) => $rows->keyBy('locale'));
+    }
+
+    // Return only the keys for one page, then hydrate both published translations.
+    public static function search(array $filters, bool $papers)
+    {
+        $query = DB::table('content_blocks')->where('is_published', true)
+            ->where(function ($q) use ($papers) {
+                $q->where('key', 'like', 'research.%');
+                if (! $papers) {
+                    foreach (['areas', 'projects', 'achievements'] as $kind) {
+                        $q->orWhere('key', 'like', "me.$kind.%");
+                    }
+                }
+            });
+        $extract = fn ($field) => DB::getDriverName() === 'sqlite'
+            ? "json_extract(body, '$.$field')" : "json_unquote(json_extract(body, '$.$field'))";
+        if (filled($filters['language'] ?? null)) {
+            $query->where('locale', $filters['language']);
+        }
+        if (filled($filters['year'] ?? null)) {
+            $query->whereRaw($extract('date').' LIKE ?', [$filters['year'].'%']);
+        }
+        if (filled($filters['category'] ?? null)) {
+            $query->whereRaw($extract('category').' = ?', [$filters['category']]);
+        }
+        if (filled($filters['q'] ?? null)) {
+            $query->where(function ($q) use ($filters, $extract) {
+                foreach (['title', 'summary', 'abstract', 'keywords', 'authors', 'body', 'doi'] as $field) {
+                    $column = $field === 'title' ? 'title' : $extract($field);
+                    $q->orWhereRaw("instr(lower($column),lower(?)) > 0", [$filters['q']]);
+                }
+            });
+        }
+
+        return $query->select('key')->groupBy('key')->orderBy('key')->simplePaginate(20)->withQueryString();
     }
 
     public static function localized(Collection $groups): Collection

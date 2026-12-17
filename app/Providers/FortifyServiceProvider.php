@@ -31,13 +31,13 @@ final class FortifyServiceProvider extends ServiceProvider
 
             if ($user === null || ! Hash::check($password, (string) $user->password)) {
                 throw ValidationException::withMessages([
-                    'email' => 'The email address or password is incorrect.',
+                    'email' => config('nexvary.personal') && app()->isLocale('ar') ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' : 'The email address or password is incorrect.',
                 ]);
             }
 
             if (! $user->is_admin) {
                 throw ValidationException::withMessages([
-                    'email' => 'This account does not have administrative access.',
+                    'email' => config('nexvary.personal') && app()->isLocale('ar') ? 'لا يملك الحساب صلاحية الإدارة.' : 'This account does not have administrative access.',
                 ]);
             }
 

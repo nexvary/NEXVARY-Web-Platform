@@ -23,7 +23,15 @@ final class PersonalController
 
     public function page(Request $request, string $section = 'home', ?string $slug = null)
     {
-        $groups = Catalog::records();
+        $pager = null;
+        $keys = null;
+        if (in_array($section, ['search', 'publications']) && ! $slug) {
+            $filters = $request->validate(['page' => 'sometimes|integer|min:1|max:1000000', 'q' => 'nullable|string|max:120', 'year' => 'nullable|digits:4', 'category' => 'nullable|string|max:90', 'language' => 'nullable|in:ar,en']);
+            $pager = Catalog::search($filters, $section === 'publications');
+            $matches = $pager->pluck('key')->all();
+            $keys = array_merge($matches, ['me.site.home', 'me.about.bio'], DB::table('content_blocks')->where('key', 'like', 'me.areas.%')->where('is_published', true)->distinct()->limit(200)->pluck('key')->all());
+        }
+        $groups = Catalog::records(true, $keys);
         $rows = Catalog::localized($groups);
         $site = $rows['me.site.home'] ?? [];
         $bio = $rows['me.about.bio'] ?? [];
@@ -39,27 +47,21 @@ final class PersonalController
         } elseif ($item) {
             $items = $kind === 'areas' ? $rows->where('kind', 'research')->where('category', $slug) : collect();
         }
+        if ($section === 'achievements' && ! $slug && $request->filled('credential')) {
+            $items = $items->where('credential', $request->validate(['credential' => 'string|max:80'])['credential']);
+        }
         if ($section === 'achievements' && ! $slug && $request->filled('type')) {
             $items = $items->where('type', $request->validate(['type' => 'string|max:120'])['type']);
         }
         if ($section === 'projects' && ! $slug && $request->filled('category')) {
             $items = $items->where('category', $request->validate(['category' => 'string|max:80'])['category']);
         }
-        if (in_array($section, ['search', 'publications']) && ! $slug) {
-            $filters = $request->validate(['q' => 'nullable|string|max:120', 'year' => 'nullable|digits:4', 'category' => 'nullable|string|max:90', 'language' => 'nullable|in:ar,en']);
-            if ($section === 'search') {
-                $items = $rows->whereIn('kind', ['areas', 'research', 'projects', 'achievements']);
+        if ($pager) {
+            $items = $rows->only($matches);
+            if (! empty($filters['language'])) {
+                $items = $items->map(fn ($r) => $groups[$r['key']][$filters['language']]);
             }
-            $items = $items->filter(function ($row, $key) use ($filters, $groups) {
-                $variants = $groups[$key];
-
-                return (empty($filters['language']) || $variants->has($filters['language']))
-                    && (empty($filters['year']) || str_starts_with($row['date'] ?? '', $filters['year']))
-                    && (empty($filters['category']) || ($row['category'] ?? '') === $filters['category'])
-                    && $variants->contains(fn ($v) => mb_stripos(implode(' ', array_intersect_key($v, array_flip(['title', 'summary', 'body', 'keywords', 'authors', 'abstract']))), $filters['q'] ?? '') !== false);
-            });
         }
-
         if ($request->isMethod('GET') && ! $request->user() && $section !== 'search') {
             $metric = ['day' => today()->toDateString(), 'section' => $section, 'locale' => app()->getLocale()];
             DB::table('personal_views')->insertOrIgnore($metric);
@@ -67,7 +69,7 @@ final class PersonalController
         }
         $versions = $item ? $groups->get($item['key'], collect()) : collect();
 
-        return view('personal.page', compact('versions', 'rows', 'site', 'bio', 'section', 'items', 'item', 'kind'));
+        return view('personal.page', compact('pager', 'versions', 'rows', 'site', 'bio', 'section', 'items', 'item', 'kind'));
     }
 
     public function portfolio(?string $slug = null)

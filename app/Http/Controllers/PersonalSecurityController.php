@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Support\PersonalArchive;
 use App\Support\PersonalCatalog;
+use App\Support\PersonalRelease;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,12 +17,13 @@ use Inertia\Inertia;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
+use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 
 final class PersonalSecurityController
 {
     public function security(Request $request)
     {
-        $data = $request->validate(['current_password' => 'required|current_password:web', 'action' => 'required|in:enable,confirm,disable,unlock,sessions,backup', 'code' => 'nullable|digits:6|required_if:action,confirm']);
+        $data = $request->validate(['current_password' => 'required|current_password:web', 'action' => 'required|in:enable,confirm,disable,unlock,sessions,backup,rotate,update', 'code' => 'nullable|digits:6|required_if:action,confirm']);
         $user = $request->user();
         $request->session()->put('auth.password_confirmed_at', time());
         switch ($data['action']) {
@@ -33,6 +35,20 @@ final class PersonalSecurityController
             case 'confirm':
                 abort_if($user->hasEnabledTwoFactorAuthentication(), 409);
                 app(ConfirmTwoFactorAuthentication::class)($user, $data['code']);
+
+                return back()->with('show_codes', true);
+            case 'update':
+                $version = $request->validate(['version' => 'required|string|max:40'])['version'];
+                try {
+                    $release = PersonalRelease::verify(dirname(base_path()), $version, PersonalRelease::VERSION);
+                } catch (\Throwable) {
+                    return back()->withErrors(['version' => app()->isLocale('ar') ? 'تعذر التحقق من الإصدار.' : 'Release verification failed.']);
+                }
+                abort_unless(Storage::disk('local')->put('update-request.json', json_encode(['version' => $version, 'sha256' => $release['sha256'], 'owner' => $user->id], JSON_THROW_ON_ERROR)), 500);
+                break;
+            case 'rotate':
+                abort_unless($user->hasEnabledTwoFactorAuthentication(), 409);
+                app(GenerateNewRecoveryCodes::class)($user);
 
                 return back()->with('show_codes', true);
             case 'disable':

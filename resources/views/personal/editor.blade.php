@@ -30,11 +30,17 @@ $duplicate=request()->boolean('duplicate');
 </aside>
 <div>
 <h2>{{ $types[$kind][(int)$ar] }}</h2>
-<input id="filter" placeholder="{{ $t('Filter records','تصفية السجلات') }}" aria-label="{{ $t('Filter records','تصفية السجلات') }}">
+@if($kind==='achievements')
+<div class="filters">@foreach(['Certificate','Membership','Conference','Award'] as $type)
+<a href="{{ $prefix }}?kind=achievements&amp;type={{ $type }}#edit">{{ $t($type,config('personal-options.'.$type)) }}</a>
+@endforeach</div>
+@endif
+<input id="filter"  placeholder="{{ $t('Filter records','تصفية السجلات') }}" aria-label="{{ $t('Filter records','تصفية السجلات') }}">
 <form action="{{ $prefix }}/batch" method="post" id="batch">@csrf
 <div id="records">
 @foreach($list->where('kind',$kind) as $entry)
 <div class="record" draggable="true"><input type="checkbox" name="keys[]" value="{{ $entry['key'] }}" aria-label="{{ $entry['title'] }}"><a href="{{ $prefix }}?edit={{ $entry['key'] }}#edit">{{ $entry['title'] }}</a>
+<span class="moves"><button type="button" data-shift="-1" aria-label="{{ $t('Move up','تحريك لأعلى') }}">↑</button><button type="button" data-shift="1" aria-label="{{ $t('Move down','تحريك لأسفل') }}">↓</button></span>
 <small>{{ $entry['key'] }} · {{ $t($entry['status'],config('personal-options.'.$entry['status'])) }}</small>
 @if(!in_array($kind,['site','about']))<a href="{{ $prefix }}?edit={{ $entry['key'] }}&duplicate=1#edit">{{ $t('Duplicate','نسخ') }}</a>@endif</div>
 @endforeach
@@ -77,8 +83,8 @@ $duplicate=request()->boolean('duplicate');
 <h3>{{ App\Support\PublicLocales::labels()[$locale] }}</h3>
 @foreach(App\Support\PersonalCatalog::fields($kind) as $field)
 @php($value=old($locale.'.'.$field,$edit->get($locale)[$field]??''))
-<label>{{ $locale==='ar'?config('personal-fields.'.$field,$field):ucfirst($field) }}
-@if(in_array($field,['sections','menu']))
+<label>{{ $locale==='ar'?config('personal-fields.'.$field,$field):ucfirst(str_replace('_',' ',$field)) }}
+@if(in_array($field,['sections','menu','hero_order']))
 @include('personal.order')
 @elseif($field==='accent')<input name="{{ $locale }}[accent]" type="color" value="{{ $value?:'#eaca83' }}">
 @elseif($field==='selection'||$field==='related')
@@ -88,12 +94,16 @@ $duplicate=request()->boolean('duplicate');
 <span><input type="checkbox" value="{{ $linked['key'] }}" aria-label="{{ $linked['title'] }}" @checked(in_array($linked['key'],array_map('trim',explode(',',$value))))> {{ $linked['title'] }}</span>
 @endforeach</span>
 @elseif($field==='type' && $kind==='achievements')
-<input name="{{ $locale }}[type]" list="achievement-{{ $locale }}" value="{{ $value }}">
+<input name="{{ $locale }}[type]" list="achievement-{{ $locale }}" value="{{ $value?:($edit->isEmpty()&&in_array(request('type'),['Certificate','Membership','Conference','Award'],true)?($locale==='ar'?config('personal-options.'.request('type')):request('type')):'') }}">
 <datalist id="achievement-{{ $locale }}">
 @foreach(['Certificate','Membership','Conference','Technical','Award','Competition','Patent','Recommendation','Volunteer','Scientific participation'] as $type)
 <option value="{{ $locale==='ar'?config('personal-options.'.$type):$type }}"></option>
 @endforeach
 </datalist>
+@elseif($field==='credential')
+<select name="{{ $locale }}[credential]"><option value="">—</option>
+@foreach($list->where('kind','credentials') as $cat)<option value="{{ $cat['slug'] }}" @selected($value===$cat['slug'])>{{ $cat['title'] }}</option>@endforeach
+</select>
 @elseif($field==='category')
 <select name="{{ $locale }}[category]"><option value="">—</option>
 @foreach($list->where('kind',$kind==='research'?'areas':'categories') as $area)
@@ -125,8 +135,8 @@ $duplicate=request()->boolean('duplicate');
 @endforeach
 </div>
 <button class="gold">{{ $t('Save changes','حفظ التغييرات') }}</button>
-<select name="size" aria-label="Viewport"><option value="desktop">{{ $t('Desktop','حاسوب') }}</option><option value="tablet">{{ $t('Tablet','جهاز لوحي') }}</option><option value="mobile">{{ $t('Mobile','هاتف') }}</option></select>
-<select name="theme" aria-label="Theme"><option value="dark">{{ $t('Dark','داكن') }}</option><option value="light">{{ $t('Light','فاتح') }}</option></select>
+<select name="size" aria-label="{{ $t('Viewport','عرض المعاينة') }}"><option value="desktop">{{ $t('Desktop','حاسوب') }}</option><option value="tablet">{{ $t('Tablet','جهاز لوحي') }}</option><option value="mobile">{{ $t('Mobile','هاتف') }}</option></select>
+<select name="theme" aria-label="{{ $t('Theme','المظهر') }}"><option value="dark">{{ $t('Dark','داكن') }}</option><option value="light">{{ $t('Light','فاتح') }}</option></select>
 @foreach(['en','ar'] as $l)<button formaction="{{ $prefix }}/preview" formtarget="_blank" name="preview" value="{{ $l }}">{{ $t('Preview','معاينة') }} {{ strtoupper($l) }}</button>@endforeach
 </form>
 </div>
@@ -134,13 +144,14 @@ $duplicate=request()->boolean('duplicate');
 <details id="files"><summary>{{ $t('Media library','مكتبة الوسائط') }}</summary>
 <form action="{{ $prefix }}/upload" method="post" enctype="multipart/form-data" class="grid">@csrf
 <label>{{ $t('Files','الملفات') }}<input type="file" name="assets[]" required multiple accept="image/jpeg,image/webp,image/png,application/pdf,video/mp4"></label>
-<label>{{ $t('Folder','المجلد') }}<input name="folder"></label><label>Alt EN<input name="alt_en"></label><label>النص البديل<input name="alt_ar"></label>
+<label>{{ $t('Folder','المجلد') }}<input name="folder"></label><label>{{ $t('English alternative text','النص البديل الإنجليزي') }}<input name="alt_en"></label><label>النص البديل<input name="alt_ar"></label>
 <label><input name="public" type="checkbox" value="1"> {{ $t('Allow public access by URL','السماح بالوصول العام بالرابط') }}</label>
 <button>{{ $t('Upload','رفع') }}</button></form>
-<input id="file-filter" aria-label="Media" placeholder="{{ $t('Search media','ابحث في الوسائط') }}">
+<input id="file-filter" aria-label="{{ $t('Media','الوسائط') }}" placeholder="{{ $t('Search media','ابحث في الوسائط') }}">
 @foreach($media as $file)
 @php($info=json_decode($file->body,true))
 <div class="media-row">
+@if($info['mime']==='video/mp4')<video controls preload="none" src="/media/{{ substr($file->key,6) }}" aria-label="{{ $file->title }}"></video>@endif
 @if(str_starts_with($info['mime'],'image/'))<img loading="lazy" width="70" height="70" src="/media/{{ substr($file->key,6) }}?thumb" alt="{{ $info['alt_'.$lang]??'' }}">@endif
 <a href="/media/{{ substr($file->key,6) }}">{{ $file->title }}</a> · {{ $file->is_published?$t('Public','عام'):$t('Private','خاص') }} · {{ $info['folder']??'' }}
 @foreach($groups as $key=>$variants)
