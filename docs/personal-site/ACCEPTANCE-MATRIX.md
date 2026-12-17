@@ -1,3 +1,11 @@
+# RC6.1 · signing checkpoint — 2026-12-18
+
+**69/84 (82.1%) cumulative — unchanged.** Protected run [50169203552](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552), dispatch `3ca4895989cdcbbed4612f541c69fa4d3ce02f38`, completed both jobs successfully. On 2026-12-18 Cairo time the owner explicitly delegated this signing-only approval; it was entered through the owner's authenticated GitHub session. The detached-signature artifact 17170321010 SHA-256 `bec2990b6d7b4e79a9db572aff8dd713d1a90c7f0e2c215405687e8adf4371cb` was downloaded and independently verified against the permanent Ed25519 pin from the recorded custody ledger (OpenSSL), and a modified manifest was rejected. Reviewed manifest SHA-256 `58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619`. Detached signature SHA-256 `193b22675348215e0558eb9a0b671b1551637d7b8375edcb1153a832857a2670`; committed at `e7262074db84d8e2e0537084705b7d7c5aaf44f2` and fetched back byte-identically. No key replacement or ZIP modification.
+
+The complete signed-package ZIP/inventory verification and signed clean install, upgrade, failure recovery and explicit rollback on SQLite, MariaDB and MySQL are still outstanding at this checkpoint. cPanel hostname/TLS and empty document root inspected only; hosting isolation and private command runner not yet qualified. No live deployment, DNS change, key rotation or PR #86 merge. Do not credit additional groups.
+
+---
+
 # RC6.1 · protected qualification
 
 **69/84 (82.1%) cumulative.** No group promoted. [Verified Website Audit](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50165928949/job/154707075414) passed on attempt 2 at unchanged 7d6bfc5. Attempt 1 logged a 404 from the live corporate comparison in WebKit. [Update artifact](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50165928754) passed. #89 merged only the signing file. Branch copies match.
