@@ -77,11 +77,11 @@
 @foreach(App\Support\PersonalCatalog::fields($kind) as $field)
 @if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification']))
 @if(in_array($field,config('portfolio.files')))
-<p><a href="/media/{{ $item[$field] }}">{{ __($field) }} ↗</a>　<a href="/media/{{ $item[$field] }}?download">{{ $t('Download','تنزيل') }}</a></p>
+<p><a href="/media/{{ $item[$field] }}">{{ $t(ucfirst($field),config('personal-fields.'.$field)) }} ↗</a>　<a href="/media/{{ $item[$field] }}?download">{{ $t('Download','تنزيل') }}</a></p>
 @if($field==='evidence')<code>SHA-256 {{ $item[$field] }}</code>@endif
-@elseif(in_array($field,config('portfolio.urls')))<p><a href="{{ $item[$field] }}" rel="noopener noreferrer">{{ __($field) }} ↗</a></p>
+@elseif(in_array($field,config('portfolio.urls')))<p><a href="{{ $item[$field] }}" rel="noopener noreferrer">{{ $t(ucfirst($field),config('personal-fields.'.$field)) }} ↗</a></p>
 @else
-@if(!in_array($field,['summary','body']))<h3>{{ __($field) }}</h3>@endif
+@if(!in_array($field,['summary','body']))<h3>{{ $t(ucfirst($field),config('personal-fields.'.$field)) }}</h3>@endif
 <p class="prose" id="{{ $field }}">{{ $item[$field] }}</p>
 @endif
 @endif

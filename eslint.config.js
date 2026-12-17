@@ -2,7 +2,7 @@ import js from '@eslint/js';
 
 // TypeScript is checked by tsc. ESLint covers executable JavaScript sources.
 export default [
-  { ignores: ['vendor/**', 'node_modules/**', 'public/build/**', 'artifacts/**', 'evidence/**', 'playwright-report/**', 'test-results/**'] },
+  { ignores: ['public/assets/personal/qr.mjs', 'vendor/**', 'node_modules/**', 'public/build/**', 'artifacts/**', 'evidence/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   {
     files: ['**/*.js', '**/*.mjs'],

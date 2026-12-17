@@ -18,6 +18,9 @@ final class PersonalAdminController
 {
     public function index(Request $request)
     {
+        if ($request->header("X-Inertia")) {
+            return \Inertia\Inertia::location(route("admin.dashboard"));
+        }
         $request->validate(['edit'=>'nullable|string|max:120','kind'=>'nullable|string|max:40']);
         $groups = Catalog::records(false);
         $edit = $groups->get($request->query('edit',''),collect());
@@ -73,6 +76,20 @@ final class PersonalAdminController
         if (blank($translations['en']['title'] ?? '') && blank($translations['ar']['title'] ?? '')) {
             throw ValidationException::withMessages(['title'=>'Enter at least one title.']);
         }
+        if (in_array($request->input('preview'),['en','ar'],true)) {
+            $lang = $request->input('preview');
+            app()->setLocale($lang);
+            $rows = Catalog::localized(Catalog::records());
+            $item = array_filter($translations[$lang],fn ($v)=>filled($v)) + compact('key','kind','slug') + ['locale'=>$lang,'featured'=>$request->boolean('featured')];
+            $rows[$key] = $item;
+            $site = $rows['me.site.home'] ?? [];
+            $bio = $rows['me.about.bio'] ?? [];
+            $items = collect();
+            $section = match ($kind) {
+                'site'=>'home','research'=>'publications','achievements'=>'verify',default=>$kind,
+            };
+            return view('personal.page',compact('section','site','bio','rows','item','items','kind'));
+        }
         Catalog::write($key,$translations,$data['status'],(int)$data['position'],$request->boolean('featured'));
         return redirect()->route('admin.dashboard',['kind'=>$kind])->with('saved',true);
     }
@@ -96,7 +113,8 @@ final class PersonalAdminController
             'alt_en'=>'nullable|string|max:180','alt_ar'=>'nullable|string|max:180','folder'=>'nullable|string|max:80','public'=>'nullable|boolean']);
         foreach ($data['assets'] as $file) {
             $hash = hash_file('sha256',$file->getRealPath());
-            $mime = $file->getMimeType();
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
+            abort_unless(in_array($mime, ["image/jpeg","image/png","image/webp","application/pdf","video/mp4"],true),422);
             if (str_starts_with($mime,'image/')) {
                 $size = getimagesize($file->getRealPath());
                 abort_unless($size && $size[0]*$size[1] <= 16000000,422);

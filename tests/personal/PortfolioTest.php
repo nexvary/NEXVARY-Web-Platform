@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Personal;
+
+use App\Models\User;
+use App\Support\PersonalCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class PortfolioTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertTrue(config('nexvary.personal'));
+        $this->artisan('personal:init')->assertSuccessful();
+    }
+
+    private function owner(): User
+    {
+        return User::create(['email'=>uniqid().'@example.test','name'=>'Test','password'=>bin2hex(random_bytes(20)),'is_admin'=>true,'role'=>'owner','email_verified_at'=>now()]);
+    }
+
+    public function test_private_by_default_and_no_corporate_routes(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Ahmed Mahmoud')->assertDontSee('Black Eagle');
+        $this->get('/?lang=ar')->assertOk()->assertSee('أحمد محمود');
+        $this->get('/projects/nexvary-cx-cloud')->assertNotFound();
+        $this->get('/secure-control')->assertRedirect();
+        $this->get('/portfolio/bahrain')->assertRedirect();
+        $this->get('/our-work')->assertNotFound();
+        $this->post('/api/deployments/publish')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('bahrain')->assertDontSee('nexvary-cx-cloud');
+        $this->actingAs(User::create(['email'=>uniqid().'@example.test','name'=>'Test','password'=>bin2hex(random_bytes(20)),'is_admin'=>true,'email_verified_at'=>now(),'role'=>'editor']))->get('/secure-control')->assertForbidden();
+        $this->actingAs($this->owner())->get('/portfolio/bahrain')->assertOk()->assertHeader('X-Robots-Tag','noindex, nofollow');
+        $this->get('/secure-control?edit=me.site.home')->assertOk();
+    }
+
+    public function test_publication_filters_export_and_preview(): void
+    {
+        $this->actingAs($this->owner());
+        $data=['kind'=>'research','slug'=>'test','status'=>'published','position'=>2,
+            'en'=>['title'=>'Example Study','date'=>'2025-01-01','category'=>'ai','body'=>'<script>alert(1)</script>','doi'=>'10.0000/example'],
+            'ar'=>['title'=>'دراسة اختبارية','category'=>'ai']];
+        $this->post('/secure-control/save',$data+['preview'=>'en'])->assertOk()->assertSee('Example Study');
+        $this->get('/publications/test')->assertNotFound();
+        $this->post('/secure-control/save',$data)->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/publications/test')->assertOk()->assertSee('&lt;script&gt;',false)->assertDontSee('Peer Reviewed');
+        $this->get('/publications/test/bib')->assertSee('@misc{test');
+        $this->get('/publications/test/ris')->assertSee('TI  - Example Study');
+        $this->get('/publications?year=2025&category=ai')->assertSee('Example Study');
+        $this->get('/search?q=دراسة')->assertSee('Example Study');
+        $this->get('/research/ai?lang=ar')->assertSee('دراسة اختبارية');
+    }
+
+    public function test_project_lifecycle_and_rollback(): void
+    {
+        $this->actingAs($this->owner());
+        $data=['kind'=>'projects','slug'=>'sample','position'=>2,'status'=>'published','en'=>['title'=>'Initial project']];
+        $this->post('/secure-control/save',$data)->assertSessionHasNoErrors();
+        $this->get('/projects/sample')->assertSee('Initial project');
+        $data['original']='me.projects.sample';
+        $data['en']['title']='Edited';
+        $this->post('/secure-control/save',$data)->assertSessionHasNoErrors();
+        $this->get('/projects/sample')->assertSee('Edited');
+        $revision=DB::table('content_blocks')->where('title','me.projects.sample')->value('id');
+        $data['status']='deleted';
+        $this->post('/secure-control/save',$data)->assertSessionHasNoErrors();
+        $this->get('/projects/sample')->assertNotFound();
+        $this->post('/secure-control/restore/'.$revision)->assertRedirect();
+        $this->get('/projects/sample')->assertNotFound();
+        $this->assertDatabaseHas('content_blocks',['key'=>'me.projects.sample','title'=>'Initial project','is_published'=>false]);
+    }
+
+    public function test_contact_and_spam(): void
+    {
+        $data=['name'=>'Example','subject'=>'Test subject','email'=>'test@example.org','message'=>'A test message','reason'=>'General Inquiry'];
+        $this->post('/contact',$data+['website'=>'spam'])->assertSessionHasErrors('website');
+        $this->post('/contact',$data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseCount('contact_requests',1);
+    }
+
+    public function test_media_access_and_achievement(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->owner());
+        $file=UploadedFile::fake()->createWithContent('proof.pdf',"%PDF-1.4\n%%EOF");
+        $hash=hash_file('sha256',$file->getRealPath());
+        $this->post('/secure-control/upload',['assets'=>[$file,UploadedFile::fake()->image('test.jpg')]])->assertSessionHasNoErrors();
+        $this->get('/media/'.$hash)->assertOk();
+        $this->post('/secure-control/upload',['assets'=>[UploadedFile::fake()->createWithContent('x.jpg','<?php echo 4;')]])->assertStatus(422);
+        $this->post('/secure-control/save',['kind'=>'achievements','position'=>1,'status'=>'published','en'=>['title'=>'Example award']])->assertSessionHasNoErrors();
+        $row=PersonalCatalog::localized(PersonalCatalog::records())->firstWhere('kind','achievements');
+        auth()->logout();
+        $this->get('/media/'.$hash)->assertNotFound();
+        $this->get('/verify/'.$row['slug'])->assertOk()->assertSee('Self-Declared')->assertSee('data-qr',false);
+    }
+
+    public function test_import_is_review_only(): void
+    {
+        Http::fake(['api.crossref.org/*'=>Http::response(['message'=>['title'=>['Example study']]])]);
+        $this->actingAs($this->owner())->post('/secure-control/import',['identifier'=>'10.1234/test'])->assertRedirect()->assertSessionHasInput('en.title','Example study');
+        $this->post('/secure-control/import',['identifier'=>'https://example.org'])->assertStatus(422);
+        $this->get('/publications')->assertDontSee('Example study');
+        Http::assertSentCount(1);
+    }
+}

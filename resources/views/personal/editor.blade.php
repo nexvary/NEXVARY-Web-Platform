@@ -1,0 +1,101 @@
+@php
+$prefix='/'.config('nexvary.admin_prefix');
+$current=$edit->first()??[];
+$list=App\Support\PersonalCatalog::localized($groups);
+$types=config('portfolio.types');
+$duplicate=request()->boolean('duplicate');
+@endphp
+<article class="panel">
+<div class="filters"><h1>{{ $t('Portfolio studio','إدارة الموقع الشخصي') }}</h1>
+<a href="/portfolio">{{ $t('Private portfolios','ملفات التقديم الخاصة') }}</a>
+<form method="post" action="/{{ config('fortify.prefix') }}/logout">@csrf<button>{{ $t('Sign out','خروج') }}</button></form></div>
+@if(session('saved')||session('password_changed'))<p role="status">{{ $t('Saved','تم الحفظ') }}</p>@endif
+<div class="metrics">
+@foreach([[$list->count(),'Entries','السجلات'],[$list->where('status','published')->count(),'Published','المنشور'],[$messages->total(),'Messages','الرسائل'],[round(100*$groups->filter(fn($r)=>$r->count()===2)->count()/max(1,$groups->count())).'%','Bilingual titles','عناوين باللغتين']] as [$number,$en,$arabic])
+<div class="glass"><h2>{{ $number }}</h2>{{ $t($en,$arabic) }}</div>
+@endforeach
+</div>
+<div class="studio">
+<aside>
+@foreach($types as $key=>$labels)<a @if($kind===$key) aria-current="page" @endif href="{{ $prefix }}?kind={{ $key }}">{{ $labels[(int)$ar] }}</a>@endforeach
+<a href="#files">{{ $t('Media library','الوسائط') }}</a><a href="#messages">{{ $t('Messages','الرسائل') }}</a>
+<a href="#versions">{{ $t('History','سجل الإصدارات') }}</a><a href="#security">{{ $t('Security & audit','الأمان والتدقيق') }}</a>
+</aside>
+<div>
+<h2>{{ $types[$kind][(int)$ar] }}</h2>
+<input id="filter" placeholder="{{ $t('Filter records','تصفية السجلات') }}" aria-label="{{ $t('Filter records','تصفية السجلات') }}">
+@foreach($list->where('kind',$kind) as $entry)
+<div class="record"><a href="{{ $prefix }}?edit={{ $entry['key'] }}#edit">{{ $entry['title'] }}</a>
+<small>{{ $entry['key'] }} · {{ $entry['status'] }}</small>
+<a href="{{ $prefix }}?edit={{ $entry['key'] }}&duplicate=1#edit">{{ $t('Duplicate','نسخ') }}</a></div>
+@endforeach
+@if($kind==='research')
+<form class="filters" action="{{ $prefix }}/import" method="post">@csrf<input required name="identifier" placeholder="DOI / Zenodo ID / ORCID"><button>{{ $t('Import for review','استيراد للمراجعة') }}</button></form>
+@endif
+<form id="edit" method="post" action="{{ $prefix }}/save">
+@csrf
+<h2>{{ $edit->count()&&!$duplicate?$t('Edit','تعديل'):$t('New entry','سجل جديد') }}</h2>
+<input type="hidden" name="kind" value="{{ $kind }}"><input type="hidden" name="original" value="{{ $duplicate?'':($current['key']??'') }}">
+<div class="grid">
+<label>{{ $t('Slug','معرّف الرابط') }}<input name="slug" dir="ltr" pattern="[a-zA-Z0-9-]+" @readonly(!$duplicate && $edit->count()) @required($kind!=='achievements') value="{{ $duplicate?'':($current['slug']??'') }}"></label>
+<label>{{ $t('Order','الترتيب') }}<input type="number" name="position" value="{{ $current['position']??1 }}" min="0" max="9999"></label>
+<label>{{ $t('Visibility','حالة العرض') }}<select name="status">@foreach(['draft'=>'مسودة','published'=>'منشور','archived'=>'مؤرشف','deleted'=>'حذف'] as $status=>$arabic)
+@if($kind!=='portfolio'||$status!=='published')<option value="{{ $status }}" @selected(!$duplicate && ($current['status']??'draft')===$status)>{{ $t($status,$arabic) }}</option>@endif
+@endforeach</select></label>
+<label><input type="checkbox" name="featured" value="1" @checked($current['featured']??false)> {{ $t('Feature on homepage','تمييز على الرئيسية') }}</label>
+</div>
+@if($kind==='site')<p dir="ltr">sections → about,areas,projects,research,achievements,profiles<br>specialties → A | B | C<br>accent → #EACA83</p>@endif
+@if($kind==='portfolio')<p>{{ $t('Selection accepts comma-separated published keys.','أدخل مفاتيح السجلات المنشورة مفصولة بفواصل إنجليزية.') }}</p>@endif
+<div class="grid">
+@foreach(['en','ar'] as $locale)
+<div dir="{{ $locale==='ar'?'rtl':'ltr' }}">
+<h3>{{ App\Support\PublicLocales::labels()[$locale] }}</h3>
+@foreach(App\Support\PersonalCatalog::fields($kind) as $field)
+@php($value=old($locale.'.'.$field,$edit->get($locale)[$field]??''))
+<label>{{ $locale==='ar'?config('personal-fields.'.$field,$field):ucfirst($field) }}
+@if(in_array($field,['summary','body','abstract','methodology','findings','references','limitations','citation']))
+<textarea name="{{ $locale }}[{{ $field }}]">{{ $value }}</textarea>
+@elseif(in_array($field,config('portfolio.files'))||$field==='reactor'||config('portfolio.options.'.$field))
+<select name="{{ $locale }}[{{ $field }}]"><option value="">—</option>
+@if($field==='reactor')<option value="photo" @selected($value==='photo')>260877 · {{ $t('Adaptation','نسخة مشتقة') }}</option>@endif
+@if(config('portfolio.options.'.$field))
+@foreach(config('portfolio.options.'.$field) as $option)<option @selected($value===$option)>{{ $option }}</option>@endforeach
+@else
+@foreach($media->where('is_published',1) as $file)<option value="{{ substr($file->key,6) }}" @selected($value===substr($file->key,6))>{{ $file->title }}</option>@endforeach
+@endif</select>
+@else
+<input name="{{ $locale }}[{{ $field }}]" value="{{ $value }}" type="{{ in_array($field,['date','expiry','start'])?'date':(in_array($field,config('portfolio.urls'))?'url':'text') }}">
+@endif</label>
+@endforeach
+</div>
+@endforeach
+</div>
+<button class="gold">{{ $t('Save changes','حفظ التغييرات') }}</button>
+@foreach(['en','ar'] as $l)<button formtarget="_blank" name="preview" value="{{ $l }}">{{ $t('Preview','معاينة') }} {{ strtoupper($l) }}</button>@endforeach
+</form>
+</div>
+</div>
+<details id="files"><summary>{{ $t('Media library','مكتبة الوسائط') }}</summary>
+<form action="{{ $prefix }}/upload" method="post" enctype="multipart/form-data" class="grid">@csrf
+<label>{{ $t('Files','الملفات') }}<input type="file" name="assets[]" required multiple accept="image/jpeg,image/webp,image/png,application/pdf,video/mp4"></label>
+<label>{{ $t('Folder','المجلد') }}<input name="folder"></label><label>Alt EN<input name="alt_en"></label><label>النص البديل<input name="alt_ar"></label>
+<label><input name="public" type="checkbox" value="1"> {{ $t('Allow public access by URL','السماح بالوصول العام بالرابط') }}</label>
+<button>{{ $t('Upload','رفع') }}</button></form>
+@foreach($media as $file)<p><a href="/media/{{ substr($file->key,6) }}">{{ $file->title }}</a> · {{ $file->is_published?$t('Public','عام'):$t('Private','خاص') }} · {{ json_decode($file->body)->folder??'' }}</p>@endforeach
+</details>
+<details id="messages"><summary>{{ $t('Messages','الرسائل') }}</summary>
+@foreach($messages as $message)<h3>{{ $message->name }} · {{ $message->email }}</h3><p>{{ $message->company }} · {{ $message->country }} · {{ $message->reason }}</p><p class="prose">{{ $message->message }}</p>
+@if(config('mail.default')==='smtp')<form method="post" action="{{ $prefix }}/reply/{{ $message->id }}">@csrf<textarea name="reply" required></textarea><button>{{ $t('Reply','رد') }}</button></form>@endif
+@endforeach
+@if($messages->previousPageUrl())<a href="{{ $messages->previousPageUrl() }}#messages">←</a>@endif
+@if($messages->nextPageUrl())<a href="{{ $messages->nextPageUrl() }}#messages">→</a>@endif
+</details>
+<details id="versions"><summary>{{ $t('Revision history','سجل الإصدارات') }}</summary>
+@foreach($history as $version)<form method="post" action="{{ $prefix }}/restore/{{ $version->id }}">@csrf{{ $version->title }} · {{ $version->created_at }} <button>{{ $t('Restore as draft','استعادة كمسودة') }}</button></form>@endforeach
+</details>
+<details id="security"><summary>{{ $t('Security & audit','الأمان والتدقيق') }}</summary>
+<form method="post" action="{{ $prefix }}/users/password">@csrf @method('PUT')
+@foreach(['current_password'=>'كلمة المرور الحالية','password'=>'كلمة المرور الجديدة','password_confirmation'=>'تأكيد كلمة المرور'] as $field=>$label)<label>{{ $t(str_replace('_',' ',$field),$label) }}<input type="password" name="{{ $field }}" required></label>@endforeach<button>{{ $t('Change password','تغيير كلمة المرور') }}</button></form>
+@foreach($events as $event)<p>{{ $event->created_at }} · {{ $event->method }} · {{ $event->route }}</p>@endforeach
+</details>
+</article>
