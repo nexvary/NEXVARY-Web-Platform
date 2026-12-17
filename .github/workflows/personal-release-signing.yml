@@ -1,0 +1,102 @@
+name: Personal release signing
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Reviewed full runtime commit SHA
+        required: true
+        type: string
+      manifest:
+        description: Independently verified SHA-256 of the RC5 manifest
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: personal-release-signing
+  cancel-in-progress: false
+env:
+  APPROVED_SOURCE: ${{ inputs.source }}
+  APPROVED_MANIFEST: ${{ inputs.manifest }}
+  BASE: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5
+jobs:
+  qualify:
+    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Bind review to the candidate and runtime
+        run: |
+          set -euo pipefail
+          [[ "$APPROVED_SOURCE" =~ ^[a-f0-9]{40}$ && "$APPROVED_MANIFEST" =~ ^[a-f0-9]{64}$ ]]
+          git merge-base --is-ancestor "$APPROVED_SOURCE" "$GITHUB_SHA"
+          test "$(sha256sum "$BASE.json" | cut -d' ' -f1)" = "$APPROVED_MANIFEST"
+          python3 scripts/personal-manifest.py docs/personal-site/dist "$APPROVED_SOURCE" --verify
+          git diff --exit-code "$APPROVED_SOURCE" "$GITHUB_SHA" -- .github/workflows/personal-release-signing.yml scripts/sign-personal.php scripts/personal-manifest.py
+          git checkout --detach "$APPROVED_SOURCE"
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, sodium, pdo_sqlite, intl, mbstring, curl, xml
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Rebuild and test without the publisher credential
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction
+          php artisan key:generate
+          npm ci
+          npm run build
+          npm run lint:check
+          npm run types:check
+          npm run security:gate
+          NEXVARY_SITE_MODE=corporate php artisan test
+          NEXVARY_SITE_MODE=personal php artisan test tests/personal
+          bash scripts/build-personal.sh "$RUNNER_TEMP/rebuilt"
+          git show "$GITHUB_SHA:$BASE.files.json" | cmp - "$RUNNER_TEMP/rebuilt/$(basename "$BASE").files.json"
+  sign:
+    needs: qualify
+    if: github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    environment: personal-release-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/sign-personal.php
+            /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.*
+      - name: Check signer code and enforce deployment guardrails
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'e3e5ce4e307e58e52966e3e4be3915e6e0bcb765044875c46e247461c5265c67  scripts/sign-personal.php' | sha256sum -c -
+          api="repos/$GITHUB_REPOSITORY/environments/personal-release-signing"
+          gh api "$api" | jq -e '.can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies == true and any(.protection_rules[]; .type=="required_reviewers" and .prevent_self_review==true and (.reviewers|length)==1 and .reviewers[0].reviewer.id==325503741)'
+          gh api "$api/deployment-branch-policies" | jq -e '.total_count==1 and .branch_policies[0].type=="branch" and .branch_policies[0].name=="feature/me-nexvary-personal-portfolio"'
+      - name: Sign only the reviewed manifest
+        env:
+          PERSONAL_ED25519_SEED: ${{ secrets.PERSONAL_ED25519_SEED }}
+        run: php -d display_errors=0 -d zend.exception_ignore_args=1 scripts/sign-personal.php
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: detached-signature-${{ github.sha }}
+          path: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.sig
+          if-no-files-found: error
+          retention-days: 7
+# Publication requires an independent custodian to verify the detached signature.
