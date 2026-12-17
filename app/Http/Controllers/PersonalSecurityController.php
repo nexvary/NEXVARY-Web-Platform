@@ -41,8 +41,8 @@ final class PersonalSecurityController
                 $version = $request->validate(['version' => 'required|string|max:40'])['version'];
                 try {
                     $release = PersonalRelease::verify(dirname(base_path()), $version, PersonalRelease::VERSION);
-                } catch (\Throwable) {
-                    return back()->withErrors(['version' => app()->isLocale('ar') ? 'تعذر التحقق من الإصدار.' : 'Release verification failed.']);
+                } catch (\Throwable $e) {
+                    return back()->withErrors(['version' => PersonalRelease::reason($e->getMessage(), app()->isLocale('ar'))]);
                 }
                 abort_unless(Storage::disk('local')->put('update-request.json', json_encode(['version' => $version, 'sha256' => $release['sha256'], 'owner' => $user->id], JSON_THROW_ON_ERROR)), 500);
                 break;

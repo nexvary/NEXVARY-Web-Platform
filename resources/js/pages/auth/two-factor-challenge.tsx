@@ -14,7 +14,11 @@ export default function TwoFactorChallenge() {
 
   return (
     <main className="nx-auth-page">
-      <Head title="Two-Factor Challenge — NEXVARY">
+      <Head
+        title={
+          ar ? "التحقق بخطوتين — NEXVARY" : "Two-Factor Challenge — NEXVARY"
+        }
+      >
         <meta name="robots" content="noindex,nofollow,noarchive" />
       </Head>
       <section className="nx-auth-card">
@@ -53,8 +57,12 @@ export default function TwoFactorChallenge() {
             </label>
           )}
           {Object.values(form.errors).map((error) => (
-            <p className="nx-auth-error" key={error}>
-              {error}
+            <p role="alert" className="nx-auth-error" key={error}>
+              {ar
+                ? recovery
+                  ? "تحقق من رمز الاسترداد أو استخدم رمزًا آخر."
+                  : "تحقق من الرمز ووقت جهازك ثم أعد المحاولة."
+                : error}
             </p>
           ))}
           <button

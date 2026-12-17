@@ -25,6 +25,14 @@ final class PersonalRelease
         if ($data['product'] !== 'NEXVARY-ME' || $data['version'] !== $version || ! in_array($current, $data['from'], true) || version_compare(PHP_VERSION, $data['php'], '<')) {
             throw new RuntimeException('compatibility');
         }
+        if (! isset($data['source'],$data['files_sha256'],$data['signer_sha256'])
+            || ! preg_match('/^[a-f0-9]{40}$/D', $data['source'])
+            || ! hash_equals(hash('sha256', hex2bin($key)), $data['signer_sha256'])) {
+            throw new RuntimeException('publisher');
+        }
+        if (! is_file($prefix.'.files.json') || ! hash_equals($data['files_sha256'], hash_file('sha256', $prefix.'.files.json'))) {
+            throw new RuntimeException('inventory');
+        }
         foreach (['gd', 'pdo', 'zip', 'mbstring', 'openssl', 'fileinfo', 'curl', 'xml'] as $extension) {
             if (! extension_loaded($extension)) {
                 throw new RuntimeException('extension');
@@ -37,14 +45,29 @@ final class PersonalRelease
         return $data;
     }
 
-    public static function catalog(string $root): array
+    public static function reason(string $code, bool $ar): string
+    {
+        $text = match ($code) {
+            'version' => ['Already installed or unsupported version.', 'الإصدار مثبت بالفعل أو غير مدعوم.'],
+            'signature','publisher' => ['Publisher signature or pinned key is invalid.', 'التوقيع أو مفتاح الناشر المثبّت غير صالح.'],
+            'inventory' => ['The file inventory is missing or has changed.', 'فهرس الملفات مفقود أو تغيّر.'],
+            'checksum' => ['The package is missing or has changed.', 'الحزمة مفقودة أو تغيّرت.'],
+            'extension','compatibility' => ['The release is incompatible with this installation.', 'الإصدار غير متوافق مع هذا التثبيت.'],
+            default => ['Release verification failed.', 'تعذّر التحقق من الإصدار.'],
+        };
+
+        return $text[(int) $ar];
+    }
+
+    public static function catalog(string $root, ?array &$errors = null): array
     {
         $list = [];
         foreach (array_slice(glob($root.'/me-releases/NEXVARY-ME-*.json') ?: [], 0, 20) as $file) {
             $version = substr(basename($file, '.json'), 11);
             try {
                 $list[$version] = self::verify($root, $version, self::VERSION);
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                $errors[$version] = $e->getMessage();
                 $list[$version] = null;
             }
         }

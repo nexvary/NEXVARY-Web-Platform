@@ -409,13 +409,28 @@ class PortfolioTest extends TestCase
         $key = sodium_crypto_sign_keypair();
         $version = '1.0.0-rc.6';
         $name = 'me-releases/NEXVARY-ME-'.$version;
-        $raw = json_encode(['product' => 'NEXVARY-ME', 'version' => $version, 'from' => [PersonalRelease::VERSION], 'php' => '8.3', 'sha256' => hash('sha256', 'example')]);
+        $disk->put($name.'.files.json', '{}');
+        $raw = json_encode(['source' => str_repeat('a', 40), 'signer_sha256' => hash('sha256', sodium_crypto_sign_publickey($key)), 'files_sha256' => hash('sha256', '{}'), 'product' => 'NEXVARY-ME', 'version' => $version, 'from' => [PersonalRelease::VERSION], 'php' => '8.3', 'sha256' => hash('sha256', 'example')]);
         $disk->put($name.'.json', $raw);
         $disk->put($name.'.zip', 'example');
         $this->assertNull(PersonalRelease::catalog($root)[$version]);
         $disk->put('me-trust.pub', bin2hex(sodium_crypto_sign_publickey($key)));
         $disk->put($name.'.sig', bin2hex(sodium_crypto_sign_detached($raw, sodium_crypto_sign_secretkey($key))));
         $this->assertSame($version, PersonalRelease::catalog($root)[$version]['version']);
+        $disk->put($name.'.files.json', 'changed');
+        $this->assertNull(PersonalRelease::catalog($root, $errors)[$version]);
+        $this->assertSame('inventory', $errors[$version]);
+        $this->assertStringContainsString('فهرس', PersonalRelease::reason($errors[$version], true));
+        $disk->put($name.'.files.json', '{}');
+        $disk->put('me-trust.pub', str_repeat('0', 64));
+        $this->assertNull(PersonalRelease::catalog($root)[$version]);
+        $disk->put('me-trust.pub', bin2hex(sodium_crypto_sign_publickey($key)));
+        try {
+            PersonalRelease::verify($root, $version, '1.0.0-rc.2');
+            $this->fail('Unexpected upgrade path');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('compatibility', $e->getMessage());
+        }
         $disk->put($name.'.zip', 'changed');
         $this->assertNull(PersonalRelease::catalog($root)[$version]);
         $disk->put($name.'.zip', 'example');
@@ -464,6 +479,21 @@ class PortfolioTest extends TestCase
             foreach (PersonalCatalog::fields($kind) as $field) {
                 $this->assertNotEmpty(config('personal-fields.'.$field), $field);
             }
+        }
+    }
+
+    public function test_rc5_private_errors_and_locale_retention(): void
+    {
+        foreach (['ar', 'en'] as $i => $lang) {
+            $this->get('/media/'.str_repeat('a', 64).'?lang='.$lang)->assertNotFound()->assertSee(config('personal-errors.404')[1 - $i])->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            $this->get('/projects/nonexistent')->assertNotFound()->assertSee(config('personal-errors.404')[1 - $i]);
+        }
+        $this->get('/portfolio/test')->assertRedirect();
+        $this->get('/search?q=secret')->assertDontSee('me.portfolio.');
+        foreach (config('personal-errors') as $messages) {
+            $this->assertCount(2, $messages);
+            $this->assertMatchesRegularExpression('/[a-z]/i', $messages[0]);
+            $this->assertMatchesRegularExpression('/[\x{0600}-\x{06ff}]/u',$messages[1]);
         }
     }
 }

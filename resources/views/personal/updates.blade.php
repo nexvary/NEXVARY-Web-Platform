@@ -1,6 +1,6 @@
 @php
 $updatesRoot=dirname(base_path());
-$releaseList=App\Support\PersonalRelease::catalog($updatesRoot);
+$releaseList=App\Support\PersonalRelease::catalog($updatesRoot,$releaseErrors);
 $pending=Illuminate\Support\Facades\Storage::disk('local')->json('update-request.json');
 $history=array_reverse(array_slice(@file($updatesRoot.'/me-history.jsonl',FILE_IGNORE_NEW_LINES)?:[],-20));
 @endphp
@@ -8,7 +8,7 @@ $history=array_reverse(array_slice(@file($updatesRoot.'/me-history.jsonl',FILE_I
 <p>{{ $t('Only releases signed by your pinned key are eligible. A trusted operator applies requests offline after backup.','تُقبل الإصدارات الموقعة بالمفتاح المثبّت فقط. ينفذ مسؤول الخادم الطلب في وضع الصيانة بعد النسخ الاحتياطي.') }}</p>
 @if($pending)<p role="status">{{ $t('Pending request','طلب قيد الانتظار') }} · {{ $pending['version']??'' }}</p>@endif
 @forelse($releaseList as $version=>$release)
-<p>{{ $version }} · {{ $release?$t('Signature and checksum verified','تم التحقق من التوقيع والبصمة'):$t('Rejected or incompatible','مرفوض أو غير متوافق') }}</p>
+<p>{{ $version }} · {{ $release?$t('Signature and checksum verified','تم التحقق من التوقيع والبصمة'):App\Support\PersonalRelease::reason($releaseErrors[$version]??'', $ar) }}</p>
 @if($release)
 <code>{{ $release['sha256'] }}</code>
 <form method="post" action="{{ $prefix }}/security#updates">@csrf

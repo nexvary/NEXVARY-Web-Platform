@@ -66,6 +66,17 @@ def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream,"sha256").hexdigest()
 
+def tree_hash(path):
+    entries = {}
+    for name in ("nexvary_me","public_html","tables"):
+        base = path/name
+        for f in ([base] if name=="tables" else base.rglob("*")):
+            if f.is_symlink():
+                raise RuntimeError("Symlinks in backup are unsupported")
+            if f.is_file():
+                entries[str(f.relative_to(path))] = digest(f)
+    return hashlib.sha256(json.dumps(entries,sort_keys=True).encode()).hexdigest()
+
 def snapshot():
     path=Path(tempfile.mkdtemp(prefix="snapshot-",dir=vault))
     if driver=="sqlite":
@@ -76,13 +87,13 @@ def snapshot():
             subprocess.run([shutil.which("mariadb-dump") or "mysqldump",*auth,"--single-transaction","--hex-blob",db["database"]],env=env,stdout=out,check=True)
     for src in [app,web]:
         shutil.copytree(src,path/src.name,symlinks=True)
-    (path/"manifest").write_text(json.dumps(dict(driver=driver,name=db["database"],sha256=digest(path/"db"))))
+    (path/"manifest").write_text(json.dumps(dict(driver=driver,name=db["database"],tree=tree_hash(path),sha256=digest(path/"db"))))
     print(path.name,flush=True)
     return path
 
 def restore(path):
     manifest=json.loads((path/"manifest").read_text())
-    if manifest!=dict(driver=driver,name=db["database"],sha256=digest(path/"db")):
+    if manifest!=dict(driver=driver,name=db["database"],tree=tree_hash(path),sha256=digest(path/"db")):
         raise RuntimeError("Snapshot mismatch")
     if not all((path/d.name).is_dir() for d in (web,app)):
         raise RuntimeError("Incomplete snapshot")
@@ -134,13 +145,24 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
     shutil.copyfile(root/"me-releases"/("NEXVARY-ME-"+version+".zip"),archive)
     if digest(archive)!=verified["sha256"]:
         raise RuntimeError("Archive changed")
+    inventory=(root/"me-releases"/("NEXVARY-ME-"+version+".files.json")).read_bytes()
+    if hashlib.sha256(inventory).hexdigest()!=verified["files_sha256"]:
+        raise RuntimeError("Inventory changed")
     with zipfile.ZipFile(archive) as z:
         if sum(info.file_size for info in z.infolist())>512*1024*1024:
             raise RuntimeError("Archive too large")
+        actual={}
         for entry in z.infolist():
             p=Path(entry.filename)
             if not p.parts or p.parts[0] not in ("nexvary_me","public_html","INSTALL.md") or ".." in p.parts or "\\" in entry.filename or stat.S_ISLNK(entry.external_attr>>16) or p.name==".env":
                 raise RuntimeError("Unsafe archive member")
+            if not entry.is_dir():
+                if str(p) in actual:
+                    raise RuntimeError("Duplicate archive member")
+                with z.open(entry) as stream:
+                    actual[str(p)] = hashlib.file_digest(stream,"sha256").hexdigest()
+        if actual!=json.loads(inventory):
+            raise RuntimeError("File digest mismatch")
         z.extractall(stage)
     new=stage/app.name
     for required in [new/"artisan",new/"vendor/autoload.php",stage/web.name/"index.php"]:
@@ -152,9 +174,13 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
         target=new/file.relative_to(app)
         target.parent.mkdir(exist_ok=True,parents=True)
         shutil.copy2(file,target)
+    if (app/"storage/framework/down").exists():
+        raise RuntimeError("Already in application maintenance mode")
     backup=snapshot()
     record("backup",backup.name)
     try:
+        subprocess.run(["php","artisan","down","--retry=60"],cwd=app,check=True)
+        shutil.copy2(app/"storage/framework/down",new/"storage/framework/down")
         for dest in (app,web):
             dest.rename(stage/("old-"+dest.name))
             (stage/dest.name).rename(dest)
@@ -167,6 +193,7 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
             restore(backup)
             record("rehearsed",version)
         else:
+            subprocess.run(["php","artisan","up"],cwd=app,check=True)
             request.unlink(missing_ok=True)
             record("installed",version)
     except BaseException:
