@@ -1,21 +1,39 @@
-1. Based on main 7cbe9b7. Default route signatures compared locally. Personal runtime opts out of corporate front end, deployment API and updater. Never reuse corporate storage or credentials. No deployment authorized.
-2. Catalog and owner operations use existing content_blocks, ResearchPublication, contact_requests, local disk and admin audit. Run personal:init once on a dedicated migrated DB. Editor and public templates follow in the next change. GitHub update artifact upload encountered account storage quota.
-3. Public Blade pages and responsive styles added. Measured reference excluding browser chrome at 1536 × 808. Lab and four field illustrations generated, reactor cutout derived from inline reference. Corporate seal reused. Empty states intentional.
-4. Owner editor and local-only Playwright harness implemented. Use scripts/audit-router.php with a loopback TLS proxy and a disposable database. File cache avoids a missing Laravel cache table on fresh installs. Six personal tests passed locally. Keep all new project/ID drafts unpublished pending evidence.
-5. Added personal-only revision migration for bilingual document sizes, encrypted editorial snapshot, recovery and reproducible split bundle script. Tests include restore into empty tables and refusal to overwrite. Deployment remains blocked pending staging validation and explicit approval.
-6. Added drag ordering and bulk draft/archive, public-asset validation, preview windows, thumbnails, media use lookup, printable cover/contents and additional translations. Rebuild the bundle after these changes. Keep the RC private.
+# تسليم RC3 للموقع الشخصي
 
-## سجل التسليم والتشغيل
+[فرع العمل](https://github.com/nexvary/NEXVARY-Web-Platform/tree/feature/me-nexvary-personal-portfolio) · [طلب السحب المسودة 86](https://github.com/nexvary/NEXVARY-Web-Platform/pull/86) · [الحزمة](dist/NEXVARY-ME-1.0.0-rc.3.zip) · [البصمة](dist/NEXVARY-ME-1.0.0-rc.3.zip.sha256) · [التثبيت والتحديث](DEPLOYMENT.md)
 
-النسخة المرشحة RC1 مخصصة للتقييم المعزول. مصدر التشغيل 4a2137f. [طلب السحب](https://github.com/nexvary/NEXVARY-Web-Platform/pull/86) ما زال مسودة. [الحزمة والبصمة](https://github.com/nexvary/NEXVARY-Web-Platform/tree/f64d49be8dff0da30d9f52a1b5805d27aaa8ce94) في فرع تسليم خاص مستقل. لا يوجد تغيير على main أو DNS أو بيئة الإنتاج.
+النسخة صالحة للتقييم المعزول. جميع التغييرات على فرع العمل نفسه. بقي main عند 7cbe9b7. لا دمج أو نشر أو تغيير في DNS أو حسابات الإنتاج. شيفرة التشغيل عند 19679b0 والحزمة عند 00226b5. يشمل سجل الفرع بعد ذلك أدوات الاختبار والتقرير. تحل هذه التعليمات محل تسليم RC1.
 
-- التغطية الموثقة 35 من 84 مجموعة قبول، أي 41.7%. توجد 20 مجموعة منفذة لم يكتمل اختبارها و20 قيد التنفيذ و9 معطلة. راجع [المصفوفة](ACCEPTANCE-MATRIX.md).
-- [الاختبار البصري](DESIGN-SPECIFICATION.md) يتضمن صور المتصفح الفعلية. قورنت القياسات بالمشهد الظاهر في المحادثة. لا توجد مقارنة بكسلية خام.
-- Composer وnpm ci وlint:check وtypes:check وmanifest:validate وsecurity:gate وbuild نجحت محليًا. تحذير البوابة يتعلق بعلامة debug في ملف CI. أخفق format:check في 46 ملفًا لم يتغير أي منها عن 7cbe9b7. لم نعد تنسيق ملفات الشركة غير المرتبطة.
-- اختبارات الشركة 90 ناجحة و21407 تحققات. اختبارات الوضع الشخصي 8 ناجحة و85 تحققًا. في تشغيل المتصفح الأول للموقع الرسمي نجحت 76 حالة وتعذرت حالتا دخول عبر HTTP وتُخطيت أربع دون بيانات مالك. أُعيد تشغيل ملفات الدخول والإدارة والتحويلات عبر HTTPS مع بيئة اختبار مؤقتة. نجحت الحالات الثماني بما فيها الست المتبقية. لا يوجد تشغيل واحد أخضر لكامل المجموعة عبر GitHub.
-- نجح فحص المتصفح الشخصي في 20 توليفة لغة وشاشة، مع اختبار الدخول وصور الإدارة وتوليد نسختين PDF تجريبيتين. أظهر pdfinfo صفحتين للملف الإنجليزي. فحص QR في المتصفح تحقق من وجود SVG دون مسح الرمز بجهاز. نتيجة Lighthouse المحلية قبل تعديلات القياس الأخيرة في [ملف النتائج](lighthouse.json). الأداء 97 للإنجليزية و93 للعربية والباقي 100 لكل منهما.
-- منع GitHub بدء عمليات CI الأخيرة بسبب الفوترة أو سقف الإنفاق، وسبق أن تعذر رفع ملفات Actions بسبب حصة التخزين. رفض uploads.github.com طلب رفع مرفقات مسودة الإصدار. مسودة الإصدار تحيل إلى فرع الحزمة، وتم التحقق من البصمة بعد إعادة تنزيل الفرع.
-- الأولويات المتبقية هي اختبار MySQL والاستضافة والاستعادة الكاملة والمصادقة المتقدمة، ومراجعة المحتوى ومصدر صورة المفاعل، واستكمال الترجمة وإدارة القوائم والوسائط والأذونات والتخصيص، ثم اختبار SMTP والاستيراد الفعلي والمقارنة البكسلية. لا تعتبر أي معرفات أو مشروعات أو أبحاث منشورة قبل مراجعتها.
+## ما اكتمل
+
+- تعرض [الرئيسية الإنجليزية](screens/en-1536.png) و[العربية](screens/ar-1536.png) أقسام الهوية والسيرة والمجالات والتواصل. تتوفر [نسخة الهاتف الإنجليزية](screens/en-390.png) و[العربية](screens/ar-390.png) وصورتا الإدارة [بالإنجليزية](screens/admin-en.png) و[بالعربية](screens/admin-ar.png). تعرض [مقارنة التصميم](DESIGN-SPECIFICATION.md) فرق موضع أقصاه 4 بكسلات عن تقديرات سبعة أقسام. الختم والمختبر والبطاقات غير المنشورة تختلف عن المرجع.
+- يحرر المالك المحتوى والترجمة والقوائم والظهور والصور وبيانات البحث ومحركات البحث. يمكن معاينة التعديلات قبل الحفظ، وترتيب المعرض، وإدارة خصوصية الملفات، واستعادة الإصدارات، ومراجعة المسودات والمراسلات والإحصاءات المجمعة. صلاحية المساهم مقتصرة على تقديم المسودات.
+- يدعم التحقق تاريخ الانتهاء والإلغاء ومنع اختلاف الحالة والتواريخ بين اللغتين. تدعم ملفات التقديم الخاصة تصدير PDF باللغتين من محطة موثوقة. التحقق من سلامة المستند لا يثبت صحة الادعاء.
+- التثبيت الجديد يحتوي على عشر مسودات للمشروعات واثنتي عشرة للحسابات وخمسة ملفات تقديم خاصة. لم تُنشر معرّفات أو مشاريع أو أبحاث تلقائيًا. بيانات الاختبار ونتائج الاستيراد خارج الحزمة.
+
+## الأدلة المحلية
+
+| الفحص | النتيجة |
+|---|---|
+| الموقع الشخصي | نجح 20 اختبارًا و304 تحققات على SQLite، وتكررت النتيجة على MariaDB 11.8.9 |
+| اختبارات الشركة | نجح 90 اختبارًا و21407 تحققات |
+| متصفح الشركة | نجحت 80 حالة من 82 في التشغيل الأول. أخفق فحص تباين وظهر خطأ 500 مع غياب ملف Vite أثناء إعادة البناء. نجحت الحالتان عند إعادتهما بعد اكتمال البناء |
+| متصفح الموقع الشخصي | 20 توليفة لغة وشاشة. معاينة متزامنة بثلاثة عروض. تسجيل مفتاح مرور افتراضي والدخول به. نجح اختبار رمز المصادقة والاسترداد |
+| الإتاحة | لم يرصد axe مخالفات ضمن القواعد المختارة في أربعة فحوص للرئيسية. لم يتجاوز عرض الصفحة نافذة العرض في تجربة تكبير CSS إلى 200% |
+| التقديم | صفحتان A4 لكل لغة في عينة البحرين. فك ترميز QR برمجيًا ومطابقة رابط كل نسخة. بقيت ملفات الاختبار خاصة |
+| الاستعادة | تطابقت بصمة البيانات في قاعدتي MariaDB قبل الاستعادة وبعدها. احتفظت ترقية نسخة RC1 على SQLite ببصمة المحتوى. نجح اختبار استعادة الأرشيف المشفر |
+| الحزمة | تثبيت نظيف ومفتاح جديد و15 ترحيلًا وإعادة تشغيل بلا ترحيلات معلّقة. نجح فحص النطاق والجلسة واللغتين والصحة. تطابقت بصمة نسخة مستقلة من GitHub |
+| الأداء | سجّل Lighthouse على الهاتف أداء 95 للإنجليزية و94 للعربية بعد تقليص الخطين من نحو 805 إلى 79 كيلوبايت. قبل التحسين كان الأداء 84 و89 على الترتيب. سجلت الإتاحة وأفضل الممارسات وSEO درجة 100 لكل لغة. [البيانات](lighthouse.json) |
+| فحوص الشيفرة | نجح البناء وفحص الأنواع وESLint وبوابة الأمان وملف تعريف المشروع. أبلغ البناء عن حجم بعض الحزم وأبلغت البوابة عن علامة debug في إعداد CI. نجح تنسيق الملفات الشخصية المفحوصة. بقي 45 ملفًا في resources بلا تغيير عن 7cbe9b7 تخالف تنسيق المستودع |
+| GitHub Actions | منع الحساب تشغيل الوظائف بسبب المدفوعات أو حد الإنفاق. لم يُستخدم هذا العائق لتجاوز الفحوص المحلية أو تعديل إعدادات الحساب |
+
+## قرار القبول والخطوة التالية
+
+توثق [مصفوفة القبول](ACCEPTANCE-MATRIX.md) تحقق 51 مجموعة من 84 بنسبة 60.7% مقابل 35 في RC1. سبع مجموعات منفذة بأدلة جزئية، و18 قيد الاستكمال، وثمانٍ متعذرة. لا تمثل النسبة تقديرًا لساعات العمل.
+
+1. راجع [جرد المحتوى](CONTENT-INVENTORY.md) والأدوار وحقوق الصور والوثائق قبل إتاحة أي سجل. طابق الأصلين مع التصميم عند إتاحة ملفيهما. لا تضع بيانات تجريبية في الفراغات.
+2. استكمل تدقيق تحرير الفئات المتخصصة، والتنسيقات الخاصة بكل برنامج، والنصوص المتبقية، واختبار الوسائط والسحب وقارئات الشاشة والأحجام الكبيرة. ما زال البحث يحمّل السجلات في الذاكرة والتحديث يدويًا.
+3. كرّر فحص البريد مع صندوق معتمد وراجع الاسترداد ومفاتيح المرور الفعلية والسجلات على استضافة معزولة. لم يُختبر Oracle MySQL أو cPanel فعليًا. اختبر الرجوع الكامل مع ملفات الوسائط والمفاتيح. أعد تشغيل CI عند رفع القيد. لا تدمج ولا تنشر دون موافقة صريحة.
 
 ## Reproduce
 
@@ -42,10 +60,24 @@ For Lighthouse use version 13.9.0 with the default mobile profile and Chromium a
 The public ORCID person endpoint returned Ahmed Mahmoud, Nexvary founder and nexvary.com. The works endpoint returned ten DOI records. No second ResearcherID was present. Run personal:research-drafts on a personal database only to stage missing matching reports, never publish. A direct Zenodo API request returned 403 here. DataCite provided the DOI records. Crossref, ORCID and the DataCite path were exercised with real requests. For SMTP QA set ME_TEST_SMTP=1 only with a disposable loopback listener at 127.0.0.1:2527. The local sink confirmed the recipient and body. No external message was sent.
 
 ## RC2 · owner security
-Added verified owner controls for contributor accounts, authenticator enrollment, recovery, passkeys, session revocation and encrypted downloads. Contributors may submit drafts only. Run tests/personal/webauthn.cjs on the disposable HTTPS harness with LOCAL_OWNER_PASSWORD. Virtual CTAP2 enrollment and login passed, and the 12-test suite passed 126 assertions. The MariaDB import produced ten research drafts and zero published research entries.
+Added verified owner controls for contributor accounts, authenticator enrollment, recovery, passkeys, session revocation and encrypted downloads. Contributors may submit drafts only. Run tests/personal/webauthn.cjs on the disposable HTTPS harness with LOCAL_OWNER_PASSWORD. Virtual CTAP2 enrollment and login passed, including a fresh login. The MariaDB import produced ten research drafts and zero published research entries.
 
 ## RC2 · media
-Private WebP crops, resize and focus controls, metadata edits, revocation, ordered project galleries and guarded deletion now ship in the editor. Linked records block revocation, and historical references also block deletion. MariaDB 11.8.9 on a local Unix socket passed 13 tests and 143 assertions with the local SMTP fixture.
+Private WebP crops, resize and focus controls, metadata edits, revocation, ordered project galleries and guarded deletion now ship in the editor. Linked records block revocation, and historical references also block deletion. All database tests ran with a local SMTP fixture.
 
 ## RC2 · homepage, translation and analytics
-Run migrations on the personal database before serving this change. The personal_views table counts guest page requests per locale and day, excluding searches, without viewer identifiers. Use the homepage record to reorder and rename menus and sections, choose lighting, select imagery and change SEO. A separate authenticated preview endpoint requires a locale and cannot save changes. tests/personal/builder.cjs verified a 390 px preview, automatic refresh after edits and the unchanged guest-facing home. The translation report measures presence across populated fields, not linguistic accuracy.
+Run migrations on the personal database before serving this change. The personal_views table counts guest page requests per locale and day, excluding searches, without viewer identifiers. Use the homepage record to reorder and rename menus and sections, choose lighting, select imagery and change SEO. A separate authenticated preview endpoint requires a locale and cannot save changes. tests/personal/builder.cjs verified 1536, 768 and 390 px previews, automatic refresh after edits and the unchanged guest-facing home. The translation report measures presence across populated fields, not linguistic accuracy.
+
+## RC3 · repeatable checks
+
+Run the browser checks after the Vite build has finished. Rebuilding in place can remove the manifest during a request. On the disposable HTTPS harness described above, with CHROMIUM pointing at the test browser, run the following from the source checkout. Only use LOCAL_OWNER_PASSWORD for the local test account.
+
+```sh
+node tests/personal/accessibility.cjs
+node tests/personal/builder.cjs
+node tests/personal/webauthn.cjs
+CHECK_FOLIO=1 node tests/personal/visual.cjs
+node scripts/export-personal.cjs bahrain --local-test
+```
+
+The last RC3 build contains two renamed Latin subsets under the existing SIL OFL. Both fonts use WOFF2. Each Lighthouse language score comes from one post-optimization run. Hosting, cache, hardware and traffic can change those scores.
