@@ -18,6 +18,7 @@ concurrency:
 env:
   APPROVED_SOURCE: ${{ inputs.source }}
   APPROVED_MANIFEST: ${{ inputs.manifest }}
+  CANDIDATE: fedfc938a4081ced8a608db12f7576d8d014d44a
   BASE: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5
 jobs:
   qualify:
@@ -30,14 +31,22 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
+      - name: Require the preconfigured signing environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/environments/personal-release-signing" --silent
       - name: Bind review to the candidate and runtime
         run: |
           set -euo pipefail
-          [[ "$APPROVED_SOURCE" =~ ^[a-f0-9]{40}$ && "$APPROVED_MANIFEST" =~ ^[a-f0-9]{64}$ ]]
-          git merge-base --is-ancestor "$APPROVED_SOURCE" "$GITHUB_SHA"
+          test "$APPROVED_SOURCE" = cb3cf22f3ad241645edef6e182955c35bd60daea
+          test "$APPROVED_MANIFEST" = 201de09daee4cf7ed089cec272d592041add0470c26b9c6adc89291ac9bc6a66
+          git diff --exit-code origin/main "$GITHUB_SHA" -- .github/workflows/personal-release-signing.yml
+          git merge-base --is-ancestor "$CANDIDATE" "$GITHUB_SHA"
+          git merge-base --is-ancestor "$APPROVED_SOURCE" "$CANDIDATE"
+          git checkout --detach "$CANDIDATE"
           test "$(sha256sum "$BASE.json" | cut -d' ' -f1)" = "$APPROVED_MANIFEST"
           python3 scripts/personal-manifest.py docs/personal-site/dist "$APPROVED_SOURCE" --verify
-          git diff --exit-code "$APPROVED_SOURCE" "$GITHUB_SHA" -- .github/workflows/personal-release-signing.yml scripts/sign-personal.php scripts/personal-manifest.py
+          git diff --exit-code "$APPROVED_SOURCE" "$CANDIDATE" -- scripts/sign-personal.php scripts/personal-manifest.py
           git checkout --detach "$APPROVED_SOURCE"
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
@@ -62,7 +71,7 @@ jobs:
           NEXVARY_SITE_MODE=corporate php artisan test
           NEXVARY_SITE_MODE=personal php artisan test tests/personal
           bash scripts/build-personal.sh "$RUNNER_TEMP/rebuilt"
-          git show "$GITHUB_SHA:$BASE.files.json" | cmp - "$RUNNER_TEMP/rebuilt/$(basename "$BASE").files.json"
+          git show "$CANDIDATE:$BASE.files.json" | cmp - "$RUNNER_TEMP/rebuilt/$(basename "$BASE").files.json"
   sign:
     needs: qualify
     if: github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
@@ -74,7 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ env.CANDIDATE }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
