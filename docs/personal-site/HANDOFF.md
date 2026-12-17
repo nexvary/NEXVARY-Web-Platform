@@ -1,0 +1,1 @@
+1. Based on main 7cbe9b7. Default route signatures compared locally. Personal runtime opts out of corporate front end, deployment API and updater. Never reuse corporate storage or credentials. No deployment authorized.

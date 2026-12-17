@@ -10,6 +10,7 @@
 .env
 .env.*
 !.env.example
+!.env.personal.example
 .phpunit.result.cache
 npm-debug.log*
 .DS_Store
