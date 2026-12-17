@@ -17,6 +17,12 @@ $desc = $seo['seo_description'] ?? $item['summary'] ?? $bio['summary'] ?? $name;
 $canonical = $base.request()->getPathInfo().'?lang='.($item['locale']??$lang);
 $metaTitle=$seo['seo_title']??($section==='home'?$name:$title.' · '.$name);
 $schema = ['@context'=>'https://schema.org','@type'=>match($section){'home'=>'ProfilePage','publications'=>$item?'ScholarlyArticle':'CollectionPage','projects'=>$item?'SoftwareApplication':'CollectionPage',default=>'CreativeWork'},'name'=>$section==='home'?$name:$title,'description'=>$desc,'url'=>$canonical,'inLanguage'=>$lang];
+$schema['image']=$base.(isset($seo['cover'])?'/media/'.$seo['cover']:$asset.'lab.webp');
+if ($section==='publications' && $item) {
+    if(isset($item['doi'])) $schema['identifier']=['@type'=>'PropertyValue','propertyID'=>'DOI','value'=>$item['doi']];
+    if(isset($item['authors'])) $schema['author']=array_map(fn($author)=>['@type'=>'Person','name'=>trim($author)],explode(';',$item['authors']));
+    foreach(['date'=>'datePublished','keywords'=>'keywords','abstract'=>'abstract','version'=>'version'] as $field=>$property) if(isset($item[$field])) $schema[$property]=$item[$field];
+}
 if ($section!=='home') $schema['breadcrumb']=['@type'=>'BreadcrumbList','itemListElement'=>[['@type'=>'ListItem','position'=>1,'name'=>$nav['home'],'item'=>$base.'/'],['@type'=>'ListItem','position'=>2,'name'=>$title,'item'=>$canonical]]];
 if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 @endphp

@@ -1242,3 +1242,34 @@ video {
     min-width: 26px;
   }
 }
+.light .empty,
+.light label input:not([type="checkbox"]),
+.light label textarea,
+.light label select {
+  color: #242e39;
+}
+.light .skip-content {
+  color: white;
+}
+.light .langs a:not(:last-child) {
+  color: #202732;
+}
+.light .heading a {
+  color: #724706;
+}
+.light .card strong {
+  text-shadow: none;
+}
+@media (pointer: coarse) {
+  #palette,
+  #menu,
+  .moves button {
+    min-height: 44px;
+    min-width: 36px;
+  }
+  .langs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
