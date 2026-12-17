@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Support\PersonalCatalog as Catalog;
+use App\Support\PersonalMetadata;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -206,22 +206,20 @@ final class PersonalAdminController
     public function lookup(Request $request)
     {
         $id = $request->validate(['identifier' => 'required|string|max:150'])['identifier'];
-        $url = match (true) {
-            (bool) preg_match('~^10\.\d{4,9}/[a-zA-Z0-9._/-]+$~D', $id) => 'https://api.crossref.org/works/'.rawurlencode($id),
-            ctype_digit($id) => 'https://zenodo.org/api/records/'.$id,
-            (bool) preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[X0-9]$/D', $id) => "https://pub.orcid.org/v3.0/$id/works",
-            default => abort(422),
-        };
         try {
-            $json = Http::acceptJson()->withoutRedirecting()->timeout(6)->get($url)->throw()->json();
-            $title = data_get($json, 'message.title.0') ?? data_get($json, 'metadata.title') ?? data_get($json, 'group.0.work-summary.0.title.title.value');
-            if (is_string($title)) {
-                return redirect()->route('admin.dashboard', ['kind' => 'research'])->withInput(['en' => ['title' => Str::limit($title, 175), 'doi' => data_get($json, 'message.DOI') ?? data_get($json, 'doi')]]);
+            $rows = PersonalMetadata::lookup($id);
+            if (count($rows) > 1) {
+                return redirect()->route('admin.dashboard', ['kind' => 'research'])->with('choices', $rows);
             }
-        } catch (HttpClientException) {
-            // Keep remote responses and provider diagnostics out of the session.
+            if ($rows) {
+                $fields = array_map(fn ($value) => is_string($value) ? Str::limit($value, 7900) : null, $rows[0]);
+
+                return redirect()->route('admin.dashboard', ['kind' => 'research'])->withInput(['en' => $fields]);
+            }
+        } catch (HttpClientException|\LengthException) {
+            // Do not persist remote diagnostics or data on a failed import.
         }
 
-        return back()->withErrors(['identifier' => 'Metadata unavailable.']);
+        return back()->withErrors(['identifier' => app()->isLocale('ar') ? 'تعذّر جلب البيانات.' : 'Metadata unavailable.']);
     }
 }

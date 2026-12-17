@@ -39,6 +39,15 @@ $duplicate=request()->boolean('duplicate');
 @endif
 </form>
 @if($kind==='research')
+@if(session('choices'))
+<form method="post" action="{{ $prefix }}/import">@csrf
+<label>{{ $t('Choose a DOI for review','اختر بحثًا للمراجعة') }}<select name="identifier">
+@foreach(session('choices') as $choice)
+@if($choice['doi'])<option value="{{ $choice['doi'] }}">{{ $choice['title'] }}</option>@endif
+@endforeach
+</select></label><button>{{ $t('Review metadata','مراجعة البيانات') }}</button>
+</form>
+@endif
 <form class="filters" action="{{ $prefix }}/import" method="post">@csrf<input required name="identifier" placeholder="DOI / Zenodo ID / ORCID"><button>{{ $t('Import for review','استيراد للمراجعة') }}</button></form>
 @endif
 <form id="edit" method="post" action="{{ $prefix }}/save">

@@ -137,4 +137,31 @@ class PortfolioTest extends TestCase
         $this->post('/secure-control/save', ['kind' => 'projects', 'slug' => 'sample', 'status' => 'published', 'position' => 1, 'en' => ['title' => 'Sample', 'cover' => str_repeat('a', 64)]])->assertSessionHasErrors('cover');
         $this->get('/projects/sample')->assertNotFound();
     }
+
+    public function test_orcid_choices_and_datacite_fallback_do_not_publish(): void
+    {
+        $work = ['work-summary' => [['title' => ['title' => ['value' => 'Selected work']], 'external-ids' => ['external-id' => [['external-id-type' => 'doi', 'external-id-value' => '10.5281/zenodo.123']]]]]];
+        Http::fake([
+            'pub.orcid.org/*' => Http::response(['group' => [$work, $work]]),
+            'zenodo.org/*' => Http::response(null, 403),
+            'api.datacite.org/*' => Http::response(['data' => ['attributes' => ['doi' => '10.5281/zenodo.123', 'titles' => [['title' => 'Selected work']], 'publisher' => 'Zenodo']]]),
+        ]);
+        $this->actingAs($this->owner())->post('/secure-control/import', ['identifier' => '0009-0004-6718-2360'])->assertSessionHas('choices');
+        $this->get('/secure-control?kind=research')->assertSee('Selected work');
+        $this->post('/secure-control/import', ['identifier' => '123'])->assertSessionHasInput('en.publisher', 'Zenodo');
+        $this->get('/publications')->assertDontSee('Selected work');
+        Http::assertSentCount(3);
+    }
+
+    public function test_reply_goes_only_to_the_loopback_test_sink(): void
+    {
+        if (! getenv('ME_TEST_SMTP')) {
+            $this->markTestSkipped('Requires local SMTP sink.');
+        }
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 2527, 'timeout' => 3], 'mail.from.address' => 'sender@example.test']);
+        $this->post('/contact', ['name' => 'Example', 'subject' => 'Testing', 'email' => 'test-recipient@example.test', 'message' => 'A test message', 'reason' => 'General Inquiry'])->assertSessionHasNoErrors();
+        $id = DB::table('contact_requests')->value('id');
+        $this->actingAs($this->owner())->post('/secure-control/reply/'.$id, ['reply' => 'local SMTP delivery test'])->assertRedirect();
+        $this->assertDatabaseHas('contact_requests', ['status' => 'replied']);
+    }
 }

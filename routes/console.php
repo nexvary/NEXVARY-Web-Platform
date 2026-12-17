@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
+use App\Support\PersonalArchive;
+use App\Support\PersonalCatalog;
+use App\Support\PersonalMetadata;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
 
 Artisan::command('security:audit-verify', function (): int {
     $key = (string) config('app.key');
@@ -51,40 +56,74 @@ Schedule::command('model:prune')->daily();
 
 if (config('nexvary.personal')) {
     Artisan::command('personal:init', function () {
-        \App\Support\PersonalCatalog::initialize();
+        PersonalCatalog::initialize();
         $this->info('Personal content initialized. Projects and identifiers remain private.');
     });
     Artisan::command('personal:owner', function () {
         if (DB::table('users')->exists()) {
             $this->error('Initial installation only.');
+
             return 1;
         }
         $email = $this->ask('Email');
         $password = $this->secret('New password (16+ characters)');
-        validator(compact('email','password'), ['email'=>'required|email','password'=>'required|string|min:16|max:72'])->validate();
-        \App\Models\User::create(compact('email','password')+['name'=>'Owner','role'=>'owner','is_admin'=>true,'email_verified_at'=>now()]);
+        validator(compact('email', 'password'), ['email' => 'required|email', 'password' => 'required|string|min:16|max:72'])->validate();
+        User::create(compact('email', 'password') + ['name' => 'Owner', 'role' => 'owner', 'is_admin' => true, 'email_verified_at' => now()]);
+
         return 0;
     });
 }
 
 if (config('nexvary.personal')) {
     Artisan::command('personal:backup', function () {
-        $this->line(\App\Support\PersonalArchive::snapshot());
+        $this->line(PersonalArchive::snapshot());
     });
     Artisan::command('personal:restore {archive}', function () {
-        \App\Support\PersonalArchive::restore($this->argument('archive'));
+        PersonalArchive::restore($this->argument('archive'));
         $this->info('Editorial snapshot restored.');
     });
     Artisan::command('personal:recover {email}', function () {
-        $owner = \App\Models\User::where('email',$this->argument('email'))->where('role','owner')->firstOrFail();
+        $owner = User::where('email', $this->argument('email'))->where('role', 'owner')->firstOrFail();
         $password = $this->secret('New password (16+ characters)');
-        validator(compact('password'),['password'=>'required|string|min:16|max:72'])->validate();
-        DB::transaction(function () use ($owner,$password) {
+        validator(compact('password'), ['password' => 'required|string|min:16|max:72'])->validate();
+        DB::transaction(function () use ($owner, $password) {
             $owner->password = $password;
-            $owner->setRememberToken(\Illuminate\Support\Str::random(60));
+            $owner->setRememberToken(Str::random(60));
             $owner->save();
-            DB::table('sessions')->where('user_id',$owner->id)->delete();
-            DB::table('password_reset_tokens')->where('email',$owner->email)->delete();
+            DB::table('sessions')->where('user_id', $owner->id)->delete();
+            DB::table('password_reset_tokens')->where('email', $owner->email)->delete();
         });
+    });
+}
+
+if (config('nexvary.personal')) {
+    Artisan::command('personal:research-drafts', function () {
+        $orcid = '0009-0004-6718-2360';
+        $works = PersonalMetadata::lookup($orcid);
+        if (! $works) {
+            return 1;
+        }
+        foreach ($works as $index => $work) {
+            if (! preg_match('~^10\.5281/zenodo\.(\d+)$~iD', $work['doi'], $matches)) {
+                continue;
+            }
+            $key = 'research.zenodo-'.$matches[1];
+            if (DB::table('content_blocks')->where('key', $key)->exists()) {
+                continue;
+            }
+            $entry = PersonalMetadata::lookup($work['doi'])[0] ?? null;
+            if (! $entry || strcasecmp($work['doi'], $entry['doi']) !== 0 ||
+                ! preg_match('/Mahmoud,? Ahmed|Ahmed Mahmoud/i', $entry['authors'])) {
+                $this->warn("Review manually $key");
+
+                continue;
+            }
+            $entry['orcid'] = $orcid;
+            $entry['review'] = 'Not assessed';
+            PersonalCatalog::write($key, ['en' => $entry], 'draft', $index + 1, false);
+            $this->line("Draft $key");
+        }
+
+        return 0;
     });
 }
