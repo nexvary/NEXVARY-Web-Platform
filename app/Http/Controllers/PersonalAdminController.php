@@ -57,6 +57,7 @@ final class PersonalAdminController
                     in_array($field,config('portfolio.urls'))=>'nullable|string|url:https|max:500',
                     in_array($field,config('portfolio.files'))=>'nullable|string|regex:/^[a-f0-9]{64}$/D',
                     config("portfolio.options.$field") !== null=>['nullable',Rule::in(config("portfolio.options.$field"))],
+                    $field === 'reactor'=>'nullable|alpha_dash',
                     $field === 'accent'=>'nullable|regex:/^#[0-9A-Fa-f]{6}$/D',
                     $field === 'limit'=>'nullable|integer|between:1,20',
                     $field === 'title'=>'nullable|string|max:180',

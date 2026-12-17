@@ -1,0 +1,55 @@
+@php
+$ar = app()->isLocale('ar');
+$lang = app()->getLocale();
+$t = fn($en,$arabic) => $ar ? $arabic : $en;
+$base = config('app.url');
+$asset = '/assets/personal/';
+$path = fn($row) => App\Http\Controllers\PersonalController::path($row);
+$nav = ['home'=>$t('Home','الرئيسية'),'about'=>$t('About','نبذة عني'),'research'=>$t('Research','الأبحاث'),'projects'=>$t('Projects','المشروعات'),'publications'=>$t('Publications','المنشورات'),'contact'=>$t('Contact','تواصل')];
+$name = $site['title'] ?? $t('Ahmed Mahmoud','أحمد محمود');
+$title = $item['title'] ?? $nav[$section] ?? $t('Portfolio','الملف المهني');
+$desc = $item['summary'] ?? $bio['summary'] ?? $name;
+$canonical = $base.request()->getPathInfo().'?lang='.$lang;
+$schema = ['@context'=>'https://schema.org','@type'=>match($section){'home'=>'ProfilePage','publications'=>$item?'ScholarlyArticle':'CollectionPage','projects'=>$item?'SoftwareApplication':'CollectionPage',default=>'CreativeWork'},'name'=>$section==='home'?$name:$title,'description'=>$desc,'url'=>$canonical,'inLanguage'=>$lang];
+if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
+@endphp
+<!doctype html>
+<html lang="{{ $lang }}" dir="{{ $ar?'rtl':'ltr' }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ $section==='home'?$name:$title.' · '.$name }} | me.nexvary.com</title>
+<meta name="description" content="{{ $desc }}">
+<link rel="canonical" href="{{ $canonical }}">
+@foreach(['en','ar'] as $code)<link rel="alternate" hreflang="{{ $code }}" href="{{ $base.request()->getPathInfo() }}?lang={{ $code }}">@endforeach
+<meta property="og:title" content="{{ $schema['name'] }}"><meta property="og:description" content="{{ $desc }}">
+<meta property="og:image" content="{{ $base.$asset }}lab.webp"><meta property="og:url" content="{{ $canonical }}">
+@if(in_array($section,['admin','portfolio','search']) || !App\Support\PublicIndexing::enabled())<meta name="robots" content="noindex,nofollow">@endif
+<script nonce="{{ Vite::cspNonce() }}" type="application/ld+json">{!! json_encode($schema,JSON_HEX_TAG|JSON_HEX_AMP) !!}</script>
+<link rel="stylesheet" href="{{ $asset }}me.css">
+@if(isset($site['accent']))<style nonce="{{ Vite::cspNonce() }}">:root{--gold:{{ $site['accent'] }}}</style>@endif
+<script defer src="{{ $asset }}me.js"></script>
+</head>
+<body>
+<header>
+<a class="brand" href="/"><img src="{{ isset($site['logo'])?'/media/'.$site['logo']:'/assets/corporate/seal-nav.webp' }}" width="44" height="44" alt=""><span>Nexvary<small>{{ $name }}</small></span></a>
+<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="{{ $t('Menu','القائمة') }}">☰</button>
+<nav id="nav">@foreach($nav as $key=>$label)<a href="{{ $key==='home'?'/':'/'.$key }}" @if($section===$key) aria-current="page" @endif>{{ $label }}</a>@endforeach</nav>
+<div class="langs"><a href="{{ request()->fullUrlWithQuery(['lang'=>'en']) }}">EN</a> | <a href="{{ request()->fullUrlWithQuery(['lang'=>'ar']) }}">العربية</a>
+<a href="/search" aria-label="{{ $t('Search','بحث') }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></a></div>
+</header>
+<main>
+@if($errors->any())<div role="alert">{{ $errors->first() }}</div>@endif
+@include($section==='admin'?'personal.editor':'personal.content')
+</main>
+@if($section!=='admin')
+<footer>
+<svg class="waves" viewBox="0 0 1536 145" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="line"><stop stop-color="#9f7839"/><stop offset=".25" stop-color="#ffe7aa"/><stop offset=".55" stop-color="#916626"/><stop offset=".8" stop-color="#ffda85"/><stop offset="1" stop-color="#d4af65"/></linearGradient></defs>
+@for($i=0;$i<21;$i++)<path d="M-10 {{ 35+$i*5 }} C160 {{ 30+$i*6 }} 165 165 330 115 S590 {{ 177-$i*3 }} 835 115 S1040 {{ 60+$i*5 }} 1240 115 S1410 {{ 10+$i*7 }} 1550 {{ 30+$i*3 }}" fill="none" stroke="url(#line)" opacity="{{ 0.9-$i*.032 }}" stroke-width=".8"/>@endfor
+</svg>
+<span class="atom"><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#Atom"/></svg></span><h2><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#Handshake"/></svg> {{ $t("Let’s Collaborate","لنتعاون") }}</h2>
+<p>{{ $t('I welcome research collaborations, technology partnerships and strategic initiatives in energy, water security and sustainable development.','أرحب بالتعاون البحثي والشراكات التقنية والمبادرات الاستراتيجية في الطاقة والأمن المائي والتنمية المستدامة.') }}</p>
+<a class="gold" href="/contact"><svg class="icon" aria-hidden="true"><use href="/assets/personal/icons.svg#Mail"/></svg>　{{ $t('Contact Me','تواصل معي') }}　→</a>
+</footer>
+@endif
+</body></html>
