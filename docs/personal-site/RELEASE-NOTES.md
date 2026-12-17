@@ -1,15 +1,17 @@
-# NEXVARY ME 1.0.0-rc.5 · UNSIGNED
+# NEXVARY ME 1.0.0-rc.5 · SIGNED — ISOLATED QUALIFICATION ONLY
 
-[Qualification ZIP](dist/NEXVARY-ME-1.0.0-rc.5.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.5.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.5.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.5.files.json) · [RC4 public key](dist/NEXVARY-ME-1.0.0-rc.5.pub) · [Runbook](DEPLOYMENT.md)
+[ZIP](dist/NEXVARY-ME-1.0.0-rc.5.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.5.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.5.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.5.files.json) · [Signature](dist/NEXVARY-ME-1.0.0-rc.5.sig) · [Permanent public key](dist/NEXVARY-ME-1.0.0-rc.5.pub) · [Runbook](DEPLOYMENT.md)
 
-Qualification only. Unsigned. The owner authorized a permanent Ed25519 successor for new pre-launch installations after the available-source inventory. Provisioning is pending. Preserve existing pins. Runtime cb3cf22f3ad241645edef6e182955c35bd60daea and artifacts fedfc938a4081ced8a608db12f7576d8d014d44a supersede the unsigned c4155e9 candidate after mobile reflow correction. New checks cover localized errors, pinned publisher identity, inventory, maintenance and rollback.
+Reviewed runtime `9fd0e69b994344316b8e490cbb2fd69f68fd55b4`; successor candidate `964ace40886dcded955c43148037d78b883ac223`. [Protected signing run 50098888876](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50098888876) passed qualification and signing. Detached signature separately verified with OpenSSL against the locally escrowed public key; altered manifest and final RC4 key rejected. This is a signed candidate in draft PR #86, not an approved release or live upgrade. Exact signed install/upgrade/rollback and external acceptance are outstanding. Historical unsigned RC5 at fedfc938 and RC4 remain unchanged in Git history. No automated trust-anchor replacement.
 
 ```
-ZIP SHA-256       f18cdbbaac3c3daef7cf5980bc9b4c2f9f56b75be16c2342632ad93cee151245
-Manifest SHA-256  201de09daee4cf7ed089cec272d592041add0470c26b9c6adc89291ac9bc6a66
-Inventory SHA-256 87f717f8bc7365b29db4f833c243709ab10d5c4c648121bcfa6f5f57c19807c6
-Raw key SHA-256   1f49cb681b3c7a0aebe41e3d0cd3b6edbe8c47d70a7a890c2c313d4f72f3395a
+ZIP SHA-256       07fa8239f62bf908a6838252573ee24dc91496edd5e8ebdbb6821f1396a26a08
+Manifest SHA-256  f640f5be6341601ac12c20cb63c2a8ad0307d509b6612ac99513b3174339e85b
+Inventory SHA-256 4c019557a304c2a4eec5388ca38351ddaf3cc5ad66f90ea9dc0d196ef2793f5c
+Raw key SHA-256   3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6
 ```
+
+Permanent publisher vault: ME-ED25519-20261217-01. Environment: personal-release-signing. Sole owner-operated approval exception. See AGENTS.md. No private key or recovery passphrase is stored here.
 
 ## RC4 trust inventory
 
@@ -20,13 +22,13 @@ Both historical signatures and signed ZIP hashes verified. SHA-256 fingerprints 
 | 845a608 | `7fe20f74b98002e48df4927834670b852154dd71eac1d326c3891be1c4467143` | Historical only |
 | f42b37d | `1f49cb681b3c7a0aebe41e3d0cd3b6edbe8c47d70a7a890c2c313d4f72f3395a` | Last approved RC4 baseline |
 
-No successor key or signature exists. The RC5 manifest binds the final RC4 fingerprint. A successor must use a newly reviewed manifest and matching signer checks. Preserve all historical artifacts.
+At the historical audit, no successor key or signature existed and the old RC5 manifest bound the final RC4 fingerprint. A successor must use a newly reviewed manifest and matching signer checks. Preserve all historical artifacts.
 
-The [owner record](../../AGENTS.md) and [technical inventory](HANDOFF.md#rc5-audit) supersede the previous hold. Both historical signatures verified independently. Each failed against a modified manifest and against the RC5 manifest. These checks do not qualify a successor. A new build is required because INSTALL.md carries baseline-specific trust instructions. Keep fedfc93 unchanged.
+The [owner record](../../AGENTS.md) and [technical inventory](HANDOFF.md#rc5-audit) supersede the previous hold. Both historical signatures verified independently. Each failed against a modified manifest and against the RC5 manifest. These checks do not qualify a successor. A new build was required because INSTALL.md carries baseline-specific trust instructions. Keep fedfc93 unchanged.
 
 ### RC5 evidence check · 2026-12-17 UTC
 
-All five RC5 artifact blob IDs at 2b65b76 match fedfc93. The manifest digest and SHA-256 of the hex-decoded public key were independently recomputed. The key matches f42b37d. The signing workflow blob on both main and the feature branch was `f590d5b541a05a22a4511ca12e0d9be8580316e9`. There is no signed RC5 download. See [custody and distribution evidence](HANDOFF.md#rc5-audit).
+All five RC5 artifact blob IDs at 2b65b76 match fedfc93. The manifest digest and SHA-256 of the hex-decoded public key were independently recomputed. The key matches f42b37d. The signing workflow blob on both main and the feature branch was `f590d5b541a05a22a4511ca12e0d9be8580316e9`. At that audit there was no signed RC5 download. See [custody and distribution evidence](HANDOFF.md#rc5-audit).
 
 ## Signed baseline · NEXVARY ME 1.0.0-rc.4
 

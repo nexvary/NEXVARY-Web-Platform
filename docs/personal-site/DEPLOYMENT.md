@@ -2,9 +2,9 @@
 
 No live deployment is authorized. Use an isolated staging account first. This package does not install through a web setup script.
 
-## RC5 hold
+## RC5 signed candidate — production hold
 
-RC5 is a qualification candidate until its exact successor artifact is signed and independently verified. **Do not install it on a live host, change the trust anchor, or run an upgrade without a valid publisher signature.** Only disposable offline testing is authorized. The following hosting instructions are for an approved, signed release. RC4 is the last signed baseline.
+The exact successor candidate has been signed in protected run 50098888876 and separately verified with OpenSSL. Exact signed isolated installation, upgrade and rollback are still pending. **Do not install it on a live host, change the trust anchor, or run an upgrade without a valid publisher signature.** Only disposable offline testing is authorized. The following hosting instructions are for an approved, signed release. RC4 remains the historical baseline for an isolated trust-transition rehearsal; RC5 is not approved for live use.
 
 ## Trust transition hold
 
@@ -17,9 +17,9 @@ The owner authorized a permanent successor for new pre-launch installations. Pro
 
 ### Before requesting a signature
 
-The [2026-12-17 audit](HANDOFF.md#rc5-audit) found no protected environment. Creation returned HTTP 403. Once administrative access is available, verify the exact branch policy, sole owner reviewer, disabled self-review and disabled admin bypass. Confirm an unauthorized request is rejected. Check for same-name repository or organization secrets before enabling the environment secret. Require a separate authorized requester and compare both workflow blobs again at dispatch.
+The owner subsequently created and verified environment `personal-release-signing` (ID 31170702768). Its exact feature branch policy, required owner reviewer and disabled admin bypass must remain in force. Sole-owner requester and self-review are explicitly authorized exceptions; no independent human reviewer is claimed. Only `nexvary` may dispatch. Check both workflow blobs, exact manifest, candidate/source and signer digest at dispatch, then review evidence before approval. Keep the signing seed environment-only; do not use a repository secret or disclose it.
 
-In the approved isolated signer, restore the encrypted backup under dual control and sign a fresh challenge. Verify the challenge against the independently authenticated pin. Record only the approved non-secret reference, date, public fingerprint and outcome. A different pin invalidates the existing manifest for signing. Preserve the original candidate and all RC4 releases.
+In the approved isolated signer, restore the encrypted backup under the recorded owner custody exception (dual control when available) and sign a fresh challenge. Verify the challenge against the independently authenticated pin. Record only the approved non-secret reference, date, public fingerprint and outcome. A different pin invalidates the existing manifest for signing. Preserve the original candidate and all RC4 releases.
 
 ## Build and verify
 

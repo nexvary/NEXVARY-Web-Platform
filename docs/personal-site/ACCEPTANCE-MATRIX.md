@@ -1,10 +1,10 @@
 # RC5 acceptance matrix
 
-**69/84 = 82.1%** of the original equally weighted groups have local verification evidence. RC4 and RC5 both verify 69. RC5 publisher authorization is a separate mandatory release gate and remains blocked. Historical signed upgrade results apply to RC4 only. 7 remain partial and 8 blocked. Only VERIFIED counts. Live launch, external credentials and third-party evidence are separate from local software checks.
+**69/84 = 82.1%** of the original equally weighted groups have local verification evidence. RC4 and RC5 both verify 69. RC5 publisher identity and signature are now verified; the production release gate remains blocked pending exact signed offline install/upgrade/rollback and external acceptance. Historical signed upgrade results apply to RC4 only. 7 remain partial and 8 blocked. Only VERIFIED counts. Live launch, external credentials and third-party evidence are separate from local software checks.
 
-[2026-12-17 signing check](HANDOFF.md#rc5-audit) confirmed workflow and candidate integrity. Environment protection, recovery rehearsal, successor rejection under the old pin, signed RC5 tamper checks, upgrade and rollback remain untested for this transition. No group changed.
+[Protected run 50098888876](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50098888876) passed qualification, reproduction, environment checks and signature. Recovery challenge and separate OpenSSL verification passed; modified manifest and final RC4 key rejected. Full signed installation/upgrade/rollback and external qualification remain open. No group changed.
 
-**Publisher gate remains closed.** Both historical RC4 signatures and the RC5 inventory verified. Owner authorization recorded and available-source inventory complete. Both RC4 signatures failed on altered manifests and RC5 replay. Isolated provisioning, recovery custody, protected environment creation (403) and separate requester access remain outstanding. No successor signing or migration credit.
+**Permanent publisher signing completed; production gate remains closed.** Owner statement, available-source inventory, vault recovery, protected environment, owner-only workflow and detached signature are recorded. No independent second human reviewer or off-site recovery verification claimed. No migration credit.
 
 [Handoff](HANDOFF.md) · [Tests](../../tests/personal) · [Screens](DESIGN-SPECIFICATION.md) · [Package](RELEASE-NOTES.md)
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 01 | Official existing checkout, nexvary identity, independent branch and draft PR, no merge or deployment | VERIFIED | git history and PR 86 |
 | 01 | Base audit and default route comparison | VERIFIED | ARCHITECTURE and 112 tuples |
-| 01 | Green remote workflows | BLOCKED | Previous GitHub billing and artifact restrictions. No passing remote RC5 qualification recorded. |
+| 01 | Green remote workflows | BLOCKED | RC5 candidate builder run 50097395872 and protected signing run 50098888876 passed. Broader remote workflow suite and full signed offline qualification not yet verified; no group credit. |
 | 02 | Blade routing and base compatibility | VERIFIED | 90 corporate tests |
 | 02 | Existing research, content, authentication, audit and contact persistence | VERIFIED | PortfolioTest and owner browser flow |
 | 02 | Reconcile personal projects with corporate portfolio_apps | VERIFIED | ARCHITECTURE documents separate datasets. Project lifecycle and corporate suite run independently without app distribution writes |
