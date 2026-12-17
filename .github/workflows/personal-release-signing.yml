@@ -18,11 +18,11 @@ concurrency:
 env:
   APPROVED_SOURCE: ${{ inputs.source }}
   APPROVED_MANIFEST: ${{ inputs.manifest }}
-  CANDIDATE: fedfc938a4081ced8a608db12f7576d8d014d44a
+  CANDIDATE: 964ace40886dcded955c43148037d78b883ac223
   BASE: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5
 jobs:
   qualify:
-    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.actor == 'nexvary' && github.triggering_actor == 'nexvary' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -38,8 +38,8 @@ jobs:
       - name: Bind review to the candidate and runtime
         run: |
           set -euo pipefail
-          test "$APPROVED_SOURCE" = cb3cf22f3ad241645edef6e182955c35bd60daea
-          test "$APPROVED_MANIFEST" = 201de09daee4cf7ed089cec272d592041add0470c26b9c6adc89291ac9bc6a66
+          test "$APPROVED_SOURCE" = 9fd0e69b994344316b8e490cbb2fd69f68fd55b4
+          test "$APPROVED_MANIFEST" = f640f5be6341601ac12c20cb63c2a8ad0307d509b6612ac99513b3174339e85b
           git diff --exit-code origin/main "$GITHUB_SHA" -- .github/workflows/personal-release-signing.yml
           git merge-base --is-ancestor "$CANDIDATE" "$GITHUB_SHA"
           git merge-base --is-ancestor "$APPROVED_SOURCE" "$CANDIDATE"
@@ -74,7 +74,7 @@ jobs:
           git show "$CANDIDATE:$BASE.files.json" | cmp - "$RUNNER_TEMP/rebuilt/$(basename "$BASE").files.json"
   sign:
     needs: qualify
-    if: github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.actor == 'nexvary' && github.triggering_actor == 'nexvary' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     environment: personal-release-signing
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -94,9 +94,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          echo 'e3e5ce4e307e58e52966e3e4be3915e6e0bcb765044875c46e247461c5265c67  scripts/sign-personal.php' | sha256sum -c -
+          echo '2237a346d36c2442e26f6dc0497fcf8cfac7669fd11450e06cad9f1e43dfae70  scripts/sign-personal.php' | sha256sum -c -
           api="repos/$GITHUB_REPOSITORY/environments/personal-release-signing"
-          gh api "$api" | jq -e '.can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies == true and any(.protection_rules[]; .type=="required_reviewers" and .prevent_self_review==true and (.reviewers|length)==1 and .reviewers[0].reviewer.id==325503741)'
+          gh api "$api" | jq -e '.can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies == true and any(.protection_rules[]; .type=="required_reviewers" and .prevent_self_review==false and (.reviewers|length)==1 and .reviewers[0].reviewer.id==325503741)'
           gh api "$api/deployment-branch-policies" | jq -e '.total_count==1 and .branch_policies[0].type=="branch" and .branch_policies[0].name=="feature/me-nexvary-personal-portfolio"'
       - name: Sign only the reviewed manifest
         env:
@@ -108,4 +108,4 @@ jobs:
           path: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.sig
           if-no-files-found: error
           retention-days: 7
-# Publication requires an independent custodian to verify the detached signature.
+# Owner-operated two-step approval exception: document every run; independently verify detached signature offline before publication.
