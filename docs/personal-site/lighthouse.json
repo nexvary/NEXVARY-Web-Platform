@@ -1,0 +1,36 @@
+{
+  "en": {
+    "version": "13.9.0",
+    "form": "mobile",
+    "run": "2026-12-17T07:29:39.931Z",
+    "scores": {
+      "performance": 97,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "first-contentful-paint": "1.1 s",
+      "largest-contentful-paint": "2.3 s",
+      "total-blocking-time": "110 ms",
+      "cumulative-layout-shift": "0"
+    }
+  },
+  "ar": {
+    "version": "13.9.0",
+    "form": "mobile",
+    "run": "2026-12-17T07:30:07.282Z",
+    "scores": {
+      "performance": 93,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "first-contentful-paint": "1.2 s",
+      "largest-contentful-paint": "2.5 s",
+      "total-blocking-time": "240 ms",
+      "cumulative-layout-shift": "0"
+    }
+  }
+}

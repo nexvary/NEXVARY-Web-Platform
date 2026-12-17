@@ -1,0 +1,72 @@
+{
+  "header": {
+    "reference": [
+      0,
+      46
+    ],
+    "rendered": [
+      0,
+      46
+    ]
+  },
+  ".hero": {
+    "reference": [
+      46,
+      201
+    ],
+    "rendered": [
+      46,
+      201
+    ]
+  },
+  ".bio": {
+    "reference": [
+      247,
+      77
+    ],
+    "rendered": [
+      247,
+      77
+    ]
+  },
+  ".areas": {
+    "reference": [
+      369,
+      131
+    ],
+    "rendered": [
+      368,
+      131
+    ]
+  },
+  ".projects": {
+    "reference": [
+      538,
+      77
+    ],
+    "rendered": [
+      539,
+      77
+    ]
+  },
+  ".profiles": {
+    "reference": [
+      620,
+      67
+    ],
+    "rendered": [
+      616,
+      69
+    ]
+  },
+  "footer": {
+    "reference": [
+      687,
+      121
+    ],
+    "rendered": [
+      684,
+      121
+    ]
+  }
+}
