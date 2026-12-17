@@ -2,34 +2,34 @@
   "en": {
     "version": "13.9.0",
     "form": "mobile",
-    "run": "2026-12-17T14:20:26.405Z",
+    "run": "2026-12-17T14:46:34.940Z",
     "scores": {
-      "performance": 95,
+      "performance": 93,
       "accessibility": 100,
       "best-practices": 100,
       "seo": 100
     },
     "metrics": {
-      "first-contentful-paint": "0.9 s",
-      "largest-contentful-paint": "2.6 s",
-      "total-blocking-time": "140 ms",
+      "first-contentful-paint": "1.1 s",
+      "largest-contentful-paint": "2.7 s",
+      "total-blocking-time": "190 ms",
       "cumulative-layout-shift": "0"
     }
   },
   "ar": {
     "version": "13.9.0",
     "form": "mobile",
-    "run": "2026-12-17T14:20:37.311Z",
+    "run": "2026-12-17T14:46:47.995Z",
     "scores": {
-      "performance": 94,
+      "performance": 96,
       "accessibility": 100,
       "best-practices": 100,
       "seo": 100
     },
     "metrics": {
-      "first-contentful-paint": "1.3 s",
+      "first-contentful-paint": "1.1 s",
       "largest-contentful-paint": "2.8 s",
-      "total-blocking-time": "160 ms",
+      "total-blocking-time": "90 ms",
       "cumulative-layout-shift": "0"
     }
   }

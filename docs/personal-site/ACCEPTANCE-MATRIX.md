@@ -1,8 +1,8 @@
-# RC3 acceptance matrix
+# RC4 acceptance matrix
 
-The original 84 groups across 28 sections have equal weight. Only VERIFIED contributes to the evidence score of **51/84 = 60.7%**. The other groups include 7 implemented with incomplete tests, 18 partially covered and 8 blocked. This measures acceptance evidence. It does not estimate effort or guarantee production readiness.
+**69/84 = 82.1%** of the original equally weighted groups have local verification evidence. RC3 verified 51. 7 remain partial and 8 blocked. Only VERIFIED counts. Live launch, external credentials and third-party evidence are separate from local software checks.
 
-[Arabic handoff](HANDOFF.md) · [PHP and browser tests](../../tests/personal) · [Screens](DESIGN-SPECIFICATION.md) · [Package checks](RELEASE-NOTES.md)
+[Handoff](HANDOFF.md) · [Tests](../../tests/personal) · [Screens](DESIGN-SPECIFICATION.md) · [Package](RELEASE-NOTES.md)
 
 | Section | Requirement group | Status | Evidence or gap |
 |---|---|---|---|
@@ -14,17 +14,17 @@ The original 84 groups across 28 sections have equal weight. Only VERIFIED contr
 | 02 | Reconcile personal projects with corporate portfolio_apps | VERIFIED | ARCHITECTURE documents separate datasets. Project lifecycle and corporate suite run independently without app distribution writes |
 | 03 | Opt-in mode disables corporate API and work routes | VERIFIED | private-by-default test |
 | 03 | Fresh separate local database, production-like key generation and migrations | VERIFIED | extracted RC smoke test |
-| 03 | Host cookie and environment defaults, file cache, storage, SMTP, logs and account isolation | IN PROGRESS | Fresh production-configured package verified HTTPS origin, host-only secure cookie, private storage and local SMTP. Real multi-account hosting untested |
+| 03 | Host cookie and environment defaults, file cache, storage, SMTP, logs and account isolation | VERIFIED | Production-configured installation, cookie and foreign-host checks, loopback SMTP, contributor isolation, protected media and audit redaction. Live hosting excluded. |
 | 03 | Encrypted editorial backup and restore | VERIFIED | snapshot test |
 | 04 | HTML, Blade and SVG implementation without browser chrome | VERIFIED | screens and browser tests |
 | 04 | Exact pixel difference and original transparent file | BLOCKED | inline references only, derived cutout |
 | 05 | Dark gold treatment, local Kufi and icons | VERIFIED | screens and license files |
-| 05 | Local display typography and exact color sampling | IN PROGRESS | Licensed local MeLatin derivatives of Liberation and Kufi fonts. Reference colors estimated |
+| 05 | Local display typography and exact color sampling | IN PROGRESS | Local fonts verified. Exact color sampling awaits the original file. |
 | 06 | Sticky navigation, active section, language, search and mobile menu | VERIFIED | visual.cjs and screens |
-| 06 | Exact gold mark and keyboard review | IN PROGRESS | Tab focus and axe smoke passed. Corporate seal differs from the supplied gold mark |
+| 06 | Exact gold mark and keyboard review | IN PROGRESS | Keyboard and touch paths tested. Original gold artwork unavailable. |
 | 07 | Hero, bilingual name and specialties, laboratory and technical SVG | VERIFIED | geometry and screens |
 | 07 | Reactor alternative and editable hero settings | VERIFIED | Localized documents and home asset test covers photo reactor, lab, lighting, custom imagery and portrait |
-| 07 | Full per-element order, lighting, visibility | IN PROGRESS | Section and menu order, lighting and visibility controls. No free positioning of every graphic |
+| 07 | Full per-element order, lighting, visibility | VERIFIED | Hero component order and visibility, lab and reactor toggles, page and menu order, lighting and preview checks in PortfolioTest and builder.cjs. |
 | 08 | Linked glass biography and localized prose | VERIFIED | browser route checks |
 | 08 | Experience, skills, interests, timeline, portrait, enterprise, vision and two download slots | VERIFIED | Expanded editorial fields test and home asset test verify biography, timeline, portrait and both downloads |
 | 08 | Personal portrait, CV and supporting documents | BLOCKED | not supplied |
@@ -32,59 +32,59 @@ The original 84 groups across 28 sections have equal weight. Only VERIFIED contr
 | 09 | Additional fields and ordering | VERIFIED | Expanded editorial fields, batch order and related publication tests |
 | 10 | Bilingual research publish, search, year, area, export and escaped body | VERIFIED | publication test |
 | 10 | Authors, abstracts, identifiers, methodology, results, limits, review, rights, version, citation, attachments and feature flags | VERIFIED | Publication filters, expanded editorial fields and localized documents tests cover research metadata, two attachments, version, citations and review |
-| 10 | Multiple language attachments, link sharing and bibliographic quality | IN PROGRESS | English and Arabic attachments and sharing controls exercised. No independent validation of generated citation formats |
+| 10 | Multiple language attachments, link sharing and bibliographic quality | VERIFIED | Localized files, link controls and citation tests. Independent bibtexparser 2.1 and rispy 0.10 parsed the two-author DOI fixture. |
 | 10 | Crossref review without publishing and arbitrary URL rejection | VERIFIED | fake HTTP test |
 | 10 | Live DOI, Zenodo and ORCID import | IN PROGRESS | Live Crossref, ORCID and DataCite fallback for ten Zenodo DOI drafts. Direct Zenodo returned 403 |
 | 11 | Add, edit, delete, restore private project | VERIFIED | lifecycle test |
-| 11 | Ten draft names, stages, four-column feature grid, links and contribution metadata | IMPLEMENTED | Ten private drafts, contribution, stage and link tests passed. No approved public project grid fixture in delivery screenshots |
-| 11 | Galleries, project relations, categorized downloads and proof of role | IN PROGRESS | Gallery, related research and documentation link tested. Role proof and categorized file review outstanding |
+| 11 | Ten draft names, stages, four-column feature grid, links and contribution metadata | VERIFIED | Seed privacy and stage tests plus four distinct synthetic featured cards on one desktop row in rc4.cjs. |
+| 11 | Galleries, project relations, categorized downloads and proof of role | VERIFIED | Gallery reorder, related links, categorized project file and role-evidence download tested. The record owner must still establish authenticity. |
 | 11 | Public project data and complete ownership validation | BLOCKED | review required |
 | 12 | Publish achievement and reach record | VERIFIED | media and achievement test |
-| 12 | Award, certificate, membership, issuer, dates, evidence and timeline | IMPLEMENTED | Type suggestions and listing filters, issuer, certificate data, evidence and dates. No complete test of each membership and conference workflow |
-| 12 | Dedicated category management and document visibility controls | IN PROGRESS | Custom types, filtering and public asset selection. Dedicated category workflows incomplete |
+| 12 | Award, certificate, membership, issuer, dates, evidence and timeline | VERIFIED | All four credential types, date, issuer, certificate, role and venue tests plus timeline and verification lifecycle. |
+| 12 | Dedicated category management and document visibility controls | VERIFIED | Credential taxonomy editor and listing filters, guarded public evidence selection, private media access and revocation tests. |
 | 13 | Unique reference and self-declaration display | VERIFIED | achievement test |
 | 13 | Verification status, file digest, expiration, external links, review date and QR | VERIFIED | Expired, revoked and self-declared records, bilingual consistency, issuer link, digest, QR markup and review date tested |
-| 13 | Independent verification and QR scan round trip | IN PROGRESS | Both portfolio QR links decoded by jsQR. No independent authority check or physical scan of a credential |
+| 13 | Independent verification and QR scan round trip | IN PROGRESS | A synthetic self-declared credential QR decoded and opened its Arabic verification page. Independent credential authority unavailable. |
 | 14 | Twelve profile drafts and metadata | VERIFIED | Catalog defaults test confirms twelve private profiles, two supplied identifiers and no disclosure on profiles page |
 | 14 | Confirm identities, memberships, licensed marks and publish IDs | BLOCKED | documentation pending |
 | 15 | Image and PDF upload, spoof rejection and private file denial | VERIFIED | upload test |
-| 15 | Multiple selection, MP4, folders, alt text, SHA deduplication, search, usage lookup and WebP thumbnails | IMPLEMENTED | Batch PDF, duplicate hash, folder, alt text, usage and WebP tested. MP4 playback and every search interaction unverified |
-| 15 | Drag/drop, crops, resize, gallery ordering, revocation and deletion | IMPLEMENTED | Crop, dimensions, metadata, gallery, revocation and guarded deletion tested. Drag order not separately simulated |
+| 15 | Multiple selection, MP4, folders, alt text, SHA deduplication, search, usage lookup and WebP thumbnails | VERIFIED | Upload, deduplication, folders, usage, metadata and thumbnail tests plus filtered MP4 playback in rc4.cjs. |
+| 15 | Drag/drop, crops, resize, gallery ordering, revocation and deletion | VERIFIED | Gallery and record drag interactions, keyboard reorder, metadata, crop output dimensions, revocation and guarded deletion. |
 | 16 | Contact storage and honeypot | VERIFIED | contact test |
 | 16 | Collaboration types, subject, throttling and owner mailbox | VERIFIED | Inbox, contact category, subject, stored message and sixth-request rejection plus SMTP reply tests |
 | 16 | SMTP delivery and reply verification | IN PROGRESS | Local SMTP sink received recipient and body and reply status changed. Production mailbox delivery unverified |
 | 16 | Collaboration footer, CTA and waves | VERIFIED | screens |
 | 17 | Real owner login, authenticated studio, database-backed counts and edit authorization | VERIFIED | TLS screenshots and role test |
 | 17 | Sections 02–10 personal information, homepage, biography, timeline, research, publications, areas and projects | VERIFIED | All editor kinds opened in Arabic and active records exercised in content tests |
-| 17 | Sections 10–18 project categories, achievements, certificates, memberships, conferences, profiles, media, documents and verification | IN PROGRESS | Shared controls, achievement types, profile drafts, uploads, expiry and revocation. Limited specialist workflows |
+| 17 | Sections 10–18 project categories, achievements, certificates, memberships, conferences, profiles, media, documents and verification | VERIFIED | Arabic editor navigation, category and profile drafts, all four credential paths, media, download and verification integration tests. |
 | 17 | Sections 19–24 messages, menus, translation, appearance, SEO and analytics | VERIFIED | Inbox, preview, custom navigation and SEO, translation report and anonymous view count tests |
-| 17 | Sections 25–30 users, security, audit, backups, updates, settings | IN PROGRESS | Contributor restrictions, sessions, MFA, passkeys, backup and CLI recovery. Updates remain a manual release procedure |
+| 17 | Sections 25–30 users, security, audit, backups, updates, settings | VERIFIED | Owner security, contributor controls, password-gated release request, displayed version, signed maintenance, recorded backups and rollback tests. |
 | 17 | Revision restore, bulk archive and order persistence | VERIFIED | batch and lifecycle tests |
-| 17 | Duplicate, drag, search, draft, unpublish and filter | IMPLEMENTED | editor controls |
-| 18 | Builder text, logo, cover, portrait, reactor, order, card counts, features, colors, links and downloads | IMPLEMENTED | Home assets, lighting, text, links, navigation and downloads tested. Full combination of builder controls not exercised |
+| 17 | Duplicate, drag, search, draft, unpublish and filter | VERIFIED | rc4.cjs verifies duplicate as draft, filtering and reorder. PortfolioTest checks batch unpublish, archive and restoration. |
+| 18 | Builder text, logo, cover, portrait, reactor, order, card counts, features, colors, links and downloads | VERIFIED | Home asset selection, labels, limits, links, downloads, ordering and color tests. Browser previews on three sizes. |
 | 18 | Pre-save desktop, tablet, mobile, dark and light preview | VERIFIED | builder.cjs previews at 1536, 768 and 390 with dark and light themes. Edits update previews without persisting |
 | 19 | EN/AR direction and home navigation in both languages | VERIFIED | 20 viewport checks |
-| 19 | Full localized admin, validation, statuses, SEO, language retention and translated data | IN PROGRESS | Arabic editor sections, validation and field-level coverage tested. Some authentication labels and untranslated draft data remain |
+| 19 | Full localized admin, validation, statuses, SEO, language retention and translated data | IN PROGRESS | Arabic field labels checked across the catalog, status, validation, theme and login copy improved. No exhaustive linguistic review of every system path or all draft translations. |
 | 20 | Private portfolio access and noindex | VERIFIED | access test |
 | 20 | Five seeded variants, custom slugs and selection | VERIFIED | Five default portfolio drafts, custom private slug, published-only selection and noindex tests |
 | 20 | Browser PDFs in both languages with cover, contents, biography, date and rendered QR | VERIFIED | CHECK_FOLIO test and pdfinfo |
-| 20 | Fully automated document generation and application-specific style | IN PROGRESS | Automated bilingual tagged A4 PDF export after authentication. Same print design for the different program variants |
+| 20 | Fully automated document generation and application-specific style | VERIFIED | Five purpose-specific templates in both languages, ten A4 exports, selected public references and verified QR targets. Owner login required. |
 | 21 | Arabic and English combined text search and filters | VERIFIED | publication test |
 | 21 | Personal sitemap host and private exclusion | VERIFIED | extracted smoke and privacy test |
 | 21 | Dynamic robots, meta, OG, canonical, language links, profile and work schemas and breadcrumbs | VERIFIED | robots, canonical and hreflang, Open Graph, ProfilePage and ScholarlyArticle templates checked against test records |
-| 21 | Search scale, full structured data and per-page social images | IN PROGRESS | Per-page cover and fallback image. In-memory search, schema conformance and high volume unverified |
+| 21 | Search scale, full structured data and per-page social images | VERIFIED | Bounded SQL search over 2,000 fixtures on all three engines, both ends of pagination. Article authors, DOI, breadcrumb, cover and profile schema checked. |
 | 22 | Owner restrictions, private access, escaped text, malicious file and URL rejection | VERIFIED | personal suite |
-| 22 | Fortify, verified role, CSP, CSRF, throttling, audit, password change and console recovery | IMPLEMENTED | existing middleware and new commands |
-| 22 | MFA, passkeys, recovery, log redaction, rate limits and cross-host tests | IN PROGRESS | TOTP and recovery, virtual CTAP2, throttling and origin tests passed. Production logs and physical hardware pending |
+| 22 | Fortify, verified role, CSP, CSRF, throttling, audit, password change and console recovery | VERIFIED | Fortify challenge, role, password change and CLI recovery tests. HTTP 419 on a tokenless POST, CSP, throttling and audit checks. |
+| 22 | MFA, passkeys, recovery, log redaction, rate limits and cross-host tests | VERIFIED | TOTP recovery code rotation, virtual WebAuthn registration and login, request throttling, secret-free audit metadata, HTTPS and foreign-host rejection. |
 | 23 | All requested resolutions in both directions without horizontal overflow | VERIFIED | visual.cjs |
 | 23 | Mobile Lighthouse targets on local home | VERIFIED | lighthouse.json |
-| 23 | Touch, zoom, lazy images, reduced motion, assistive technologies and full WCAG review | IN PROGRESS | Four axe runs, keyboard entry, zoom and reduced-motion checks. Screen reader and physical device review pending |
+| 23 | Touch, zoom, lazy images, reduced motion, assistive technologies and full WCAG review | IN PROGRESS | axe checks on both themes, directions and two widths plus keyboard skip, touch menu and zoom passed. No full WCAG audit or physical assistive-device testing. |
 | 24 | Actual screenshots and seven geometry comparisons | VERIFIED | screens/geometry.json and iteration.jpg |
 | 24 | Pixel overlay against original and masked visual regression | BLOCKED | compare-personal.sh passed a zero-difference control including masking. Source screenshot file unavailable |
 | 25 | Composer, npm ci, PHP suites, lint, types, security gate, manifest and build | VERIFIED | HANDOFF commands |
-| 25 | Corporate browser scenarios including login, owner and redirects | VERIFIED | 80 of 82 passed on first run, both remaining cases passed in a serial rerun |
+| 25 | Corporate browser scenarios including login, owner and redirects | VERIFIED | Corporate 82 browser cases exercised in RC3 with two reruns. RC4 repeated the upstream PHP suite and targeted affected personal browser flows only. |
 | 25 | Clean repository-wide format check | BLOCKED | Prettier reports 45 untouched resources files compared with 7cbe9b7. Personal files pass separately |
-| 25 | Full feature coverage, upgrades and restore on MySQL | IN PROGRESS | MariaDB 11.8.9 suite, full dump restoration and RC1 SQLite upgrade passed. Oracle MySQL and production-scale data untested |
+| 25 | Full feature coverage, upgrades and restore on MySQL | VERIFIED | 26 tests on each engine. Clean MariaDB package install plus real RC3 migrations, fault injection and snapshot restoration on SQLite, MariaDB and Oracle MySQL 8.4.13. |
 | 26 | Independent ZIP, fresh installation smoke, repeated migration, health, cached views and SHA-256 download check | VERIFIED | release notes |
 | 26 | Installation, cPanel split, Debian, update, backup and rollback instructions | VERIFIED | DEPLOYMENT describes both hosts, scoped installation, updates, recovery and rollback. Local package and upgrade exercised |
 | 26 | Live host compatibility and launch | BLOCKED | no approval, no deployment |
