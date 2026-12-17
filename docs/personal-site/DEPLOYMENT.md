@@ -6,6 +6,15 @@ No live deployment is authorized. Use an isolated staging account first. This pa
 
 RC5 is a qualification candidate. **Do not install it on a live host, change the trust anchor, or run an upgrade without a valid publisher signature.** Only disposable offline testing is authorized. The following hosting instructions are for an approved, signed release. RC4 is the last signed baseline.
 
+## Trust transition hold
+
+Do not provision or rotate until the two records in AGENTS.md are verified. No automated pin replacement is permitted. If an installation or relying user is found, stop. The following procedure applies only to an authorized isolated rehearsal after clearance.
+
+1. Verify the original RC4 installation against its independent pin. Back up the entire installation and preserve the old pin separately under operator control. Test rejection of a successor under the unchanged pin.
+2. Authenticate the new fingerprint independently with the owner and custodian after encrypted recovery testing. Only the offline operator may install a separately authenticated, write-protected pin outside web-writable paths. Never copy a pin from an update.
+3. Review signer, manifest and workflow pins together. Build from the exact reviewed source. This runbook becomes INSTALL.md during packaging, so rebuilding from a later checkout changes the candidate and requires fresh qualification. Never overwrite fedfc93.
+4. Verify clean install, forged signature, altered ZIP, unauthorized key changes, upgrade, failure recovery and explicit rollback. Restore the prior pin separately alongside the corresponding snapshot and recheck data and identity. No live transition is authorized.
+
 ## Build and verify
 
 Use Linux with PHP 8.3+ (tested locally with 8.4), Composer 2, Node 24, zip, git, Python 3, PHP extensions mbstring, fileinfo, PDO MySQL, OpenSSL, XML, cURL, ZIP and GD. Use a clean checkout of this branch. Run `npm ci && npm run build && bash scripts/build-personal.sh`. Verify with `sha256sum -c NEXVARY-ME-1.0.0-rc.5.zip.sha256`. The script stages only tracked runtime sources, compiled assets and production dependencies. Its temporary stage contains another copy of the runtime.
