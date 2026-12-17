@@ -1,3 +1,11 @@
+# RC6.1 · signed-candidate checkpoint — 2026-12-18
+
+Protected run [50169203552](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552), dispatch `3ca4895989cdcbbed4612f541c69fa4d3ce02f38`, completed both jobs successfully. On 2026-12-18 Cairo time the owner explicitly delegated this signing-only approval; it was entered through the owner's authenticated GitHub session. The detached-signature artifact 17170321010 SHA-256 `bec2990b6d7b4e79a9db572aff8dd713d1a90c7f0e2c215405687e8adf4371cb` was downloaded and independently verified against the permanent Ed25519 pin from the recorded custody ledger (OpenSSL), and a modified manifest was rejected. Reviewed manifest SHA-256 `58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619`. Detached signature SHA-256 `193b22675348215e0558eb9a0b671b1551637d7b8375edcb1153a832857a2670`; committed at `e7262074db84d8e2e0537084705b7d7c5aaf44f2` and fetched back byte-identically. No key replacement or ZIP modification.
+
+Use the detached signature now alongside the unchanged ZIP, manifest, inventory, public information and checksum in dist. Next independently verify the complete downloaded package with the trusted RC6.1 verifier and run all signed database tests below. The account serving nexvary.com also contains the empty me.nexvary.com vhost. No hosting files or settings were changed. Do not upload the archive or private runtime into the public webroot; do not alter the shared account's PHP configuration. Separate hosting account, private command runner, separate DB and explicit live approval remain required. Historical review steps below are preserved for audit, not a request to repeat signing.
+
+---
+
 # RC6.1 · protected qualification
 
 Workflow-only PR #89 has merged. The owner must review [run 50169203552](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50169203552) at dispatch SHA 3ca4895989cdcbbed4612f541c69fa4d3ce02f38 before the signing job runs. Review deployments in this workflow authorizes the detached signature only. Never use it as authority for live deployment.
