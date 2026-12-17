@@ -12,6 +12,7 @@ export default defineConfig({
         'resources/css/public.css',
         'resources/css/corporate.css',
         'resources/js/public.ts',
+        'resources/js/personal-security.ts',
       ],
       refresh: true,
     }),

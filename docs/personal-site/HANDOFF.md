@@ -40,3 +40,6 @@ For Lighthouse use version 13.9.0 with the default mobile profile and Chromium a
 
 ## RC2 · metadata and mail
 The public ORCID person endpoint returned Ahmed Mahmoud, Nexvary founder and nexvary.com. The works endpoint returned ten DOI records. No second ResearcherID was present. Run personal:research-drafts on a personal database only to stage missing matching reports, never publish. A direct Zenodo API request returned 403 here. DataCite provided the DOI records. Crossref, ORCID and the DataCite path were exercised with real requests. For SMTP QA set ME_TEST_SMTP=1 only with a disposable loopback listener at 127.0.0.1:2527. The local sink confirmed the recipient and body. No external message was sent.
+
+## RC2 · owner security
+Added verified owner controls for contributor accounts, authenticator enrollment, recovery, passkeys, session revocation and encrypted downloads. Contributors may submit drafts only. Run tests/personal/webauthn.cjs on the disposable HTTPS harness with LOCAL_OWNER_PASSWORD. Virtual CTAP2 enrollment and login passed, and the 12-test suite passed 126 assertions. The MariaDB import produced ten research drafts and zero published research entries.

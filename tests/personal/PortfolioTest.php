@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class PortfolioTest extends TestCase
@@ -163,5 +164,43 @@ class PortfolioTest extends TestCase
         $id = DB::table('contact_requests')->value('id');
         $this->actingAs($this->owner())->post('/secure-control/reply/'.$id, ['reply' => 'local SMTP delivery test'])->assertRedirect();
         $this->assertDatabaseHas('contact_requests', ['status' => 'replied']);
+    }
+
+    public function test_contributors_only_submit_drafts_and_disabled_sessions_are_denied(): void
+    {
+        $owner = $this->owner();
+        $secret = bin2hex(random_bytes(20));
+        $owner->update(['password' => $secret]);
+        $password = bin2hex(random_bytes(20));
+        $this->actingAs($owner)->post('/secure-control/accounts', ['role' => 'contributor', 'name' => 'Tester', 'email' => 'contributor@example.test', 'password' => $password, 'password_confirmation' => $password, 'current_password' => $secret])->assertSessionHasNoErrors();
+        $writer = User::where('role', 'contributor')->firstOrFail();
+        $this->actingAs($writer)->get('/secure-control')->assertOk()->assertSee('Submit a draft')->assertDontSee('Encrypted editorial');
+        $this->post('/secure-control/submit', ['kind' => 'projects', 'locale' => 'en', 'title' => 'Private submission', 'summary' => 'Test'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('content_blocks', ['title' => 'Private submission', 'is_published' => false]);
+        $this->post('/secure-control/save')->assertForbidden();
+        $this->get('/portfolio')->assertForbidden();
+        $this->actingAs($owner)->post('/secure-control/accounts', ['role' => 'disabled', 'id' => $writer->id, 'current_password' => $secret])->assertSessionHasNoErrors();
+        $this->actingAs($writer->fresh())->get('/secure-control')->assertForbidden();
+    }
+
+    public function test_fortify_enrollment_challenge_and_recovery(): void
+    {
+        $owner = $this->owner();
+        $password = bin2hex(random_bytes(20));
+        $owner->update(compact('password'));
+        $this->actingAs($owner)->post('/secure-control/security', ['action' => 'enable', 'current_password' => 'wrong'])->assertSessionHasErrors('current_password');
+        $this->post('/secure-control/security', ['action' => 'enable', 'current_password' => $password])->assertSessionHas('setup');
+        $this->get('/secure-control')->assertOk()->assertSee('Authenticator code');
+        $code = (new Google2FA)->getCurrentOtp(decrypt($owner->fresh()->two_factor_secret));
+        $this->post('/secure-control/security', ['action' => 'confirm', 'current_password' => $password, 'code' => $code])->assertSessionHas('show_codes');
+        $owner->refresh();
+        $this->assertTrue($owner->hasEnabledTwoFactorAuthentication());
+        $recovery = $owner->recoveryCodes()[0];
+        $this->post('/secure-access/logout');
+        $this->post('/secure-access/login', ['email' => $owner->email, 'password' => $password])->assertRedirect(route('two-factor.login'));
+        $this->assertGuest();
+        $this->post('/secure-access/two-factor-challenge', ['recovery_code' => $recovery])->assertRedirect();
+        $this->assertAuthenticatedAs($owner);
+        $this->assertNotContains($recovery, $owner->fresh()->recoveryCodes());
     }
 }

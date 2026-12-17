@@ -19,6 +19,9 @@ $duplicate=request()->boolean('duplicate');
 <aside>
 @foreach($types as $key=>$labels)<a @if($kind===$key) aria-current="page" @endif href="{{ $prefix }}?kind={{ $key }}">{{ $labels[(int)$ar] }}</a>@endforeach
 <a href="#files">{{ $t('Media library','الوسائط') }}</a><a href="#messages">{{ $t('Messages','الرسائل') }}</a>
+<a href="#accounts">{{ $t('Users & permissions','المستخدمون والصلاحيات') }}</a>
+<a href="#access">{{ $t('Two-factor & passkeys','المصادقة ومفاتيح المرور') }}</a>
+<a href="#archives">{{ $t('Backup & restore','النسخ والاستعادة') }}</a>
 <a href="#versions">{{ $t('History','سجل الإصدارات') }}</a><a href="#security">{{ $t('Security & audit','الأمان والتدقيق') }}</a>
 </aside>
 <div>
@@ -122,6 +125,7 @@ $duplicate=request()->boolean('duplicate');
 <details id="versions"><summary>{{ $t('Revision history','سجل الإصدارات') }}</summary>
 @foreach($history as $version)<form method="post" action="{{ $prefix }}/restore/{{ $version->id }}">@csrf{{ $version->title }} · {{ $version->created_at }} <button>{{ $t('Restore as draft','استعادة كمسودة') }}</button></form>@endforeach
 </details>
+@include('personal.security')
 <details id="security"><summary>{{ $t('Security & audit','الأمان والتدقيق') }}</summary>
 <form method="post" action="{{ $prefix }}/users/password">@csrf @method('PUT')
 @foreach(['current_password'=>'كلمة المرور الحالية','password'=>'كلمة المرور الجديدة','password_confirmation'=>'تأكيد كلمة المرور'] as $field=>$label)<label>{{ $t(str_replace('_',' ',$field),$label) }}<input type="password" name="{{ $field }}" required></label>@endforeach<button>{{ $t('Change password','تغيير كلمة المرور') }}</button></form>

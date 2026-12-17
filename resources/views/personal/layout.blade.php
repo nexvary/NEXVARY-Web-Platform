@@ -40,7 +40,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 </header>
 <main>
 @if($errors->any())<div role="alert">{{ $errors->first() }}</div>@endif
-@include($section==='admin'?'personal.editor':'personal.content')
+@include($section==='admin'?(($contributor??false)?'personal.submission':'personal.editor'):'personal.content')
 </main>
 @if($section!=='admin')
 <footer>
