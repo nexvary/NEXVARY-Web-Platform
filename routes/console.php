@@ -66,3 +66,25 @@ if (config('nexvary.personal')) {
         return 0;
     });
 }
+
+if (config('nexvary.personal')) {
+    Artisan::command('personal:backup', function () {
+        $this->line(\App\Support\PersonalArchive::snapshot());
+    });
+    Artisan::command('personal:restore {archive}', function () {
+        \App\Support\PersonalArchive::restore($this->argument('archive'));
+        $this->info('Editorial snapshot restored.');
+    });
+    Artisan::command('personal:recover {email}', function () {
+        $owner = \App\Models\User::where('email',$this->argument('email'))->where('role','owner')->firstOrFail();
+        $password = $this->secret('New password (16+ characters)');
+        validator(compact('password'),['password'=>'required|string|min:16|max:72'])->validate();
+        DB::transaction(function () use ($owner,$password) {
+            $owner->password = $password;
+            $owner->setRememberToken(\Illuminate\Support\Str::random(60));
+            $owner->save();
+            DB::table('sessions')->where('user_id',$owner->id)->delete();
+            DB::table('password_reset_tokens')->where('email',$owner->email)->delete();
+        });
+    });
+}

@@ -17,12 +17,12 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if (config("nexvary.personal")) {
-            config(["session.domain" => null, "session.path" => "/", "nexvary.languages" => ["en", "ar"], "cache.prefix" => "nexvary_me_"]);
+        if (config('nexvary.personal')) {
+            config(['session.domain' => null, 'session.path' => '/', 'nexvary.languages' => ['en', 'ar'], 'cache.prefix' => 'nexvary_me_']);
             if ($this->app->isProduction()) {
-                config(["session.cookie" => "__Host-nexvary_me_session", "session.secure" => true, "session.http_only" => true]);
-                if (config("app.url") !== "https://me.nexvary.com") {
-                    throw new \RuntimeException("Personal mode requires the dedicated HTTPS origin.");
+                config(['session.cookie' => '__Host-nexvary_me_session', 'session.secure' => true, 'session.http_only' => true]);
+                if (config('app.url') !== 'https://me.nexvary.com') {
+                    throw new \RuntimeException('Personal mode requires the dedicated HTTPS origin.');
                 }
             }
         }
@@ -48,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('deployment-hook', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
 
         if (config('nexvary.personal')) {
+            $this->loadMigrationsFrom(database_path('personal'));
+
             return;
         }
 

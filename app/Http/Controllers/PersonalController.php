@@ -15,8 +15,9 @@ final class PersonalController
     public static function path(array $row): string
     {
         $kind = match ($row['kind']) {
-            'areas'=>'research','research'=>'publications','achievements'=>'verify',default=>$row['kind'],
+            'areas' => 'research','research' => 'publications','achievements' => 'verify',default => $row['kind'],
         };
+
         return '/'.$kind.'/'.$row['slug'];
     }
 
@@ -27,31 +28,33 @@ final class PersonalController
         $site = $rows['me.site.home'] ?? [];
         $bio = $rows['me.about.bio'] ?? [];
         $kind = match ($section) {
-            'research'=>'areas','publications'=>'research','verify'=>'achievements',default=>$section,
+            'research' => 'areas','publications' => 'research','verify' => 'achievements',default => $section,
         };
-        $items = $rows->where('kind',$kind);
-        $item = $slug ? $items->firstWhere('slug',$slug) : null;
-        abort_if(($slug !== null && !$item) || ($section === 'verify' && !$item),404);
+        $items = $rows->where('kind', $kind);
+        $item = $slug ? $items->firstWhere('slug', $slug) : null;
+        abort_if(($slug !== null && ! $item) || ($section === 'verify' && ! $item), 404);
         if ($section === 'about') {
             $item = $bio;
-            $items = $rows->where('kind','timeline');
+            $items = $rows->where('kind', 'timeline');
         } elseif ($item) {
-            $items = $kind === 'areas' ? $rows->where('kind','research')->where('category',$slug) : collect();
+            $items = $kind === 'areas' ? $rows->where('kind', 'research')->where('category', $slug) : collect();
         }
-        if (in_array($section,['search','publications']) && !$slug) {
-            $filters = $request->validate(['q'=>'nullable|string|max:120','year'=>'nullable|digits:4','category'=>'nullable|string|max:90','language'=>'nullable|in:ar,en']);
+        if (in_array($section, ['search', 'publications']) && ! $slug) {
+            $filters = $request->validate(['q' => 'nullable|string|max:120', 'year' => 'nullable|digits:4', 'category' => 'nullable|string|max:90', 'language' => 'nullable|in:ar,en']);
             if ($section === 'search') {
-                $items = $rows->whereIn('kind',['areas','research','projects','achievements']);
+                $items = $rows->whereIn('kind', ['areas', 'research', 'projects', 'achievements']);
             }
-            $items = $items->filter(function ($row,$key) use ($filters,$groups) {
+            $items = $items->filter(function ($row, $key) use ($filters, $groups) {
                 $variants = $groups[$key];
+
                 return (empty($filters['language']) || $variants->has($filters['language']))
-                    && (empty($filters['year']) || str_starts_with($row['date'] ?? '',$filters['year']))
+                    && (empty($filters['year']) || str_starts_with($row['date'] ?? '', $filters['year']))
                     && (empty($filters['category']) || ($row['category'] ?? '') === $filters['category'])
-                    && $variants->contains(fn ($v) => mb_stripos(implode(' ',array_intersect_key($v,array_flip(['title','summary','body','keywords','authors','abstract']))),$filters['q'] ?? '') !== false);
+                    && $variants->contains(fn ($v) => mb_stripos(implode(' ', array_intersect_key($v, array_flip(['title', 'summary', 'body', 'keywords', 'authors', 'abstract']))), $filters['q'] ?? '') !== false);
             });
         }
-        return view('personal.page',compact('rows','site','bio','section','items','item','kind'));
+
+        return view('personal.page', compact('rows', 'site', 'bio', 'section', 'items', 'item', 'kind'));
     }
 
     public function portfolio(?string $slug = null)
@@ -59,59 +62,63 @@ final class PersonalController
         $rows = Catalog::localized(Catalog::records());
         $site = $rows['me.site.home'] ?? [];
         $bio = $rows['me.about.bio'] ?? [];
-        $items = Catalog::localized(Catalog::records(false))->where('kind','portfolio');
-        $item = $slug ? $items->firstWhere('slug',$slug) : null;
-        abort_if($slug && !$item,404);
+        $items = Catalog::localized(Catalog::records(false))->where('kind', 'portfolio');
+        $item = $slug ? $items->firstWhere('slug', $slug) : null;
+        abort_if($slug && ! $item, 404);
         if ($item) {
-            $items = $rows->only(array_map('trim',explode(',',$item['selection'] ?? '')));
+            $items = $rows->only(array_map('trim', explode(',', $item['selection'] ?? '')));
         }
-        return response()->view('personal.page',compact('rows','site','bio','items','item')+['section'=>'portfolio','kind'=>'portfolio'])
-            ->header('X-Robots-Tag','noindex, nofollow')->header('Cache-Control','private, no-store');
+
+        return response()->view('personal.page', compact('rows', 'site', 'bio', 'items', 'item') + ['section' => 'portfolio', 'kind' => 'portfolio'])
+            ->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'private, no-store');
     }
 
     public function export(string $slug, string $format)
     {
-        $paper = Catalog::localized(Catalog::records())->where('kind','research')->firstWhere('slug',$slug);
-        abort_unless($paper,404);
-        $bib = "@misc{".$slug;
+        $paper = Catalog::localized(Catalog::records())->where('kind', 'research')->firstWhere('slug', $slug);
+        abort_unless($paper, 404);
+        $bib = '@misc{'.$slug;
         $ris = "TY  - GEN\r\n";
-        foreach (['title'=>'TI','authors'=>'AU','date'=>'DA','publisher'=>'PB','doi'=>'DO','url'=>'UR'] as $field=>$tag) {
+        foreach (['title' => 'TI', 'authors' => 'AU', 'date' => 'DA', 'publisher' => 'PB', 'doi' => 'DO', 'url' => 'UR'] as $field => $tag) {
             if (isset($paper[$field])) {
-                $value = str_replace(["\n","\r",'\\','{','}','%'], ' ', $paper[$field]);
-                $bib .= ",\n  ".($field === 'authors' ? 'author' : $field)." = {".$value."}";
+                $value = str_replace(["\n", "\r", '\\', '{', '}', '%'], ' ', $paper[$field]);
+                $bib .= ",\n  ".($field === 'authors' ? 'author' : $field).' = {'.$value.'}';
                 $ris .= "$tag  - $value\r\n";
             }
         }
+
         return response($format === 'bib' ? $bib."\n}\n" : $ris."ER  - \r\n")
-            ->header('Content-Type','text/plain; charset=utf-8')->header('Content-Disposition',"attachment; filename=$slug.$format");
+            ->header('Content-Type', 'text/plain; charset=utf-8')->header('Content-Disposition', "attachment; filename=$slug.$format");
     }
 
     public function contact(Request $request)
     {
-        $data = $request->validate(['name'=>'required|string|max:120','email'=>'required|email|max:255',
-            'country'=>'nullable|string|max:100','company'=>'nullable|string|max:160','subject'=>'required|string|max:160',
-            'reason'=>['required',Rule::in(array_keys(config('portfolio.reasons')))],'message'=>'required|string|min:10|max:5000','website'=>'prohibited']);
+        $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:255',
+            'country' => 'nullable|string|max:100', 'company' => 'nullable|string|max:160', 'subject' => 'required|string|max:160',
+            'reason' => ['required', Rule::in(array_keys(config('portfolio.reasons')))], 'message' => 'required|string|min:10|max:5000', 'website' => 'prohibited']);
         $data['message'] = $data['subject']."\n".$data['message'];
         unset($data['subject'],$data['website']);
-        DB::table('contact_requests')->insert($data+['locale'=>app()->getLocale(),'created_at'=>now(),'updated_at'=>now()]);
-        return back()->with('sent',true);
+        DB::table('contact_requests')->insert($data + ['locale' => app()->getLocale(), 'created_at' => now(), 'updated_at' => now()]);
+
+        return back()->with('sent', true);
     }
 
     public function robots()
     {
         $base = config('app.url');
         $rules = PublicIndexing::enabled() ? 'Disallow: /'.config('nexvary.admin_prefix')."\nDisallow: /".config('fortify.prefix')."\nDisallow: /portfolio\nDisallow: /search\nSitemap: $base/sitemap.xml" : 'Disallow: /';
-        return response("User-agent: *\n$rules\n")->header('Content-Type','text/plain');
+
+        return response("User-agent: *\n$rules\n")->header('Content-Type', 'text/plain');
     }
 
     public function sitemap()
     {
-        $paths = ['/','/about','/research','/publications','/projects','/achievements','/contact'];
+        $paths = ['/', '/about', '/research', '/publications', '/projects', '/achievements', '/contact'];
         $xml = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        foreach (['en','ar'] as $lang) {
+        foreach (['en', 'ar'] as $lang) {
             $links = $paths;
             foreach (Catalog::records() as $group) {
-                if ($group->has($lang) && in_array($group[$lang]['kind'],['areas','research','projects','achievements','profiles'])) {
+                if ($group->has($lang) && in_array($group[$lang]['kind'], ['areas', 'research', 'projects', 'achievements', 'profiles'])) {
                     $links[] = self::path($group[$lang]);
                 }
             }
@@ -119,6 +126,7 @@ final class PersonalController
                 $xml .= '<url><loc>'.e(config('app.url').$path.'?lang='.$lang).'</loc></url>';
             }
         }
+
         return response($xml.'</urlset>')->header('Content-Type','application/xml');
     }
 }

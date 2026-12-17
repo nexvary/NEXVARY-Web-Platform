@@ -64,7 +64,7 @@ $duplicate=request()->boolean('duplicate');
 @foreach($media->where('is_published',1) as $file)<option value="{{ substr($file->key,6) }}" @selected($value===substr($file->key,6))>{{ $file->title }}</option>@endforeach
 @endif</select>
 @else
-<input name="{{ $locale }}[{{ $field }}]" value="{{ $value }}" type="{{ in_array($field,['date','expiry','start'])?'date':(in_array($field,config('portfolio.urls'))?'url':'text') }}">
+<input name="{{ $locale }}[{{ $field }}]" value="{{ $value }}" type="{{ in_array($field,['date','expiry','start','reviewed'])?'date':(in_array($field,config('portfolio.urls'))?'url':'text') }}">
 @endif</label>
 @endforeach
 </div>

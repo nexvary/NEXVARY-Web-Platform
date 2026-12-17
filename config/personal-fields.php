@@ -1,5 +1,7 @@
 <?php
+
 return [
+    'reviewed' => 'آخر مراجعة',
     'title' => 'العنوان',
     'summary' => 'الملخص',
     'body' => 'المحتوى',
