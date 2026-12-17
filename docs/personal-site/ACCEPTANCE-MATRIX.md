@@ -1,3 +1,23 @@
+# RC6 local qualification · hold
+
+The 84 historical groups below remain the RC5 baseline. No new aggregate percentage or production approval is claimed. This delta records the RC6 cycle on Debian, PHP 8.4.27, Node 24 and disposable SQLite.
+
+| Check | Result and scope |
+|---|---|
+| Focused tests | 7 tests and 360 assertions passed before the final cycle. Follow-up detail layout fixes passed 6 targeted tests and 315 assertions. |
+| Personal | 28 passed with 736 assertions, one local SMTP test skipped then run separately with 5 assertions and one captured message. 29 distinct tests passed. |
+| Corporate | 90 passed with 21,407 assertions in corporate mode. |
+| Build | Composer, npm ci, Vite, ESLint, TypeScript, project manifest and security gate passed. Existing debug marker warning in ci.yml and bundle size warnings remain. |
+| UI | Chromium at 10 widths from 360 to 1920 in both languages, no horizontal overflow. 12 axe checks on home at 1518, 768 and 390 across both locales and themes with no detected WCAG A/AA violations in the selected rules. Tested navigation to details and Zenodo href. [18 screenshots](screens/rc6). Rechecked updated detail layouts at 360 and 1280. Browser emulation only. |
+| Catalog | Owner access, private metadata exclusion, unpublished imports, bilingual content, six-slot limit and repeatable starter tested. GitHub import uses mocked HTTP in tests. No live private token configured on a website. |
+| Package | Verified SHA-256 and manifest for 8,476 files. Exact unsigned ZIP isolated extraction, migration, initialization, showcase, config and Blade caches, AR and EN kernel requests with 200 and six tiles. Unsigned update rejected. |
+| RC5 upgrade | Existing RC5 ZIP to isolated fixture with only INSTALL.md changed. Passed injected failure recovery, rehearsal, install and explicit rollback. Preserved checksums over app key, private sample file, users, passkeys and content blocks. Test trust confined to fixture. |
+| Pending | Protected RC6 signature, independent verification, exact signed installation and upgrade, MySQL and MariaDB requalification, external services, physical devices, owner content and visual review. Production remains blocked. |
+
+Reproduce the browser pass on an isolated showcase fixture with `PERSONAL_TEST_URL=http://127.0.0.1:8123 CHROMIUM=/usr/bin/chromium node tests/personal/visual.cjs`. Use the upgrade command in tests/personal/upgrade.sh with the RC5 ZIP and RC6 dist directory only in a disposable workspace.
+
+---
+
 # RC5 acceptance matrix
 
 **69/84 = 82.1%** of the original equally weighted groups have local verification evidence. RC4 and RC5 both verify 69. RC5 publisher identity and signature are now verified; the production release gate remains blocked pending exact signed offline install/upgrade/rollback and external acceptance. Historical signed upgrade results apply to RC4 only. 7 remain partial and 8 blocked. Only VERIFIED counts. Live launch, external credentials and third-party evidence are separate from local software checks.

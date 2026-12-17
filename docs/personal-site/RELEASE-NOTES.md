@@ -1,3 +1,22 @@
+# NEXVARY ME 1.0.0-rc.6 · UNSIGNED · isolated qualification only
+
+[ZIP](dist/NEXVARY-ME-1.0.0-rc.6.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.6.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.6.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.6.files.json) · [Public key](dist/NEXVARY-ME-1.0.0-rc.6.pub) · [Screens](screens/rc6)
+
+The bilingual homepage now uses the owner panorama, project captures, a six-slot research selection and editable typography and navigation. The owner studio imports GitHub projects into review. Existing databases require no schema change. Curated content installation is explicit. See [deployment](DEPLOYMENT.md) and [handoff](HANDOFF.md).
+
+| Protected review input | Value |
+|---|---|
+| Source | `d7fcf615a27f40f040cd98c11fcd77e0262f3afb` |
+| Candidate | `cdf1b443745721ccec8921fdc62bcf9bfd7a27e5` |
+| ZIP SHA-256 | `0305ceadd91118285108b8bf152bd10e3fe634a2104c471d8f73add2eb79180c` |
+| Manifest SHA-256 | `d96b03ecfc0a805cb402b36892f08cfb9bc7401b1f5458ca3b96387f3e55f4bb` |
+| Inventory SHA-256 | `31e5ec2112e40bbbc6d44cc3f0ce699f63c76016f4d5b20f5d152fbdad078941` |
+| scripts/sign-personal.php SHA-256 | `84c3a4d858775adc46854fa956d0ea20182b84dc57b9f3fcfa60ac6216745f71` |
+
+The manifest accepts only RC5 as predecessor. The preinstalled publisher fingerprint stays unchanged. No RC6 signature exists. The registered RC5 workflow requires a separate authorized revision before RC6 qualification and owner approval. Do not dispatch with stale pins. Never infer trust from the packaged public key.
+
+---
+
 # NEXVARY ME 1.0.0-rc.5 · SIGNED — ISOLATED QUALIFICATION ONLY
 
 [ZIP](dist/NEXVARY-ME-1.0.0-rc.5.zip) · [SHA-256](dist/NEXVARY-ME-1.0.0-rc.5.zip.sha256) · [Manifest](dist/NEXVARY-ME-1.0.0-rc.5.json) · [Inventory](dist/NEXVARY-ME-1.0.0-rc.5.files.json) · [Signature](dist/NEXVARY-ME-1.0.0-rc.5.sig) · [Permanent public key](dist/NEXVARY-ME-1.0.0-rc.5.pub) · [Runbook](DEPLOYMENT.md)

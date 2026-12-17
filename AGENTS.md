@@ -1,3 +1,11 @@
+# NEXVARY ME · 1.0.0-rc.6 · unsigned qualification hold
+
+Start with the RC6 entries in HANDOFF, ACCEPTANCE-MATRIX, DESIGN-SPECIFICATION, RELEASE-NOTES and DEPLOYMENT under docs/personal-site. Keep PR #86 a draft. No main changes, live deployment, DNS, key changes or distribution approval. The owner supplied the RC6 Arabic and English references and standalone reactor. Do not request them or the prior custody statement again. Use personal:showcase only on a reviewed installation. It makes curated entries visible. All GitHub imports remain drafts until manual publication.
+
+RC5 signing evidence below is historical. Both registered workflow definitions still reference RC5. Before any RC6 dispatch obtain owner approval for a workflow-only PR, update the release paths, runtime, candidate, signer hash and manifest digest from RELEASE-NOTES, then verify identical signing definitions on main and feature. Check environment protection and require owner dispatch and review. Never copy the RC5 signature, swap trust anchors or sign a candidate with a fixture key. Repeat signed qualification after independent verification.
+
+---
+
 # Personal portfolio continuation
 
 Use the latest feature/me-nexvary-personal-portfolio HEAD and draft PR #86. Read docs/personal-site/HANDOFF.md, ACCEPTANCE-MATRIX.md, DEPLOYMENT.md, DESIGN-SPECIFICATION.md and CONTENT-INVENTORY.md first. Read RELEASE-NOTES.md as well. The current ledger and branch history carry the evidence. Preserve corporate defaults, independent credentials, private portfolios and unpublished records. Never publish unapproved claims or change production, DNS, main or PR draft state without owner approval.
