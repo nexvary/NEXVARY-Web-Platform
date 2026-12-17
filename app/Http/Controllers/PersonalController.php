@@ -31,7 +31,7 @@ final class PersonalController
             'research' => 'areas','publications' => 'research','verify' => 'achievements',default => $section,
         };
         $items = $rows->where('kind', $kind);
-        $item = $slug ? $items->firstWhere('slug', $slug) : null;
+        $item = $slug !== null ? $items->firstWhere('slug', $slug) : null;
         abort_if(($slug !== null && ! $item) || ($section === 'verify' && ! $item), 404);
         if ($section === 'about') {
             $item = $bio;
@@ -54,7 +54,9 @@ final class PersonalController
             });
         }
 
-        return view('personal.page', compact('rows', 'site', 'bio', 'section', 'items', 'item', 'kind'));
+        $versions = $item ? $groups->get($item['key'], collect()) : collect();
+
+        return view('personal.page', compact('versions', 'rows', 'site', 'bio', 'section', 'items', 'item', 'kind'));
     }
 
     public function portfolio(?string $slug = null)
@@ -63,10 +65,10 @@ final class PersonalController
         $site = $rows['me.site.home'] ?? [];
         $bio = $rows['me.about.bio'] ?? [];
         $items = Catalog::localized(Catalog::records(false))->where('kind', 'portfolio');
-        $item = $slug ? $items->firstWhere('slug', $slug) : null;
-        abort_if($slug && ! $item, 404);
+        $item = $slug !== null ? $items->firstWhere('slug', $slug) : null;
+        abort_if($slug !== null && ! $item, 404);
         if ($item) {
-            $items = $rows->only(array_map('trim', explode(',', $item['selection'] ?? '')));
+            $items = $rows->whereIn('kind', ['research', 'projects', 'achievements', 'areas'])->only(array_map('trim', explode(',', $item['selection'] ?? '')));
         }
 
         return response()->view('personal.page', compact('rows', 'site', 'bio', 'items', 'item') + ['section' => 'portfolio', 'kind' => 'portfolio'])
@@ -127,6 +129,6 @@ final class PersonalController
             }
         }
 
-        return response($xml.'</urlset>')->header('Content-Type','application/xml');
+        return response($xml.'</urlset>')->header('Content-Type', 'application/xml');
     }
 }

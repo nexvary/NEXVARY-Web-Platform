@@ -21,6 +21,7 @@ Route::middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin',
         Route::get('/', [Panel::class, 'index'])->name('admin.dashboard');
         Route::get('/users', [Panel::class, 'index'])->name('admin.users');
         Route::put('/users/password', ChangeOwnPasswordController::class)->middleware('throttle:5,1');
+        Route::post('/batch', [Panel::class, 'batch']);
         Route::post('/save', [Panel::class, 'save']);
         Route::post('/restore/{id}', [Panel::class, 'restore']);
         Route::post('/upload', [Panel::class, 'upload']);

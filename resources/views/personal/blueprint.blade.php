@@ -8,7 +8,7 @@
 @foreach([74,78,84,145,148,171] as $y)<rect x="104" y="{{ $y }}" width="58" height="4" rx="2"/>@endforeach
 @foreach(['Containment','Reactor Vessel','Reactor Core','Control Rods','Primary Coolant Loop','Heat Exchanger'] as $i=>$label)
 <path d="M{{ 176-$i*6 }} {{ 80+$i*15 }}H226L255 {{ 72+$i*21 }}H271"/>
-<text direction="ltr" x="276" y="{{ 75+$i*21 }}" font-size="10" fill="#f5f0e7" stroke="none">{{ $label }}</text>
+<text direction="ltr" x="276" y="{{ 75+$i*21 }}" font-size="10" fill="#f5f0e7" stroke="none">{{ $t($label,['الاحتواء','وعاء المفاعل','قلب المفاعل','قضبان التحكم','دورة التبريد','المبادل الحراري'][$i]) }}</text>
 @endforeach
-</g><text direction="ltr" x="239" y="36" fill="#efcf86" font-size="15">Nuclear Reactor</text><text direction="ltr" x="239" y="52" fill="#efcf86" font-size="12">(Illustrative concept)</text>
+</g><text direction="ltr" x="239" y="36" fill="#efcf86" font-size="15">{{ $t('Nuclear Reactor','مفاعل نووي') }}</text><text direction="ltr" x="239" y="52" fill="#efcf86" font-size="12">{{ $t('(Illustrative concept)','(تصور توضيحي)') }}</text>
 </svg>

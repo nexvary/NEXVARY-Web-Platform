@@ -125,4 +125,16 @@ class PortfolioTest extends TestCase
         $this->expectException(\RuntimeException::class);
         PersonalArchive::restore($name);
     }
+
+    public function test_batch_and_private_media_cannot_be_referenced_on_public_records(): void
+    {
+        $this->actingAs($this->owner());
+        $keys = ['me.areas.ai', 'me.areas.water'];
+        $this->post('/secure-control/batch', compact('keys') + ['operation' => 'reorder'])->assertSessionHasNoErrors();
+        $this->assertSame(1, PersonalCatalog::records()['me.areas.ai']['en']['position']);
+        $this->post('/secure-control/batch', compact('keys') + ['operation' => 'archived'])->assertSessionHasNoErrors();
+        $this->get('/research/ai')->assertNotFound();
+        $this->post('/secure-control/save', ['kind' => 'projects', 'slug' => 'sample', 'status' => 'published', 'position' => 1, 'en' => ['title' => 'Sample', 'cover' => str_repeat('a', 64)]])->assertSessionHasErrors('cover');
+        $this->get('/projects/sample')->assertNotFound();
+    }
 }

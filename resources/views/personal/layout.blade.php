@@ -9,8 +9,9 @@ $nav = ['home'=>$t('Home','الرئيسية'),'about'=>$t('About','نبذة عن
 $name = $site['title'] ?? $t('Ahmed Mahmoud','أحمد محمود');
 $title = $item['title'] ?? $nav[$section] ?? $t('Portfolio','الملف المهني');
 $desc = $item['summary'] ?? $bio['summary'] ?? $name;
-$canonical = $base.request()->getPathInfo().'?lang='.$lang;
+$canonical = $base.request()->getPathInfo().'?lang='.($item['locale']??$lang);
 $schema = ['@context'=>'https://schema.org','@type'=>match($section){'home'=>'ProfilePage','publications'=>$item?'ScholarlyArticle':'CollectionPage','projects'=>$item?'SoftwareApplication':'CollectionPage',default=>'CreativeWork'},'name'=>$section==='home'?$name:$title,'description'=>$desc,'url'=>$canonical,'inLanguage'=>$lang];
+if ($section!=='home') $schema['breadcrumb']=['@type'=>'BreadcrumbList','itemListElement'=>[['@type'=>'ListItem','position'=>1,'name'=>$nav['home'],'item'=>$base.'/'],['@type'=>'ListItem','position'=>2,'name'=>$title,'item'=>$canonical]]];
 if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 @endphp
 <!doctype html>
@@ -20,7 +21,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <title>{{ $section==='home'?$name:$title.' · '.$name }} | me.nexvary.com</title>
 <meta name="description" content="{{ $desc }}">
 <link rel="canonical" href="{{ $canonical }}">
-@foreach(['en','ar'] as $code)<link rel="alternate" hreflang="{{ $code }}" href="{{ $base.request()->getPathInfo() }}?lang={{ $code }}">@endforeach
+@foreach(isset($versions)&&$versions->count()?$versions->keys():['en','ar'] as $code)<link rel="alternate" hreflang="{{ $code }}" href="{{ $base.request()->getPathInfo() }}?lang={{ $code }}">@endforeach
 <meta property="og:title" content="{{ $schema['name'] }}"><meta property="og:description" content="{{ $desc }}">
 <meta property="og:image" content="{{ $base.$asset }}lab.webp"><meta property="og:url" content="{{ $canonical }}">
 @if(in_array($section,['admin','portfolio','search']) || !App\Support\PublicIndexing::enabled())<meta name="robots" content="noindex,nofollow">@endif
@@ -29,7 +30,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 @if(isset($site['accent']))<style nonce="{{ Vite::cspNonce() }}">:root{--gold:{{ $site['accent'] }}}</style>@endif
 <script defer src="{{ $asset }}me.js"></script>
 </head>
-<body>
+<body class="{{ $preview['theme']??'dark' }}">
 <header>
 <a class="brand" href="/"><img src="{{ isset($site['logo'])?'/media/'.$site['logo']:'/assets/corporate/seal-nav.webp' }}" width="44" height="44" alt=""><span>Nexvary<small>{{ $name }}</small></span></a>
 <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="{{ $t('Menu','القائمة') }}">☰</button>

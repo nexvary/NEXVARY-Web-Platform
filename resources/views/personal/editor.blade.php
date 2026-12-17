@@ -24,11 +24,20 @@ $duplicate=request()->boolean('duplicate');
 <div>
 <h2>{{ $types[$kind][(int)$ar] }}</h2>
 <input id="filter" placeholder="{{ $t('Filter records','تصفية السجلات') }}" aria-label="{{ $t('Filter records','تصفية السجلات') }}">
+<form action="{{ $prefix }}/batch" method="post" id="batch">@csrf
+<div id="records">
 @foreach($list->where('kind',$kind) as $entry)
-<div class="record"><a href="{{ $prefix }}?edit={{ $entry['key'] }}#edit">{{ $entry['title'] }}</a>
+<div class="record" draggable="true"><input type="checkbox" name="keys[]" value="{{ $entry['key'] }}" aria-label="{{ $entry['title'] }}"><a href="{{ $prefix }}?edit={{ $entry['key'] }}#edit">{{ $entry['title'] }}</a>
 <small>{{ $entry['key'] }} · {{ $entry['status'] }}</small>
 <a href="{{ $prefix }}?edit={{ $entry['key'] }}&duplicate=1#edit">{{ $t('Duplicate','نسخ') }}</a></div>
 @endforeach
+</div>
+@if($list->where('kind',$kind)->count()>1)
+<button name="operation" value="reorder">{{ $t('Save drag order','حفظ ترتيب السحب') }}</button>
+<button name="operation" value="draft">{{ $t('Unpublish selected','إلغاء نشر المحدد') }}</button>
+<button name="operation" value="archived">{{ $t('Archive selected','أرشفة المحدد') }}</button>
+@endif
+</form>
 @if($kind==='research')
 <form class="filters" action="{{ $prefix }}/import" method="post">@csrf<input required name="identifier" placeholder="DOI / Zenodo ID / ORCID"><button>{{ $t('Import for review','استيراد للمراجعة') }}</button></form>
 @endif
@@ -71,6 +80,8 @@ $duplicate=request()->boolean('duplicate');
 @endforeach
 </div>
 <button class="gold">{{ $t('Save changes','حفظ التغييرات') }}</button>
+<select name="size" aria-label="Viewport"><option value="desktop">{{ $t('Desktop','حاسوب') }}</option><option value="tablet">{{ $t('Tablet','جهاز لوحي') }}</option><option value="mobile">{{ $t('Mobile','هاتف') }}</option></select>
+<select name="theme" aria-label="Theme"><option value="dark">{{ $t('Dark','داكن') }}</option><option value="light">{{ $t('Light','فاتح') }}</option></select>
 @foreach(['en','ar'] as $l)<button formtarget="_blank" name="preview" value="{{ $l }}">{{ $t('Preview','معاينة') }} {{ strtoupper($l) }}</button>@endforeach
 </form>
 </div>
@@ -81,7 +92,16 @@ $duplicate=request()->boolean('duplicate');
 <label>{{ $t('Folder','المجلد') }}<input name="folder"></label><label>Alt EN<input name="alt_en"></label><label>النص البديل<input name="alt_ar"></label>
 <label><input name="public" type="checkbox" value="1"> {{ $t('Allow public access by URL','السماح بالوصول العام بالرابط') }}</label>
 <button>{{ $t('Upload','رفع') }}</button></form>
-@foreach($media as $file)<p><a href="/media/{{ substr($file->key,6) }}">{{ $file->title }}</a> · {{ $file->is_published?$t('Public','عام'):$t('Private','خاص') }} · {{ json_decode($file->body)->folder??'' }}</p>@endforeach
+<input id="file-filter" aria-label="Media" placeholder="{{ $t('Search media','ابحث في الوسائط') }}">
+@foreach($media as $file)
+@php($info=json_decode($file->body,true))
+<div class="media-row">
+@if(str_starts_with($info['mime'],'image/'))<img loading="lazy" width="70" height="70" src="/media/{{ substr($file->key,6) }}?thumb" alt="{{ $info['alt_'.$lang]??'' }}">@endif
+<a href="/media/{{ substr($file->key,6) }}">{{ $file->title }}</a> · {{ $file->is_published?$t('Public','عام'):$t('Private','خاص') }} · {{ $info['folder']??'' }}
+@foreach($groups as $key=>$variants)
+@if($variants->contains(fn($row)=>in_array(substr($file->key,6),$row,true)))<a href="{{ $prefix }}?edit={{ $key }}#edit">{{ $key }}</a>@endif
+@endforeach
+</div>@endforeach
 </details>
 <details id="messages"><summary>{{ $t('Messages','الرسائل') }}</summary>
 @foreach($messages as $message)<h3>{{ $message->name }} · {{ $message->email }}</h3><p>{{ $message->company }} · {{ $message->country }} · {{ $message->reason }}</p><p class="prose">{{ $message->message }}</p>

@@ -30,7 +30,7 @@
 <a href="{{ $path($card) }}" class="glass card">
 @if(isset($card['cover']))<img loading="lazy" alt="" src="/media/{{ $card['cover'] }}">
 @elseif($block==='areas' && in_array($card['slug'],['ai','water','nuclear','green','strategy']))<img alt="" src="{{ $asset.$card['slug'] }}.{{ $card['slug']==='strategy'?'svg':'webp' }}">@endif
-<strong>{{ $card['title'] }}</strong><span>{{ $card['summary']??'' }}</span><i>→</i>
+<strong>{{ $card['title'] }} @if($card['locale']!==$lang)<small>{{ strtoupper($card['locale']) }}</small>@endif</strong><span>{{ $card['summary']??'' }}</span><i>→</i>
 </a>
 @empty
 <a class="glass empty" href="/projects">{{ $t('No projects have been published yet.','لم تُنشر مشروعات بعد.') }}</a>
@@ -87,16 +87,21 @@
 @endif
 @endforeach
 @if($kind==='research')
+@foreach($versions??[] as $locale=>$edition)
+@if(isset($edition['pdf']) && $locale!==$item['locale'])<p><a href="/media/{{ $edition['pdf'] }}?download">PDF · {{ strtoupper($locale) }} ↓</a></p>@endif
+@endforeach
 <a href="/publications/{{ $item['slug'] }}/bib">BibTeX</a> · <a href="/publications/{{ $item['slug'] }}/ris">RIS</a>
 <button data-copy="{{ $item['citation']??$item['title'] }}">{{ $t('Copy citation','نسخ الاقتباس') }}</button>
 <button data-copy="{{ $canonical }}">{{ $t('Copy link','نسخ الرابط') }}</button>
 @endif
-@if($section==='portfolio')<button id="print">{{ $t('Print / Save PDF','طباعة / حفظ PDF') }}</button><p>{{ today()->toDateString() }} · {{ $name }}</p><p>{{ $bio['summary']??'' }}</p>@endif
+@if($section==='portfolio')<button id="print">{{ $t('Print / Save PDF','طباعة / حفظ PDF') }}</button><div class="folio"><img alt="" width="100" src="/assets/corporate/seal-nav.webp"><h2>{{ $name }}</h2><p>{{ $item['title'] }} · {{ today()->toDateString() }}</p></div>
+<h2>{{ $t('Contents','الفهرس') }}</h2><ol>@foreach($items as $chapter)<li><a href="#chapter-{{ $loop->iteration }}">{{ $chapter['title'] }}</a></li>@endforeach</ol>
+<p>{{ $bio['summary']??'' }}</p>@endif
 @endif
 @forelse($items as $entry)
 @if($entry['kind']==='timeline')<details><summary>{{ $entry['date']??'' }} · {{ $entry['title'] }}</summary>{{ $entry['summary']??'' }}</details>
 @else
-<a class="result glass" href="{{ $path($entry) }}"><strong>{{ $entry['title'] }} ↗</strong> <small>{{ strtoupper($entry['locale']) }}</small><p>{{ $entry['summary']??'' }}</p></a>
+<a id="chapter-{{ $loop->iteration }}" class="result glass" href="{{ $path($entry) }}"><strong>{{ $entry['title'] }} ↗</strong> <small>{{ strtoupper($entry['locale']) }}</small><p>{{ $entry['summary']??'' }}</p></a>
 @if($section==='portfolio' && $item)<div data-qr="{{ $base.$path($entry) }}"></div>@endif
 @endif
 @empty

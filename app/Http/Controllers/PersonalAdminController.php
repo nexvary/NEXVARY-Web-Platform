@@ -72,6 +72,17 @@ final class PersonalAdminController
                 };
             }
             $translations[$lang] = validator($request->array($lang), $rules)->validate();
+            foreach (array_merge(config('portfolio.files'), ['reactor']) as $field) {
+                $hash = $translations[$lang][$field] ?? null;
+                if (! $hash || ($field === 'reactor' && $hash === 'photo')) {
+                    continue;
+                }
+                $asset = DB::table('content_blocks')->where('key', 'asset.'.$hash)->where('is_published', true)->first();
+                $mime = $asset ? json_decode($asset->body, true)['mime'] : '';
+                if (! $asset || (in_array($field, ['cover', 'lab', 'reactor', 'logo', 'portrait']) && ! str_starts_with($mime, 'image/')) || (in_array($field, ['pdf', 'cv', 'dossier']) && $mime !== 'application/pdf')) {
+                    throw ValidationException::withMessages([$field => 'Select a public asset of the correct type.']);
+                }
+            }
             if (strlen(json_encode($translations[$lang])) > 58000) {
                 throw ValidationException::withMessages([$lang => 'Content exceeds storage limit.']);
             }
@@ -88,15 +99,38 @@ final class PersonalAdminController
             $site = $rows['me.site.home'] ?? [];
             $bio = $rows['me.about.bio'] ?? [];
             $items = collect();
+            $preview = $request->validate(['size' => 'nullable|in:desktop,tablet,mobile', 'theme' => 'nullable|in:dark,light']);
             $section = match ($kind) {
                 'site' => 'home','research' => 'publications','achievements' => 'verify',default => $kind,
             };
 
-            return view('personal.page', compact('section', 'site', 'bio', 'rows', 'item', 'items', 'kind'));
+            return view('personal.page', compact('section', 'site', 'bio', 'rows', 'item', 'items', 'kind', 'preview'));
         }
         Catalog::write($key, $translations, $data['status'], (int) $data['position'], $request->boolean('featured'));
 
         return redirect()->route('admin.dashboard', ['kind' => $kind])->with('saved', true);
+    }
+
+    public function batch(Request $request)
+    {
+        $data = $request->validate([
+            'keys' => 'required|array|min:1|max:100',
+            'keys.*' => 'string|distinct|max:120',
+            'operation' => 'required|in:reorder,draft,archived',
+        ]);
+        DB::transaction(function () use ($data) {
+            $groups = Catalog::records(false);
+            foreach ($data['keys'] as $index => $key) {
+                abort_unless($groups->has($key), 422);
+                $group = $groups[$key];
+                $first = $group->first();
+                $reorder = $data['operation'] === 'reorder';
+                $translations = $group->map(fn ($row) => array_intersect_key($row, array_flip(Catalog::fields($row['kind']))));
+                Catalog::write($key, $translations->all(), $reorder ? $first['status'] : $data['operation'], $reorder ? $index + 1 : $first['position'], $first['featured']);
+            }
+        });
+
+        return back()->with('saved', true);
     }
 
     public function restore(int $id)
@@ -143,6 +177,16 @@ final class PersonalAdminController
         abort_unless($row && ($row->is_published || $request->user()?->can('personal-owner')), 404);
         $mime = json_decode($row->body, true)['mime'];
 
+        if ($request->has('thumb') && str_starts_with($mime, 'image/') && function_exists('imagewebp')) {
+            $image = @imagecreatefromstring(Storage::disk('local')->get('personal/'.$hash));
+            abort_unless($image, 422);
+            $side = min(imagesx($image), imagesy($image));
+            $square = imagecrop($image, ['x' => (int) ((imagesx($image) - $side) / 2), 'y' => (int) ((imagesy($image) - $side) / 2), 'width' => $side, 'height' => $side]);
+            $thumb = imagescale($square, min(240, $side));
+
+            return response()->stream(fn () => imagewebp($thumb, null, 82), 200, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, no-store']);
+        }
+
         return Storage::disk('local')->response('personal/'.$hash, $hash.'.'.explode('/', $mime)[1],
             ['Content-Type' => $mime, 'Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex'], $request->has('download') ? 'attachment' : 'inline');
     }
@@ -172,7 +216,7 @@ final class PersonalAdminController
             $json = Http::acceptJson()->withoutRedirecting()->timeout(6)->get($url)->throw()->json();
             $title = data_get($json, 'message.title.0') ?? data_get($json, 'metadata.title') ?? data_get($json, 'group.0.work-summary.0.title.title.value');
             if (is_string($title)) {
-                return redirect()->route('admin.dashboard', ['kind' => 'research'])->withInput(['en' => ['title' => Str::limit($title,175), 'doi' => data_get($json,'message.DOI') ?? data_get($json,'doi')]]);
+                return redirect()->route('admin.dashboard', ['kind' => 'research'])->withInput(['en' => ['title' => Str::limit($title, 175), 'doi' => data_get($json, 'message.DOI') ?? data_get($json, 'doi')]]);
             }
         } catch (HttpClientException) {
             // Keep remote responses and provider diagnostics out of the session.
