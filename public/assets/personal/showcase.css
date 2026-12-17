@@ -610,13 +610,6 @@ body.light #nav a {
 :lang(ar) .projects-tiles .tile > div {
   direction: rtl;
 }
-.tiles .tile img[src$="/mq.png"],
-.tiles .tile img[src$="/rank.png"] {
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-  object-position: top;
-}
 @media (max-width: 360px) {
   header .brand {
     white-space: normal;
@@ -655,4 +648,95 @@ body.light #nav a {
   .facts {
     grid-template-columns: auto minmax(0, 1fr);
   }
+}
+.endbar > .social {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.9em;
+  flex-basis: auto;
+}
+.social a {
+  min-height: 44px;
+}
+.brand-orcid {
+  color: #a6ce39;
+}
+.brand-zenodo {
+  color: #80ccff;
+}
+.projects-tiles .tile img {
+  aspect-ratio: 1.6;
+  object-fit: contain;
+  object-position: center;
+  background: #09131d;
+}
+.project-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+.project-images a {
+  width: min(30%, 180px);
+}
+.project-images a:first-child {
+  width: 100%;
+}
+.project-images img {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+.project-images a:first-child img {
+  max-height: 72vh;
+}
+.project-images dialog {
+  width: 96vw;
+  max-width: 96vw;
+  padding: 12px;
+  background: #0a1727;
+  color: white;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+}
+.project-images dialog::backdrop {
+  background: #030b16ed;
+}
+.viewer-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+body .viewer-tools button,
+body.light .viewer-tools button {
+  padding: 0.4em 0.65em;
+  color: white;
+  background: #132742;
+}
+.viewer-tools button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+.viewer-image {
+  overflow: auto;
+  max-height: 72dvh;
+  direction: ltr;
+}
+.viewer-image img {
+  max-height: 72dvh;
+}
+.viewer-image img.enlarged {
+  width: 200%;
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+body:has(.project-images dialog[open]) {
+  overflow: hidden;
 }

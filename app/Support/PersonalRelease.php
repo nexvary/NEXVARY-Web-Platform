@@ -6,11 +6,11 @@ use RuntimeException;
 
 final class PersonalRelease
 {
-    public const VERSION = '1.0.0-rc.6';
+    public const VERSION = '1.0.0-rc.6.1';
 
     public static function verify(string $root, string $version, string $current): array
     {
-        if (! preg_match('/^\d+\.\d+\.\d+(?:-rc\.\d+)?$/D', $version) || ! version_compare($version, $current, '>')) {
+        if (! preg_match('/^\d+\.\d+\.\d+(?:-rc\.\d+(?:\.\d+)?)?$/D', $version) || ! version_compare($version, $current, '>')) {
             throw new RuntimeException('version');
         }
         $prefix = $root.'/me-releases/NEXVARY-ME-'.$version;

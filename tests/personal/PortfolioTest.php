@@ -270,7 +270,7 @@ class PortfolioTest extends TestCase
         }
         $this->assertSame('0009-0004-6718-2360', $rows['me.profiles.orcid']['identifier']);
         $this->assertSame('ROA-2286-2026', $rows['me.profiles.researcherid']['identifier']);
-        $this->get('/profiles')->assertDontSee('ROA-2286-2026')->assertDontSee('0009-0004-6718-2360');
+        $this->get('/profiles')->assertDontSee('ROA-2286-2026')->assertDontSeeText('0009-0004-6718-2360')->assertDontSee('/profiles/orcid')->assertSee('https://orcid.org/0009-0004-6718-2360');
         $this->get('/')->assertSee('hreflang="ar"', false)->assertSee('ProfilePage')->assertSee('og:image')->assertSee('rel="canonical"', false);
         $this->get('/robots.txt')->assertOk()->assertSee('Disallow:');
         $this->actingAs($this->owner());
@@ -446,7 +446,7 @@ class PortfolioTest extends TestCase
         $password = bin2hex(random_bytes(18));
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
-        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.1')->assertHeader('X-Frame-Options', 'DENY');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());
@@ -535,5 +535,54 @@ class PortfolioTest extends TestCase
         $this->assertStringNotContainsString('Confidential', $drafts->toJson());
         $this->assertStringNotContainsString('Hidden', $drafts->toJson());
         $this->get('/projects')->assertDontSee('Draft summary');
+    }
+
+    public function test_rc61_review_project_translations_and_gallery_before_publication(): void
+    {
+        Storage::fake('local');
+        Http::fake(['api.github.com/repos/nexvary/Example' => Http::response([
+            'name' => 'Example', 'full_name' => 'nexvary/Example', 'private' => false, 'visibility' => 'public', 'description' => 'Unreviewed',
+        ])]);
+        $this->actingAs($this->owner())->post('/secure-control/repository', ['repository' => 'Example'])->assertRedirect();
+        $row = DB::table('content_blocks')->where('title', 'Example')->firstOrFail();
+        $slug = substr($row->key, strlen('me.projects.'));
+        $this->get('/secure-control?edit='.$row->key)->assertSee('Unreviewed');
+        $image = UploadedFile::fake()->image('view.png', 320, 200);
+        $hash = hash_file('sha256', $image->getRealPath());
+        $this->post('/secure-control/upload', ['assets' => [$image], 'public' => 1])->assertSessionHasNoErrors();
+        $data = ['kind' => 'projects', 'original' => $row->key, 'slug' => $slug, 'status' => 'draft', 'position' => 1];
+        foreach (['en' => 'Reviewed example', 'ar' => 'مثال للمراجعة'] as $language => $title) {
+            $data[$language] = compact('title') + ['summary' => $title.' 123', 'stage' => 'Development', 'version' => '0.1', 'gallery' => $hash, 'screen' => 'cx'];
+        }
+        $this->post('/secure-control/save', $data)->assertSessionHasNoErrors();
+        $this->get('/projects/'.$slug)->assertNotFound();
+        $this->post('/secure-control/repository', ['repository' => 'Example'])->assertRedirect(route('admin.dashboard', ['edit' => $row->key]));
+        $this->get('/secure-control?edit='.$row->key)->assertSee('مثال للمراجعة')->assertSee('Reviewed example');
+        $data['status'] = 'published';
+        $this->post('/secure-control/save', $data)->assertSessionHasNoErrors();
+        foreach (['ar', 'en'] as $language) {
+            $this->get('/projects/'.$slug.'?lang='.$language)->assertOk()->assertSee($data[$language]['summary'])->assertSee('0.1')->assertSee($hash)->assertSee('data-zoom', false);
+        }
+    }
+
+    public function test_rc61_reports_and_version_gate(): void
+    {
+        $this->artisan('personal:showcase')->assertSuccessful();
+        foreach (['ar', 'en'] as $language) {
+            $this->get('/?lang='.$language)->assertSee('brands.svg#github')->assertSee('brands.svg#orcid')->assertSee('brands.svg#zenodo')->assertSee('mailto:founder@nexvary.com');
+            foreach (['24525493', '24524599', '24523856'] as $id) {
+                $this->get('/publications/zenodo-'.$id.'?lang='.$language)->assertOk()
+                    ->assertSee('id="abstract"', false)->assertSee('id="methodology"', false)->assertSee('id="findings"', false)
+                    ->assertSee('https://doi.org/10.5281/zenodo.'.$id)->assertSee('https://zenodo.org/doi/10.5281/zenodo.'.$id);
+            }
+        }
+        foreach (['1.0.0-rc.6.1' => 'signature', '1.0.0-rc.6.1.1' => 'version', '1.0.0-rc.5' => 'version'] as $version => $reason) {
+            try {
+                PersonalRelease::verify(Storage::fake('local')->path(''), $version, '1.0.0-rc.5');
+                $this->fail('Unverified upgrade');
+            } catch (\RuntimeException $e) {
+                $this->assertSame($reason, $e->getMessage());
+            }
+        }
     }
 }

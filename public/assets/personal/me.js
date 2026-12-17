@@ -282,3 +282,47 @@ if (upload) {
     if (e.dataTransfer.files.length) upload.files = e.dataTransfer.files;
   };
 }
+
+document.querySelectorAll(".project-images").forEach((gallery) => {
+  const dialog = gallery.querySelector("dialog");
+  if (!dialog?.showModal) return;
+  const links = [...gallery.querySelectorAll("a")];
+  const image = dialog.querySelector("img");
+  const zoom = dialog.querySelector("[data-zoom]");
+  const counter = dialog.querySelector("output");
+  let index = 0;
+  function scale(on) {
+    zoom.setAttribute("aria-pressed", String(on));
+    image.classList.toggle("enlarged", on);
+    image.parentElement.scrollTo(0, 0);
+  }
+  function show(next) {
+    index = (next + links.length) % links.length;
+    image.src = links[index].href;
+    image.alt = links[index].querySelector("img").alt;
+    if (counter) counter.textContent = index + 1 + " / " + links.length;
+    scale(false);
+  }
+  links.forEach((link, i) =>
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      dialog.showModal();
+      show(i);
+    }),
+  );
+  dialog.querySelector("[data-close]").onclick = () => dialog.close();
+  dialog.querySelectorAll("[data-step]").forEach((button) => {
+    button.onclick = () => show(index + Number(button.dataset.step));
+  });
+  zoom.onclick = () => scale(!image.classList.contains("enlarged"));
+  image.onclick = () => zoom.click();
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    if (image.classList.contains("enlarged")) return;
+    event.preventDefault();
+    const forward =
+      document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+    show(index + (event.key === forward ? 1 : -1));
+  });
+});

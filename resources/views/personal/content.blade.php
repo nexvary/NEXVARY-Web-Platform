@@ -37,9 +37,11 @@
 @endif
 @if($item)
 @if($item['locale']!==$lang)<p>{{ $t('Available in Arabic only','متاح بالإنجليزية فقط') }}</p>@endif
-@if(isset($item['cover']))<img class="cover" src="/media/{{ $item['cover'] }}" alt="">@endif
+@if($kind==='projects')
+@include('personal.project-images')
+@elseif(isset($item['cover']))<img class="cover" src="/media/{{ $item['cover'] }}" alt="">@endif
 @if($item['key']==='me.areas.nuclear')<img class="cover" src="{{ $asset }}reactor.webp" alt="{{ $t('Illustrative concept only','تصور توضيحي فقط') }}">@endif
-@if(!isset($item['cover']) && isset($item['screen']))<img class="cover" alt="{{ $item['title'] }}" src="{{ $asset.$item['screen'] }}.png">@endif
+
 @if($section==='about')
 @if(isset($site['portrait']) && ($site['person_visibility']??'')!=='Hidden')<img class="cover" src="/media/{{ $site['portrait'] }}" alt="{{ $name }}">@endif
 @foreach(['cv','dossier'] as $f) @isset($site[$f])<a href="/media/{{ $site[$f] }}?download">{{ strtoupper($f) }} PDF</a>@endisset @endforeach
@@ -70,17 +72,13 @@ if($kind==='research') $fields=array_unique(array_merge(['summary','abstract','o
 </dl>
 @endif
 @foreach(array_diff($fields,$meta) as $field)
-@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description','program','icon','theme_icon','card_title','screen','theme_title','theme_summary','theme_position']))
+@if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description','program','icon','theme_icon','card_title','screen','theme_title','theme_summary','theme_position','gallery']))
 @if($field==='zenodo')
 @continue
 @elseif($field==='clip')
 <video controls preload="metadata" src="/media/{{ $item[$field] }}" aria-label="{{ $item['title'] }}"></video>
 @elseif($field==='credential')
 <p>{{ $rows->get('me.credentials.'.$item[$field])['title']??'' }}</p>
-@elseif($field==='gallery')
-<div class="gallery">@foreach(explode(',',$item['gallery']) as $hash)
-@if(isset($gallery[$hash]))<a href="/media/{{ $hash }}"><img loading="lazy" src="/media/{{ $hash }}?thumb" alt="{{ $gallery[$hash]['alt_'.$lang]??$item['title'] }}"></a>@endif
-@endforeach</div>
 @elseif($field==='related')
 @foreach($rows->only(array_map('trim',explode(',',$item['related'])))->whereIn('kind',['projects','achievements','research','areas']) as $linked)<p><a href="{{ $path($linked) }}">{{ $linked['title'] }} ↗</a></p>@endforeach
 @elseif(in_array($field,config('portfolio.files')))
@@ -94,6 +92,11 @@ if($kind==='research') $fields=array_unique(array_merge(['summary','abstract','o
 @endif
 @endforeach
 @if($kind==='research')
+@if(isset($item['doi']) && preg_match('~^10\.\d{4,9}/[^\s]+$~D',$item['doi']))
+<h3>{{ $t('Source record','مرجع التقرير') }}</h3>
+<p>{{ $item['authors']??'' }} · {{ $item['title'] }} · {{ $item['date']??'' }}
+<a dir="ltr" href="https://doi.org/{{ $item['doi'] }}" rel="noopener noreferrer">DOI {{ $item['doi'] }} ↗</a></p>
+@endif
 @isset($item['zenodo'])<p><a class="original" href="{{ $item['zenodo'] }}" rel="noopener noreferrer">{{ $t('Read the original on Zenodo','قراءة البحث الأصلي على Zenodo') }} ↗</a></p>@endisset
 @foreach($versions??[] as $locale=>$edition)
 @if(isset($edition['pdf']) && $locale!==$item['locale'])<p><a href="/media/{{ $edition['pdf'] }}?download">PDF · {{ strtoupper($locale) }} ↓</a></p>@endif
