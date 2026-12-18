@@ -1,4 +1,4 @@
-name: Personal RC6.2 unsigned archive
+name: Personal RC6.3 unsigned archive
 on:
   push:
     branches: [feature/me-nexvary-personal-portfolio]
@@ -9,7 +9,7 @@ jobs:
     if: >-
       github.repository == 'nexvary/NEXVARY-Web-Platform' &&
       github.actor == 'nexvary' && github.triggering_actor == 'nexvary' &&
-      github.event.before == 'cbb3774f744148ed543ea8ffda786f882373ac6d' &&
+      github.event.before == 'c71c4f4dd34e925834b2290737ce7a15b1ea68e2' &&
       github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -27,21 +27,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = cbb3774f744148ed543ea8ffda786f882373ac6d
+          test "$(git rev-parse HEAD^)" = c71c4f4dd34e925834b2290737ce7a15b1ea68e2
           dist=docs/personal-site/dist
-          old=$dist/NEXVARY-ME-1.0.0-rc.6.1
-          new=$dist/NEXVARY-ME-1.0.0-rc.6.2
+          old=$dist/NEXVARY-ME-1.0.0-rc.6.2
+          new=$dist/NEXVARY-ME-1.0.0-rc.6.3
           test ! -e "$new.zip"
-          echo "50ba1ee0e6705f708bd717c9acca075548e19ce5c113187b50bbb767e58bc039  $old.zip" | sha256sum -c -
-          echo "1ee0a534c69fce53be82b467d6a8504e2feebbec8f8ebd393d21995d6c8a4841  $dist/RC62-recovery.patch.gz" | sha256sum -c -
-          echo "c26e8bd47e37de7185601b52a0af9393f2c912466a30e0c1921b93c88a6bde73  $new.json" | sha256sum -c -
-          echo "7610f892ef473280a3b740091c05a23714dadc4e24087216d608404c07790578  $new.files.json" | sha256sum -c -
-          scratch=$(mktemp -d "$RUNNER_TEMP/rc62.XXXXXXXX")
+          echo "f2611c1c365d738c87a79a7cb78a1cb4a327c3fa9653dda240f7f3e52cc1f6e4  $old.zip" | sha256sum -c -
+          echo "8d1aeb3c29e232289502094f9effd2367e2f97473cbe6549ee34bc4ddaf8be03  $dist/RC63-recovery.patch.gz" | sha256sum -c -
+          echo "fce72c11ebd52e154c023e76293aecfd9f472cb37eb1c1be480e7ba9d62b407b  $new.json" | sha256sum -c -
+          echo "0c19399bd632f7b34e33d772e3f7cb96a25fb32f2c52a86489a041af83820929  $new.files.json" | sha256sum -c -
+          scratch=$(mktemp -d "$RUNNER_TEMP/rc63.XXXXXXXX")
           cp "$old.zip" "$scratch/candidate.zip"
-          gzip -cd "$dist/RC62-recovery.patch.gz" | (cd "$scratch" && git apply --no-index --binary --include=candidate.zip -)
-          echo "f2611c1c365d738c87a79a7cb78a1cb4a327c3fa9653dda240f7f3e52cc1f6e4  $scratch/candidate.zip" | sha256sum -c -
+          gzip -cd "$dist/RC63-recovery.patch.gz" | (cd "$scratch" && git apply --no-index --binary --include=candidate.zip -)
+          echo "6ee54590e6bbacbfc51cd2914669bbf959a66a445214b7a0fa2d2a4ea2aa091a  $scratch/candidate.zip" | sha256sum -c -
           mv "$scratch/candidate.zip" "$new.zip"
           git add -f -- "$new.zip"
           test "$(git diff --cached --name-only)" = "$new.zip"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Attach verified unsigned personal RC6.2 candidate"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Attach verified unsigned personal RC6.3 candidate"
           git push origin HEAD:refs/heads/feature/me-nexvary-personal-portfolio
