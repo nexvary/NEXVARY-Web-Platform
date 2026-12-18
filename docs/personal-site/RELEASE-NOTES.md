@@ -1,3 +1,9 @@
+## NEXVARY ME RC6.2 — production deployment complete
+
+The originally signed RC6.2 ZIP and trust identity are unchanged. This exact release is live at https://me.nexvary.com/ as of 2026-12-18 Cairo time, after verified full encrypted backup, a successful MariaDB live-host rehearsal and subsequent migration from RC6.1. Public and corporate smoke checks passed. Temporary SSH revoked and original cPanel document root restored. See AGENTS.md and HANDOFF.md for backup, snapshot, evidence and remaining checks. The signed-candidate production-pending text below is historical.
+
+---
+
 ## NEXVARY ME 1.0.0-rc.6.2 · signed candidate · production pending
 
 This record supersedes the unsigned checkpoints and separate hosting proposals below. [PR #86](https://github.com/nexvary/NEXVARY-Web-Platform/pull/86) stays a draft. [PR #90](https://github.com/nexvary/NEXVARY-Web-Platform/pull/90) changed only the protected signing workflow and merged at `dd7ede0bf6e95d07c837cfd7f414d21379aacbea`. Keep the shared cPanel account and isolated personal vhost, DB user, storage, app key and trust pin. Do not change DNS or corporate settings.
