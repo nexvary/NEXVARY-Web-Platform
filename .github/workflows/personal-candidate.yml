@@ -1,16 +1,65 @@
-name: Personal RC6.3 unsigned archive
+name: Personal RC6.4 unsigned candidate
 on:
   push:
     branches: [feature/me-nexvary-personal-portfolio]
     paths: ['.github/workflows/personal-candidate.yml']
 permissions: {}
+concurrency:
+  group: personal-rc64-candidate
+  cancel-in-progress: false
+env:
+  SOURCE: 00d2e51655cc9882d753df81529bb5e7e0ccb4f3
+  BASE: NEXVARY-ME-1.0.0-rc.6.4
 jobs:
-  materialize:
+  build:
     if: >-
       github.repository == 'nexvary/NEXVARY-Web-Platform' &&
       github.actor == 'nexvary' && github.triggering_actor == 'nexvary' &&
-      github.event.before == 'fa496070901ec5c5b017a27304801bd04184e803' &&
+      github.event.before == '00d2e51655cc9882d753df81529bb5e7e0ccb4f3' &&
       github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, sodium, pdo_sqlite, intl, mbstring, curl, xml
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Qualify code without credentials
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction
+          php artisan key:generate
+          npm ci
+          npm run build
+          npm run lint:check
+          npm run types:check
+          npm run security:gate
+          NEXVARY_SITE_MODE=corporate php artisan test
+          NEXVARY_SITE_MODE=personal php artisan test tests/personal
+          bash scripts/build-personal.sh "$RUNNER_TEMP/candidate"
+          python3 scripts/personal-manifest.py "$RUNNER_TEMP/candidate" "$SOURCE" --verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rc64-unsigned-candidate
+          path: ${{ runner.temp }}/candidate/NEXVARY-ME-1.0.0-rc.6.4.*
+          if-no-files-found: error
+          retention-days: 7
+  materialize:
+    needs: build
+    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.actor == 'nexvary' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -23,26 +72,26 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /docs/personal-site/dist/
-      - name: Recover the exact reviewed ZIP and append only that file
-        shell: bash
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: rc64-unsigned-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Append only unsigned reviewed candidate files
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = fa496070901ec5c5b017a27304801bd04184e803
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
           dist=docs/personal-site/dist
-          old=$dist/NEXVARY-ME-1.0.0-rc.6.2
-          new=$dist/NEXVARY-ME-1.0.0-rc.6.3
-          test ! -e "$new.sig"
-          echo "6ee54590e6bbacbfc51cd2914669bbf959a66a445214b7a0fa2d2a4ea2aa091a  $new.zip" | sha256sum -c -
-          echo "f2611c1c365d738c87a79a7cb78a1cb4a327c3fa9653dda240f7f3e52cc1f6e4  $old.zip" | sha256sum -c -
-          cat "$dist/RC63-recovery.patch.gz" "$dist"/RC63-part*.gz | sha256sum | grep -q "^b469ae59a25eab1b9f47821cd405722d39429d0070e43144c70b5639697427c1 "
-          echo "4318f2c36ce8854b7f827a437635eb272d001bf19c06e952ea5f964001b9481e  $new.json" | sha256sum -c -
-          echo "8ac690c9aa3cb63b5809acf64e8f17b4da73716c116ead53d0a2927ebf70e35b  $new.files.json" | sha256sum -c -
-          scratch=$(mktemp -d "$RUNNER_TEMP/rc63.XXXXXXXX")
-          cp "$old.zip" "$scratch/candidate.zip"
-          cat "$dist/RC63-recovery.patch.gz" "$dist"/RC63-part*.gz | gzip -cd | (cd "$scratch" && git apply --no-index --binary --include=candidate.zip -)
-          echo "e8e7f84fd08c65a2608a94dbaf6d77d7696aa13b161214fd19ef3096b3c92fc5  $scratch/candidate.zip" | sha256sum -c -
-          mv "$scratch/candidate.zip" "$new.zip"
-          git add -f -- "$new.zip"
-          test "$(git diff --cached --name-only)" = "$new.zip"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Replace only the superseded unsigned RC6.3 ZIP after security updates"
+          cand="$RUNNER_TEMP/candidate"
+          test "$(find "$cand" -maxdepth 1 -type f | wc -l)" = 5
+          test ! -e "$cand/$BASE.sig"
+          (cd "$cand" && sha256sum -c "$BASE.zip.sha256")
+          jq -e --arg s "$SOURCE" '.source==$s and .version=="1.0.0-rc.6.4" and .from==["1.0.0-rc.6.3"] and .signer_sha256=="3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6"' "$cand/$BASE.json"
+          for ext in zip zip.sha256 json files.json pub; do
+            test ! -e "$dist/$BASE.$ext"
+            cp "$cand/$BASE.$ext" "$dist/$BASE.$ext"
+            git add -f -- "$dist/$BASE.$ext"
+          done
+          test "$(git diff --cached --name-only | wc -l)" = 5
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'RC6.4: qualified unsigned candidate'
           git push origin HEAD:refs/heads/feature/me-nexvary-personal-portfolio
+          sha256sum "$dist/$BASE.json"
