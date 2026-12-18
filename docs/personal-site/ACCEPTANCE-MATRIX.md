@@ -1,3 +1,19 @@
+## RC6.3 · actual-host deployment evidence, 2026-12-18
+
+| Scope | Observed result |
+|---|---|
+| Signed input and trust | All six exact signed release files matched host hashes; installed version RC6.3 and existing raw key pin verified. |
+| Isolation | 503 on personal home, health and achievements at origin and publicly during maintenance; company 200. Original personal document root restored. |
+| Backup | Full encrypted off-host archive with 17 DB tables, private/public data, trust/releases/history; decryption, SHA and scoped extraction verified. Profile-bound DPAPI, full independent disaster-recovery restoration not performed. |
+| Actual-host rollback rehearsal | RC6.2 restored, 17 table hashes and environment/pin matched exactly. |
+| Actual signed apply | Retained pre-apply snapshot, migration completed, auth tables unchanged; prior tables retained, expected content/migration changes, existing media/storage sample preserved, env and pin unchanged. |
+| Live smoke | 15 HTTP checks passed: seven bilingual pages and health; proper language direction; nuclear tree branch expanded with three links; guest control redirect 302; .env 403; corporate home 200. Catalog inventory alias absent. |
+| Hosting incident | Initial rewritten routes 404 after vhost restored, due to public file mode 0600. Public-only modes corrected without content changes; repeated route checks passed. |
+| Cleanup | SSH disabled; temp key deauthorized and removed on host and owner PC; transient plaintext and maintenance root removed. |
+| Open | Authenticated owner session / passkeys, production SMTP, full independent off-host DR restore, missing external proofs and exhaustive acceptance. No revised overall score. |
+
+---
+
 ## RC6.3 · signed candidate evidence
 
 The historical 69/84 score describes an earlier matrix. No new overall acceptance percentage is asserted. Passing automated tests does not establish live deployment, external account eligibility, complete archive coverage or physical-device acceptance.
@@ -12,7 +28,7 @@ The historical 69/84 score describes an earlier matrix. No new overall acceptanc
 | Projects | Public FoodGuard 25218f2, NetScan cc2dd89, Tower dadbab4, CX Cloud and HifzAI reviewed. NetScan v0.2.9 and Tower v0.7.0 releases are public. HifzAI dev/foundation 6ba5290 lacked usable screenshots. Private project detail limited to approved public material. |
 | Release | [Protected rebuild and signing](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50229559137), independent OpenSSL check, modified manifest rejection, archive SHA-256 and inventory recheck. [Signed qualification](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50230124579) passed on SQLite, MariaDB 11.4 and MySQL 8.4. It covers clean installs, RC6.2 catalog, tampered ZIP, password-gated request, injected failure, rehearsal, requested apply and restore. |
 | Preservation | The upgrade fixture compares prior users and passkeys, application key, environment and private file digests, a media sample, prior content and draft translations after accounting for the reviewed additions. It checks the inventory alias disappears, 17 works, six projects, five stories and one identity. These are disposable database results. |
-| Open | Host-specific encrypted backup and restore proof, maintenance, actual production application and smoke tests belong to the authorized operator. No new live SMTP, external identity, physical hardware or exhaustive accessibility certification. |
+| Open at qualification | The subsequent actual-host deployment evidence is recorded above. No new live SMTP, external identity, physical hardware or exhaustive accessibility certification. |
 
 The first local preservation comparison accidentally excluded both existing fusion translations. Comparing by key against the RC6.2 collection corrected the test and kept those rows in the baseline. All 128 original content rows then matched after excluding verified additive fields. The local explicit restore returned to the original fixture state. The test-only correction at 3a6bcba did not change a signed file or runtime code.
 
