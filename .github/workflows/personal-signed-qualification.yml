@@ -80,12 +80,16 @@ jobs:
           docker run -d --name rc641-qualification --network none \
             -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=yes \
             -v "$socketdir:$socketdir" "$DB_IMAGE" --socket="$socket" --skip-networking
+          daemon=mysqld
+          if [[ "$ENGINE" == mariadb ]]; then daemon=mariadbd; fi
+          ready=0
           for attempt in $(seq 1 90); do
             # The official image uses a temporary initialization daemon before exec of the final server.
-            if [[ "$ENGINE" == mysql ]] && ! docker exec rc641-qualification sh -c 'test "$(cat /proc/1/comm)" = mysqld'; then sleep 2; continue; fi
-            if [[ -S "$socket" ]] && docker exec rc641-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT 1' >/dev/null 2>&1; then break; fi
+            if [[ "$(docker exec rc641-qualification cat /proc/1/comm)" != "$daemon" ]]; then sleep 2; continue; fi
+            if [[ -S "$socket" ]] && docker exec rc641-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT 1' >/dev/null 2>&1; then ready=1; break; fi
             sleep 2
           done
+          test "$ready" = 1
           test -S "$socket"
           docker exec rc641-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT VERSION()'
           docker exec rc641-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "CREATE DATABASE rc641_fresh; CREATE DATABASE rc641_upgrade_fixture; CREATE USER 'rc641_fixture'@'localhost' IDENTIFIED BY ''; GRANT ALL ON rc641_fresh.* TO 'rc641_fixture'@'localhost'; GRANT ALL ON rc641_upgrade_fixture.* TO 'rc641_fixture'@'localhost';"
