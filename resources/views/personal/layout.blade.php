@@ -68,7 +68,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <body class="{{ $preview['theme']??'light' }}" data-lighting="{{ $site['lighting']??'Full' }}" data-preview="{{ isset($preview)?'yes':'no' }}">
 <a class="skip-content" href="#content">{{ $t('Skip to content','انتقل إلى المحتوى') }}</a>
 <header class="executive-header">
-<a class="brand" href="/"><img class="brand-seal" width="56" height="42" src="{{ $seal }}" alt=""><span>{{ $site['brand']??$name }}</span></a>
+<a class="brand" href="/"><img class="brand-seal" width="56" height="42" src="{{ isset($site['seal'])?$seal:(isset($site['logo'])?'/media/'.$site['logo']:$seal) }}" alt=""><span>{{ $site['brand']??$name }}</span></a>
 <button type="button" id="menu" aria-controls="nav" aria-expanded="false" aria-label="{{ $t('Menu','القائمة') }}">☰</button>
 <nav id="nav" aria-label="{{ $t('Main navigation','التنقل الرئيسي') }}">
 @foreach($navGroups as $group=>$entries)

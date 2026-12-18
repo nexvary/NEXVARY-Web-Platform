@@ -2,6 +2,7 @@
 @isset($entry['cover'])<img class="membership-logo" width="56" height="56" src="/media/{{ $entry['cover'] }}" alt="">
 @elseif($entry['slug']==='orcid')<img class="membership-logo" width="56" height="56" src="{{ $asset }}orcid.svg" alt="ORCID">
 @elseif(in_array($entry['slug'],['researcherid','indico'],true))<img class="membership-logo" width="56" height="56" src="{{ $asset }}identity-{{ $entry['slug'] }}.png" alt="">
+@elseif($entry['slug']==='zenodo')<svg class="membership-logo" width="56" height="56" aria-hidden="true"><use href="{{ $asset }}brands.svg#zenodo"/></svg>
 @else
 <span class="membership-mark" aria-hidden="true">{{ match($entry['slug']) {'researcherid'=>'WoS','ieee-sight'=>'IEEE','indico'=>'Indico','region'=>'REGION','zenodo'=>'Zenodo',default=>'•'} }}</span>
 @endisset

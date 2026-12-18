@@ -159,7 +159,7 @@ body .membership-shelves .credential h2 {
 }
 body .membership-shelves .credential h2 a { text-decoration: none; color: inherit; }
 .membership-shelves .id-line { align-items: center; gap: 12px; flex-wrap: nowrap; }
-.membership-logo { width: 56px; height: 56px; flex: 0 0 56px; object-fit: contain; border-radius: 8px; background: #fff; padding: 7px; }
+.membership-logo { width: 56px; height: 56px; flex: 0 0 56px; object-fit: contain; border-radius: 8px; background: #fff; color: #14558c; padding: 7px; }
 .membership-mark { width: 56px; height: 56px; flex: 0 0 56px; display: grid; place-items: center; font: bold 14px/1.1 MeSans,sans-serif; color: #f1cc83; border: 1px solid #c99e57; border-radius: 8px; text-align: center; }
 .membership-status { font-size: 0.88em; margin: 6px 0; }
 body .membership-shelves .credential .membership-summary { color: #e4eaf0; font-size: 0.96em; margin: 14px 0; line-height: 1.65; }
