@@ -184,3 +184,11 @@ body .membership-shelves .credential .direct { margin-top: auto; padding-top: 14
 body .membership-shelves .credential .direct a { color: #f1cc83; text-decoration: none; border: 1px solid #b99351; padding: 7px 10px; border-radius: 6px; }
 @media(max-width: 900px) { body .membership-shelves { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width: 580px) { body .membership-shelves { grid-template-columns: minmax(0,1fr); } body .membership-shelves .credential { padding: 17px; } }
+
+/* Maintain the dark executive controls in both site palettes. */
+body.light header.executive-header .langs a.language-switch,
+body header.executive-header .langs a.language-switch { color: #fffaf0; font-weight: 700; text-decoration: none; min-width: 34px; }
+body header.executive-header .langs a.language-switch:hover { color: #f1cc83; }
+.membership-mark { font-size: 12px; white-space: nowrap; overflow-wrap: normal; }
+.membership-shelves .id-line > div { min-width: 0; }
+.membership-shelves .membership-status bdi { display: inline-block; white-space: nowrap; overflow-wrap: normal; max-width: 100%; }
