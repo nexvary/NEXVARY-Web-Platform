@@ -1,0 +1,26 @@
+## NEXVARY ME 1.0.0-rc.6.3 · 2026-12-18
+
+Signed offline upgrade from RC6.2, PHP 8.4. Release files at [72fab607a0673db45a3626bf29355e2e8a0bdb47](https://github.com/nexvary/NEXVARY-Web-Platform/tree/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist). [Operator handoff](../HANDOFF.md) and [deployment procedure](../DEPLOYMENT.md). The last verified live version remains RC6.2. An authorized cPanel operator owns deployment.
+
+- **Achievements** replaces the duplicate listing and filter strip with the enlarged navy tree. Gold seal, violet, turquoise and green branches, nested disclosure, pan, zoom, fullscreen and linked details remain available. Stored credentials and direct verification survive. Old filtered links remain compatible.
+- **Nuclear Research News** adds five bilingual editorial items with sources from [APS](https://summit.aps.org/), [CERN](https://careers.cern/programmes/summer-studentship/) and [IAEA](https://www.iaea.org/topics/fusion). Dates refer to site edits. Media are identified as illustrations. Manage sources, topics and stories independently. A published story with a future UTC time becomes visible on request at that time, including related links and search. No paid service or RSS job is needed.
+- **Scientific & Professional Memberships** separates identities, external accounts, roles and professional memberships. Published ORCID is an identity. APS, CERN Indico, ResearcherID and REGION remain drafts pending public evidence. Use only public redacted proof. Do not publish raw certificates.
+- **Projects** groups six approved products by supported platforms, with genuine screenshots, viewer controls, problems, objectives, features, stack, stages and documented milestones. Release links point to public NetScan and Tower releases. Product logos, downloads, video, roadmap and numerical progress require approved evidence. Only Tower has a separately supplied launcher icon in this update. Existing public RankForge naming retained. MR and HifzAI remain drafts.
+- **Library** groups 34 DataCite identifiers under 17 works, with bilingual detail views, available abstracts, missing-data notices, concept and version links, library-designed covers, DOI, APA and BibTeX copying, related reading, field, date and keyword filters. No claim of peer review. Cybersecurity remains an available field pending a matching work.
+- **Studio** adds bilingual controls, visual plain-text editing, branch editing from the tree, scheduling, source and membership administration, seal replacement and contact visibility. Owner-controlled public identity is Ahmed Mahmoud, أحمد محمود, NEXVARY Inc., founder@nexvary.com, +1 283 207 7007. Preserve the approved image, verse and message. Keep account protections enabled.
+
+Composer and npm lock updates address security advisories found before signing. Only use the final signed bytes. The superseded unsigned archive at 36d491e predates the security fixes. RC6.3 excludes inventory files before limiting the catalog to 20 manifests. An old RC6.2 installation may still show the rejected inventory alias during staging.
+
+
+### Distribution checksums
+
+| File | SHA-256 |
+|---|---|
+| [NEXVARY-ME-1.0.0-rc.6.3.files.json](https://raw.githubusercontent.com/nexvary/NEXVARY-Web-Platform/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.3.files.json) | `8ac690c9aa3cb63b5809acf64e8f17b4da73716c116ead53d0a2927ebf70e35b` |
+| [NEXVARY-ME-1.0.0-rc.6.3.json](https://raw.githubusercontent.com/nexvary/NEXVARY-Web-Platform/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.3.json) | `4318f2c36ce8854b7f827a437635eb272d001bf19c06e952ea5f964001b9481e` |
+| [NEXVARY-ME-1.0.0-rc.6.3.pub](https://raw.githubusercontent.com/nexvary/NEXVARY-Web-Platform/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.3.pub) | `750a03df2b0bd1520f2edd7cef378dda4e1645526f09da48820694fa6dc4f35e` |
+| [NEXVARY-ME-1.0.0-rc.6.3.sig](https://raw.githubusercontent.com/nexvary/NEXVARY-Web-Platform/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.3.sig) | `cf0ae6d4323f315b72091762b7abe08061bfda6cca1afbd79e4dabe2ba688a2d` |
+| [NEXVARY-ME-1.0.0-rc.6.3.zip](https://raw.githubusercontent.com/nexvary/NEXVARY-Web-Platform/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.3.zip) | `e8e7f84fd08c65a2608a94dbaf6d77d7696aa13b161214fd19ef3096b3c92fc5` |
+| [NEXVARY-ME-1.0.0-rc.6.3.zip.sha256](https://raw.githubusercontent.com/nexvary/NEXVARY-Web-Platform/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.3.zip.sha256) | `8cef56162fcd8e19d57f5b8231c72d21e0e112d8e94a0dc29f68a85bd343e85f` |
+
+The detached Ed25519 signature covers the exact JSON manifest. Its signed fields bind the archive, inventory, source and publisher. The public trust fingerprint is SHA-256 of the decoded raw key. The table shows SHA-256 of the file bytes, so the hex-encoded .pub file has a different digest. GitHub artifact 17196249554 was exported from the protected job, then the detached signature was verified independently with OpenSSL. The six files downloaded from the immutable GitHub paths matched byte for byte.

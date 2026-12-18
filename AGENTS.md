@@ -1,3 +1,25 @@
+## RC6.3 · signed and qualified, deployment delegated
+
+**Current authoritative checkpoint, 2026-12-18.** The last verified production release at [me.nexvary.com](https://me.nexvary.com/) is RC6.2. RC6.3 is signed and qualified offline. Only the authorized cPanel account should do the live upgrade. The owner explicitly excluded hosting access from this development session. Never look for stored credentials. Supersede contradictory historical checkpoints below.
+
+- Owner Ahmed Mahmoud (أحمد محمود), Company Founder at NEXVARY Inc., Independent Researcher, Technology Strategist and Entrepreneur. Use founder@nexvary.com and +1 283 207 7007 with tel:+12832077007 and respect the studio visibility controls. Do not use engineer as a personal title.
+- Repository [nexvary/NEXVARY-Web-Platform](https://github.com/nexvary/NEXVARY-Web-Platform), branch `feature/me-nexvary-personal-portfolio`, [#86](https://github.com/nexvary/NEXVARY-Web-Platform/pull/86) remains draft. Never merge the personal branch to main. Only the signing workflow entered main via #91.
+- Six approved areas are the full-height tree without legacy cards, Nuclear Research News, Scientific & Professional Memberships, the product gallery, the bilingual DOI library and the owner studio. Preserve the navy background, violet, neon green and turquoise branches, standalone approved seal, reactor, Kufi headings, Amiri prose, English typography, RTL/LTR, light/dark modes, the learning and humility message and ﴿وَفَوْقَ كُلِّ ذِي عِلْمٍ عَلِيمٌ﴾ (Yusuf 76).
+- Edit translations, media, links, ordering, sources and publication state in the studio. Use UTC scheduling. Review imports before publication, keep unauthorised private material out, and use only approved real project screenshots, names and evidence-backed progress. Check author and DOI families before adding papers. Cite original sources and mark missing details. ORCID and ResearcherID are identities. CERN Indico is an external account. APS and editorial roles require proof. Use only redacted public evidence. Preserve MFA, passkeys, backups and version history.
+- Signed distribution `72fab607a0673db45a3626bf29355e2e8a0bdb47`. Use [HANDOFF](docs/personal-site/HANDOFF.md) for exact hashes, staging commands and prerequisites. [RELEASE-NOTES](docs/personal-site/RELEASE-NOTES.md), [evidence matrix](docs/personal-site/ACCEPTANCE-MATRIX.md), [screenshots](docs/personal-site/screens/rc63). Do not rebuild, re-sign, change trust or repeat CI for this deployment.
+- Permanent Ed25519 environment `personal-release-signing` ID `31170702768`, raw public-key SHA-256 `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6`. Retain owner-only review, exact feature branch restriction and disabled admin bypass. For future releases pin the new source, candidate, manifest and signer hash in a workflow-only PR, match main, require a credential-free inventory rebuild and authorized review, then verify the detached signature independently. This release used the owner-delegated two-step procedure in [run 50229559137](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50229559137). No key material in docs or Git.
+- 34 personal and 90 corporate tests passed, plus production build, type, lint, security gate, dependency audits and browser checks. [Signed tests](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50230124579) cover fresh install, discovery, password-gated request, signed upgrade and restore on three engines. No revised overall percentage. Public evidence gaps and production-only checks remain in the matrix.
+
+### Next authorized action
+
+Follow [DEPLOYMENT](docs/personal-site/DEPLOYMENT.md) at the top. Use only the existing shared cPanel account and isolated personal root `$HOME/nexvary-me-installation`. Stage the six matching files privately in me-releases, manifest last. The local center is not a GitHub downloader. Confirm RC6.2, exact package hash and trust pin, then submit the offline request. The old .files alias disappears after upgrading. Stop personal writes, verify a separate maintenance document root returns 503, test the encrypted off-host backup and use the trusted updater outside the swapped directories. Rehearse on the actual host and apply the requested release. Preserve the pre-apply snapshot and verify authentication, media, DB and routes before reopening where possible. On failure keep maintenance active and restore RC6.2. No DNS, corporate changes, fresh install or seed. Remove temporary access and update both records only after checking live results.
+
+---
+
+## Historical record through RC6.2
+
+---
+
 ## LIVE NEXVARY ME 1.0.0-rc.6.2 — 2026-12-18 Cairo time
 
 **RC6.2 is deployed and publicly serving [me.nexvary.com](https://me.nexvary.com/).** This supersedes the production-pending checkpoint below. The owner authorized this upgrade, temporary SSH, and a temporary maintenance document root for the personal domain, with restoration of the original document root. Existing shared cPanel account retained; no changes to DNS, corporate files/database/settings, signatures, trust anchor, package bytes or PR #86 draft status.

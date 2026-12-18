@@ -1,3 +1,9 @@
+## RC6.3 release record
+
+Use [the approved offline package and exact staging commands](HANDOFF.md) at signed commit `72fab607a0673db45a3626bf29355e2e8a0bdb47`. The following procedure is for the authorized cPanel operator only. Production was deliberately excluded from this release preparation. The Arabic staging check ran successfully against a restored RC6.2 test installation.
+
+---
+
 ## RC6.3 · upgrade of the existing personal installation only
 
 This procedure supersedes historical notes. Deployment is reserved to the account with authorized cPanel access. Use the signed distribution and reviewed digests in the RC6.3 HANDOFF from the feature branch. No build, signing, CI reruns, fresh installation, seed or DNS changes. Keep #86 draft. Never use the example environment on this upgrade.

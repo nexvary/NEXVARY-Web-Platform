@@ -1,3 +1,48 @@
+## تسليم RC6.3 الموقّع إلى مشغّل cPanel
+
+**الحالة** ما زال الإصدار الحي الموثّق 1.0.0-rc.6.2. انتهت أعمال تطوير وتأهيل 1.0.0-rc.6.3 وتوقيعه على GitHub. يقتصر العمل المتبقي على الترقية الحية وفحوص الاستضافة. لم تُستخدم لوحة الاستضافة أو بيانات دخولها المحفوظة في تجهيز هذا الإصدار. لا تُعِد البناء أو التوقيع أو اختبارات المختبر أو التثبيت الأولي، ولا تدمج #86. التعليمات التاريخية أسفل هذا القسم لا تتقدّم عليه.
+
+### التسليم الموثوق
+
+- استعمل [الملفات الستة المثبتة في GitHub](https://github.com/nexvary/NEXVARY-Web-Platform/tree/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist) عند الالتزام `72fab607a0673db45a3626bf29355e2e8a0bdb47`. اختر فقط الملفات التي تبدأ بالاسم `NEXVARY-ME-1.0.0-rc.6.3` مع اللواحق `.zip` و`.zip.sha256` و`.json` و`.files.json` و`.sig` و`.pub`. استبعد ملفات استعادة البناء وكل المرشحات السابقة غير الموقّعة. لا تفك ZIP في مجلد الويب.
+- شيفرة التشغيل `fa496070901ec5c5b017a27304801bd04184e803`، والمرشح النهائي `b54628714202b3084abd4985e90d750d6a31ee07`. تغيّر ملف سير التوقيع وحده في [#91](https://github.com/nexvary/NEXVARY-Web-Platform/pull/91). [التوقيع الدائم](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50229559137) و[تأهيل الترقية الموقّعة](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50230124579).
+- بصمة ZIP بصيغة SHA-256 هي `e8e7f84fd08c65a2608a94dbaf6d77d7696aa13b161214fd19ef3096b3c92fc5`.
+- بصمة البيان `4318f2c36ce8854b7f827a437635eb272d001bf19c06e952ea5f964001b9481e`. بصمة فهرس 8,563 ملفًا `8ac690c9aa3cb63b5809acf64e8f17b4da73716c116ead53d0a2927ebf70e35b`.
+- بصمة مفتاح Ed25519 الدائم بعد فك ترميز hex هي `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6`. لا تستبدل ملف الثقة المثبّت، حتى لو أُرفق مفتاح بالحزمة.
+
+### خطوات المشغّل المخوّل
+
+1. اقرأ القسم الأول من [DEPLOYMENT](DEPLOYMENT.md) بما فيه أوامر التشغيل والتراجع. تحقّق من الحساب الحالي والجذر الشخصي `$HOME/nexvary-me-installation` ومسار النطاق `public_html` والتطبيق الخاص `nexvary_me` وقاعدة البيانات المستقلة، وPHP 8.4 وPython 3.11 وأدوات MariaDB. اترك DNS وملفات الشركة وقاعدتها كما هي. لا تبحث عن بيانات دخول محفوظة.
+2. انقل الملفات الستة إلى `me-releases` الخاص خارج الويب، والبيان أخيرًا، مع الاحتفاظ بالإصدارات السابقة. لا يسحب مركز التحديثات من GitHub تلقائيًا. قبل طلب التحديث افحص الملفات على المضيف من جذر التثبيت كما يلي، وتوقف عند أي اختلاف.
+
+```bash
+set -eu
+cd "$HOME/nexvary-me-installation"
+base=me-releases/NEXVARY-ME-1.0.0-rc.6.3
+(cd me-releases && sha256sum -c NEXVARY-ME-1.0.0-rc.6.3.zip.sha256)
+php -r '
+require "nexvary_me/vendor/autoload.php";
+$root=getcwd();
+$base=$argv[1];
+$pin=trim(file_get_contents("me-trust.pub"));
+if(App\Support\PersonalRelease::VERSION!=="1.0.0-rc.6.2" ||
+ hash("sha256",hex2bin($pin))!=="3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6" ||
+ trim(file_get_contents($base.".pub"))!==$pin ||
+ hash_file("sha256",$base.".json")!=="4318f2c36ce8854b7f827a437635eb272d001bf19c06e952ea5f964001b9481e") exit(1);
+$v="1.0.0-rc.6.3";
+$catalog=App\Support\PersonalRelease::catalog($root,$errors);
+if(($catalog[$v]["sha256"]??null)!=="e8e7f84fd08c65a2608a94dbaf6d77d7696aa13b161214fd19ef3096b3c92fc5") exit(1);
+echo "RC6.3 signature and catalog verified",PHP_EOL;
+' "$base"
+```
+
+3. من مركز التحديثات في جلسة المالك اختر الإصدار المطابق واطلب التثبيت دون اتصال. قد يعرض RC6.2 صفًا مرفوضًا ينتهي بـ`.files` إلى جانب الإصدار الصحيح. هذه مشكلة عرض في النسخة القديمة. لا تحذف الفهرس. يجب أن يختفي الصف بعد الترقية. لا تتجاوز تحذيرات التوقيع أو التوافق أو البصمة.
+4. سجّل جذر النطاق الأصلي. حوّل نطاق الموقع الشخصي وحده مؤقتًا إلى مجلد صيانة مستقل. تحقّق من استجابة 503 الفعلية عند الأصل ومن خارج الاستضافة مع تجاوز التخزين المؤقت. لم تنجح قيود IP في المحاولة السابقة. أوقف الكتابات والمهام الشخصية. خذ نسخة كاملة مشفّرة خارج المضيف، واختبر فكها واستعادتها المعزولة. سجّل بصمات الحسابات ومفاتيح المرور والإعدادات والمحتوى والوسائط محليًا دون طباعة الأسرار.
+5. نفّذ إجراءات المضيف في DEPLOYMENT، بما فيها تجربة التراجع على بياناته ثم `apply requested --offline`. احفظ معرّف لقطة ما قبل التطبيق. لا تُنشئ طلبًا وهميًا ولا تُشغّل `personal:init` أو `personal:showcase` أو `migrate:fresh`. أداة التحديث تتولى ترحيل البيانات. يلزم مشغّل أوامر مخوّل بالإضافة إلى مدير الملفات.
+6. تحقّق من النسخة والسجل والبيانات وتسجيل الدخول والاستضافة الخاصة، ثم أعد جذر النطاق الأصلي وافحص الصفحات باللغتين، الأخبار والعضويات وشجرة الإنجازات والمشروعات والمكتبة، مركز التحديثات وموقع الشركة. إن تعذرت المعاينة المعزولة فسجّل ذلك بدقة. عند أي خلل جوهري أعد الصيانة واستعد لقطة ما قبل التطبيق وفق DEPLOYMENT وتحقّق من RC6.2 قبل إعادة الفتح. بعد النجاح استأنف المهام، وأزل الوصول المؤقت وسجّل الدليل الجديد في AGENTS وHANDOFF دون أسرار.
+
+---
+
 ## LIVE NEXVARY ME 1.0.0-rc.6.2 — 2026-12-18 Cairo time
 
 **RC6.2 is deployed and publicly serving [me.nexvary.com](https://me.nexvary.com/).** This supersedes the production-pending checkpoint below. The owner authorized this upgrade, temporary SSH, and a temporary maintenance document root for the personal domain, with restoration of the original document root. Existing shared cPanel account retained; no changes to DNS, corporate files/database/settings, signatures, trust anchor, package bytes or PR #86 draft status.
