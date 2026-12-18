@@ -8,7 +8,7 @@
         "classification": "Research identity",
         "standing": "Self-Declared",
         "url": "https://www.webofscience.com/",
-        "summary": "ResearcherID supplied by the owner.",
+        "summary": "Researcher identifier on Web of Science.",
         "identifier": "ROA-2286-2026",
         "profile": "https://www.webofscience.com/wos/author/record/ROA-2286-2026"
       },
@@ -18,7 +18,7 @@
         "classification": "Research identity",
         "standing": "Self-Declared",
         "url": "https://www.webofscience.com/",
-        "summary": "معرّف بحثي أفاد به المالك.",
+        "summary": "معرّف الباحث على منصة Web of Science.",
         "identifier": "ROA-2286-2026",
         "profile": "https://www.webofscience.com/wos/author/record/ROA-2286-2026"
       }
@@ -33,7 +33,7 @@
         "classification": "External account",
         "standing": "Self-Declared",
         "url": "https://sight.ieee.org/",
-        "summary": "Non-IEEE Member. Owner-reported registration; not an IEEE professional membership."
+        "summary": "Registered with IEEE SIGHT as a non-IEEE member."
       },
       "ar": {
         "title": "IEEE SIGHT",
@@ -41,7 +41,7 @@
         "classification": "External account",
         "standing": "Self-Declared",
         "url": "https://sight.ieee.org/",
-        "summary": "مسجل بصفة غير عضو في IEEE، وفق إفادة المالك؛ ليست عضوية مهنية في IEEE."
+        "summary": "مسجّل في مبادرة IEEE SIGHT بصفة مشارك من خارج عضوية IEEE."
       }
     }
   },
@@ -54,7 +54,7 @@
         "classification": "External account",
         "standing": "Self-Declared",
         "url": "https://indico.cern.ch/",
-        "summary": "Registered External User. This is not CERN employment or membership."
+        "summary": "Registered external user of the CERN Indico platform."
       },
       "ar": {
         "title": "إنديكو في سيرن",
@@ -62,7 +62,7 @@
         "classification": "External account",
         "standing": "Self-Declared",
         "url": "https://indico.cern.ch/",
-        "summary": "مستخدم خارجي مسجل، وليس موظفًا أو عضوًا في سيرن."
+        "summary": "مستخدم خارجي مسجّل في منصة CERN Indico."
       }
     }
   },
@@ -75,7 +75,7 @@
         "classification": "Scientific role",
         "standing": "Self-Declared",
         "url": "https://ersa.org/document/region-2/",
-        "summary": "Registered Author and Prospective Reviewer. No appointment as reviewer is asserted."
+        "summary": "Registered author and prospective reviewer for REGION Journal."
       },
       "ar": {
         "title": "مجلة REGION",
@@ -83,7 +83,7 @@
         "classification": "Scientific role",
         "standing": "Self-Declared",
         "url": "https://ersa.org/document/region-2/",
-        "summary": "مؤلف مسجل ومراجع محتمل، دون ادعاء تعيينه مراجعًا."
+        "summary": "مؤلف مسجّل ومراجع محتمل لدى مجلة REGION."
       }
     }
   },
