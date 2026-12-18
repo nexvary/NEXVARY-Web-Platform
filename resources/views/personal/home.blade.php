@@ -9,23 +9,27 @@ $arrow=$ar?'←':'→';
 <div class="intro">
 @foreach(array_unique(explode(',',$site['hero_order']??'title,summary,specialties')) as $part)
 @if($part==='title')
-<h1>{{ $site['headline']??($name===$t('Ahmed Mahmoud','أحمد محمود')?$t("Engineering\nthe future.",'هندسة المستقبل'):$name) }}</h1>
+<h1>{{ $site['headline']??($name===$t('Ahmed Mahmoud','أحمد محمود')?$t('From Research to Innovation','من البحث إلى الابتكار'):$name) }}</h1>
 @elseif($part==='summary')
 <p>{{ str_replace('|',' • ',$site['summary']??'') }}</p>
 @elseif($part==='specialties')
-@isset($site['specialties'])<p>{{ str_replace('|',' • ',$site['specialties']) }}</p>@endisset
+@isset($site['specialties'])<p>{{ str_replace('|',' • ',$site['specialties']) }}</p>@else<p>{{ $t('Independent Researcher • Technology Strategist • Entrepreneur','باحث مستقل • استراتيجي تقني • رائد أعمال') }}</p>@endisset
 @endif
 @endforeach
 <div class="actions"><a href="/projects">{{ $t('Explore my work','استكشف مشاريعي') }}　{{ $arrow }}</a>
 <a href="/publications">@include('personal.mark',['mark'=>'book-open']) {{ $t('View research','اطلع على الأبحاث') }}</a></div>
 </div>
 </section>
+<div class="wisdom">
+<span>{{ $site['motto']??$t('However much we learn, the journey of knowledge never ends.','مهما بلغ الإنسان من المعرفة، يظل العلم رحلة لا تنتهي') }}</span>
+<span>{{ $site['verse']??$t('“Above every possessor of knowledge is one more knowing.” (Yusuf 12:76)','﴿وَفَوْقَ كُلِّ ذِي عِلْمٍ عَلِيمٌ﴾ (سورة يوسف، الآية 76)') }}</span>
+</div>
 <div class="showcase">
 @foreach(array_unique(explode(',',$site['sections']??config('portfolio.default_sections'))) as $block)
 @php
 $cards=$rows->where('kind',$block)->where('featured',true)->take(min($site['limit']??12,$block==='research'?6:12))->values();
 $dest=['research'=>'publications','areas'=>'research'][$block]??$block;
-$heading=['projects'=>$t('Selected Projects','مشاريع مختارة'),'research'=>$t('Nuclear Research','الأبحاث النووية'),'achievements'=>$t('Credentials','الإنجازات والخبرات')];
+$heading=['projects'=>$t('Selected Projects','مشاريع مختارة'),'research'=>$t('Scientific Research','الأبحاث العلمية'),'achievements'=>$t('Credentials','الإنجازات والخبرات')];
 @endphp
 @if($block==='about' && $bio)
 <a class="brief" href="/about"><h2>{{ $bio['title'] }}</h2>{{ $bio['summary']??'' }}</a>

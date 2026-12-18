@@ -6,7 +6,7 @@ use RuntimeException;
 
 final class PersonalRelease
 {
-    public const VERSION = '1.0.0-rc.6.1';
+    public const VERSION = '1.0.0-rc.6.2';
 
     public static function verify(string $root, string $version, string $current): array
     {

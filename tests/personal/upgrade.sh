@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Disposable RC5 installation. A fresh, empty MariaDB test database is optional.
+# Disposable RC6.1 installation. A fresh, empty MariaDB test database is optional.
 set -euo pipefail
 umask 077
 repo=$PWD
-old=$(realpath "${1:?RC5 zip required}")
-artifacts=$(realpath "${2:?RC6.1 signed artifact directory required}")
-test "$(basename "$old")" = NEXVARY-ME-1.0.0-rc.5.zip
-python3 scripts/verify-personal-signature.py "$(dirname "$old")" 1.0.0-rc.5 f640f5be6341601ac12c20cb63c2a8ad0307d509b6612ac99513b3174339e85b
-python3 scripts/verify-personal-signature.py "$artifacts" 1.0.0-rc.6.1 "${3:?Reviewed RC6.1 manifest SHA-256 required}"
-root=$(mktemp -d "/tmp/personal-rc61.XXXXXXXX")
+old=$(realpath "${1:?RC6.1 zip required}")
+artifacts=$(realpath "${2:?RC6.2 signed artifact directory required}")
+test "$(basename "$old")" = NEXVARY-ME-1.0.0-rc.6.1.zip
+python3 scripts/verify-personal-signature.py "$(dirname "$old")" 1.0.0-rc.6.1 58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619
+python3 scripts/verify-personal-signature.py "$artifacts" 1.0.0-rc.6.2 "${3:?Reviewed RC6.2 manifest SHA-256 required}"
+root=$(mktemp -d "/tmp/personal-rc62.XXXXXXXX")
 echo "$root"
 unzip -q "$old" -d "$root"
 mkdir "$root/me-releases" "$root/hook"
-cp "$artifacts"/NEXVARY-ME-1.0.0-rc.6.1.{zip,json,files.json,sig} "$root/me-releases/"
-python3 scripts/personal-manifest.py "$artifacts" "$(python3 -c 'import sys,json;print(json.load(open(sys.argv[1]))["source"])' "$artifacts/NEXVARY-ME-1.0.0-rc.6.1.json")" --verify
+cp "$artifacts"/NEXVARY-ME-1.0.0-rc.6.2.{zip,json,files.json,sig} "$root/me-releases/"
+python3 scripts/personal-manifest.py "$artifacts" "$(python3 -c 'import sys,json;print(json.load(open(sys.argv[1]))["source"])' "$artifacts/NEXVARY-ME-1.0.0-rc.6.2.json")" --verify
 printf '%s' 1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7 > "$root/me-trust.pub"
 cd "$root/nexvary_me"
 cp .env.personal.example .env
@@ -21,7 +21,7 @@ if [[ ${DB_CONNECTION:-sqlite} == sqlite ]];then
  export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/fixture.sqlite"
  touch "$DB_DATABASE"
 else
- [[ "$DB_DATABASE" == rc61_upgrade* ]]
+ [[ "$DB_DATABASE" == rc62_upgrade* ]]
  client=$(command -v mariadb || command -v mysql)
  [[ $("$client" --no-defaults -u "$DB_USERNAME" -S "$DB_SOCKET" "$DB_DATABASE" -NBe 'show tables' | wc -l) == 0 ]]
 fi
@@ -43,12 +43,26 @@ if($argv[1]==='seed'){
  DB::table('passkeys')->insert(['user_id'=>$user->id,'name'=>'Fixture','credential_id'=>'test-only','credential'=>'{}']);
 }
 $state=[config('app.key'),file_get_contents('storage/app/private/example.txt')];
-foreach(['users','content_blocks','passkeys'] as $table) $state[]=DB::table($table)->orderBy('id')->get();
+foreach(['users','passkeys'] as $table) $state[]=DB::table($table)->orderBy('id')->get();
+$blocks=DB::table('content_blocks')->orderBy('id')->get();
+if($argv[1]==='installed'){
+ $new=json_decode(file_get_contents('database/personal/collection.json'),true,16,JSON_THROW_ON_ERROR);
+ $added=$blocks->whereIn('key',array_keys($new));
+ if($added->count()!==2*count($new)) exit(1);
+ $blocks=$blocks->whereNotIn('key',array_keys($new))->values();
+ foreach($blocks->where('key','me.site.home') as $row){
+  $data=json_decode($row->body,true);
+  if($data['summary']!==($row->locale==='en'?'Founder of Nexvary Inc.':'مؤسس شركة Nexvary Inc.')) exit(1);
+  $data['summary']=$row->locale==='en'?'Founder | Systems Engineer | Researcher':'مؤسس شركة | مهندس نظم | باحث';
+  $row->body=json_encode($data);
+ }
+}
+$state[]=$blocks;
 echo hash('sha256',json_encode($state,JSON_THROW_ON_ERROR));
 PHP
 initial=$(php ../test.php seed)
 cd "$root"
-verify(){ [[ $(cd nexvary_me && php ../test.php check) == "$initial" ]]; }
+verify(){ [[ $(cd nexvary_me && php ../test.php "${1:-check}") == "$initial" ]]; }
 update(){ python3 "$repo/scripts/me-update.py" "$root" "$@" --offline; }
 export REAL_PHP=$(command -v php)
 cat >hook/php <<'EOF'
@@ -61,22 +75,22 @@ fi
 exec "$REAL_PHP" "$@"
 EOF
 chmod +x hook/php
-if PATH="$root/hook:$PATH" update apply 1.0.0-rc.6.1 >failure 2>&1; then exit 1; fi
+if PATH="$root/hook:$PATH" update apply 1.0.0-rc.6.2 >failure 2>&1; then exit 1; fi
 grep -q 'simulated offline failure' failure
 grep -q '"failed"' me-history.jsonl
 verify
 echo "Failure rollback passed"
-update rehearse 1.0.0-rc.6.1 >rehearsal
+update rehearse 1.0.0-rc.6.2 >rehearsal
 verify
 echo "Rehearsal passed"
-update apply 1.0.0-rc.6.1 >installation
-verify
+update apply 1.0.0-rc.6.2 >installation
+verify installed
 grep -q '"installed"' me-history.jsonl
-grep -q '1.0.0-rc.6.1' nexvary_me/app/Support/PersonalRelease.php
+grep -q '1.0.0-rc.6.2' nexvary_me/app/Support/PersonalRelease.php
 test ! -f nexvary_me/storage/framework/down
 echo 'after-update' >nexvary_me/storage/app/private/example.txt
 update restore "$(head -1 installation)"
 verify
-grep -q '1.0.0-rc.5' nexvary_me/app/Support/PersonalRelease.php
+grep -q '1.0.0-rc.6.1' nexvary_me/app/Support/PersonalRelease.php
 test ! -f nexvary_me/storage/framework/down
 echo "Upgrade and explicit rollback passed ($DB_CONNECTION)"

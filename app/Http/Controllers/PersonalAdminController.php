@@ -96,6 +96,9 @@ final class PersonalAdminController
                     in_array($field, config('portfolio.urls')) => 'nullable|string|url:https|max:500',
                     in_array($field, config('portfolio.files')) => 'nullable|string|regex:/^[a-f0-9]{64}$/D',
                     config("portfolio.options.$field") !== null => ['nullable', Rule::in(config("portfolio.options.$field"))],
+                    $field === 'parent' => 'nullable|regex:/^[a-zA-Z0-9-]{1,80}$/D',
+                    $field === 'contact_email' => 'nullable|email|max:254',
+                    $field === 'symbol' => 'nullable|string|max:16',
                     $field === 'reactor' => ['nullable', 'regex:/^(photo|[a-f0-9]{64})$/D'],
                     in_array($field, ['accent', 'ink']) => 'nullable|regex:/^#[0-9A-Fa-f]{6}$/D',
                     $field === 'theme_position' => 'nullable|integer|between:1,6',
@@ -148,6 +151,21 @@ final class PersonalAdminController
                 }
             }
         }
+        if ($kind === 'nodes' && $data['status'] !== 'deleted') {
+            $nodes = Catalog::records(false);
+            foreach ($translations as $locale => $node) {
+                $parent = $node['parent'] ?? null;
+                $seen = [$slug => true];
+                while ($parent !== null) {
+                    $group = $nodes->get('me.nodes.'.$parent);
+                    if (! $group || isset($seen[$parent])) {
+                        throw ValidationException::withMessages(['parent' => 'Invalid tree path / مسار غير صالح']);
+                    }
+                    $seen[$parent] = true;
+                    $parent = ($group->get($locale) ?? $group->first())['parent'] ?? null;
+                }
+            }
+        }
         if (blank($translations['en']['title'] ?? '') && blank($translations['ar']['title'] ?? '')) {
             throw ValidationException::withMessages(['title' => app()->isLocale('ar') ? 'أدخل عنوانًا بلغة واحدة على الأقل.' : 'Enter at least one title.']);
         }
@@ -165,8 +183,12 @@ final class PersonalAdminController
             $items = $kind === 'portfolio' ? $rows->whereIn('kind', ['projects', 'research', 'achievements', 'areas'])->only(array_map('trim', explode(',', $item['selection'] ?? ''))) : collect();
             $preview = $request->validate(['size' => 'nullable|in:desktop,tablet,mobile', 'theme' => 'nullable|in:dark,light']);
             $section = match ($kind) {
-                'site' => 'home','research' => 'publications','achievements' => 'verify',default => $kind,
+                'nodes' => 'achievements','site' => 'home','research' => 'publications','achievements' => 'verify',default => $kind,
             };
+
+            if ($kind === 'nodes') {
+                $item = null;
+            }
 
             return view('personal.page', compact('section', 'site', 'bio', 'rows', 'item', 'items', 'kind', 'preview'));
         }

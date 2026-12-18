@@ -116,10 +116,21 @@ final class PersonalCatalog
         });
     }
 
+    public static function extendCollection(): void
+    {
+        $entries = json_decode(file_get_contents(database_path('personal/collection.json')), true, 16, JSON_THROW_ON_ERROR);
+        foreach ($entries as $key => $entry) {
+            if (! DB::table('content_blocks')->where('key', $key)->exists()
+                && ! DB::table('personal_revisions')->where('title', $key)->exists()) {
+                self::write($key, $entry['translations'], 'published', $entry['position'], false);
+            }
+        }
+    }
+
     public static function initialize(): void
     {
         $defaults = [
-            'site.home' => ['Ahmed Mahmoud', 'أحمد محمود', 'Founder | Systems Engineer | Researcher', 'مؤسس شركة | مهندس نظم | باحث'],
+            'site.home' => ['Ahmed Mahmoud', 'أحمد محمود', 'Founder of Nexvary Inc.', 'مؤسس شركة Nexvary Inc.'],
             'about.bio' => ['About Me', 'نبذة عني', 'I am Ahmed Mahmoud, Founder of Nexvary Inc., an independent researcher and technology strategist with interests in software engineering, artificial intelligence, peaceful nuclear energy, technological sovereignty and sustainable development.', 'أنا أحمد محمود، مؤسس شركة Nexvary Inc. وباحث مستقل واستراتيجي تقني. تتركز اهتماماتي على هندسة البرمجيات والذكاء الاصطناعي والاستخدامات السلمية للطاقة النووية والسيادة التكنولوجية والتنمية المستدامة.'],
             'areas.nuclear' => ['Nuclear Energy', 'الطاقة النووية', 'Reactor safety, the fuel cycle and peaceful energy systems.', 'سلامة المفاعلات ودورة الوقود وتطبيقات الطاقة السلمية.'],
             'areas.ai' => ['Artificial Intelligence (AI)', 'الذكاء الاصطناعي', 'AI applications for research and scientific modeling.', 'تطبيقات الذكاء الاصطناعي في البحث والنمذجة العلمية.'],

@@ -1,0 +1,1 @@
+<a class="atlas-leaf" href="{{ $path($leaf) }}" data-text="{{ $leaf['summary']??'' }}" data-image="{{ isset($leaf['cover'])?'/media/'.$leaf['cover']:(isset($leaf['screen'])?$asset.$leaf['screen'].'.png':'') }}">{{ $leaf['title'] }}</a>

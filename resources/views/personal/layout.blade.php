@@ -29,6 +29,8 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <!doctype html>
 <html lang="{{ $lang }}" dir="{{ $ar?'rtl':'ltr' }}">
 <head>
+<link rel="icon" href="{{ $asset }}favicon.webp">
+<script defer src="{{ $asset }}tree.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $metaTitle }} | me.nexvary.com</title>
 <meta name="description" content="{{ $desc }}">
@@ -40,6 +42,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <script nonce="{{ Vite::cspNonce() }}" type="application/ld+json">{!! json_encode($schema,JSON_HEX_TAG|JSON_HEX_AMP) !!}</script>
 <link rel="stylesheet" href="{{ $asset }}me.css">
 <link rel="stylesheet" href="{{ $asset }}showcase.css">
+<link rel="stylesheet" href="{{ $asset }}tree.css">
 <style nonce="{{ Vite::cspNonce() }}">body {
 @if(isset($site['ink']))--ink:{{ $site['ink'] }};@endif
 @if(isset($site['accent']))--accent:{{ $site['accent'] }};@endif
@@ -52,7 +55,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <body class="{{ $preview['theme']??'light' }}" data-lighting="{{ $site['lighting']??'Full' }}" data-preview="{{ isset($preview)?'yes':'no' }}">
 <a class="skip-content" href="#content">{{ $t('Skip to content','انتقل إلى المحتوى') }}</a>
 <header>
-<a class="brand" href="/">@isset($site['logo'])<img width="36" height="36" src="/media/{{ $site['logo'] }}" alt="">@endisset<span>{{ $site['brand']??$name }}</span></a>
+<a class="brand" href="/">@isset($site['logo'])<img width="36" height="36" src="/media/{{ $site['logo'] }}" alt="">@else<img width="38" height="38" src="{{ $asset }}favicon.webp" alt="">@endisset<span>{{ $site['brand']??$name }}</span></a>
 <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="{{ $t('Menu','القائمة') }}">☰</button>
 <nav id="nav">@foreach($menu as $key)<a href="{{ $key==='home'?'/':'/'.$key }}" @if($section===$key) aria-current="page" @endif>@include('personal.mark',['mark'=>$site['icon_'.$key]??config('portfolio.navigation.'.$key)]) {{ $nav[$key] }}</a>@endforeach</nav>
 <div class="langs"><button type="button" id="palette" aria-label="{{ $t('Light mode','المظهر النهاري') }}" aria-pressed="false">☼</button><a href="{{ request()->fullUrlWithQuery(['lang'=>'en']) }}">EN</a> | <a href="{{ request()->fullUrlWithQuery(['lang'=>'ar']) }}">العربية</a>

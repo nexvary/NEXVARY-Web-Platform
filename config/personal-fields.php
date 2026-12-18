@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'contact_email' => 'بريد التواصل',
+    'parent' => 'الفرع الأب', 'symbol' => 'الرمز', 'tone' => 'اللون', 'feed' => 'مصدر البطاقات', 'target' => 'السجل المرتبط', 'platforms' => 'منصات إضافية', 'motto' => 'العبارة', 'verse' => 'الآية وترجمة المعنى',
     'headline' => 'عنوان الواجهة', 'font' => 'خط النص', 'heading_font' => 'خط العناوين', 'ink' => 'اللون الكحلي', 'screen' => 'لقطة المشروع', 'objectives' => 'الأهداف', 'conclusions' => 'الاستنتاجات', 'icon' => 'أيقونة البطاقة', 'card_title' => 'عنوان البطاقة', 'theme_title' => 'محور مرتبط', 'theme_summary' => 'ملخص المحور', 'theme_position' => 'موضع المحور من 1 إلى 6', 'theme_icon' => 'أيقونة المحور',
     'icon_home' => 'أيقونة الرئيسية', 'icon_about' => 'أيقونة النبذة', 'icon_projects' => 'أيقونة المشاريع', 'icon_publications' => 'أيقونة المكتبة', 'icon_achievements' => 'أيقونة الإنجازات', 'icon_contact' => 'أيقونة التواصل', 'icon_research' => 'أيقونة المجالات', 'icon_profiles' => 'أيقونة الحسابات',
     'menu' => 'ترتيب القائمة', 'nav_home' => 'الرئيسية', 'nav_about' => 'نبذة عني', 'nav_research' => 'الأبحاث', 'nav_projects' => 'المشروعات', 'nav_publications' => 'المنشورات', 'nav_achievements' => 'الإنجازات', 'nav_profiles' => 'الحسابات', 'nav_contact' => 'تواصل',

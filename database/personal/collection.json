@@ -1,0 +1,580 @@
+{
+  "me.nodes.company": {
+    "position": 1,
+    "translations": {
+      "en": {
+        "title": "Founding Nexvary Inc.",
+        "symbol": "🏢",
+        "tone": "violet",
+        "feed": "links"
+      },
+      "ar": {
+        "title": "تأسيس الشركة",
+        "symbol": "🏢",
+        "tone": "violet",
+        "feed": "links"
+      }
+    }
+  },
+  "me.nodes.software": {
+    "position": 2,
+    "translations": {
+      "en": {
+        "title": "Technology projects",
+        "symbol": "💻",
+        "tone": "turquoise",
+        "feed": "projects"
+      },
+      "ar": {
+        "title": "المشاريع التقنية",
+        "symbol": "💻",
+        "tone": "turquoise",
+        "feed": "projects"
+      }
+    }
+  },
+  "me.nodes.papers": {
+    "position": 3,
+    "translations": {
+      "en": {
+        "title": "Scientific research",
+        "symbol": "🔬",
+        "tone": "green",
+        "feed": "research"
+      },
+      "ar": {
+        "title": "الأبحاث العلمية",
+        "symbol": "🔬",
+        "tone": "green",
+        "feed": "research"
+      }
+    }
+  },
+  "me.nodes.website": {
+    "position": 1,
+    "translations": {
+      "en": {
+        "title": "Nexvary Inc.",
+        "parent": "company",
+        "url": "https://nexvary.com",
+        "symbol": "🌐"
+      },
+      "ar": {
+        "title": "Nexvary Inc.",
+        "parent": "company",
+        "url": "https://nexvary.com",
+        "symbol": "🌐"
+      }
+    }
+  },
+  "me.nodes.youtube": {
+    "position": 2,
+    "translations": {
+      "en": {
+        "title": "YouTube",
+        "parent": "company",
+        "url": "https://www.youtube.com/@NexvaryInc",
+        "symbol": "youtube"
+      },
+      "ar": {
+        "title": "YouTube",
+        "parent": "company",
+        "url": "https://www.youtube.com/@NexvaryInc",
+        "symbol": "youtube"
+      }
+    }
+  },
+  "me.nodes.facebook": {
+    "position": 3,
+    "translations": {
+      "en": {
+        "title": "Facebook",
+        "parent": "company",
+        "url": "https://www.facebook.com/share/14p9krEn5ij/",
+        "symbol": "facebook"
+      },
+      "ar": {
+        "title": "Facebook",
+        "parent": "company",
+        "url": "https://www.facebook.com/share/14p9krEn5ij/",
+        "symbol": "facebook"
+      }
+    }
+  },
+  "me.nodes.x": {
+    "position": 4,
+    "translations": {
+      "en": {
+        "title": "X",
+        "parent": "company",
+        "url": "https://x.com/Nexvary",
+        "symbol": "x"
+      },
+      "ar": {
+        "title": "X",
+        "parent": "company",
+        "url": "https://x.com/Nexvary",
+        "symbol": "x"
+      }
+    }
+  },
+  "me.nodes.github": {
+    "position": 5,
+    "translations": {
+      "en": {
+        "title": "GitHub",
+        "parent": "company",
+        "url": "https://github.com/nexvary",
+        "symbol": "github"
+      },
+      "ar": {
+        "title": "GitHub",
+        "parent": "company",
+        "url": "https://github.com/nexvary",
+        "symbol": "github"
+      }
+    }
+  },
+  "me.categories.windows": {
+    "position": 1,
+    "translations": {
+      "en": {
+        "title": "Windows"
+      },
+      "ar": {
+        "title": "ويندوز"
+      }
+    }
+  },
+  "me.categories.android": {
+    "position": 2,
+    "translations": {
+      "en": {
+        "title": "Android"
+      },
+      "ar": {
+        "title": "أندرويد"
+      }
+    }
+  },
+  "me.categories.web": {
+    "position": 3,
+    "translations": {
+      "en": {
+        "title": "Web"
+      },
+      "ar": {
+        "title": "تطبيقات الويب"
+      }
+    }
+  },
+  "me.categories.cloud": {
+    "position": 4,
+    "translations": {
+      "en": {
+        "title": "Cloud"
+      },
+      "ar": {
+        "title": "الأنظمة السحابية"
+      }
+    }
+  },
+  "me.areas.aviation": {
+    "position": 6,
+    "translations": {
+      "en": {
+        "title": "Aviation & advanced technology"
+      },
+      "ar": {
+        "title": "الطيران والتقنيات المتقدمة"
+      }
+    }
+  },
+  "me.areas.sovereignty": {
+    "position": 7,
+    "translations": {
+      "en": {
+        "title": "Technological sovereignty"
+      },
+      "ar": {
+        "title": "السيادة التكنولوجية"
+      }
+    }
+  },
+  "me.areas.safety": {
+    "position": 8,
+    "translations": {
+      "en": {
+        "title": "Nuclear safety"
+      },
+      "ar": {
+        "title": "السلامة النووية"
+      }
+    }
+  },
+  "me.areas.fusion": {
+    "position": 9,
+    "translations": {
+      "en": {
+        "title": "Energy & fusion"
+      },
+      "ar": {
+        "title": "الطاقة والاندماج النووي"
+      }
+    }
+  },
+  "me.projects.food": {
+    "position": 4,
+    "translations": {
+      "en": {
+        "title": "NEXVARY FoodGuard",
+        "screen": "food",
+        "category": "android",
+        "technology": "Android 8+ · Kotlin · Jetpack Compose",
+        "version": "0.7.0-rc2",
+        "summary": "Recognize visible signs of food spoilage.",
+        "body": "Search the food guide for storage advice and compare visible changes. The camera and gallery tools assess image quality on the device. They cannot certify food safety.",
+        "github": "https://github.com/nexvary/NEXVARY-FoodGuard"
+      },
+      "ar": {
+        "title": "NEXVARY FoodGuard",
+        "screen": "food",
+        "category": "android",
+        "technology": "Android 8+ · Kotlin · Jetpack Compose",
+        "version": "0.7.0-rc2",
+        "summary": "التعرّف على مؤشرات التلف الظاهرة على الأغذية.",
+        "body": "ابحث عن الصنف وقارن التغيّرات الظاهرة بإرشادات التخزين. يقيّم التطبيق جودة صور الكاميرا والمعرض على الهاتف ولا يثبت سلامة الغذاء.",
+        "github": "https://github.com/nexvary/NEXVARY-FoodGuard"
+      }
+    }
+  },
+  "me.projects.net": {
+    "position": 5,
+    "translations": {
+      "en": {
+        "title": "NEXVARY NetScan",
+        "screen": "net",
+        "category": "windows",
+        "technology": "Windows x64 · NSIS",
+        "version": "0.2.9",
+        "summary": "Review devices on a local network.",
+        "body": "The Arabic interface brings device information, device history and locally reviewed security reports into one Windows application.",
+        "github": "https://github.com/nexvary/NEXVARY-NetScan"
+      },
+      "ar": {
+        "title": "NEXVARY NetScan",
+        "screen": "net",
+        "category": "windows",
+        "technology": "Windows x64 · NSIS",
+        "version": "0.2.9",
+        "summary": "مراجعة الأجهزة المتصلة بالشبكة المحلية.",
+        "body": "يجمع التطبيق بيانات الأجهزة وسجلها في واجهة عربية على ويندوز، ويتيح مراجعة تقارير الأمان محليًا.",
+        "github": "https://github.com/nexvary/NEXVARY-NetScan"
+      }
+    }
+  },
+  "me.projects.tower": {
+    "position": 6,
+    "translations": {
+      "en": {
+        "title": "NEXVARY Tower Guard",
+        "screen": "tower",
+        "category": "android",
+        "technology": "Android 10+",
+        "version": "0.7.0",
+        "summary": "Follow changes in cellular coverage.",
+        "body": "Compare signal measurements available through Android with the sequence of cell changes. The anomaly indicator supports review and cannot establish an attack.",
+        "github": "https://github.com/nexvary/NEXVARY-Tower"
+      },
+      "ar": {
+        "title": "NEXVARY Tower Guard",
+        "screen": "tower",
+        "category": "android",
+        "technology": "Android 10+",
+        "version": "0.7.0",
+        "summary": "متابعة تغيّر تغطية الشبكة الخلوية.",
+        "body": "يعرض التطبيق قياسات الإشارة المتاحة عبر أندرويد وتسلسل انتقال الهاتف بين الخلايا. يساعد مؤشر الشذوذ على المراجعة ولا يُثبت حدوث هجوم.",
+        "github": "https://github.com/nexvary/NEXVARY-Tower"
+      }
+    }
+  },
+  "research.zenodo-25317551": {
+    "position": 10,
+    "translations": {
+      "en": {
+        "title": "Technology Transfer and Commercialization of Scientific Innovations in Qatar: From Research Laboratories to Future Industries, 2026–2040",
+        "category": "strategy",
+        "doi": "10.5281/zenodo.25317551",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-12-17",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.25317551",
+        "publisher": "Zenodo",
+        "keywords": "Technology transfer · Qatar · Commercialization · Licensing · Manufacturing · Working capital · Expected value · Project selection",
+        "summary": "This independent study examines when a laboratory result in Qatar merits funding for an industrial customer trial.",
+        "abstract": "Qatar Research Series — Study 05. This independent study examines when a laboratory result in Qatar merits funding for an industrial customer trial. Qatari documents and international examples inform a stage-contingent cash flow model for a specific technology application and buyer segment. Across five hypothetical cases, the membrane module example yields an expected net present value of approximately QAR 1.230 million in the base case. Combining a 30% reduction in sales volume with a decline in conditional purchase probability from 65% to 50% turns this into a loss of about QAR 27,000; either shock alone leaves value positive. Under a constrained pilot budget, funding two projects can outperform filling three places. The study recommends evidence-based stage gates, accountability for failure costs, and a twelve-month pilot accelerator. These are illustrative model results, not verified market returns.",
+        "findings": "The study recommends evidence-based stage gates, accountability for failure costs, and a twelve-month pilot accelerator. These are illustrative model results, not verified market returns."
+      },
+      "ar": {
+        "title": "نقل التكنولوجيا وتسويق الابتكارات العلمية في قطر",
+        "category": "strategy",
+        "doi": "10.5281/zenodo.25317551",
+        "authors": "أحمد محمود",
+        "date": "2026-12-17",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.25317551",
+        "publisher": "Zenodo",
+        "keywords": "Technology transfer · Qatar · Commercialization · Licensing · Manufacturing · Working capital · Expected value · Project selection",
+        "summary": "تقارن الدراسة تمويل النماذج المخبرية عبر خمس حالات افتراضية.",
+        "abstract": "سلسلة دراسات قطر — الدراسة 05. تبحث هذه الدراسة المستقلة متى تستحق نتيجة مخبرية في قطر تمويل اختبار لدى عميل صناعي. تجمع وثائق قطرية وأمثلة دولية مع نموذج تدفقات نقدية مشروطة بمراحل النجاح لتطبيق تقني محدد وفئة مشترين. عبر خمس حالات افتراضية، يبلغ صافي القيمة الحالية المتوقعة لوحدات أغشية التحلية نحو 1.230 مليون ريال قطري في السيناريو المرجعي. يؤدي خفض المبيعات 30% مع انخفاض احتمال الشراء المشروط من 65% إلى 50% إلى خسارة تقارب 27 ألف ريال، بينما تبقى القيمة موجبة عند كل صدمة منفردة. وقد يكون تمويل مشروعين أفضل من ملء ثلاثة مقاعد ضمن ميزانية محدودة للتجارب. توصي الدراسة ببوابات قرار تستند إلى الأدلة وتحديد المسؤولية عن تكاليف الفشل ومسرّعة تجريبية لمدة عام. النتائج نموذجية افتراضية وليست عوائد سوقية مثبتة.",
+        "findings": "تتغير جدوى وحدة الأغشية عند تراجع المبيعات واحتمال الشراء معًا."
+      }
+    }
+  },
+  "research.zenodo-25317286": {
+    "position": 11,
+    "translations": {
+      "en": {
+        "title": "The Knowledge Economy and the Economic Return on Artificial Intelligence in Qatar's Scientific Research Ecosystem (2026–2040)",
+        "category": "ai",
+        "doi": "10.5281/zenodo.25317286",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-12-17",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.25317286",
+        "publisher": "Zenodo",
+        "keywords": "Knowledge economy · Qatar · Research productivity · Artificial intelligence · Opportunity cost · Additionality · Technology transfer · Net present value",
+        "summary": "This independent study evaluates the economic return of a hypothetical AI-assisted evidence extraction and documentation service in Qatar against an improved manual comparator.",
+        "abstract": "Qatar Research Series — Study 04. This independent study evaluates the economic return of a hypothetical AI-assisted evidence extraction and documentation service in Qatar against an improved manual comparator. A targeted review, Qatari data, eight international cases and an experimental design inform the model. Under assumed costs, a 5% real discount rate and fourteen operating years, the present cost is QAR 13.082 million; procurement savings alone leave a funding gap of QAR 7.577 million. Productively reassigned time is valued at QAR 12.713 million, yielding an economic net present value of QAR 5.137 million. Without reduced external spending, the economic balance is negative by approximately QAR 369,000 even at 65% productive time reassignment. These are modelled estimates, not observed savings or a national GDP effect. A limited pilot of 120 task pairs is proposed before a separate investment decision.",
+        "findings": "These are modelled estimates, not observed savings or a national GDP effect. A limited pilot of 120 task pairs is proposed before a separate investment decision."
+      },
+      "ar": {
+        "title": "اقتصاد المعرفة والعائد الاقتصادي للذكاء الاصطناعي في قطر",
+        "category": "ai",
+        "doi": "10.5281/zenodo.25317286",
+        "authors": "أحمد محمود",
+        "date": "2026-12-17",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.25317286",
+        "publisher": "Zenodo",
+        "keywords": "Knowledge economy · Qatar · Research productivity · Artificial intelligence · Opportunity cost · Additionality · Technology transfer · Net present value",
+        "summary": "يختبر النموذج قيمة الوقت الموفر عند استخراج الأدلة بمساعدة الذكاء الاصطناعي.",
+        "abstract": "سلسلة دراسات قطر — الدراسة 04. تقيّم هذه الدراسة المستقلة العائد الاقتصادي لخدمة افتراضية مدعومة بالذكاء الاصطناعي لاستخراج الأدلة البحثية وتوثيقها في قطر مقارنة بمسار يدوي محسّن. تجمع مراجعة الأدلة والبيانات القطرية وثماني تجارب دولية وتصميم تجربة محلية. في السيناريو المرجعي، وعند خصم حقيقي 5% لأربعة عشر عاماً من التشغيل، تبلغ القيمة الحالية للتكاليف 13.082 مليون ريال قطري، وتترك وفورات المشتريات فجوة 7.577 ملايين ريال. وتبلغ قيمة الوقت المعاد توظيفه إنتاجياً 12.713 مليون ريال، ليصبح صافي القيمة الاقتصادية موجباً بنحو 5.137 ملايين ريال. عند غياب خفض الإنفاق الخارجي ينخفض الصافي إلى خسارة تقارب 369 ألف ريال حتى مع إعادة توظيف 65% من الوقت. هذه تقديرات نموذجية وليست وفورات محققة أو أثراً على الناتج المحلي. تقترح الدراسة اختباراً محدوداً من 120 زوجاً من المهام قبل قرار استثماري مستقل.",
+        "findings": "تتوقف الجدوى على إعادة توظيف الوقت وخفض الإنفاق الفعلي."
+      }
+    }
+  },
+  "research.zenodo-25308164": {
+    "position": 12,
+    "translations": {
+      "en": {
+        "title": "Digital Sovereignty and Research Data Governance in Qatar: An Integrated Strategic Framework for 2026–2040.",
+        "category": "sovereignty",
+        "doi": "10.5281/zenodo.25308164",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-12-17",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.25308164",
+        "publisher": "Zenodo",
+        "keywords": "Digital sovereignty · Qatar · research data governance · scientific provenance · federated discovery · portability · open science · model governance",
+        "summary": "This independent study examines how institutions in Qatar could share research resources while retaining decision authority, provenance and reproducibility.",
+        "abstract": "This independent study examines how institutions in Qatar could share research resources while retaining decision authority, provenance and reproducibility. A targeted documentary review and eight international comparisons inform a federated design that exposes authorised discovery fields while leaving processing decisions with custodians. It distinguishes rights to index, analyse and train, and connects revocation and correction to review of derivatives. A proposed six-month, two-node pilot covers 120 records at an illustrative cost of QAR 450,000. In the base scenario, ownership over five operating years including pilot and setup costs QAR 7.25 million. Modelled economic return falls from 14.48% to −2.90% when task volume drops by 20%. These values are assumptions and calculations, with no demonstrated cash savings. Expansion requires independent verification of access decisions, transfer and demand. No field trial was conducted.",
+        "findings": "Expansion requires independent verification of access decisions, transfer and demand. No field trial was conducted."
+      },
+      "ar": {
+        "title": "السيادة الرقمية وحوكمة بيانات البحث في قطر",
+        "category": "sovereignty",
+        "doi": "10.5281/zenodo.25308164",
+        "authors": "أحمد محمود",
+        "date": "2026-12-17",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.25308164",
+        "publisher": "Zenodo",
+        "keywords": "Digital sovereignty · Qatar · research data governance · scientific provenance · federated discovery · portability · open science · model governance",
+        "summary": "تقترح الدراسة مشاركة موارد البحث مع حفظ سلطة القرار وإمكان تتبّع البيانات.",
+        "abstract": "تدرس الورقة شروط مشاركة الموارد البحثية بين مؤسسات مستقلة في قطر مع الحفاظ على حق القرار وتتبع المنشأ وقابلية إعادة الإنتاج. تجمع مراجعة وثائقية موجّهة ومقارنة ثماني تجارب دولية مع تصميم اتحادي يتيح اكتشاف الحقول المأذونة ويحتفظ بقرار المعالجة لدى حائز المورد. تميز بين حقوق الفهرسة والتحليل والتدريب، وتربط السحب والتصحيح بمراجعة المشتقات. وتقترح اختبارًا لستة أشهر على عقدتين و120 سجلًا بميزانية افتراضية قدرها 450 ألف ريال قطري. في النموذج المرجعي تبلغ تكلفة الملكية 7.25 مليون ريال لخمس سنوات تشغيل شاملة تكلفة التجربة والتأسيس. يبلغ العائد الاقتصادي المفترض 14.48% ويتحول إلى سالب 2.90% عند تراجع المهام 20%. لا تمثل القيم وفرًا نقديًا مثبتًا. يتوقف التوسع على تحقق مستقل من الإذن والنقل والطلب. لم تُنفّذ تجربة ميدانية.",
+        "findings": "يتحول العائد المفترض إلى خسارة عند انخفاض الطلب."
+      }
+    }
+  },
+  "research.zenodo-24613788": {
+    "position": 13,
+    "translations": {
+      "en": {
+        "title": "Research Intelligence and Artificial Intelligence in Qatar's Scientific Institutions",
+        "category": "ai",
+        "doi": "10.5281/zenodo.24613788",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-11-28",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24613788",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "This report examines how Qatari scientific institutions could use artificial intelligence to review literature, verify references, identify research gaps, and discover opportunities for collaboration.",
+        "abstract": "This report examines how Qatari scientific institutions could use artificial intelligence to review literature, verify references, identify research gaps, and discover opportunities for collaboration. It proposes a six-month institutional trial comparing standard and AI-assisted workflows on active research time, claim support, and retrieval of eligible studies in Arabic and English. It also sets out data governance safeguards and an illustrative cost model. The trial has not been conducted. The Arabic and English editions of the report are included in this record.",
+        "findings": "It also sets out data governance safeguards and an illustrative cost model. The trial has not been conducted."
+      },
+      "ar": {
+        "title": "الذكاء البحثي والذكاء الاصطناعي في مؤسسات قطر العلمية",
+        "category": "ai",
+        "doi": "10.5281/zenodo.24613788",
+        "authors": "أحمد محمود",
+        "date": "2026-11-28",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24613788",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "تبحث الدراسة مراجعة الأدبيات والتحقق من المراجع واكتشاف الثغرات.",
+        "abstract": "تبحث الدراسة مراجعة الأدبيات والتحقق من المراجع واكتشاف الثغرات. تقترح تجربة ثنائية اللغة لاسترجاع الدراسات مع ضوابط للبيانات ونموذج تكلفة، ولم تُنفذ التجربة.",
+        "findings": "تقترح تجربة ثنائية اللغة لاسترجاع الدراسات مع ضوابط للبيانات ونموذج تكلفة، ولم تُنفذ التجربة."
+      }
+    }
+  },
+  "research.zenodo-24599123": {
+    "position": 14,
+    "translations": {
+      "en": {
+        "title": "Water Security in Qatar to 2050: The Role of Artificial Intelligence and Advanced Desalination Technologies in Achieving Water Sustainability",
+        "category": "water",
+        "doi": "10.5281/zenodo.24599123",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-11-27",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24599123",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "This research report examines water security in Qatar to 2050 using official water accounts, an engineering review of seawater reverse osmosis and water reuse, and reproducible scenarios for network demand, capacity and desalination costs.",
+        "abstract": "This research report examines water security in Qatar to 2050 using official water accounts, an engineering review of seawater reverse osmosis and water reuse, and reproducible scenarios for network demand, capacity and desalination costs. It compares options on cost, energy intensity, brine impacts and supply reliability. It also proposes a six-month field trial to assess whether AI can improve operations under water-quality and service-continuity constraints. The scenarios are conditional and the trial has not been conducted. This record contains three language editions of the same study: Arabic, English and Turkish.",
+        "findings": "It also proposes a six-month field trial to assess whether AI can improve operations under water-quality and service-continuity constraints. The scenarios are conditional and the trial has not been conducted."
+      },
+      "ar": {
+        "title": "الأمن المائي في قطر حتى 2050",
+        "category": "water",
+        "doi": "10.5281/zenodo.24599123",
+        "authors": "أحمد محمود",
+        "date": "2026-11-27",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24599123",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "تجمع الدراسة حسابات المياه الرسمية ومراجعة التناضح العكسي وإعادة الاستخدام.",
+        "abstract": "تجمع الدراسة حسابات المياه الرسمية ومراجعة التناضح العكسي وإعادة الاستخدام. تختبر السيناريوهات دور الذكاء الاصطناعي في التشغيل مع قيود الجودة واستمرارية الخدمة، ولا تعرض تجربة ميدانية منفذة.",
+        "findings": "تختبر السيناريوهات دور الذكاء الاصطناعي في التشغيل مع قيود الجودة واستمرارية الخدمة، ولا تعرض تجربة ميدانية منفذة."
+      }
+    }
+  },
+  "research.zenodo-24586940": {
+    "position": 15,
+    "translations": {
+      "en": {
+        "title": "The Future of Scientific Research in Qatar in the Age of Artificial Intelligence: Towards an Integrated Knowledge and Research Intelligence Ecosystem (2026–2040)",
+        "category": "ai",
+        "doi": "10.5281/zenodo.24586940",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-11-27",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24586940",
+        "publisher": "Zenodo",
+        "keywords": "Qatar · Research intelligence · Artificial intelligence · Open science · Data sovereignty · Technology transfer · Reproducibility",
+        "summary": "This report examines how Qatar could strengthen scientific discovery, evidence verification, and the translation of research into practical applications between 2026 and 2040.",
+        "abstract": "This report examines how Qatar could strengthen scientific discovery, evidence verification, and the translation of research into practical applications between 2026 and 2040. It combines documentary analysis of national strategies and research indicators, comparison with six reference economies, institutional and technical design, illustrative economic modelling, and conditional foresight.\n\nThe study proposes a shared index of authorised metadata, with sensitive records retained by their custodians, and a workflow for checking claims and citations. It outlines staged participation for independent researchers, evaluates research readiness using the L-READY framework, and proposes a six-month comparative pilot to measure evidence quality, data safeguards, task completion time, and review costs. The modelling illustrates how economic returns depend on assumptions about the value of time saved. The proposed readiness scores and pilot outcomes require empirical validation.\n\nThis record contains the final English and Arabic editions.",
+        "findings": "The modelling illustrates how economic returns depend on assumptions about the value of time saved. The proposed readiness scores and pilot outcomes require empirical validation."
+      },
+      "ar": {
+        "title": "مستقبل البحث العلمي في قطر في عصر الذكاء الاصطناعي",
+        "category": "ai",
+        "doi": "10.5281/zenodo.24586940",
+        "authors": "أحمد محمود",
+        "date": "2026-11-27",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24586940",
+        "publisher": "Zenodo",
+        "keywords": "Qatar · Research intelligence · Artificial intelligence · Open science · Data sovereignty · Technology transfer · Reproducibility",
+        "summary": "تبحث الدراسة تسريع الاكتشاف والتحقق من الأدلة ونقل نتائج البحث إلى التطبيق.",
+        "abstract": "تبحث الدراسة تسريع الاكتشاف والتحقق من الأدلة ونقل نتائج البحث إلى التطبيق. يعتمد العائد على تقييم الوقت الموفّر، وتحتاج مؤشرات الجاهزية إلى تحقق تجريبي.",
+        "findings": "يعتمد العائد على تقييم الوقت الموفّر، وتحتاج مؤشرات الجاهزية إلى تحقق تجريبي."
+      }
+    }
+  },
+  "research.zenodo-24527450": {
+    "position": 16,
+    "translations": {
+      "en": {
+        "title": "Technological Sovereignty in Imported Fighter Aircraft: An Analytical Study of the F-16: Ownership, Operational Independence and Software Restrictions",
+        "category": "aviation",
+        "doi": "10.5281/zenodo.24527450",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-11-25",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24527450",
+        "publisher": "Zenodo",
+        "keywords": "Technological sovereignty · F-16 · Intellectual property · Export controls · Software licensing · Defense procurement · Strategic foresight",
+        "summary": "This report examines technological sovereignty in imported fighter aircraft using the F-16 as a case study.",
+        "abstract": "This report examines technological sovereignty in imported fighter aircraft using the F-16 as a case study. It distinguishes physical ownership from contractual rights, software licensing, access to technical data, and dependence on suppliers for long-term support. A qualitative review draws on public legislation, export notifications, government audit reports, and industry announcements across seven cases. The study assesses the strength and limits of documentary evidence and proposes a framework for comparing rights and dependencies through 2050.",
+        "findings": "A qualitative review draws on public legislation, export notifications, government audit reports, and industry announcements across seven cases. The study assesses the strength and limits of documentary evidence and proposes a framework for comparing rights and dependencies through 2050."
+      },
+      "ar": {
+        "title": "السيادة التكنولوجية في الطائرات المقاتلة المستوردة",
+        "category": "aviation",
+        "doi": "10.5281/zenodo.24527450",
+        "authors": "أحمد محمود",
+        "date": "2026-11-25",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24527450",
+        "publisher": "Zenodo",
+        "keywords": "Technological sovereignty · F-16 · Intellectual property · Export controls · Software licensing · Defense procurement · Strategic foresight",
+        "summary": "تميز دراسة حالة إف 16 بين الملكية المادية وسلطة التحكم التقني.",
+        "abstract": "تميز دراسة حالة إف 16 بين الملكية المادية وسلطة التحكم التقني. تقارن وثائق سبع حالات وتحدد حدود الأدلة المتاحة لتقييم الحقوق والاعتماد على الموردين حتى 2050.",
+        "findings": "تقارن وثائق سبع حالات وتحدد حدود الأدلة المتاحة لتقييم الحقوق والاعتماد على الموردين حتى 2050."
+      }
+    }
+  },
+  "research.zenodo-24467778": {
+    "position": 17,
+    "translations": {
+      "en": {
+        "title": "Expertise Without a University Degree: Professional Titles, Legal Boundaries, and the Right to Demonstrate Competence",
+        "category": "strategy",
+        "doi": "10.5281/zenodo.24467778",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-11-23",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24467778",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "This comparative research report examines professional competence, academic credentials, legal authorization, and public claims of expertise in the United States, Italy, Germany, the United Kingdom, France, Egypt, and the European Union.",
+        "abstract": "This comparative research report examines professional competence, academic credentials, legal authorization, and public claims of expertise in the United States, Italy, Germany, the United Kingdom, France, Egypt, and the European Union. It considers protected titles, reserved activities, misleading representations, and ways to demonstrate competence through experience. Editions: English, Arabic, and Italian.",
+        "findings": "This comparative research report examines professional competence, academic credentials, legal authorization, and public claims of expertise in the United States, Italy, Germany, the United Kingdom, France, Egypt, and the European Union. It considers protected titles, reserved activities, misleading representations, and ways to demonstrate competence through experience."
+      },
+      "ar": {
+        "title": "الخبرة دون شهادة جامعية وحدود الألقاب المهنية",
+        "category": "strategy",
+        "doi": "10.5281/zenodo.24467778",
+        "authors": "أحمد محمود",
+        "date": "2026-11-23",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24467778",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "تقارن الدراسة الكفاءة والمؤهلات والترخيص في عدة نظم قانونية.",
+        "abstract": "تقارن الدراسة الكفاءة والمؤهلات والترخيص في عدة نظم قانونية. تميّز بين إثبات الخبرة بالممارسة واستعمال الألقاب المحمية ومزاولة الأنشطة التي تتطلب ترخيصًا.",
+        "findings": "تميّز بين إثبات الخبرة بالممارسة واستعمال الألقاب المحمية ومزاولة الأنشطة التي تتطلب ترخيصًا."
+      }
+    }
+  },
+  "research.zenodo-24461441": {
+    "position": 18,
+    "translations": {
+      "en": {
+        "title": "Where Should Egypt Build Its Future Cities? A Nationwide Framework for Land-Suitability Screening, Infrastructure, Environmental Risks and Economic Development",
+        "category": "green",
+        "doi": "10.5281/zenodo.24461441",
+        "authors": "Ahmed Mahmoud",
+        "date": "2026-11-23",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24461441",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "This non-peer-reviewed research report proposes a staged framework for assessing urban development across Egypt’s 27 governorates.",
+        "abstract": "This non-peer-reviewed research report proposes a staged framework for assessing urban development across Egypt’s 27 governorates. It compares new cities, existing-city extensions, employment-led development nodes, and renewal within existing urban areas. The framework combines water security, climate and environmental risks, infrastructure and employment access, housing affordability, and economic appraisal. It identifies evidence needed for subsequent GIS and site-level evaluation. It does not rank parcels or certify land as suitable for construction.",
+        "findings": "It identifies evidence needed for subsequent GIS and site-level evaluation. It does not rank parcels or certify land as suitable for construction."
+      },
+      "ar": {
+        "title": "أين تبني مصر مدن المستقبل؟",
+        "category": "green",
+        "doi": "10.5281/zenodo.24461441",
+        "authors": "أحمد محمود",
+        "date": "2026-11-23",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24461441",
+        "publisher": "Zenodo",
+        "keywords": "",
+        "summary": "تقارن الدراسة بدائل النمو العمراني في محافظات مصر السبع والعشرين من حيث المخاطر والبنية التحتية والعمل وتكلفة السكن.",
+        "abstract": "تقارن الدراسة بدائل النمو العمراني في محافظات مصر السبع والعشرين من حيث المخاطر والبنية التحتية والعمل وتكلفة السكن. تحدد احتياجات التحليل الجغرافي اللاحق دون اعتماد مواقع للبناء.",
+        "findings": "تحدد احتياجات التحليل الجغرافي اللاحق دون اعتماد مواقع للبناء."
+      }
+    }
+  }
+}

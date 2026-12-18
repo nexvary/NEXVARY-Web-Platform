@@ -14,7 +14,7 @@ $links=[
 <a href="{{ $profiles->get($id)['url']??$url }}" rel="me noopener noreferrer">
 <svg width="22" height="22" aria-hidden="true" class="brand-{{ $id }}"><use href="{{ $asset }}brands.svg#{{ $id }}"/></svg>{{ $label }}</a>
 @endforeach
-<a href="mailto:founder@nexvary.com">@include('personal.mark',['mark'=>$site['icon_contact']??'mail']) {{ $site['contact_label']??$t('Email','البريد الإلكتروني') }}</a>
+<a href="mailto:{{ $site['contact_email']??'founder@nexvary.com' }}">@include('personal.mark',['mark'=>$site['icon_contact']??'mail']) {{ $site['contact_label']??$t('Email','البريد الإلكتروني') }}</a>
 </div>
 @foreach($profiles->except(array_keys($links)) as $profile)
 <a href="{{ $profile['url']??$path($profile) }}">{{ $profile['title'] }}</a>

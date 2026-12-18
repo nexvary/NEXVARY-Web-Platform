@@ -15,6 +15,11 @@ $duplicate=request()->boolean('duplicate');
 <div class="glass"><h2>{{ $number }}</h2>{{ $t($en,$arabic) }}</div>
 @endforeach
 </div>
+@if($kind==='nodes')
+<details><summary>{{ $t('Explore published tree','استعراض الشجرة المنشورة') }}</summary>
+@include('personal.tree',['rows'=>$list->where('status','published')])
+</details>
+@endif
 <div class="studio">
 <aside>
 @foreach($types as $key=>$labels)<a @if($kind===$key) aria-current="page" @endif href="{{ $prefix }}?kind={{ $key }}">{{ $labels[(int)$ar] }}</a>@endforeach
@@ -115,6 +120,19 @@ $duplicate=request()->boolean('duplicate');
 <option value="{{ $locale==='ar'?config('personal-options.'.$type):$type }}"></option>
 @endforeach
 </datalist>
+@elseif(in_array($field,['parent','target']))
+<select name="{{ $locale }}[{{ $field }}]"><option value="">—</option>
+@foreach($list->whereIn('kind',$field==='parent'?['nodes']:['projects','research'])->except($current['key']??'') as $choice)
+@php($id=$field==='parent'?$choice['slug']:$choice['key'])
+<option value="{{ $id }}" @selected($value===$id)>{{ $choice['title'] }}</option>
+@endforeach
+</select>
+@elseif($field==='platforms')
+<input type="hidden" name="{{ $locale }}[platforms]" value="{{ $value }}">
+<span class="linked-picker">
+@foreach($list->where('kind','categories') as $platform)
+<span><input type="checkbox" value="{{ $platform['slug'] }}" @checked(in_array($platform['slug'],explode(',',$value)))> {{ $platform['title'] }}</span>
+@endforeach</span>
 @elseif($field==='credential')
 <select name="{{ $locale }}[credential]"><option value="">—</option>
 @foreach($list->where('kind','credentials') as $cat)<option value="{{ $cat['slug'] }}" @selected($value===$cat['slug'])>{{ $cat['title'] }}</option>@endforeach

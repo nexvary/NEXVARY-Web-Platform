@@ -446,7 +446,7 @@ class PortfolioTest extends TestCase
         $password = bin2hex(random_bytes(18));
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
-        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.1')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.2')->assertHeader('X-Frame-Options', 'DENY');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());
@@ -500,7 +500,7 @@ class PortfolioTest extends TestCase
     public function test_rc6_showcase_is_additive_localized_and_limited(): void
     {
         $this->artisan('personal:showcase')->assertSuccessful();
-        $this->get('/?lang=ar')->assertSee('هندسة المستقبل')->assertSee('NEXVARY RankForge')->assertSee('الصيانة التنبؤية');
+        $this->get('/?lang=ar')->assertSee('من البحث إلى الابتكار')->assertSee('NEXVARY RankForge')->assertSee('الصيانة التنبؤية');
         $this->get('/publications/zenodo-24525493?lang=en')->assertSee('L-READY')->assertSee('https://zenodo.org/doi/10.5281/zenodo.24525493')->assertDontSee('Peer Reviewed');
         PersonalCatalog::write('me.projects.rankforge', ['en' => ['title' => 'Owner edit']], 'draft', 2, true);
         $this->artisan('personal:showcase')->assertSuccessful();
@@ -576,13 +576,33 @@ class PortfolioTest extends TestCase
                     ->assertSee('https://doi.org/10.5281/zenodo.'.$id)->assertSee('https://zenodo.org/doi/10.5281/zenodo.'.$id);
             }
         }
-        foreach (['1.0.0-rc.6.1' => 'signature', '1.0.0-rc.6.1.1' => 'version', '1.0.0-rc.5' => 'version'] as $version => $reason) {
+        foreach (['1.0.0-rc.6.2' => 'signature', '1.0.0-rc.6.2.1' => 'version', '1.0.0-rc.6.1' => 'version'] as $version => $reason) {
             try {
-                PersonalRelease::verify(Storage::fake('local')->path(''), $version, '1.0.0-rc.5');
+                PersonalRelease::verify(Storage::fake('local')->path(''), $version, '1.0.0-rc.6.1');
                 $this->fail('Unverified upgrade');
             } catch (\RuntimeException $e) {
                 $this->assertSame($reason, $e->getMessage());
             }
         }
+    }
+
+    public function test_tree_and_collection_preserve_visibility_and_navigation(): void
+    {
+        $this->artisan('personal:showcase')->assertSuccessful();
+        $this->get('/achievements?lang=ar')->assertOk()->assertSee('تأسيس الشركة')->assertSee('NEXVARY FoodGuard')->assertSee('tughra.webp');
+        $this->get('/projects?category=web')->assertSee('NEXVARY MQ')->assertDontSee('NEXVARY FoodGuard');
+        $this->get('/publications/zenodo-25317551?lang=en')->assertOk()->assertSee('10.5281/zenodo.25317551');
+        $this->assertSame(12, PersonalCatalog::localized(PersonalCatalog::records())->where('kind', 'research')->count());
+        $this->actingAs($this->owner())->get('/secure-control?kind=nodes')->assertOk()->assertSee('en[parent]');
+        $node = ['kind' => 'nodes', 'slug' => 'demo', 'position' => 8, 'status' => 'published', 'en' => ['title' => 'Branch example', 'parent' => 'company']];
+        $this->post('/secure-control/save', $node)->assertSessionHasNoErrors();
+        $this->get('/achievements?lang=en')->assertSee('Branch example');
+        $node['original'] = 'me.nodes.demo';
+        $node['en']['parent'] = 'demo';
+        $this->post('/secure-control/save', $node)->assertSessionHasErrors('parent');
+        $node['en']['parent'] = 'company';
+        $node['status'] = 'draft';
+        $this->post('/secure-control/save', $node)->assertSessionHasNoErrors();
+        $this->get('/achievements')->assertDontSee('Branch example');
     }
 }

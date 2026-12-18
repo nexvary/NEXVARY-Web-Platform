@@ -54,7 +54,8 @@ final class PersonalController
             $items = $items->where('type', $request->validate(['type' => 'string|max:120'])['type']);
         }
         if ($section === 'projects' && ! $slug && $request->filled('category')) {
-            $items = $items->where('category', $request->validate(['category' => 'string|max:80'])['category']);
+            $filter = $request->validate(['category' => 'string|max:80'])['category'];
+            $items = $items->filter(fn ($r) => in_array($filter, array_map('trim', explode(',', ($r['category'] ?? '').','.($r['platforms'] ?? ''))), true));
         }
         if ($pager) {
             $items = $rows->only($matches);

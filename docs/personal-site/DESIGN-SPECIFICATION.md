@@ -1,3 +1,9 @@
+## RC6.2 · development checkpoint
+
+Use Amiri body and Kufi headings in Arabic, local Latin fonts in English. From Research to Innovation / من البحث إلى الابتكار. Ahmed Mahmoud, Founder of Nexvary Inc. Independent Researcher • Technology Strategist • Entrepreneur. أحمد محمود، مؤسس شركة Nexvary Inc. باحث مستقل • استراتيجي تقني • رائد أعمال. Preserve public/assets/personal/panorama.png (03) and tughra.webp (05). The seal is visual only. Tree reference 04 uses navy, violet company, green papers and turquoise software. Bind nodes to published records. Edit parent, feed, target, symbol, color, cover, order and status through the bilingual studio. Check both directions and themes.
+
+---
+
 # RC6.1 · الصور وروابط التذييل
 
 بقيت صورة المفاعل والخط الأميري والكوفي والألوان المعتمدة دون تغيير. تُعرض لقطات المشاريع دون قص باستخدام contain. استُخدمت الواجهتان التجريبيتان الكاملتان لـ Device Farm بأجهزة محاكاة وRankForge دون بيانات حسابات. ينفتح الغلاف ومعرض الصور بحجمهما الكامل مع تكبير 2× وتنقل دائري وعكس اتجاه الأسهم بالعربية وإغلاق بمفتاح Escape. يعمل رابط الصورة المباشر عند غياب دعم الحوار.

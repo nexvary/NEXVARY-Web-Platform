@@ -5,7 +5,7 @@
 @else
 <article class="{{ $section==='publications'?'library':'' }}">
 <a href="/">{{ $nav['home'] }}</a> / @if($item && isset($nav[$section]))<a href="/{{ $section }}">{{ $nav[$section] }}</a>@else {{ $title }} @endif
-<h1>{{ $section==='search'?$t('Search','بحث'):($section==='achievements'?$t('Achievements & Recognition','الإنجازات والتكريم'):$title) }}</h1>
+<h1>{{ $section==='search'?$t('Search','بحث'):($section==='achievements'?$t('Achievement tree','شجرة الإنجازات'):$title) }}</h1>
 @if($section==='contact')
 @if(session('sent'))<p role="status">{{ $t('Message received. Thank you.','شكرًا، استلمنا رسالتك.') }}</p>@endif
 <form method="post" action="/contact" class="grid">@csrf
@@ -18,6 +18,7 @@
 </form>
 @else
 @if($section==='achievements' && !$item)
+@include('personal.tree')
 <div class="filters"><a href="/achievements">{{ $t('All','الكل') }}</a>
 @foreach($rows->where('kind','credentials') as $cat)<a href="/achievements?credential={{ $cat['slug'] }}">{{ $cat['title'] }}</a>@endforeach
 @foreach($rows->where('kind','achievements')->pluck('type')->filter()->unique() as $type)
@@ -43,9 +44,12 @@
 @if($item['key']==='me.areas.nuclear')<img class="cover" src="{{ $asset }}reactor.webp" alt="{{ $t('Illustrative concept only','تصور توضيحي فقط') }}">@endif
 
 @if($section==='about')
+<h2><img width="100" height="75" src="{{ $asset }}tughra.webp" alt=""> {{ $name }}</h2>
+<p>{{ $t('Founder of Nexvary Inc. • Independent Researcher • Technology Strategist • Entrepreneur','مؤسس شركة Nexvary Inc. • باحث مستقل • استراتيجي تقني • رائد أعمال') }}</p>
+<p><a href="mailto:{{ $site['contact_email']??'founder@nexvary.com' }}">{{ $site['contact_email']??'founder@nexvary.com' }}</a> · <a href="https://orcid.org/0009-0004-6718-2360">ORCID</a></p>
 @if(isset($site['portrait']) && ($site['person_visibility']??'')!=='Hidden')<img class="cover" src="/media/{{ $site['portrait'] }}" alt="{{ $name }}">@endif
 @foreach(['cv','dossier'] as $f) @isset($site[$f])<a href="/media/{{ $site[$f] }}?download">{{ strtoupper($f) }} PDF</a>@endisset @endforeach
-<p><a href="/achievements">{{ $t('Achievements & Recognition','الإنجازات والتكريم') }} →</a></p>
+<p><a href="/achievements">{{ $t('Achievement tree','شجرة الإنجازات') }} →</a></p>
 @endif
 @if($section==='verify')
 <p>{{ $name }} · {{ $item['slug'] }}</p>@php $state=($item['verification']??null)==='Revoked'?'Revoked':(isset($item['expiry']) && $item['expiry']<date('Y-m-d')?'Expired':($item['verification']??'Self-Declared')); @endphp

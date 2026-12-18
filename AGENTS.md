@@ -1,3 +1,16 @@
+## RC6.2 development checkpoint · 2026-12-18
+
+Personal branch only. RC6.1 remains the last verified signed release on the existing shared cPanel account. Earlier separate-account notes are historical. Keep the personal vhost, DB, storage and trust file isolated. Preserve PR #86 as a draft. No DNS or corporate changes.
+
+Source changes include the bilingual founder identity, approved reactor and personal tughra, editable tree, six project records and twelve research works. Check collection.json alongside showcase.json. DataCite ORCID 0009-0004-6718-2360 returned 24 records including concept/version pairs. Keep one page per work, retain established URLs and distinguish language editions. Do not infer peer review or memberships. Existing site labels for MQ and RankForge do not authorize disclosing private repositories. MR remains private pending approved public evidence. FoodGuard, NetScan and Tower Guard screenshots come from the respective public nexvary repositories under docs/screenshots or docs/media. Company social links follow nexvary.com.
+
+The migration adds missing entries, skips previous revisions and replaces the two exact obsolete founder defaults. Review custom titles and translations before deployment. Check backups of files, settings and DB, then rehearse from signed RC6.1 and exercise failure recovery and explicit rollback on SQLite, MariaDB and MySQL. The updater restores the full snapshot. Never use a destructive migration rollback to remove editorial content.
+
+Release hold until the signed candidate passes qualification. Compare the RC6.1 raw Ed25519 public key SHA-256 3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6 against the independent trust record. Pin the candidate, source, manifest and signer in a separate workflow-only PR. Use personal-release-signing with the existing reviewer and branch controls. Verify the detached signature and tamper rejection independently, then check update discovery, HTTPS, both locales, owner access and runtime version. Never deploy an unsigned candidate.
+
+
+---
+
 # LIVE NEXVARY ME RC6.1 — owner-authorized cPanel deployment — 2026-12-18
 
 On 2026-12-18 Cairo time the owner explicitly superseded the separate-account decision with «استخدم نفس الحساب لا تعقد الامر» and after private qualification approved opening public traffic: «نعم، انشر الموقع الآن». **[RC6.1 is live](https://me.nexvary.com/)**; this is authorization for this signed candidate, not future releases. Same existing cPanel account by explicit owner exception. The sites share a Unix account, therefore this is not independent OS-user isolation; runtime, vhost document root, database/user and application key are separate. Never touch corporate files, databases, PHP global settings or DNS. Do not ask again for a second account or sign/rebuild RC6.1.

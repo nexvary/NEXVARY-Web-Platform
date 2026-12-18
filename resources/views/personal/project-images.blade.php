@@ -2,6 +2,7 @@
 $images=[];
 if(isset($item['cover'])) $images['/media/'.$item['cover']]=$item['title'];
 elseif(isset($item['screen'])) $images[$asset.$item['screen'].'.png']=$item['title'];
+if(in_array($item['screen']??'',['net','food','tower'],true)) $images[$asset.$item['screen'].'2.png']=$item['title'];
 foreach(explode(',',$item['gallery']??'') as $hash) {
     if(isset($gallery[$hash])) $images['/media/'.$hash]=$gallery[$hash]['alt_'.$lang]??$item['title'];
 }

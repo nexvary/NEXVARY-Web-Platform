@@ -62,6 +62,7 @@ if (config('nexvary.personal')) {
     Artisan::command('personal:showcase', function () {
         $entries = json_decode(file_get_contents(database_path('personal/showcase.json')), true, 16, JSON_THROW_ON_ERROR);
         DB::transaction(function () use ($entries) {
+            PersonalCatalog::extendCollection();
             foreach ($entries as $key => $entry) {
                 if (! DB::table('content_blocks')->where('key', $key)->exists()) {
                     PersonalCatalog::write($key, $entry['translations'], 'published', $entry['position'], true);
