@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 8fda93c9b11dd256ed9600ee4c72a30d7a2c4fe1
+          ref: 36218dfd49f5b38b9e67ea3023287fab8d2beef0
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -59,7 +59,7 @@ jobs:
           test "$(git hash-object scripts/personal-manifest.py)" = 6758e496d484e4a8c4faa8ff051e6482bd818746
           test "$(git hash-object scripts/me-update.py)" = ac5d9301cef5b16ac02635e7cec7d8dc4bb47634
           test "$(git hash-object app/Support/PersonalRelease.php)" = e0bc9f9672f2ba61269c1f08fe3dc157f7a11983
-          test "$(git hash-object tests/personal/upgrade-rc64.sh)" = 84de93030134253541f63e851ef437a41808898f
+          test "$(git hash-object tests/personal/upgrade-rc64.sh)" = f7411a6bf69d31f282ae3122aec8e08812e56443
           dist=docs/personal-site/dist
           python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.6.3 4318f2c36ce8854b7f827a437635eb272d001bf19c06e952ea5f964001b9481e
           python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.6.4 "$REVIEWED_MANIFEST"
