@@ -17,6 +17,11 @@ fs.mkdirSync(output, { recursive: true });
         assert.equal(await p.locator("html").getAttribute("dir"), lang === "ar" ? "rtl" : "ltr");
         assert.equal(await p.locator(".membership-shelves .credential").count(), 6);
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        const switcher = p.locator(".language-switch");
+        assert.equal(await switcher.evaluate(el => window.getComputedStyle(el).color), "rgb(255, 250, 240)");
+        await p.locator("#palette").click();
+        assert.equal(await switcher.evaluate(el => window.getComputedStyle(el).color), "rgb(255, 250, 240)");
+        await p.locator("#palette").click();
         if (width > 1160) {
           const bounds = await p.locator("#nav > *").evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().top));
           assert.ok(Math.max(...bounds) - Math.min(...bounds) < 8, "Navigation wrapped");
