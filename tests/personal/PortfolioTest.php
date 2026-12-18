@@ -446,7 +446,7 @@ class PortfolioTest extends TestCase
         $password = bin2hex(random_bytes(18));
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
-        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.3')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.4')->assertHeader('X-Frame-Options', 'DENY');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());
@@ -638,7 +638,13 @@ class PortfolioTest extends TestCase
     public function test_studio_identity_library_and_contact_controls(): void
     {
         $this->artisan('personal:showcase')->assertSuccessful();
-        $this->get('/memberships?lang=en')->assertSee('Research identity')->assertDontSee('CERN Indico');
+        $this->get('/memberships?lang=en')->assertSee('Research identity')->assertSee('CERN Indico')->assertSee('Non-IEEE Member')->assertSee('ROA-2286-2026')->assertDontSee('American Physical Society');
+        $this->get('/memberships?lang=ar')->assertSee('مستخدم خارجي مسجل')->assertSee('زينودو');
+        $this->get('/?lang=en')->assertSee('class="executive-header"', false)->assertSee('class="nav-dropdown"', false);
+        $rows = PersonalCatalog::localized(PersonalCatalog::records());
+        $this->assertCount(6, $rows->where('kind', 'memberships'));
+        $this->artisan('personal:showcase')->assertSuccessful();
+        $this->assertCount(6, PersonalCatalog::localized(PersonalCatalog::records())->where('kind', 'memberships'));
         $this->get('/achievements?lang=en')->assertSee('/memberships/orcid')->assertDontSee('class="result glass"', false)->assertDontSee('?credential=');
         $this->get('/about')->assertSee('tel:+12832077007')->assertSee('/memberships');
         $this->get('/publications?category=fusion&lang=en')->assertSee('24525493');

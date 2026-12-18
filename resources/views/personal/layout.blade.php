@@ -10,7 +10,17 @@ $nav = ['home'=>$t('Home','الرئيسية'),'about'=>$t('About','نبذة عن
 $seal=isset($site['seal'])?'/media/'.$site['seal']:$asset.'tughra.webp';
 $nav+=['news'=>$t('Nuclear Research News','أخبار الأبحاث النووية'),'memberships'=>$t('Scientific & Professional Memberships','العضويات العلمية والمهنية'),'achievements'=>$t('Achievements','الإنجازات'),'profiles'=>$t('Profiles','الحسابات')];
 foreach($nav as $key=>$label) $nav[$key]=$site['nav_'.$key]??$label;
-$menu=array_intersect(explode(',',$site['menu']??config('portfolio.default_menu')),array_keys($nav));
+$menu=array_values(array_unique(array_intersect(explode(',',$site['menu']??config('portfolio.default_menu')),array_keys($nav))));
+$navGroups=[];
+foreach($menu as $key) {
+    $group=match($key) {
+        'achievements','memberships','profiles'=>'about',
+        'research','news'=>'publications',
+        default=>$key,
+    };
+    $navGroups[$group][]=$key;
+}
+$projectPlatforms=['windows'=>$t('Windows','ويندوز'),'android'=>$t('Android','أندرويد'),'web'=>$t('Web applications','تطبيقات الويب'),'cloud'=>$t('Cloud systems','الأنظمة السحابية')];
 $seo=$section==='home'?$site:($item??[]);
 $name = $site['title'] ?? $t('Ahmed Mahmoud','أحمد محمود');
 $title = $item['title'] ?? $nav[$section] ?? $t('Portfolio','الملف المهني');
@@ -45,6 +55,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <link rel="stylesheet" href="{{ $asset }}showcase.css">
 <link rel="stylesheet" href="{{ $asset }}tree.css">
 <link rel="stylesheet" href="{{ $asset }}studio.css">
+<link rel="stylesheet" href="{{ $asset }}executive.css?v=64">
 <style nonce="{{ Vite::cspNonce() }}">body {
 @if(isset($site['ink']))--ink:{{ $site['ink'] }};@endif
 @if(isset($site['accent']))--accent:{{ $site['accent'] }};@endif
@@ -52,15 +63,41 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 @if(isset($site['heading_font']))--heading:{{ $site['heading_font'] }};@endif
 }</style>
 @if(isset($site['accent']))<style nonce="{{ Vite::cspNonce() }}">:root{--gold:{{ $site['accent'] }}}</style>@endif
-<script defer src="{{ $asset }}me.js?v=63"></script>
+<script defer src="{{ $asset }}me.js?v=64"></script>
 </head>
 <body class="{{ $preview['theme']??'light' }}" data-lighting="{{ $site['lighting']??'Full' }}" data-preview="{{ isset($preview)?'yes':'no' }}">
 <a class="skip-content" href="#content">{{ $t('Skip to content','انتقل إلى المحتوى') }}</a>
-<header>
-<a class="brand" href="/">@isset($site['logo'])<img width="36" height="36" src="/media/{{ $site['logo'] }}" alt="">@else<img width="38" height="38" src="{{ $asset }}favicon.webp" alt="">@endisset<span>{{ $site['brand']??$name }}</span></a>
-<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="{{ $t('Menu','القائمة') }}">☰</button>
-<nav id="nav">@foreach($menu as $key)<a href="{{ $key==='home'?'/':'/'.$key }}" @if($section===$key) aria-current="page" @endif>@include('personal.mark',['mark'=>$site['icon_'.$key]??config('portfolio.navigation.'.$key)]) {{ $nav[$key] }}</a>@endforeach</nav>
-<div class="langs"><button type="button" id="palette" aria-label="{{ $t('Light mode','المظهر النهاري') }}" aria-pressed="false">☼</button><a href="{{ request()->fullUrlWithQuery(['lang'=>'en']) }}">EN</a> | <a href="{{ request()->fullUrlWithQuery(['lang'=>'ar']) }}">العربية</a>
+<header class="executive-header">
+<a class="brand" href="/"><img class="brand-seal" width="56" height="42" src="{{ $seal }}" alt=""><span>{{ $site['brand']??$name }}</span></a>
+<button type="button" id="menu" aria-controls="nav" aria-expanded="false" aria-label="{{ $t('Menu','القائمة') }}">☰</button>
+<nav id="nav" aria-label="{{ $t('Main navigation','التنقل الرئيسي') }}">
+@foreach($navGroups as $group=>$entries)
+@php
+$primary=in_array($group,$entries,true)?$group:$entries[0];
+$label=$group==='publications' && $primary==='publications' && in_array($nav[$primary],[$t('Research library','مكتبة الأبحاث'),$t('Research Library','مكتبة الأبحاث')],true)?$t('Research','الأبحاث'):$nav[$primary];
+$active=in_array($section,$entries,true);
+@endphp
+@if(count($entries)>1 || $group==='projects')
+<details class="nav-group" @if($active) data-current @endif>
+<summary>@include('personal.mark',['mark'=>$site['icon_'.$primary]??config('portfolio.navigation.'.$primary)]) <span>{{ $label }}</span><span class="nav-chevron" aria-hidden="true">⌄</span></summary>
+<div class="nav-dropdown">
+@foreach($entries as $key)
+<a href="{{ $key==='home'?'/':'/'.$key }}" @if($section===$key) aria-current="page" @endif>@include('personal.mark',['mark'=>$site['icon_'.$key]??config('portfolio.navigation.'.$key)]) <span>{{ $nav[$key] }}</span></a>
+@endforeach
+@if($group==='projects')
+@foreach($projectPlatforms as $key=>$platform)
+<a href="/projects?category={{ $key }}">{{ $platform }}</a>
+@endforeach
+@endif
+</div>
+</details>
+@else
+<a href="{{ $primary==='home'?'/':'/'.$primary }}" @if($active) aria-current="page" @endif>@include('personal.mark',['mark'=>$site['icon_'.$primary]??config('portfolio.navigation.'.$primary)]) <span>{{ $label }}</span></a>
+@endif
+@endforeach
+</nav>
+<div class="langs"><button type="button" id="palette" aria-label="{{ $t('Light mode','المظهر النهاري') }}" aria-pressed="false">☼</button>
+<a class="language-switch" href="{{ request()->fullUrlWithQuery(['lang'=>$ar?'en':'ar']) }}" lang="{{ $ar?'en':'ar' }}" aria-label="{{ $t('Arabic','English') }}">{{ $ar?'EN':'العربية' }}</a>
 <a href="/search" aria-label="{{ $t('Search','بحث') }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></a></div>
 </header>
 <main id="content" tabindex="-1">

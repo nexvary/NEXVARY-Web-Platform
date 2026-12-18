@@ -1,0 +1,111 @@
+{
+  "me.memberships.researcherid": {
+    "position": 4,
+    "translations": {
+      "en": {
+        "title": "Web of Science ResearcherID",
+        "institution": "معرّف الباحث في ويب أوف ساينس",
+        "classification": "Research identity",
+        "standing": "Self-Declared",
+        "url": "https://www.webofscience.com/",
+        "summary": "ResearcherID supplied by the owner.",
+        "identifier": "ROA-2286-2026",
+        "profile": "https://www.webofscience.com/wos/author/record/ROA-2286-2026"
+      },
+      "ar": {
+        "title": "معرّف الباحث في ويب أوف ساينس",
+        "institution": "Web of Science ResearcherID",
+        "classification": "Research identity",
+        "standing": "Self-Declared",
+        "url": "https://www.webofscience.com/",
+        "summary": "معرّف بحثي أفاد به المالك.",
+        "identifier": "ROA-2286-2026",
+        "profile": "https://www.webofscience.com/wos/author/record/ROA-2286-2026"
+      }
+    }
+  },
+  "me.memberships.ieee-sight": {
+    "position": 6,
+    "translations": {
+      "en": {
+        "title": "IEEE SIGHT",
+        "institution": "IEEE SIGHT",
+        "classification": "External account",
+        "standing": "Self-Declared",
+        "url": "https://sight.ieee.org/",
+        "summary": "Non-IEEE Member. Owner-reported registration; not an IEEE professional membership."
+      },
+      "ar": {
+        "title": "IEEE SIGHT",
+        "institution": "IEEE SIGHT",
+        "classification": "External account",
+        "standing": "Self-Declared",
+        "url": "https://sight.ieee.org/",
+        "summary": "مسجل بصفة غير عضو في IEEE، وفق إفادة المالك؛ ليست عضوية مهنية في IEEE."
+      }
+    }
+  },
+  "me.memberships.indico": {
+    "position": 3,
+    "translations": {
+      "en": {
+        "title": "CERN Indico",
+        "institution": "إنديكو في سيرن",
+        "classification": "External account",
+        "standing": "Self-Declared",
+        "url": "https://indico.cern.ch/",
+        "summary": "Registered External User. This is not CERN employment or membership."
+      },
+      "ar": {
+        "title": "إنديكو في سيرن",
+        "institution": "CERN Indico",
+        "classification": "External account",
+        "standing": "Self-Declared",
+        "url": "https://indico.cern.ch/",
+        "summary": "مستخدم خارجي مسجل، وليس موظفًا أو عضوًا في سيرن."
+      }
+    }
+  },
+  "me.memberships.region": {
+    "position": 5,
+    "translations": {
+      "en": {
+        "title": "REGION Journal",
+        "institution": "مجلة REGION",
+        "classification": "Scientific role",
+        "standing": "Self-Declared",
+        "url": "https://ersa.org/document/region-2/",
+        "summary": "Registered Author and Prospective Reviewer. No appointment as reviewer is asserted."
+      },
+      "ar": {
+        "title": "مجلة REGION",
+        "institution": "REGION Journal",
+        "classification": "Scientific role",
+        "standing": "Self-Declared",
+        "url": "https://ersa.org/document/region-2/",
+        "summary": "مؤلف مسجل ومراجع محتمل، دون ادعاء تعيينه مراجعًا."
+      }
+    }
+  },
+  "me.memberships.zenodo": {
+    "position": 7,
+    "translations": {
+      "en": {
+        "title": "Zenodo",
+        "institution": "زينودو",
+        "classification": "Scientific role",
+        "standing": "Self-Declared",
+        "url": "https://zenodo.org/",
+        "summary": "Research Author. Research records are available in the publication library."
+      },
+      "ar": {
+        "title": "زينودو",
+        "institution": "Zenodo",
+        "classification": "Scientific role",
+        "standing": "Self-Declared",
+        "url": "https://zenodo.org/",
+        "summary": "مؤلف أبحاث؛ السجلات البحثية متاحة في مكتبة الأبحاث."
+      }
+    }
+  }
+}

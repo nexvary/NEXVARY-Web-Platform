@@ -172,6 +172,34 @@ final class PersonalCatalog
         }
     }
 
+    // Owner-approved public statements; never overwrite a revised or removed record.
+    public static function extendOwnerIdentities(): void
+    {
+        $entries = json_decode(file_get_contents(database_path('personal/rc64-identities.json')), true, 16, JSON_THROW_ON_ERROR);
+        $previous = json_decode(file_get_contents(database_path('personal/rc63.json')), true, 16, JSON_THROW_ON_ERROR);
+        foreach ($entries as $key => $entry) {
+            if (DB::table('personal_revisions')->where('title', $key)->exists()) {
+                continue;
+            }
+            $rows = DB::table('content_blocks')->where('key', $key)->lockForUpdate()->get();
+            if ($rows->isNotEmpty()) {
+                $stock = $previous[$key] ?? null;
+                if (! $stock || $stock['status'] !== 'draft' || $rows->count() !== count($stock['translations'])) {
+                    continue;
+                }
+                foreach ($rows as $row) {
+                    $original = $stock['translations'][$row->locale] ?? [];
+                    $body = json_decode($row->body, true, 16, JSON_THROW_ON_ERROR);
+                    if ($row->is_published || ($original['title'] ?? null) !== $row->title
+                        || $body != (['position' => $stock['position'], 'featured' => false, 'status' => 'draft'] + array_diff_key($original, ['title' => true]))) {
+                        continue 2;
+                    }
+                }
+            }
+            self::write($key, $entry['translations'], 'published', $entry['position'], false);
+        }
+    }
+
     public static function initialize(): void
     {
         $defaults = [

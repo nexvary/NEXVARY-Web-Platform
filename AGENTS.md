@@ -1,3 +1,10 @@
+## RC6.4 — navigation and owner-provided identities (development, 2026-12-18)
+
+Owner requests a single-line navy/gold executive header using grouped About and Research menus, project platforms, mobile disclosure, seal, language and search. Six identity cards: ORCID, Web of Science ResearcherID, IEEE SIGHT (Non-IEEE Member), CERN Indico (registered external user), REGION Journal (registered author and prospective reviewer), Zenodo (research author). Claims supplied by the owner are marked Self-Declared; no false institutional endorsement or independent verification. Existing edited/deleted entries must not be overwritten. Never publish the private IEEE account/customer number or claim membership of IEEE/CERN. Keep APS pending evidence. Prefer official institution icons only when available and authorized, with text fallback.
+RC6.3 remains the last confirmed live installation until RC6.4 is signed with the original protected Ed25519 procedure, qualified, backed up, safely upgraded and publicly checked. No corporate change, DNS change, new signing key, secret exposure or PR #86 merge.
+
+---
+
 ## LIVE NEXVARY ME 1.0.0-rc.6.3 — 2026-12-18 (Cairo)
 
 **RC6.3 is deployed and serving https://me.nexvary.com/.** The owner's subsequent explicit approval authorized the live upgrade on the existing shared cPanel account, temporary SSH and a maintenance document root for the personal domain only. Do not repeat the deployment, rebuild, re-sign, replace trust, seed or install again. All six files from the immutable signed commit `72fab607a0673db45a3626bf29355e2e8a0bdb47` matched the documented hashes on the host; ZIP SHA-256 `e8e7f84fd08c65a2608a94dbaf6d77d7696aa13b161214fd19ef3096b3c92fc5`, decoded Ed25519 public-key SHA-256 `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6`. Installed version and pin checked directly. Main, PR #86, DNS and the corporate site were not modified.

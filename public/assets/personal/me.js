@@ -1,12 +1,38 @@
 /* global Event, document, navigator, window, location, addEventListener */
 const menu = document.querySelector("#menu");
-menu.onclick = () =>
-  menu.setAttribute(
-    "aria-expanded",
-    document.querySelector("nav").classList.toggle("open"),
-  );
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+const mainNav = document.querySelector("#nav");
+const navGroups = Array.from(mainNav.querySelectorAll(".nav-group"));
+function closeNavGroups(except) {
+  navGroups.forEach((group) => {
+    if (group !== except) group.open = false;
+  });
+}
+menu.onclick = () => {
+  const open = mainNav.classList.toggle("open");
+  menu.setAttribute("aria-expanded", String(open));
+  if (!open) closeNavGroups();
+};
+navGroups.forEach((group) => {
+  group.addEventListener("toggle", () => {
+    if (group.open) closeNavGroups(group);
+  });
+});
+document.addEventListener("click", (event) => {
+  if (!mainNav.contains(event.target)) {
+    closeNavGroups();
+    if (!menu.contains(event.target)) {
+      mainNav.classList.remove("open");
+      menu.setAttribute("aria-expanded", "false");
+    }
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const open = navGroups.find((group) => group.open);
+  if (open) {
+    open.open = false;
+    open.querySelector("summary").focus();
+  } else if (menu.getAttribute("aria-expanded") === "true") {
     menu.click();
     menu.focus();
   }

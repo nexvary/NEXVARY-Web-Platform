@@ -9,7 +9,7 @@ import tempfile
 PIN = bytes.fromhex('1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7')
 parser = argparse.ArgumentParser()
 parser.add_argument('directory', type=Path)
-parser.add_argument('version', choices=['1.0.0-rc.5', '1.0.0-rc.6.1', '1.0.0-rc.6.2', '1.0.0-rc.6.3'])
+parser.add_argument('version', choices=['1.0.0-rc.5', '1.0.0-rc.6.1', '1.0.0-rc.6.2', '1.0.0-rc.6.3', '1.0.0-rc.6.4'])
 parser.add_argument('manifest_sha256', help='Reviewed SHA-256 obtained independently')
 args = parser.parse_args()
 base = args.directory / ('NEXVARY-ME-' + args.version)

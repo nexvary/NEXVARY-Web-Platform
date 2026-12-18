@@ -69,6 +69,7 @@ if (config('nexvary.personal')) {
                 }
             }
             PersonalCatalog::extendStudio();
+            PersonalCatalog::extendOwnerIdentities();
         });
         $this->info('Showcase added. Existing entries were preserved.');
     })->purpose('Publish the curated bilingual showcase on this installation');

@@ -32,7 +32,7 @@ return [
     ],
     'options' => [
         'classification' => ['Research identity', 'Professional membership', 'External account', 'Scientific role'],
-        'standing' => ['Public profile', 'Active', 'Expired', 'Former'],
+        'standing' => ['Public profile', 'Self-Declared', 'Active', 'Expired', 'Former'],
         'illustration' => ['nuclear', 'reactor', 'lab', 'water', 'ai', 'green'],
         'phone_visibility' => ['Visible', 'Hidden'],
         'email_visibility' => ['Visible', 'Hidden'],

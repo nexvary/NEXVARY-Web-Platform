@@ -165,8 +165,8 @@ final class PersonalAdminController
                 }
             }
             if ($kind === 'memberships') {
-                validator($entry, ['profile' => 'required', 'url' => 'required', 'standing' => 'required', 'classification' => 'required', 'institution' => 'required'])->validate();
-                $fixed = ['orcid' => 'Research identity', 'researcherid' => 'Research identity', 'indico' => 'External account'];
+                validator($entry, ['profile' => ($entry['standing'] ?? '') === 'Self-Declared' ? 'nullable' : 'required', 'url' => 'required', 'standing' => 'required', 'classification' => 'required', 'institution' => 'required'])->validate();
+                $fixed = ['orcid' => 'Research identity', 'researcherid' => 'Research identity', 'indico' => 'External account', 'ieee-sight' => 'External account', 'region' => 'Scientific role', 'zenodo' => 'Scientific role'];
                 if (($fixed[$slug] ?? $entry['classification']) !== $entry['classification']) {
                     throw ValidationException::withMessages(['classification' => 'Check identity type / راجع نوع الصفة']);
                 }

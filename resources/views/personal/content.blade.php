@@ -6,7 +6,7 @@
 @elseif($section==='portfolio' && $item)
 @include('personal.portfolio')
 @else
-<article class="{{ $section==='publications'?'library':'' }}">
+<article class="{{ $section==='publications'?'library':($section==='memberships'?'membership-directory':'') }}">
 <a href="/">{{ $nav['home'] }}</a> / @if($item && isset($nav[$section]))<a href="/{{ $section }}">{{ $nav[$section] }}</a>@else {{ $title }} @endif
 <h1>{{ $section==='search'?$t('Search','بحث'):($section==='achievements'?$t('Achievement tree','شجرة الإنجازات'):$title) }}</h1>
 @if($section==='contact')
@@ -20,6 +20,9 @@
 <label class="wide">{{ $t('Message','الرسالة') }}<textarea name="message" minlength="10" required>{{ old('message') }}</textarea></label><button class="gold">{{ $t('Send message','إرسال الرسالة') }}</button>
 </form>
 @else
+@if($section==='memberships' && !$item)
+<p>{{ $t('Research identities, publication profiles and professional participation. An external registration or owner declaration is not an institutional endorsement.','الهويات البحثية وملفات النشر والمشاركات المهنية. التسجيل الخارجي أو إفادة المالك لا يعني اعتمادًا من المؤسسة.') }}</p>
+@endif
 @if($section==='news' && !$item)
 <div class="filters"><a href="/news">{{ $t('All','الكل') }}</a>
 @foreach(['topic','source'] as $filter)
@@ -158,10 +161,10 @@ $versionDoi=array_search($concept,config('personal-dois'),true);
 @if($item && $items->count() && in_array($kind,['news','research']))
 <h2>{{ $kind==='news'?$t('Related news','أخبار ذات صلة'):$t('Related research','أبحاث ذات صلة') }}</h2>
 @endif
-<div class="{{ in_array($section,['projects','news','memberships','publications'])?'shelves':'' }}">
+<div class="{{ in_array($section,['projects','news','memberships','publications'])?'shelves':'' }}{{ $section==='memberships'?' membership-shelves':'' }}">
 @forelse($items as $entry)
 @if($entry['kind']==='memberships')
-<section class="glass credential"><h2><a href="{{ $path($entry) }}">{{ $entry['title'] }}</a></h2>@include('personal.identity')</section>
+<section class="glass credential"><h2><a href="{{ $path($entry) }}">{{ $entry['title'] }}</a></h2>@include('personal.identity',['compactIdentity'=>true])</section>
 @continue
 @endif
 @if($entry['kind']==='timeline')<details><summary>{{ $entry['date']??'' }} · {{ $entry['title'] }}</summary>{{ $entry['summary']??'' }}</details>
