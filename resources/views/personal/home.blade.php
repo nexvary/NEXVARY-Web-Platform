@@ -26,10 +26,11 @@ $arrow=$ar?'←':'→';
 </div>
 <div class="showcase">
 @foreach(array_unique(explode(',',$site['sections']??config('portfolio.default_sections'))) as $block)
+@continue($block==='achievements')
 @php
 $cards=$rows->where('kind',$block)->where('featured',true)->take(min($site['limit']??12,$block==='research'?6:12))->values();
 $dest=['research'=>'publications','areas'=>'research'][$block]??$block;
-$heading=['projects'=>$t('Selected Projects','مشاريع مختارة'),'research'=>$t('Scientific Research','الأبحاث العلمية'),'achievements'=>$t('Credentials','الإنجازات والخبرات')];
+$heading=['projects'=>$t('Selected Projects','مشاريع مختارة'),'research'=>$t('Scientific Research','الأبحاث العلمية')];
 @endphp
 @if($block==='about' && $bio)
 <a class="brief" href="/about"><h2>{{ $bio['title'] }}</h2>{{ $bio['summary']??'' }}</a>

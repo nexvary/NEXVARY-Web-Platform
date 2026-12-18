@@ -1,3 +1,9 @@
+## RC6.4.1 corrective release — preparation, not yet signed/deployed
+
+The last confirmed live version is RC6.4, as recorded in RC64-QUALIFICATION. Machine version `1.0.0-rc.6.41` is intentionally compatible with RC6.4's existing verifier. Require an immutable original-publisher signed candidate, a verified off-host encrypted backup, isolated 503 gate, successful rehearsal and rollback, exact row-level comparison except for the explicitly listed old summaries, retained snapshot, permissions verification before reopening, public bilingual smoke tests, and cleanup of temporary authorization. Never reseed or replace trust. Use the executable version only in release manifests, update catalog and CLI. Follow the prior verified procedure below as a template, substituting only the reviewed versions and artifact digests.
+
+---
+
 ## RC6.3 live deployment and permission checkpoint — 2026-12-18
 
 **Completed on the actual shared cPanel host.** The public personal site serves RC6.3; do not rerun the RC6.2 upgrade procedure. See [HANDOFF](HANDOFF.md) for the completed backup, rehearsal, apply and verification record. The following instructions remain a historical reference and template for a separately authorized future release.

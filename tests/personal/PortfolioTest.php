@@ -446,7 +446,7 @@ class PortfolioTest extends TestCase
         $password = bin2hex(random_bytes(18));
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
-        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.4')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.41')->assertHeader('X-Frame-Options', 'DENY');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());
@@ -638,8 +638,8 @@ class PortfolioTest extends TestCase
     public function test_studio_identity_library_and_contact_controls(): void
     {
         $this->artisan('personal:showcase')->assertSuccessful();
-        $this->get('/memberships?lang=en')->assertSee('Research identity')->assertSee('CERN Indico')->assertSee('Non-IEEE Member')->assertSee('ROA-2286-2026')->assertDontSee('American Physical Society');
-        $this->get('/memberships?lang=ar')->assertSee('مستخدم خارجي مسجل')->assertSee('زينودو');
+        $this->get('/memberships?lang=en')->assertSee('Research identity')->assertSee('CERN Indico')->assertSee('non-IEEE member')->assertSee('ROA-2286-2026')->assertDontSee('American Physical Society');
+        $this->get('/memberships?lang=ar')->assertSee('مستخدم خارجي مسجّل')->assertSee('زينودو');
         $this->get('/?lang=en')->assertSee('class="executive-header"', false)->assertSee('class="nav-dropdown"', false);
         $rows = PersonalCatalog::localized(PersonalCatalog::records());
         $this->assertCount(6, $rows->where('kind', 'memberships'));
@@ -657,5 +657,56 @@ class PortfolioTest extends TestCase
         $this->post('/secure-control/save', ['kind' => 'site', 'slug' => 'home', 'original' => 'me.site.home', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Owner', 'phone_visibility' => 'Hidden', 'email_visibility' => 'Hidden']])->assertSessionHasNoErrors();
         $this->get('/about?lang=en')->assertDontSee('tel:')->assertDontSee('mailto:');
         $this->post('/secure-control/save', ['kind' => 'research', 'slug' => 'repeat', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Duplicate', 'doi' => '10.5281/ZENODO.24525493']])->assertSessionHasErrors('doi');
+    }
+
+    public function test_rc641_polishes_shipped_copy_without_overwriting_edits_or_showing_home_credentials(): void
+    {
+        $this->artisan('personal:showcase')->assertSuccessful();
+        $key = 'me.memberships.ieee-sight';
+        $query = DB::table('content_blocks')->where('key', $key);
+        $old = [
+            'en' => 'Non-IEEE Member. Owner-reported registration; not an IEEE professional membership.',
+            'ar' => 'مسجل بصفة غير عضو في IEEE، وفق إفادة المالك؛ ليست عضوية مهنية في IEEE.',
+        ];
+        $expected = [
+            'en' => 'Registered with IEEE SIGHT as a non-IEEE member.',
+            'ar' => 'مسجّل في مبادرة IEEE SIGHT بصفة مشارك من خارج عضوية IEEE.',
+        ];
+        foreach ((clone $query)->get() as $row) {
+            $body = json_decode($row->body, true, 16, JSON_THROW_ON_ERROR);
+            $body['summary'] = $old[$row->locale];
+            DB::table('content_blocks')->where('id', $row->id)->update(['body' => json_encode($body, JSON_THROW_ON_ERROR)]);
+        }
+        $custom = DB::table('content_blocks')->where('key', 'me.memberships.indico')->where('locale', 'en')->first();
+        $customBody = json_decode($custom->body, true, 16, JSON_THROW_ON_ERROR);
+        $customBody['summary'] = 'An editorially revised registration summary.';
+        DB::table('content_blocks')->where('id', $custom->id)->update(['body' => json_encode($customBody, JSON_THROW_ON_ERROR)]);
+        $revisionCount = DB::table('personal_revisions')->count();
+        $before = (clone $query)->get()->keyBy('id');
+        $migration = require database_path('personal/2026_12_18_000004_polish_public_identity_copy.php');
+        $migration->up();
+        $migration->up();
+        foreach ((clone $query)->get() as $row) {
+            $original = $before[$row->id];
+            $body = json_decode($original->body, true, 16, JSON_THROW_ON_ERROR);
+            $body['summary'] = $expected[$row->locale];
+            $this->assertSame($body, json_decode($row->body, true, 16, JSON_THROW_ON_ERROR));
+            $this->assertSame($original->title, $row->title);
+            $this->assertEquals($original->is_published, $row->is_published);
+        }
+        $this->assertSame($revisionCount, DB::table('personal_revisions')->count());
+        $this->assertSame($customBody, json_decode(DB::table('content_blocks')->where('id', $custom->id)->value('body'), true, 16, JSON_THROW_ON_ERROR));
+        foreach (['en', 'ar'] as $locale) {
+            // Legacy studio configuration and featured records cannot restore the cards.
+            $home = DB::table('content_blocks')->where('key', 'me.site.home')->where('locale', $locale)->first();
+            $data = json_decode($home->body, true, 16, JSON_THROW_ON_ERROR);
+            $data['sections'] = 'projects,research,achievements';
+            DB::table('content_blocks')->where('id', $home->id)->update(['body' => json_encode($data, JSON_THROW_ON_ERROR)]);
+            $this->get('/?lang='.$locale)->assertOk()->assertDontSee('achievements-tiles', false)
+                ->assertDontSee('/verify/founder', false)->assertDontSee('/verify/systems', false)->assertDontSee('/verify/research', false);
+            $this->get('/achievements?lang='.$locale)->assertOk();
+            $this->get('/verify/founder?lang='.$locale)->assertOk();
+            $this->get('/memberships?lang='.$locale)->assertOk()->assertSee($expected[$locale])->assertDontSee($old[$locale]);
+        }
     }
 }

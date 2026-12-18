@@ -1,3 +1,14 @@
+## RC6.4.1 — owner-authorized editorial correction (in development, 2026-12-18)
+
+The latest production checkpoint is RC6.4 in [RC64-QUALIFICATION](docs/personal-site/RC64-QUALIFICATION.md). The owner authorized the corrective RC6.4.1 source change, original-key signing and controlled live deployment. Do not claim release or deployment until qualified, signed and verified live.
+
+- Remove the three homepage credential cards (founder, systems, research), including their verification/QR navigation. Keep the achievements tree and existing credential routes available. Do not delete records or evidence.
+- Arabic and English public copy must use professional, direct wording. Remove editorial-process language such as “supplied by the owner”, “owner-reported”, “وفق إفادة المالك” and similar unnecessary process commentary. Preserve actual research about AI, correct status and role distinctions, accurate disclosures, proofs, licenses, privacy and technical controls. Never imply institutional affiliation, independent verification or human authorship without evidence. Keep IEEE SIGHT explicitly non-IEEE membership, CERN Indico external access and REGION prospective-reviewer status. Do not publish private identifiers.
+- The migration updates only exact shipped RC6.4 summaries; preserve custom edits, existing IDs, media, revisions, flags, credentials and verification data. Inspect actual published content in both languages after any authorized upgrade.
+- Existing RC6.4 accepts only one or two numeric components after rc. The compatible machine version for this corrective release is `1.0.0-rc.6.41` (release label RC6.4.1); do not disable or bypass the installed verifier. Use the original protected publisher, match workflow definitions, verify signature/inventory and rehearse on disposable databases and the host. Keep PR #86 draft, corporate site and DNS unchanged. Follow the RC6.4 prior deployment log including off-host encrypted backup, separate 503 maintenance root, verified rollback, public permissions and temporary access cleanup.
+
+---
+
 ## RC6.4 — navigation and owner-provided identities (development, 2026-12-18)
 
 Owner requests a single-line navy/gold executive header using grouped About and Research menus, project platforms, mobile disclosure, seal, language and search. Six identity cards: ORCID, Web of Science ResearcherID, IEEE SIGHT (Non-IEEE Member), CERN Indico (registered external user), REGION Journal (registered author and prospective reviewer), Zenodo (research author). Claims supplied by the owner are marked Self-Declared; no false institutional endorsement or independent verification. Existing edited/deleted entries must not be overwritten. Never publish the private IEEE account/customer number or claim membership of IEEE/CERN. Keep APS pending evidence. Prefer official institution icons only when available and authorized, with text fallback.

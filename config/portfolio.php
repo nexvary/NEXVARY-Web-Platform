@@ -6,7 +6,7 @@ return [
     'github_token' => env('PERSONAL_GITHUB_TOKEN'),
     'navigation' => ['news' => 'book-open', 'memberships' => 'user-round', 'home' => 'house', 'about' => 'user-round', 'projects' => 'layout-grid', 'publications' => 'atom', 'achievements' => 'award', 'contact' => 'mail', 'research' => 'atom', 'profiles' => 'user-round'],
     'default_menu' => 'home,about,projects,publications,news,memberships,achievements,contact',
-    'default_sections' => 'projects,research,achievements',
+    'default_sections' => 'projects,research',
     'types' => [
         'news' => ['Nuclear Research News', 'أخبار الأبحاث النووية', 'date source topic keywords illustration publish_at'],
         'sources' => ['News sources', 'مصادر الأخبار', ''],
@@ -28,7 +28,7 @@ return [
     'orders' => [
         'menu' => ['home', 'about', 'research', 'projects', 'publications', 'contact', 'achievements', 'profiles', 'news', 'memberships'],
         'hero_order' => ['title', 'summary', 'specialties'],
-        'sections' => ['about', 'areas', 'projects', 'research', 'achievements', 'profiles'],
+        'sections' => ['about', 'areas', 'projects', 'research', 'profiles'],
     ],
     'options' => [
         'classification' => ['Research identity', 'Professional membership', 'External account', 'Scientific role'],
