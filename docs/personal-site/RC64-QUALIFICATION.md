@@ -1,0 +1,8 @@
+# NEXVARY ME RC6.4 — qualification checkpoint
+
+2026-12-18. Final runtime commit: f599fdc86452ce9fddf8116d06e59ee8b99dd5ff. Candidate: 36632d823ebd33ed5a0307971481ef168477877e. Manifest SHA-256: 64a186ccaa376661c32ea3472b70def9cf9aafea652d2d551eacb93608b298ee. ZIP SHA-256: 5fdc931cf4535e6c9ec9dbd8cdf9ec4d1fe5f162b4f5086bc891135fb671432d.
+
+- [Credential-free build](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50236104801): 90 corporate tests and 33 personal tests passed; one local SMTP test skipped. Twelve Arabic/English responsive browser cases passed, six widths, including keyboard navigation, no header wrapping/overflow, six cards, both palette contrast checks. Screenshots are attached to the same run.
+- Executive header groups existing pages in a single row, with mobile disclosure. Card directory distinguishes research identifiers, external accounts and author roles. Owner-reported status does not establish institutional endorsement. Customer account identifiers are not public. Text marks used where suitable official logos were unavailable.
+- Earlier unsigned 403f52e is superseded; do not sign it. [Workflow-only PR #92](https://github.com/nexvary/NEXVARY-Web-Platform/pull/92) pins final candidate; original trust pin unchanged. PR #86 remains draft.
+- Deployment: RC6.3 remains live; no production changes made. Hosting session unavailable. Pending protected signature and signed package qualification on all three disposable databases before any live upgrade. Follow the established deployment guide; no credentials or production configuration in this checkpoint.
