@@ -1,4 +1,4 @@
-name: RC6.1 signed offline qualification
+name: RC6.2 signed offline qualification
 on:
   push:
     branches:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: personal-rc61-signed-qualification
+  group: personal-rc62-signed-qualification
   cancel-in-progress: false
 jobs:
   qualify:
@@ -36,17 +36,17 @@ jobs:
       DB_IMAGE: ${{ matrix.image }}
       DB_CLIENT: ${{ matrix.client }}
       DB_DUMP: ${{ matrix.dump }}
-      REVIEWED_MANIFEST: 58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619
-      SOURCE: b4c579984aec3bb1d909bdd83aaac86a594ddcb9
+      REVIEWED_MANIFEST: c26e8bd47e37de7185601b52a0af9393f2c912466a30e0c1921b93c88a6bde73
+      SOURCE: cbb3774f744148ed543ea8ffda786f882373ac6d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 8098632e57298f62e2c83a92e6006926ab90a59b
+          ref: ceb9c24054bc9669b3e29f85b08539b3e300ad85
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.*
             /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.1.*
+            /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.2.*
             /scripts/verify-personal-signature.py
             /scripts/personal-manifest.py
             /scripts/me-update.py
@@ -55,14 +55,14 @@ jobs:
       - name: Authenticate exact packages and reviewed tools
         run: |
           set -euo pipefail
-          test "$(git hash-object scripts/verify-personal-signature.py)" = 6ee9061fe238fb8a69a1fcb2b53ccfe1799da42b
-          test "$(git hash-object scripts/personal-manifest.py)" = 6babb1bdc9a08e1b5f9fb230bde09aecee67eadb
+          test "$(git hash-object scripts/verify-personal-signature.py)" = ba2aa2fc02783dae2be9a9ca892e0ec6cc4026e7
+          test "$(git hash-object scripts/personal-manifest.py)" = c2400953f9308d83fbd13f88707a34fece268f4c
           test "$(git hash-object scripts/me-update.py)" = ac5d9301cef5b16ac02635e7cec7d8dc4bb47634
-          test "$(git hash-object app/Support/PersonalRelease.php)" = 7c73c881a249fc83a4ecf7913ccff592f0bc27ba
-          test "$(git hash-object tests/personal/upgrade.sh)" = ad86b45ac2167bd95312618074f6776a7fa81299
+          test "$(git hash-object app/Support/PersonalRelease.php)" = 83390ec5aacc94079e42c9f5dc5e0ac69de67e0d
+          test "$(git hash-object tests/personal/upgrade.sh)" = 31b331573c612a55980bca535d3a32aa7c2566e7
           dist=docs/personal-site/dist
-          python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.5 f640f5be6341601ac12c20cb63c2a8ad0307d509b6612ac99513b3174339e85b
-          python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.6.1 "$REVIEWED_MANIFEST"
+          python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.6.1 58a53f99250fbbc6b98d4aa9e249d169817e9c4da134478a2cb117d958858619
+          python3 scripts/verify-personal-signature.py "$dist" 1.0.0-rc.6.2 "$REVIEWED_MANIFEST"
           python3 scripts/personal-manifest.py "$dist" "$SOURCE" --verify
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
@@ -73,68 +73,69 @@ jobs:
         if: matrix.engine != 'sqlite'
         run: |
           set -euo pipefail
-          socketdir="$RUNNER_TEMP/rc61-sql"
+          socketdir="$RUNNER_TEMP/rc62-sql"
           mkdir -m 0777 "$socketdir"
           chmod 0777 "$socketdir"
           socket="$socketdir/mysqld.sock"
-          docker run -d --name rc61-qualification --network none \
+          docker run -d --name rc62-qualification --network none \
             -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=yes \
             -v "$socketdir:$socketdir" "$DB_IMAGE" --socket="$socket" --skip-networking
           for attempt in $(seq 1 90); do
             # The official image uses a temporary initialization daemon before exec of the final server.
-            if [[ "$ENGINE" == mysql ]] && ! docker exec rc61-qualification sh -c 'test "$(cat /proc/1/comm)" = mysqld'; then sleep 2; continue; fi
-            if [[ -S "$socket" ]] && docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT 1' >/dev/null 2>&1; then break; fi
+            if [[ "$ENGINE" == mysql ]] && ! docker exec rc62-qualification sh -c 'test "$(cat /proc/1/comm)" = mysqld'; then sleep 2; continue; fi
+            if [[ -S "$socket" ]] && docker exec rc62-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT 1' >/dev/null 2>&1; then break; fi
             sleep 2
           done
           test -S "$socket"
-          docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT VERSION()'
-          docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "CREATE DATABASE rc61_fresh; CREATE DATABASE rc61_upgrade_fixture; CREATE USER 'rc61_fixture'@'localhost' IDENTIFIED BY ''; GRANT ALL ON rc61_fresh.* TO 'rc61_fixture'@'localhost'; GRANT ALL ON rc61_upgrade_fixture.* TO 'rc61_fixture'@'localhost';"
+          docker exec rc62-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -NBe 'SELECT VERSION()'
+          docker exec rc62-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "CREATE DATABASE rc62_fresh; CREATE DATABASE rc62_upgrade_fixture; CREATE USER 'rc62_fixture'@'localhost' IDENTIFIED BY ''; GRANT ALL ON rc62_fresh.* TO 'rc62_fixture'@'localhost'; GRANT ALL ON rc62_upgrade_fixture.* TO 'rc62_fixture'@'localhost';"
           if [[ "$ENGINE" == mysql ]]; then
             # mysqldump tablespace metadata requires PROCESS on this disposable instance.
-            docker exec rc61-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "GRANT PROCESS ON *.* TO 'rc61_fixture'@'localhost';"
+            docker exec rc62-qualification "$DB_CLIENT" --no-defaults -uroot -S "$socket" -e "GRANT PROCESS ON *.* TO 'rc62_fixture'@'localhost';"
           fi
-          mkdir "$RUNNER_TEMP/rc61-bin"
-          printf '#!/bin/sh\nexec docker exec -i rc61-qualification %s "$@"\n' "$DB_CLIENT" > "$RUNNER_TEMP/rc61-bin/mariadb"
-          printf '#!/bin/sh\nexec docker exec -i rc61-qualification %s "$@"\n' "$DB_DUMP" > "$RUNNER_TEMP/rc61-bin/mariadb-dump"
-          chmod 700 "$RUNNER_TEMP/rc61-bin/"*
-          echo "$RUNNER_TEMP/rc61-bin" >> "$GITHUB_PATH"
+          mkdir "$RUNNER_TEMP/rc62-bin"
+          printf '#!/bin/sh\nexec docker exec -i rc62-qualification %s "$@"\n' "$DB_CLIENT" > "$RUNNER_TEMP/rc62-bin/mariadb"
+          printf '#!/bin/sh\nexec docker exec -i rc62-qualification %s "$@"\n' "$DB_DUMP" > "$RUNNER_TEMP/rc62-bin/mariadb-dump"
+          chmod 700 "$RUNNER_TEMP/rc62-bin/"*
+          echo "$RUNNER_TEMP/rc62-bin" >> "$GITHUB_PATH"
           echo "DB_SOCKET=$socket" >> "$GITHUB_ENV"
-          echo "DB_USERNAME=rc61_fixture" >> "$GITHUB_ENV"
+          echo "DB_USERNAME=rc62_fixture" >> "$GITHUB_ENV"
           echo "DB_CONNECTION=mysql" >> "$GITHUB_ENV"
           echo "DB_HOST=localhost" >> "$GITHUB_ENV"
           echo "DB_PASSWORD=" >> "$GITHUB_ENV"
-      - name: Fresh signed RC6.1 installation
+      - name: Fresh signed RC6.2 installation
         run: |
           set -euo pipefail
           umask 077
-          fresh=$(mktemp -d "$RUNNER_TEMP/rc61-fresh.XXXXXXXX")
-          unzip -q docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.1.zip -d "$fresh"
+          fresh=$(mktemp -d "$RUNNER_TEMP/rc62-fresh.XXXXXXXX")
+          unzip -q docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.2.zip -d "$fresh"
           cd "$fresh/nexvary_me"
           cp .env.personal.example .env
           if [[ "$ENGINE" == sqlite ]]; then
             export DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/fixture.sqlite"
             touch "$DB_DATABASE"
           else
-            export DB_DATABASE=rc61_fresh
+            export DB_DATABASE=rc62_fresh
           fi
           php artisan key:generate --force
           php artisan migrate --force
           php artisan personal:init
+          php artisan personal:showcase
           php artisan config:cache
           php artisan view:cache
           php artisan migrate:status
           php artisan route:list --path=health
           echo "Fresh signed installation passed ($ENGINE)"
-      - name: Signed RC5 to RC6.1 upgrade, failure recovery and explicit rollback
+      - name: Signed RC6.1 to RC6.2 upgrade, failure recovery and explicit rollback
         run: |
           set -euo pipefail
           if [[ "$ENGINE" == sqlite ]]; then
             export DB_CONNECTION=sqlite
           else
-            export DB_DATABASE=rc61_upgrade_fixture
+            export DB_DATABASE=rc62_upgrade_fixture
           fi
-          if ! bash tests/personal/upgrade.sh docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.5.zip docs/personal-site/dist "$REVIEWED_MANIFEST"; then
-            for fixture in /tmp/personal-rc61.*; do
+          if ! bash tests/personal/upgrade.sh docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.1.zip docs/personal-site/dist "$REVIEWED_MANIFEST"; then
+            for fixture in /tmp/personal-rc62.*; do
               for report in failure rehearsal installation; do
                 if [[ -f "$fixture/$report" ]]; then printf '\n--- %s ---\n' "$report"; tail -50 "$fixture/$report"; fi
               done
@@ -143,4 +144,4 @@ jobs:
           fi
       - name: Dispose of private SQL service
         if: always() && matrix.engine != 'sqlite'
-        run: docker rm -f -v rc61-qualification || true
+        run: docker rm -f -v rc62-qualification || true
