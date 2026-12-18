@@ -1,3 +1,11 @@
+## RC6.2 production deployment completed — 2026-12-18
+
+The signed candidate is now live at https://me.nexvary.com/. The exact production deployment, backup verification and rollback references are recorded at the top of AGENTS.md and HANDOFF.md. The existing personal root remains `~/nexvary-me-installation/public_html` on the owner-approved shared cPanel account. Do not repeat RC6.1 installation or RC6.2 signing.
+
+For future upgrades, an independent static maintenance root temporarily selected in cPanel for **only** me.nexvary.com was proven via cache-busted origin and public HTTP 503 before offline changes; restore the original root after verified migration. Parent and inline IP gates did not actually block outside requests, so do not rely on them or claim private-only HTTP review without directly verifying denial from outside. Keep the owner-approved signed offline updater, encrypted backup and recovery checks. Temporary SSH was revoked, the key deleted and SSH disabled after this deployment. Use a newly authorized temporary key for any future operation. The previous historical deployment-pending entry follows.
+
+---
+
 ## Signed RC6.2 · deployment pending
 
 [Signed files](https://github.com/nexvary/NEXVARY-Web-Platform/tree/ceb9c24054bc9669b3e29f85b08539b3e300ad85/docs/personal-site/dist) passed [three-engine qualification](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50200331630). The shared cPanel decision and upgrade procedure below take precedence over historical installation notes. The last confirmed live version is RC6.1. See HANDOFF.md for immutable references and known limitations.
