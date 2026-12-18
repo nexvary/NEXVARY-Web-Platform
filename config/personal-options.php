@@ -5,7 +5,7 @@ return [
     'draft' => 'مسودة', 'published' => 'منشور', 'archived' => 'مؤرشف',
     'Draft' => 'مسودة', 'Preprint' => 'نسخة أولية', 'Submitted' => 'مقدّم للنشر', 'Published' => 'منشور', 'Withdrawn' => 'مسحوب', 'Archived' => 'مؤرشف',
     'Not assessed' => 'لم يُقيّم', 'Under Review' => 'قيد التحكيم', 'Peer Reviewed' => 'مُحكّم',
-    'Concept' => 'فكرة', 'Research' => 'بحث', 'Prototype' => 'نموذج أولي', 'Development' => 'تطوير', 'Internal Testing' => 'اختبار داخلي', 'Beta' => 'تجريبي', 'Production' => 'إنتاج',
+    'Concept' => 'فكرة', 'Research' => 'بحث', 'Prototype' => 'نموذج أولي', 'Development' => 'تطوير', 'Internal Testing' => 'اختبار داخلي', 'Beta' => 'تجريبي', 'Release candidate' => 'مرشح للإصدار', 'Released' => 'منشور', 'Production' => 'إنتاج',
     'Self-Declared' => 'إقرار ذاتي', 'Documented' => 'موثّق', 'External Verification Available' => 'يتوفر تحقق خارجي', 'Independently Verified' => 'تحققت جهة مستقلة', 'Expired' => 'منتهي الصلاحية', 'Revoked' => 'ملغى',
     'Full' => 'كاملة', 'Subtle' => 'خفيفة', 'Off' => 'متوقفة', 'Visible' => 'ظاهر', 'Hidden' => 'مخفي',
     'Certificate' => 'شهادة', 'Membership' => 'عضوية', 'Conference' => 'مؤتمر', 'Technical' => 'تقني', 'Award' => 'جائزة', 'Competition' => 'مسابقة',

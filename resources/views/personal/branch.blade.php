@@ -5,10 +5,11 @@ $children=$nodes->get($branch['slug'],collect());
 @endphp
 <div class="limb {{ $branch['tone']??'' }}">
 @if($ref && in_array($ref['kind'],['projects','research']))
-@include('personal.leaf',['leaf'=>$ref])
+@include('personal.leaf',['leaf'=>array_replace($ref,array_intersect_key($branch,array_flip(['title','summary','cover','symbol'])))])
 @elseif(isset($branch['url']))
 <a href="{{ $branch['url'] }}">
-@if(in_array($branch['symbol']??'',['youtube','github','x','facebook']))
+@if(isset($branch['cover']))<img src="/media/{{ $branch['cover'] }}" alt="">
+@elseif(in_array($branch['symbol']??'',['youtube','github','x','facebook']))
 <img src="{{ $asset.$branch['symbol'] }}.svg" class="{{ $branch['symbol'] }}" alt="">
 @else {{ $branch['symbol']??'🌐' }} @endif {{ $branch['title'] }}</a>
 @else
@@ -22,7 +23,9 @@ $children=$nodes->get($branch['slug'],collect());
 @php($leaves=$rows->where('kind',$feed)->filter(fn($r)=>in_array($category['slug'],array_map('trim',explode(',',($r['category']??'').','.($r['platforms']??''))),true)))
 @if($leaves->isNotEmpty())
 <details class="limb">
-<summary>{{ $feed==='research'?'📚':'🗂️' }} {{ $category['title'] }}</summary>
+<summary>@if(in_array($category['slug'],['android','windows']))
+<img class="os-{{ $category['slug'] }}" src="{{ $asset.$category['slug'] }}.svg" alt="">
+@else {{ ['web'=>'🌐','cloud'=>'☁️','nuclear'=>'⚛️','ai'=>'🧠','water'=>'💧','aviation'=>'✈️','green'=>'🌱','strategy'=>'📊','sovereignty'=>'🛡️'][$category['slug']]??'📚' }} @endif {{ $category['title'] }}</summary>
 @foreach($leaves as $leaf)
 @include('personal.leaf')
 @endforeach

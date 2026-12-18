@@ -1,3 +1,7 @@
+## RC6.2 · catalog and release review
+
+Four focused tests passed with 97 assertions including ten additional localized report pages, project release labels, tree editing, draft visibility and cycle rejection. Retain prior evidence separately. No signed qualification or percentage claimed.
+
 ## RC6.2 · development checkpoint
 
 32 personal tests passed including loopback SMTP and tree administration. Corporate suite passed 90 tests. Chromium exercised Arabic and English at 390, 768 and 1440 pixels in both themes. No new signed acceptance score until the full signed matrix passes.

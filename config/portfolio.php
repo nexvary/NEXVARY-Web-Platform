@@ -42,7 +42,7 @@ return [
         'person_visibility' => ['Visible', 'Hidden'],
         'publication' => ['Draft', 'Preprint', 'Submitted', 'Published', 'Withdrawn', 'Archived'],
         'review' => ['Not assessed', 'Under Review', 'Peer Reviewed'],
-        'stage' => ['Concept', 'Research', 'Prototype', 'Development', 'Internal Testing', 'Beta', 'Production', 'Archived'],
+        'stage' => ['Concept', 'Research', 'Prototype', 'Development', 'Internal Testing', 'Beta', 'Release candidate', 'Released', 'Production', 'Archived'],
         'verification' => ['Self-Declared', 'Documented', 'External Verification Available', 'Independently Verified', 'Expired', 'Revoked'],
     ],
     'urls' => explode(' ', 'url zenodo journal github demo download documentation video'),

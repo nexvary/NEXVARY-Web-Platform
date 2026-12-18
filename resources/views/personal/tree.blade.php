@@ -11,7 +11,7 @@ $nodes=$rows->where('kind','nodes')->groupBy(fn($r)=>$r['parent']??'');
 <div class="atlas-scroll" tabindex="0" role="region" aria-label="{{ $t('Explore branches','استكشاف الفروع') }}">
 <div class="atlas-map">
 <img class="atlas-root" src="{{ $asset }}tughra.webp" width="150" height="112" alt="{{ $name }}">
-<div class="atlas-branches">
+<div class="atlas-branches" dir="{{ $ar?'rtl':'ltr' }}">
 @foreach($nodes->get('') as $node)
 @include('personal.branch',['branch'=>$node,'depth'=>0])
 @endforeach

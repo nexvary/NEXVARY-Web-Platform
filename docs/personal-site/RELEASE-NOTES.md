@@ -1,3 +1,7 @@
+## RC6.2 · catalog and release review
+
+This revision supersedes the unsigned dd494d8 build. It adds five research works confirmed by ORCID and DataCite, public project release labels, platform marks, illustrated tree links, RTL/LTR connectors and studio styling. Existing RC6.1 production files are unchanged.
+
 ## RC6.2 · development checkpoint
 
 RC6.2 adds the bilingual identity, tree and catalog migration. Development build only. Signed release and deployment pending. See HANDOFF.md.

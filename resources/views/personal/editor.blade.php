@@ -16,7 +16,7 @@ $duplicate=request()->boolean('duplicate');
 @endforeach
 </div>
 @if($kind==='nodes')
-<details><summary>{{ $t('Explore published tree','استعراض الشجرة المنشورة') }}</summary>
+<details class="tree-preview"><summary>{{ $t('Explore published tree','استعراض الشجرة المنشورة') }}</summary>
 @include('personal.tree',['rows'=>$list->where('status','published')])
 </details>
 @endif

@@ -1,3 +1,7 @@
+## RC6.2 · catalog and release review
+
+Retain the isolated personal vhost under ~/nexvary-me-installation on the existing shared account. Encrypt the preflight database, files, media, .env and pin snapshot outside public_html. Confirm recovery before applying the verified update. Rehearse, then check HTTPS, both languages, owner login and installed version. Roll back using the verified preflight snapshot if any critical check fails. Never deploy a recovered unsigned archive.
+
 ## RC6.2 · development checkpoint
 
 Use the existing isolated personal root on shared cPanel. Back up before changes. Upgrade only from RC6.1 after permanent signing, independent verification, update discovery and three-engine signed qualification. Restore the complete snapshot on failure. See HANDOFF.md.

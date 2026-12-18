@@ -1,3 +1,7 @@
+## RC6.2 · catalog and release review
+
+Use the personal seal directly above the branches. The bilingual tree follows the reading direction. Platform marks come from Simple Icons v11 (Android, Windows) and v14 (social platforms). The studio preview uses the public renderer. A linked node may use a separate cover, title and summary.
+
 ## RC6.2 · development checkpoint
 
 Use Amiri body and Kufi headings in Arabic, local Latin fonts in English. From Research to Innovation / من البحث إلى الابتكار. Ahmed Mahmoud, Founder of Nexvary Inc. Independent Researcher • Technology Strategist • Entrepreneur. أحمد محمود، مؤسس شركة Nexvary Inc. باحث مستقل • استراتيجي تقني • رائد أعمال. Preserve public/assets/personal/panorama.png (03) and tughra.webp (05). The seal is visual only. Tree reference 04 uses navy, violet company, green papers and turquoise software. Bind nodes to published records. Edit parent, feed, target, symbol, color, cover, order and status through the bilingual studio. Check both directions and themes.

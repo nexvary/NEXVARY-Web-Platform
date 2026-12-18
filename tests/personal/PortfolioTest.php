@@ -592,7 +592,14 @@ class PortfolioTest extends TestCase
         $this->get('/achievements?lang=ar')->assertOk()->assertSee('تأسيس الشركة')->assertSee('NEXVARY FoodGuard')->assertSee('tughra.webp');
         $this->get('/projects?category=web')->assertSee('NEXVARY MQ')->assertDontSee('NEXVARY FoodGuard');
         $this->get('/publications/zenodo-25317551?lang=en')->assertOk()->assertSee('10.5281/zenodo.25317551');
-        $this->assertSame(12, PersonalCatalog::localized(PersonalCatalog::records())->where('kind', 'research')->count());
+        foreach (['24429525', '24450016', '24439490', '24440953', '24444168'] as $doi) {
+            foreach (['ar', 'en'] as $lang) {
+                $this->get('/publications/zenodo-'.$doi.'?lang='.$lang)->assertOk()->assertSee('https://zenodo.org/doi/10.5281/zenodo.'.$doi);
+            }
+        }
+        $this->get('/projects/food?lang=ar')->assertSee('مرشح للإصدار');
+        $this->get('/projects/tower?lang=en')->assertSee('Released');
+        $this->assertSame(17, PersonalCatalog::localized(PersonalCatalog::records())->where('kind', 'research')->count());
         $this->actingAs($this->owner())->get('/secure-control?kind=nodes')->assertOk()->assertSee('en[parent]');
         $node = ['kind' => 'nodes', 'slug' => 'demo', 'position' => 8, 'status' => 'published', 'en' => ['title' => 'Branch example', 'parent' => 'company']];
         $this->post('/secure-control/save', $node)->assertSessionHasNoErrors();

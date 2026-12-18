@@ -234,7 +234,8 @@
         "version": "0.7.0-rc2",
         "summary": "Recognize visible signs of food spoilage.",
         "body": "Search the food guide for storage advice and compare visible changes. The camera and gallery tools assess image quality on the device. They cannot certify food safety.",
-        "github": "https://github.com/nexvary/NEXVARY-FoodGuard"
+        "github": "https://github.com/nexvary/NEXVARY-FoodGuard",
+        "stage": "Release candidate"
       },
       "ar": {
         "title": "NEXVARY FoodGuard",
@@ -244,7 +245,8 @@
         "version": "0.7.0-rc2",
         "summary": "التعرّف على مؤشرات التلف الظاهرة على الأغذية.",
         "body": "ابحث عن الصنف وقارن التغيّرات الظاهرة بإرشادات التخزين. يقيّم التطبيق جودة صور الكاميرا والمعرض على الهاتف ولا يثبت سلامة الغذاء.",
-        "github": "https://github.com/nexvary/NEXVARY-FoodGuard"
+        "github": "https://github.com/nexvary/NEXVARY-FoodGuard",
+        "stage": "Release candidate"
       }
     }
   },
@@ -259,7 +261,8 @@
         "version": "0.2.9",
         "summary": "Review devices on a local network.",
         "body": "The Arabic interface brings device information, device history and locally reviewed security reports into one Windows application.",
-        "github": "https://github.com/nexvary/NEXVARY-NetScan"
+        "github": "https://github.com/nexvary/NEXVARY-NetScan",
+        "stage": "Released"
       },
       "ar": {
         "title": "NEXVARY NetScan",
@@ -269,7 +272,8 @@
         "version": "0.2.9",
         "summary": "مراجعة الأجهزة المتصلة بالشبكة المحلية.",
         "body": "يجمع التطبيق بيانات الأجهزة وسجلها في واجهة عربية على ويندوز، ويتيح مراجعة تقارير الأمان محليًا.",
-        "github": "https://github.com/nexvary/NEXVARY-NetScan"
+        "github": "https://github.com/nexvary/NEXVARY-NetScan",
+        "stage": "Released"
       }
     }
   },
@@ -284,7 +288,8 @@
         "version": "0.7.0",
         "summary": "Follow changes in cellular coverage.",
         "body": "Compare signal measurements available through Android with the sequence of cell changes. The anomaly indicator supports review and cannot establish an attack.",
-        "github": "https://github.com/nexvary/NEXVARY-Tower"
+        "github": "https://github.com/nexvary/NEXVARY-Tower",
+        "stage": "Released"
       },
       "ar": {
         "title": "NEXVARY Tower Guard",
@@ -294,7 +299,8 @@
         "version": "0.7.0",
         "summary": "متابعة تغيّر تغطية الشبكة الخلوية.",
         "body": "يعرض التطبيق قياسات الإشارة المتاحة عبر أندرويد وتسلسل انتقال الهاتف بين الخلايا. يساعد مؤشر الشذوذ على المراجعة ولا يُثبت حدوث هجوم.",
-        "github": "https://github.com/nexvary/NEXVARY-Tower"
+        "github": "https://github.com/nexvary/NEXVARY-Tower",
+        "stage": "Released"
       }
     }
   },
@@ -574,6 +580,161 @@
         "summary": "تقارن الدراسة بدائل النمو العمراني في محافظات مصر السبع والعشرين من حيث المخاطر والبنية التحتية والعمل وتكلفة السكن.",
         "abstract": "تقارن الدراسة بدائل النمو العمراني في محافظات مصر السبع والعشرين من حيث المخاطر والبنية التحتية والعمل وتكلفة السكن. تحدد احتياجات التحليل الجغرافي اللاحق دون اعتماد مواقع للبناء.",
         "findings": "تحدد احتياجات التحليل الجغرافي اللاحق دون اعتماد مواقع للبناء."
+      }
+    }
+  },
+  "research.zenodo-24429525": {
+    "position": 19,
+    "translations": {
+      "ar": {
+        "title": "مستقبل الطيران دون طيار وأبرز تطوراته بين 2024 و2026",
+        "authors": "أحمد محمود",
+        "publisher": "Zenodo",
+        "date": "2026-11-21",
+        "doi": "10.5281/zenodo.24429525",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24429525",
+        "category": "aviation",
+        "keywords": "",
+        "summary": "تراجع الدراسة الاستشعار والذكاء الاصطناعي الطرفي ومحاكاة الطيران وخدمات المجال الجوي الرقمية في الطيران المدني دون طيار.",
+        "abstract": "تراجع الدراسة الاستشعار والذكاء الاصطناعي الطرفي ومحاكاة الطيران وخدمات المجال الجوي الرقمية في الطيران المدني دون طيار. توثّق المصادر إمكانات محددة للتكامل والاختبار، وتبقى أسئلة الأداء الميداني والتشغيل البيني والانتقال بين الأطر التنظيمية مفتوحة.",
+        "findings": "توثّق المصادر إمكانات محددة للتكامل والاختبار، وتبقى أسئلة الأداء الميداني والتشغيل البيني والانتقال بين الأطر التنظيمية مفتوحة."
+      },
+      "en": {
+        "title": "The Future of Unmanned Aviation: Key Developments in 2024–2026",
+        "authors": "Ahmed Mahmoud",
+        "publisher": "Zenodo",
+        "date": "2026-11-21",
+        "doi": "10.5281/zenodo.24429525",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24429525",
+        "category": "aviation",
+        "keywords": "",
+        "summary": "This narrative review examines advances in civilian unmanned aviation across sensing, edge AI, flight simulation and digital airspace services.",
+        "abstract": "This narrative review examines advances in civilian unmanned aviation across sensing, edge AI, flight simulation and digital airspace services. Agency publications, project documentation and manufacturer materials are treated as different types of evidence. The sources document selected integration and testing capabilities. Field performance, interoperability and transfer across regulatory contexts remain open questions. Ahmed Mahmoud led the research and wrote the original manuscript. Generative AI assisted with reference discovery and cross-checking, English editorial revision, and document preparation.",
+        "findings": "Field performance and interoperability across regulatory settings remain open questions."
+      }
+    }
+  },
+  "research.zenodo-24450016": {
+    "position": 20,
+    "translations": {
+      "ar": {
+        "title": "ثروات مصر المعدنية والموارد والقيمة الصناعية المضافة والتنمية الاقتصادية المستدامة",
+        "authors": "أحمد محمود",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24450016",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24450016",
+        "category": "green",
+        "keywords": "",
+        "summary": "تدرس الورقة فرص إضافة قيمة صناعية لفوسفات أبو طرطور والكوارتز والسيليكا في العين السخنة والرمال السوداء بالبرلس وذهب السكري، مع بحث حماية التراث الجيولوجي لجبل الكريستال.",
+        "abstract": "تدرس الورقة فرص إضافة قيمة صناعية لفوسفات أبو طرطور والكوارتز والسيليكا في العين السخنة والرمال السوداء بالبرلس وذهب السكري، مع بحث حماية التراث الجيولوجي لجبل الكريستال. لا تكفي وفرة الموارد أو الطاقات المعلنة لإثبات الجدوى التجارية. يشمل التقييم التكلفة البيئية والاجتماعية.",
+        "findings": "لا تكفي وفرة الموارد أو الطاقات المعلنة لإثبات الجدوى التجارية. يشمل التقييم التكلفة البيئية والاجتماعية."
+      },
+      "en": {
+        "title": "Egypt's Mineral Wealth: Resources, Industrial Value Addition and Sustainable Economic Development",
+        "authors": "Ahmed Mahmoud",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24450016",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24450016",
+        "category": "green",
+        "keywords": "",
+        "summary": "This research synthesis examines Egypt’s mineral resources and the conditions for adding industrial value.",
+        "abstract": "This research synthesis examines Egypt’s mineral resources and the conditions for adding industrial value. It assesses phosphate processing at Abu Tartour, quartz and silica around Ain Sokhna, coastal black sands at Burullus, gold at Sukari, and the protected geoheritage of Crystal Mountain. It distinguishes geological resources and announced project capacities from demonstrated commercial feasibility, and considers environmental and social costs.",
+        "findings": "Resource estimates and announced capacity alone cannot establish commercial feasibility."
+      }
+    }
+  },
+  "research.zenodo-24439490": {
+    "position": 21,
+    "translations": {
+      "ar": {
+        "title": "أنظمة الإطلاق الثابتة والمتحركة ومقارنة التقنيات الميكانيكية والدورانية والكهرومغناطيسية والجوية والبحرية",
+        "authors": "أحمد محمود",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24439490",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24439490",
+        "category": "aviation",
+        "keywords": "",
+        "summary": "تقارن مراجعة سردية بين الأنظمة من حيث النضج واللوجستيات والقيود البيئية والالتزامات التنظيمية بالاستناد إلى وثائق مؤسسية وبرامج تاريخية.",
+        "abstract": "تقارن مراجعة سردية بين الأنظمة من حيث النضج واللوجستيات والقيود البيئية والالتزامات التنظيمية بالاستناد إلى وثائق مؤسسية وبرامج تاريخية. تفرّق الدراسة بين حركة المنصة وآلية الإطلاق، ولا تعرض اختبارات أصلية أو تحققًا مستقلًا من الأداء.",
+        "findings": "تفرّق الدراسة بين حركة المنصة وآلية الإطلاق، ولا تعرض اختبارات أصلية أو تحققًا مستقلًا من الأداء."
+      },
+      "en": {
+        "title": "Fixed and Mobile Launch Systems: A Comparative Assessment of Mechanical, Rotational, Electromagnetic, Airborne and Maritime Launch Technologies",
+        "authors": "Ahmed Mahmoud",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24439490",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24439490",
+        "category": "aviation",
+        "keywords": "",
+        "summary": "This narrative review compares fixed and mobile launch systems across aerospace and aviation.",
+        "abstract": "This narrative review compares fixed and mobile launch systems across aerospace and aviation. It distinguishes the mobility of the supporting platform from the mechanism that accelerates or releases a payload, and uses institutional documentation and historical program evidence to assess maturity, logistics, environmental constraints and regulatory obligations. The review reports no original launch tests or independent performance validation.",
+        "findings": "The comparison distinguishes platform mobility from release mechanisms. It reports no independent performance tests."
+      }
+    }
+  },
+  "research.zenodo-24440953": {
+    "position": 22,
+    "translations": {
+      "ar": {
+        "title": "التصنيع الدفاعي والتحول الاقتصادي في تركيا بين 2020 و2025",
+        "authors": "أحمد محمود",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24440953",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24440953",
+        "category": "strategy",
+        "keywords": "",
+        "summary": "يتناول التقرير بالإنجليزية والتركية تطور صناعات الدفاع والطيران في تركيا، ونمو الصادرات والوظائف المتخصصة والقدرات الصناعية والمفاضلات المالية.",
+        "abstract": "يتناول التقرير بالإنجليزية والتركية تطور صناعات الدفاع والطيران في تركيا، ونمو الصادرات والوظائف المتخصصة والقدرات الصناعية والمفاضلات المالية. تفصل الدراسة بين اتجاهات نمو القطاع وإثبات أثر سببي على نمو الاقتصاد الوطني.",
+        "findings": "تفصل الدراسة بين اتجاهات نمو القطاع وإثبات أثر سببي على نمو الاقتصاد الوطني."
+      },
+      "en": {
+        "title": "Defense Industrialization and Economic Transformation: Evidence from Türkiye, 2020–2025",
+        "authors": "Ahmed Mahmoud",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24440953",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24440953",
+        "category": "strategy",
+        "keywords": "",
+        "summary": "An English–Turkish research report on Türkiye’s defense and aerospace industrialization from 2020 to 2025.",
+        "abstract": "An English–Turkish research report on Türkiye’s defense and aerospace industrialization from 2020 to 2025. It examines export growth, skilled employment, industrial capability and fiscal trade-offs, and distinguishes sector-level trends from causal claims about national economic growth.",
+        "findings": "Sector-level trends alone do not establish a causal effect on national economic growth."
+      }
+    }
+  },
+  "research.zenodo-24444168": {
+    "position": 23,
+    "translations": {
+      "ar": {
+        "title": "الإمكانات المعدنية لرواسب النيل في مصر ومعادن الطين ومسارات المعادن الثقيلة والرمال السوداء الساحلية والجدوى الاقتصادية",
+        "authors": "أحمد محمود",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24444168",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24444168",
+        "category": "green",
+        "keywords": "",
+        "summary": "تستعرض الدراسة الأدلة الجيولوجية والاقتصادية عن معادن الطين والمعادن الثقيلة برواسب الوادي والدلتا والرمال السوداء على الساحل.",
+        "abstract": "تستعرض الدراسة الأدلة الجيولوجية والاقتصادية عن معادن الطين والمعادن الثقيلة برواسب الوادي والدلتا والرمال السوداء على الساحل. تميز بين وجود المعدن وتركيزه القابل للاستخراج وجدواه، مع مراعاة انتقال الرواسب والضوابط البيئية وحماية التربة الزراعية الخصبة.",
+        "findings": "تميز بين وجود المعدن وتركيزه القابل للاستخراج وجدواه، مع مراعاة انتقال الرواسب والضوابط البيئية وحماية التربة الزراعية الخصبة."
+      },
+      "en": {
+        "title": "Mineral Potential of Egypt's Nile Alluvial Deposits: Clay Mineralogy, Heavy-Mineral Pathways, Coastal Black Sands and Economic Feasibility",
+        "authors": "Ahmed Mahmoud",
+        "publisher": "Zenodo",
+        "date": "2026-11-22",
+        "doi": "10.5281/zenodo.24444168",
+        "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24444168",
+        "category": "green",
+        "keywords": "",
+        "summary": "This geological and economic synthesis examines published evidence on clay and heavy minerals in Nile Valley and Delta alluvium and coastal black-sand deposits.",
+        "abstract": "This geological and economic synthesis examines published evidence on clay and heavy minerals in Nile Valley and Delta alluvium and coastal black-sand deposits. It distinguishes mineral occurrence from recoverable grade and economic feasibility, and considers sediment transport, environmental safeguards and protection of fertile agricultural soils.",
+        "findings": "Mineral occurrence, recoverable grade and economic feasibility require separate assessments."
       }
     }
   }

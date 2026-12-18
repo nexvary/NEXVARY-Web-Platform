@@ -79,6 +79,8 @@ if($kind==='research') $fields=array_unique(array_merge(['summary','abstract','o
 @if(isset($item[$field]) && !in_array($field,['title','cover','selection','verification','seo_title','seo_description','program','icon','theme_icon','card_title','screen','theme_title','theme_summary','theme_position','gallery']))
 @if($field==='zenodo')
 @continue
+@elseif($kind==='projects' && in_array($field,['platforms','category']))
+<p>{{ $rows->only(array_map(fn($id)=>'me.categories.'.trim($id),explode(',',$item[$field])))->pluck('title')->implode(' · ') ?: $item[$field] }}</p>
 @elseif($field==='clip')
 <video controls preload="metadata" src="/media/{{ $item[$field] }}" aria-label="{{ $item['title'] }}"></video>
 @elseif($field==='credential')
@@ -115,7 +117,8 @@ if($kind==='research') $fields=array_unique(array_merge(['summary','abstract','o
 @else
 <a id="chapter-{{ $loop->iteration }}" class="result glass" href="{{ $path($entry) }}">@if(isset($entry['cover']))<img width="100" alt="" src="/media/{{ $entry['cover'] }}">@elseif(isset($entry['screen']))<img width="180" alt="" src="{{ $asset.$entry['screen'] }}.png">@endif
 @if($entry['kind']==='research')@include('personal.mark',['mark'=>$entry['icon']??'book-open'])<small>{{ $entry['date']??'' }} · {{ $entry['doi']??'' }}</small><br>@endif
-<strong>{{ $entry['title'] }} ↗</strong> <small>{{ strtoupper($entry['locale']) }}</small><p>{{ $entry['summary']??'' }}</p></a>
+<strong>{{ $entry['title'] }} ↗</strong> <small>{{ strtoupper($entry['locale']) }}</small>
+@if($entry['kind']==='projects' && isset($entry['stage']))<small> · {{ $ar?config('personal-options.'.$entry['stage'],$entry['stage']):$entry['stage'] }} {{ $entry['version']??'' }}</small>@endif<p>{{ $entry['summary']??'' }}</p></a>
 @endif
 @empty
 @if(!$item || $kind==='areas')<p>{{ $t('No published entries to display.','لا توجد مواد منشورة للعرض.') }}</p>@endif
