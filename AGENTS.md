@@ -1,3 +1,13 @@
+## RC6.4.1 signed and qualified — 2026-12-18
+
+The permanent Ed25519 publisher signed the exact candidate in [run 50298822668](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50298822668) after a clean inventory rebuild and owner-delegated protected review. [Signed distribution](https://github.com/nexvary/NEXVARY-Web-Platform/tree/70fdc9d703190ae83df43bdc7c158f32ede4c455/docs/personal-site/dist) `70fdc9d703190ae83df43bdc7c158f32ede4c455`, machine version `1.0.0-rc.6.41` from `1.0.0-rc.6.4`. Detached signature artifact 17228007845 SHA-256 `f16f48b9637758e9baba108f9ea1a40a99b4052214e6c3587716e3de79b2b7e2`, signature text SHA-256 `96abb9ee242fa60d51aa6466061303ea2d85b48e7a515e6282939e1daf010476`. Node crypto verified the signature against the original key and rejected a modified manifest. The signature fetched from GitHub matched. Do not re-sign or rebuild.
+
+[Signed qualification 50302600733](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50302600733) passed on SQLite, MariaDB 11.4 and MySQL 8.4, including installation, real RC6.4 catalog, altered ZIP rejection, upgrade request, failure rollback, rehearsal, exact bilingual summary migration, retained custom edit, authentication and explicit restoration. First attempt 50302359168 encountered a transient MariaDB initialization socket. The test workflow now waits for the final server process on both engines. Signed files stayed unchanged.
+
+Scope covers the three obsolete homepage verification tiles and direct bilingual identity descriptions. Preserve the separate achievement tree, accurate account roles, original trust and user edits. PR #86 stays draft. Live deployment and cleanup require a separate recorded outcome.
+
+---
+
 ## RC6.4.1 — qualified unsigned candidate; protected review pending (2026-12-18)
 
 - Source `1b5c3f78696ee9424c8dff0f23f102361c3ba41a`; immutable unsigned candidate `8d2aaa26575161aa557abdfc7e0e0ccee4299e4a`; manifest SHA-256 `dcacfd6d5408b226c94dcb08a482045cf8bd25edab0f5124b952081ceb44e079`. All five canonical Git-object bytes and original publisher pin verified on the owner device. See [RC641-QUALIFICATION](docs/personal-site/RC641-QUALIFICATION.md).
