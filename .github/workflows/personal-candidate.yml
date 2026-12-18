@@ -8,14 +8,14 @@ concurrency:
   group: personal-rc64-candidate
   cancel-in-progress: false
 env:
-  SOURCE: 09aab2a5309a00f9060e55d007e58df51c892c0b
+  SOURCE: f599fdc86452ce9fddf8116d06e59ee8b99dd5ff
   BASE: NEXVARY-ME-1.0.0-rc.6.4
 jobs:
   build:
     if: >-
       github.repository == 'nexvary/NEXVARY-Web-Platform' &&
       github.actor == 'nexvary' && github.triggering_actor == 'nexvary' &&
-      github.event.before == '09aab2a5309a00f9060e55d007e58df51c892c0b' &&
+      github.event.before == 'f599fdc86452ce9fddf8116d06e59ee8b99dd5ff' &&
       github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -103,12 +103,17 @@ jobs:
           test ! -e "$cand/$BASE.sig"
           (cd "$cand" && sha256sum -c "$BASE.zip.sha256")
           jq -e --arg s "$SOURCE" '.source==$s and .version=="1.0.0-rc.6.4" and .from==["1.0.0-rc.6.3"] and .signer_sha256=="3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6"' "$cand/$BASE.json"
+          # Supersede the earlier unsigned-only candidate; retain its immutable historical commit.
+          test ! -e "$dist/$BASE.sig"
+          test "$(sha256sum "$dist/$BASE.json" | cut -d' ' -f1)" = "4d9e4a1e0cf50d5e464dab28929640affc591c10a30e7762f2083e91dce0da87"
           for ext in zip zip.sha256 json files.json pub; do
-            test ! -e "$dist/$BASE.$ext"
+            test -f "$dist/$BASE.$ext"
             cp "$cand/$BASE.$ext" "$dist/$BASE.$ext"
             git add -f -- "$dist/$BASE.$ext"
           done
-          test "$(git diff --cached --name-only | wc -l)" = 5
+          test "$(git diff --cached --name-only | wc -l)" = 4
+          test "$(git diff --cached --name-only | grep -Fc "$dist/$BASE.")" = 4
+          git diff --cached --exit-code -- "$dist/$BASE.pub"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'RC6.4: qualified unsigned candidate'
           git push origin HEAD:refs/heads/feature/me-nexvary-personal-portfolio
           sha256sum "$dist/$BASE.json"
