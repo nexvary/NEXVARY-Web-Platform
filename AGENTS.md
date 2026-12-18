@@ -1,3 +1,12 @@
+## RC6.4.1 — qualified unsigned candidate; protected review pending (2026-12-18)
+
+- Source `1b5c3f78696ee9424c8dff0f23f102361c3ba41a`; immutable unsigned candidate `8d2aaa26575161aa557abdfc7e0e0ccee4299e4a`; manifest SHA-256 `dcacfd6d5408b226c94dcb08a482045cf8bd25edab0f5124b952081ceb44e079`. All five canonical Git-object bytes and original publisher pin verified on the owner device. See [RC641-QUALIFICATION](docs/personal-site/RC641-QUALIFICATION.md).
+- [Workflow-only #93](https://github.com/nexvary/NEXVARY-Web-Platform/pull/93) merged after the successful audit at `f2617328cc8ed99ba677c276a1b48e0bebcae75d`; matching definition on personal branch `689aaaea4201b65599469a96798e878fea9c27b6`. PR #86 remains draft.
+- [Protected signing run 50298822668](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50298822668) completed credential-free qualification including inventory match; the sign job is waiting for the protected owner review. Do not dispatch it again or modify the reviewed artifacts. Signature, independent tamper check, signed three-engine upgrade/rollback, and production deployment are not yet completed.
+- Baseline public crawl on RC6.4: all 112 sitemap URLs returned 200; no match of the targeted editorial-process or AI-generation phrases was found in the tested visible text. The three old homepage links still appear in both locales. The corrective candidate removes them. Preserve the existing live installation until the signed release is qualified. Owner separately authorized temporary SSH solely for verified deployment and cleanup after signing; no SSH, production maintenance or migration has begun.
+
+---
+
 ## RC6.4.1 — owner-authorized editorial correction (in development, 2026-12-18)
 
 The latest production checkpoint is RC6.4 in [RC64-QUALIFICATION](docs/personal-site/RC64-QUALIFICATION.md). The owner authorized the corrective RC6.4.1 source change, original-key signing and controlled live deployment. Do not claim release or deployment until qualified, signed and verified live.
