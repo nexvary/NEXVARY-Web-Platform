@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'secondary' => 'مجال إضافي',
+    'seal' => 'الطغراء', 'phone' => 'الهاتف الدولي', 'email_visibility' => 'ظهور البريد', 'phone_visibility' => 'ظهور الهاتف',
+    'source' => 'المصدر', 'topic' => 'التصنيف', 'illustration' => 'الصورة التوضيحية', 'publish_at' => 'وقت النشر UTC',
+    'nav_news' => 'أخبار الأبحاث النووية', 'nav_memberships' => 'العضويات العلمية والمهنية', 'icon_news' => 'أيقونة الأخبار', 'icon_memberships' => 'أيقونة العضويات',
+    'institution' => 'اسم المؤسسة باللغة الأخرى', 'classification' => 'نوع الصفة', 'standing' => 'الحالة', 'profile' => 'رابط التحقق',
+    'product_logo' => 'شعار المنتج', 'features' => 'المميزات', 'history' => 'سجل التطوير', 'roadmap' => 'المراحل القادمة', 'recommendations' => 'التوصيات',
     'contact_email' => 'بريد التواصل',
     'parent' => 'الفرع الأب', 'symbol' => 'الرمز', 'tone' => 'اللون', 'feed' => 'مصدر البطاقات', 'target' => 'السجل المرتبط', 'platforms' => 'منصات إضافية', 'motto' => 'العبارة', 'verse' => 'الآية وترجمة المعنى',
     'headline' => 'عنوان الواجهة', 'font' => 'خط النص', 'heading_font' => 'خط العناوين', 'ink' => 'اللون الكحلي', 'screen' => 'لقطة المشروع', 'objectives' => 'الأهداف', 'conclusions' => 'الاستنتاجات', 'icon' => 'أيقونة البطاقة', 'card_title' => 'عنوان البطاقة', 'theme_title' => 'محور مرتبط', 'theme_summary' => 'ملخص المحور', 'theme_position' => 'موضع المحور من 1 إلى 6', 'theme_icon' => 'أيقونة المحور',

@@ -1,0 +1,227 @@
+body:has(.tree-heading) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.tree-heading {
+  position: absolute;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#content:has(.tree-heading) {
+  display: flex;
+  flex: 1;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+.tree-heading + .atlas {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0;
+  min-height: 72dvh;
+  background: radial-gradient(ellipse at 50% 0%, #11375d, #03142c 65%, #020b1b);
+}
+.tree-heading + .atlas .atlas-scroll {
+  position: absolute;
+  inset: 0;
+  max-height: none;
+}
+body .atlas:fullscreen .atlas-scroll {
+  max-height: 96dvh;
+}
+.atlas .atlas-root {
+  width: clamp(200px, 18vw, 320px);
+  height: auto;
+}
+body .atlas .limb :is(a, summary) {
+  padding: 12px 16px;
+  font-size: clamp(1rem, 1.24vw, 1.4rem);
+  font-family: var(--heading, var(--display));
+}
+body .atlas .limb .atlas-leaf {
+  font-family: var(--reading);
+  font-size: 1.04rem;
+}
+body .atlas .limb img {
+  height: 30px;
+  width: 30px;
+}
+body .atlas .atlas-leaf img {
+  width: 58px;
+  height: 44px;
+}
+body .atlas .atlas-tools button {
+  width: 44px;
+  height: 44px;
+  font-size: 1.18rem;
+}
+header #nav {
+  justify-content: center;
+}
+body .direct,
+.id-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45em 1.2em;
+}
+body .direct a,
+body .credential a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+article:has(.shelves:not(:empty)) {
+  max-width: 1220px;
+  width: 92%;
+}
+.shelves {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.shelves .result,
+.credential {
+  padding: 1.25rem;
+  border-radius: 16px;
+  border: 1px solid var(--rule);
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.shelves .result:hover,
+.shelves .result:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 8px 18px #02173522;
+}
+.shelves .result strong {
+  display: block;
+  font: 700 1.18em/1.65 var(--heading, var(--display));
+}
+.shelves .result img:not(.mark),
+article .story-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  float: none;
+  object-fit: contain;
+  aspect-ratio: 16/9;
+  margin: 0 auto 1em;
+  background: #071b30;
+  border-radius: 10px;
+}
+article .story-art {
+  max-height: 345px;
+}
+body article .story-art,
+body .shelves .result img.story-art {
+  object-fit: cover;
+}
+.byline {
+  display: block;
+  color: var(--link);
+  margin-bottom: 0.55em;
+}
+.cover-sheet {
+  display: grid;
+  gap: 1em;
+  background: linear-gradient(115deg, #07162a, #134761);
+  color: #fff;
+  border-inline-start: 8px solid #dbb469;
+  padding: clamp(1rem, 4vw, 3rem);
+  border-radius: 8px;
+  margin: 1rem 0;
+}
+.cover-sheet strong {
+  font-size: 1.55em;
+  line-height: 1.6;
+}
+.notice {
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--accent);
+}
+body .panel .studio aside a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 951px) {
+  body header #nav {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 2px 1vw;
+  }
+  body header #nav a {
+    padding: 0.3em 0.4em;
+    line-height: 1.6;
+  }
+}
+@media (max-width: 950px) {
+  header #nav.open {
+    max-height: 78dvh;
+    overflow: auto;
+  }
+  .panel .studio aside a {
+    min-width: 9em;
+  }
+}
+@media (max-width: 840px) {
+  .atlas-map {
+    min-width: 0;
+  }
+  .atlas-branches {
+    display: block;
+  }
+  .atlas-branches > .limb:after {
+    display: none;
+  }
+  .atlas-map {
+    padding: 60px 0 12px;
+  }
+}
+@media (max-width: 540px) {
+  header #nav.open {
+    grid-template-columns: 1fr;
+  }
+  body .atlas .limb :is(a, summary) {
+    padding: 10px 6px;
+  }
+  body .atlas .limb .atlas-leaf {
+    width: 98%;
+  }
+}
+body .atlas .limb a.edit-branch {
+  font:
+    0.9rem MeSans,
+    Amiri,
+    sans-serif;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  color: var(--neon);
+  text-decoration: underline;
+}
+.prose-editor {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 6em;
+  max-height: 26em;
+  overflow: auto;
+  background: var(--paper);
+  color: var(--text);
+  padding: 1em;
+  margin: 0.35em 0;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  font: 1.08rem/1.8 var(--reading);
+}
+.prose-editor:focus {
+  outline: 2px solid var(--link);
+}
+#edit textarea[hidden] {
+  display: none;
+}
+body article p a {text-decoration: underline; text-underline-offset: .2em;}

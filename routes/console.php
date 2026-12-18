@@ -68,6 +68,7 @@ if (config('nexvary.personal')) {
                     PersonalCatalog::write($key, $entry['translations'], 'published', $entry['position'], true);
                 }
             }
+            PersonalCatalog::extendStudio();
         });
         $this->info('Showcase added. Existing entries were preserved.');
     })->purpose('Publish the curated bilingual showcase on this installation');

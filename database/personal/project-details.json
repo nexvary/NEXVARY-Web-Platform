@@ -1,0 +1,90 @@
+{
+  "me.projects.food": {
+    "en": {
+      "problem": "Visible changes in stored food can be difficult to interpret.",
+      "objectives": "Help people compare observations against storage guidance.",
+      "features": "Food guide search · Camera and gallery quality checks",
+      "history": "0.7.0-rc2 · Emulator screenshots document the Arabic guide and manual checks for 220 foods in ten groups."
+    },
+    "ar": {
+      "problem": "يصعب تفسير التغيرات الظاهرة في الأغذية المخزنة.",
+      "objectives": "مقارنة الملاحظات بإرشادات التخزين.",
+      "features": "بحث في دليل الأغذية · تقييم جودة صور الكاميرا والمعرض",
+      "history": "0.7.0-rc2 · توثّق صور المحاكي الدليل العربي والفحص اليدوي ضمن دليل يضم 220 صنفًا في عشر فئات."
+    }
+  },
+  "me.projects.tower": {
+    "en": {
+      "problem": "Signal changes often lack a timeline for comparison.",
+      "objectives": "Put coverage changes in context.",
+      "features": "Signal measurements · Cell history · Anomaly indicator",
+      "history": "0.7.0 · Android release, version code 10.",
+      "download": "https://github.com/nexvary/NEXVARY-Tower/releases/tag/v0.7.0"
+    },
+    "ar": {
+      "problem": "يصعب تفسير تغيّر الإشارة من دون تسلسل زمني.",
+      "objectives": "عرض تغيّرات التغطية في سياقها الزمني.",
+      "features": "قياسات الإشارة · سجل الخلايا · مؤشر الشذوذ",
+      "history": "0.7.0 · إصدار أندرويد برمز الإصدار 10.",
+      "download": "https://github.com/nexvary/NEXVARY-Tower/releases/tag/v0.7.0"
+    }
+  },
+  "me.projects.net": {
+    "en": {
+      "problem": "A current device list alone cannot explain network changes.",
+      "objectives": "Help owners review changes on their local network.",
+      "features": "Device inventory · History · Local reports",
+      "history": "0.2.8 development notes precede the 0.2.9 Windows installer.",
+      "download": "https://github.com/nexvary/NEXVARY-NetScan/releases/tag/v0.2.9"
+    },
+    "ar": {
+      "problem": "قائمة الأجهزة الحالية وحدها لا تفسّر تغيّرات الشبكة.",
+      "objectives": "مساعدة المالك على مراجعة تغيرات شبكته المحلية.",
+      "features": "جرد الأجهزة · السجل · التقارير المحلية",
+      "history": "تسبق ملاحظات التطوير للإصدار 0.2.8 مثبت ويندوز للإصدار 0.2.9.",
+      "download": "https://github.com/nexvary/NEXVARY-NetScan/releases/tag/v0.2.9"
+    }
+  },
+  "me.projects.cx-cloud": {
+    "en": {
+      "problem": "Routing rules and service status can be hard to track separately.",
+      "objectives": "Unify voice operations in a self-hosted console.",
+      "features": "Extensions · Queues · Voice menus · PBX status",
+      "history": "Update 14.1 · Development snapshot of the voice console."
+    },
+    "ar": {
+      "problem": "يصعب تتبّع التوجيه وحالة الخدمات في أدوات منفصلة.",
+      "objectives": "توحيد إدارة الاتصالات الصوتية في لوحة مستضافة ذاتيًا.",
+      "features": "التحويلات · قوائم الانتظار · الرد الصوتي · حالة المقسم",
+      "history": "تحديث 14.1 · لقطة تطوير للوحة الاتصالات الصوتية."
+    }
+  },
+  "me.projects.mobile-quality": {
+    "en": {
+      "problem": "Testers need to associate sessions with physical devices.",
+      "objectives": "Organize Android testing in one workspace.",
+      "features": "Device management · Session review · Experimental browser lab",
+      "history": "MQ-V5.2 · Internal testing includes a single local Android session."
+    },
+    "ar": {
+      "problem": "يحتاج المختبرون إلى ربط كل جلسة بجهازها.",
+      "objectives": "تنظيم اختبارات أندرويد في مساحة واحدة.",
+      "features": "إدارة الأجهزة · مراجعة الجلسات · مختبر متصفح تجريبي",
+      "history": "MQ-V5.2 · تشمل الاختبارات الداخلية جلسة أندرويد محلية واحدة."
+    }
+  },
+  "me.projects.rankforge": {
+    "en": {
+      "problem": "It can be difficult to prioritize page improvements across a site.",
+      "objectives": "Bring search performance and audit results together.",
+      "features": "Project dashboard · Reports · Search Console tools",
+      "history": "1.8.0rc11 · Desktop beta with site reporting."
+    },
+    "ar": {
+      "problem": "يصعب ترتيب أولويات التحسين بين صفحات الموقع.",
+      "objectives": "جمع أداء البحث ونتائج التدقيق.",
+      "features": "لوحة المشاريع · التقارير · أدوات Search Console",
+      "history": "1.8.0rc11 · نسخة تجريبية لسطح المكتب تعرض تقارير المواقع."
+    }
+  }
+}

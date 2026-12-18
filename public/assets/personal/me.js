@@ -326,3 +326,27 @@ document.querySelectorAll(".project-images").forEach((gallery) => {
     show(index + (event.key === forward ? 1 : -1));
   });
 });
+
+// Keep submitted text plain, including when pasting from external editors.
+document.querySelectorAll("#edit [data-prose]").forEach((field) => {
+  const surface = document.createElement("div");
+  surface.contentEditable = "plaintext-only";
+  if (surface.contentEditable !== "plaintext-only") return;
+  surface.className = "prose-editor";
+  surface.setAttribute("role", "textbox");
+  surface.setAttribute("aria-multiline", "true");
+  surface.setAttribute(
+    "aria-label",
+    field.parentElement.firstChild.textContent.trim(),
+  );
+  surface.textContent = field.value;
+  field.after(surface);
+  field.hidden = true;
+  surface.addEventListener("input", () => {
+    field.value = surface.innerText;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  field.form.addEventListener("reset", () => {
+    surface.textContent = field.defaultValue;
+  });
+});

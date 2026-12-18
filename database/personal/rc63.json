@@ -1,0 +1,382 @@
+{
+  "me.areas.fusion": {
+    "position": 21,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Fusion and lasers"
+      },
+      "ar": {
+        "title": "الاندماج النووي والليزر"
+      }
+    }
+  },
+  "me.areas.cybersecurity": {
+    "position": 22,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Cybersecurity"
+      },
+      "ar": {
+        "title": "الأمن السيبراني"
+      }
+    }
+  },
+  "me.nodes.identities": {
+    "position": 12,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Memberships and profiles",
+        "parent": "company",
+        "feed": "memberships",
+        "symbol": "🎓",
+        "tone": "green"
+      },
+      "ar": {
+        "title": "العضويات والهويات",
+        "parent": "company",
+        "feed": "memberships",
+        "symbol": "🎓",
+        "tone": "green"
+      }
+    }
+  },
+  "me.memberships.orcid": {
+    "position": 1,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "ORCID",
+        "classification": "Research identity",
+        "institution": "أوركيد",
+        "standing": "Public profile",
+        "url": "https://orcid.org",
+        "profile": "https://orcid.org/0009-0004-6718-2360",
+        "identifier": "0009-0004-6718-2360",
+        "summary": "A persistent identifier connecting Ahmed Mahmoud to his research outputs."
+      },
+      "ar": {
+        "title": "أوركيد",
+        "classification": "Research identity",
+        "institution": "ORCID",
+        "standing": "Public profile",
+        "url": "https://orcid.org",
+        "profile": "https://orcid.org/0009-0004-6718-2360",
+        "identifier": "0009-0004-6718-2360",
+        "summary": "معرّف دائم يربط أحمد محمود بأعماله البحثية."
+      }
+    }
+  },
+  "me.memberships.aps": {
+    "position": 2,
+    "status": "draft",
+    "translations": {
+      "en": {
+        "title": "American Physical Society",
+        "classification": "Professional membership",
+        "institution": "الجمعية الفيزيائية الأمريكية"
+      },
+      "ar": {
+        "title": "الجمعية الفيزيائية الأمريكية",
+        "classification": "Professional membership",
+        "institution": "American Physical Society"
+      }
+    }
+  },
+  "me.memberships.indico": {
+    "position": 3,
+    "status": "draft",
+    "translations": {
+      "en": {
+        "title": "CERN Indico",
+        "classification": "External account",
+        "institution": "إنديكو في سيرن"
+      },
+      "ar": {
+        "title": "إنديكو في سيرن",
+        "classification": "External account",
+        "institution": "CERN Indico"
+      }
+    }
+  },
+  "me.memberships.researcherid": {
+    "position": 4,
+    "status": "draft",
+    "translations": {
+      "en": {
+        "title": "Web of Science ResearcherID",
+        "classification": "Research identity",
+        "institution": "معرّف الباحث في ويب أوف ساينس"
+      },
+      "ar": {
+        "title": "معرّف الباحث في ويب أوف ساينس",
+        "classification": "Research identity",
+        "institution": "Web of Science ResearcherID"
+      }
+    }
+  },
+  "me.memberships.region": {
+    "position": 5,
+    "status": "draft",
+    "translations": {
+      "en": {
+        "title": "REGION Journal",
+        "classification": "Scientific role",
+        "institution": "مجلة REGION"
+      },
+      "ar": {
+        "title": "مجلة REGION",
+        "classification": "Scientific role",
+        "institution": "REGION Journal"
+      }
+    }
+  },
+  "me.projects.hifzai": {
+    "position": 29,
+    "status": "draft",
+    "translations": {
+      "en": {
+        "title": "NEXVARY HifzAI",
+        "stage": "Concept",
+        "summary": "Adaptive recall and spaced review for Quran memorization."
+      },
+      "ar": {
+        "title": "نكسفاري حِفْظ",
+        "stage": "Concept",
+        "summary": "تدريب متكيّف على الاسترجاع والمراجعة المتباعدة لحفظ القرآن الكريم."
+      }
+    }
+  },
+  "me.sources.iaea": {
+    "position": 0,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "International Atomic Energy Agency",
+        "url": "https://www.iaea.org/"
+      },
+      "ar": {
+        "title": "الوكالة الدولية للطاقة الذرية",
+        "url": "https://www.iaea.org/"
+      }
+    }
+  },
+  "me.sources.aps": {
+    "position": 1,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "American Physical Society",
+        "url": "https://summit.aps.org/"
+      },
+      "ar": {
+        "title": "الجمعية الفيزيائية الأمريكية",
+        "url": "https://summit.aps.org/"
+      }
+    }
+  },
+  "me.sources.cern": {
+    "position": 2,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "CERN",
+        "url": "https://careers.cern/"
+      },
+      "ar": {
+        "title": "المنظمة الأوروبية للأبحاث النووية",
+        "url": "https://careers.cern/"
+      }
+    }
+  },
+  "me.topics.conferences": {
+    "position": 0,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Conferences and seminars"
+      },
+      "ar": {
+        "title": "المؤتمرات والندوات"
+      }
+    }
+  },
+  "me.topics.opportunities": {
+    "position": 1,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Fellowships and opportunities"
+      },
+      "ar": {
+        "title": "الزمالات والفرص البحثية"
+      }
+    }
+  },
+  "me.topics.energy": {
+    "position": 2,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Nuclear energy and fusion"
+      },
+      "ar": {
+        "title": "الطاقة والاندماج النووي"
+      }
+    }
+  },
+  "me.topics.science": {
+    "position": 3,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Science and technology"
+      },
+      "ar": {
+        "title": "العلوم والتقنية"
+      }
+    }
+  },
+  "me.news.aps-atlanta": {
+    "position": 1,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Two ways to take part in the 2027 APS summit",
+        "source": "aps",
+        "topic": "conferences",
+        "illustration": "lab",
+        "date": "2026-12-18",
+        "url": "https://summit.aps.org/",
+        "summary": "The American Physical Society has outlined in-person and virtual participation for its Global Physics Summit.",
+        "body": "Presenters can plan for a session in Atlanta or review the virtual meeting instructions. Check the format of your session before booking travel. The summit site separates presenter guidance from the instructions for session chairs.",
+        "keywords": "APS · physics · Atlanta"
+      },
+      "ar": {
+        "title": "قمة الفيزياء العالمية 2027 بين أتلانتا والمشاركة عن بُعد",
+        "source": "aps",
+        "topic": "conferences",
+        "illustration": "lab",
+        "date": "2026-12-18",
+        "url": "https://summit.aps.org/",
+        "summary": "عرضت الجمعية الفيزيائية الأمريكية مسارين للمشاركة في قمة الفيزياء العالمية حضوريًا وعن بُعد.",
+        "body": "يستطيع الباحث مراجعة إرشادات تقديم ورقته في أتلانتا أو تعليمات اللقاء الافتراضي. تحقّق من صيغة الجلسة قبل حجز السفر، إذ تفصل صفحة القمة بين تعليمات العارضين وإرشادات إدارة الجلسات.",
+        "keywords": "فيزياء · أتلانتا · APS"
+      }
+    }
+  },
+  "me.news.cern-summer": {
+    "position": 2,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "CERN summer studentships and the full-time enrolment rule",
+        "source": "cern",
+        "topic": "opportunities",
+        "illustration": "ai",
+        "date": "2026-12-18",
+        "url": "https://careers.cern/programmes/summer-studentship/",
+        "summary": "CERN requires students to remain enrolled full time throughout the placement.",
+        "body": "Compare your expected graduation date with the placement period. CERN also limits previous experience at the organisation and asks for an academic reference. Check the current application window and documents on the official programme page.",
+        "keywords": "CERN · students · summer"
+      },
+      "ar": {
+        "title": "كيف يؤثر القيد الجامعي في أهلية البرنامج الصيفي لسيرن؟",
+        "source": "cern",
+        "topic": "opportunities",
+        "illustration": "ai",
+        "date": "2026-12-18",
+        "url": "https://careers.cern/programmes/summer-studentship/",
+        "summary": "تشترط سيرن استمرار القيد الجامعي بدوام كامل طوال مدة البرنامج.",
+        "body": "قارن موعد تخرّجك المتوقع بمدة التدريب. تضع سيرن كذلك حدودًا للخبرة السابقة لديها وتطلب تزكية أكاديمية. راجع صفحة البرنامج الرسمية لمعرفة مواعيد التقديم الحالية والوثائق المطلوبة.",
+        "keywords": "سيرن · طلاب · تدريب صيفي"
+      }
+    }
+  },
+  "me.news.paks-review": {
+    "position": 3,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Safety follow-up at Hungary’s Paks plant",
+        "source": "iaea",
+        "topic": "energy",
+        "illustration": "reactor",
+        "date": "2026-12-18",
+        "url": "https://www.iaea.org/newscenter/pressreleases/iaea-safety-mission-sees-progress-at-hungarys-paks-nuclear-power-plant-encourages-continued-improvement",
+        "summary": "An IAEA mission reported progress while encouraging continued improvement.",
+        "body": "The agency’s 14 December announcement concerns one plant in Hungary. For researchers tracking operating safety, the useful comparison is between the earlier recommendations and the follow-up observations at the same site.",
+        "keywords": "Paks · safety · IAEA"
+      },
+      "ar": {
+        "title": "متابعة السلامة في محطة باكش المجرية",
+        "source": "iaea",
+        "topic": "energy",
+        "illustration": "reactor",
+        "date": "2026-12-18",
+        "url": "https://www.iaea.org/newscenter/pressreleases/iaea-safety-mission-sees-progress-at-hungarys-paks-nuclear-power-plant-encourages-continued-improvement",
+        "summary": "رصدت بعثة الوكالة الدولية للطاقة الذرية تقدمًا ودعت إلى مواصلة التحسين.",
+        "body": "يتناول إعلان الوكالة في 14 ديسمبر محطة واحدة في المجر. وللباحثين في السلامة التشغيلية، تفيد مقارنة التوصيات السابقة بملاحظات المتابعة في الموقع نفسه.",
+        "keywords": "باكش · السلامة · الطاقة النووية"
+      }
+    }
+  },
+  "me.news.fusion-overview": {
+    "position": 4,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Following fusion research through the IAEA",
+        "source": "iaea",
+        "topic": "energy",
+        "illustration": "nuclear",
+        "date": "2026-12-18",
+        "url": "https://www.iaea.org/topics/fusion",
+        "summary": "The IAEA brings fusion energy and ITER research together in a topic guide.",
+        "body": "When comparing milestones, look for what each experiment measures. A plasma measurement and electricity delivered to a grid refer to different stages of the energy system. The guide provides context for reading project updates.",
+        "keywords": "ITER · fusion · plasma"
+      },
+      "ar": {
+        "title": "متابعة أبحاث الاندماج عبر الوكالة الدولية",
+        "source": "iaea",
+        "topic": "energy",
+        "illustration": "nuclear",
+        "date": "2026-12-18",
+        "url": "https://www.iaea.org/topics/fusion",
+        "summary": "تجمع الوكالة في دليلها الموضوعي مواد عن طاقة الاندماج وأبحاث مشروع إيتِر.",
+        "body": "عند مقارنة الإنجازات راجع ما تقيسه كل تجربة. فقياسات البلازما والكهرباء الواصلة إلى الشبكة تصف مراحل مختلفة في منظومة الطاقة. يقدّم الدليل سياقًا لقراءة مستجدات المشروعات.",
+        "keywords": "إيتِر · اندماج · بلازما"
+      }
+    }
+  },
+  "me.news.radiation": {
+    "position": 5,
+    "status": "published",
+    "translations": {
+      "en": {
+        "title": "Reading radiation news with the IAEA explainer",
+        "source": "iaea",
+        "topic": "science",
+        "illustration": "water",
+        "date": "2026-12-18",
+        "url": "https://www.iaea.org/newscenter/news/what-is-radiation",
+        "summary": "The agency revisits the basic question of what radiation is.",
+        "body": "The explainer featured in the agency feed on 15 December. Before comparing reports, identify the source and type of radiation in each one and check whether the measurements use comparable units.",
+        "keywords": "radiation · measurement"
+      },
+      "ar": {
+        "title": "دليل الوكالة لفهم الأخبار المتعلقة بالإشعاع",
+        "source": "iaea",
+        "topic": "science",
+        "illustration": "water",
+        "date": "2026-12-18",
+        "url": "https://www.iaea.org/newscenter/news/what-is-radiation",
+        "summary": "تعود الوكالة إلى سؤال أساسي عن ماهية الإشعاع.",
+        "body": "ظهر الشرح في موجز الوكالة يوم 15 ديسمبر. قبل مقارنة تقريرين، حدّد مصدر الإشعاع ونوعه في كل منهما وتحقّق من قابلية مقارنة وحدات القياس.",
+        "keywords": "إشعاع · قياس"
+      }
+    }
+  }
+}

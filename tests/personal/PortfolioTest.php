@@ -446,7 +446,7 @@ class PortfolioTest extends TestCase
         $password = bin2hex(random_bytes(18));
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
-        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.2')->assertHeader('X-Frame-Options', 'DENY');
+        $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.3')->assertHeader('X-Frame-Options', 'DENY');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());
@@ -576,9 +576,9 @@ class PortfolioTest extends TestCase
                     ->assertSee('https://doi.org/10.5281/zenodo.'.$id)->assertSee('https://zenodo.org/doi/10.5281/zenodo.'.$id);
             }
         }
-        foreach (['1.0.0-rc.6.2' => 'signature', '1.0.0-rc.6.2.1' => 'version', '1.0.0-rc.6.1' => 'version'] as $version => $reason) {
+        foreach (['1.0.0-rc.6.3' => 'signature', '1.0.0-rc.6.3.1' => 'version', '1.0.0-rc.6.2' => 'version'] as $version => $reason) {
             try {
-                PersonalRelease::verify(Storage::fake('local')->path(''), $version, '1.0.0-rc.6.1');
+                PersonalRelease::verify(Storage::fake('local')->path(''), $version, '1.0.0-rc.6.2');
                 $this->fail('Unverified upgrade');
             } catch (\RuntimeException $e) {
                 $this->assertSame($reason, $e->getMessage());
@@ -611,5 +611,45 @@ class PortfolioTest extends TestCase
         $node['status'] = 'draft';
         $this->post('/secure-control/save', $node)->assertSessionHasNoErrors();
         $this->get('/achievements')->assertDontSee('Branch example');
+    }
+
+    public function test_news_scheduling_and_visibility(): void
+    {
+        $this->artisan('personal:showcase')->assertSuccessful();
+        $this->get('/news?topic=energy&lang=en')->assertOk()->assertSee('Paks')->assertDontSee('Atlanta');
+        $this->get('/news/paks-review?lang=ar')->assertSee('باكش')->assertSee('iaea.org')->assertSee('أخبار ذات صلة');
+        $this->actingAs($this->owner());
+        $story = ['kind' => 'news', 'slug' => 'scheduled', 'status' => 'published', 'position' => 1];
+        $story['en'] = ['title' => 'ScheduledFixture', 'publish_at' => now('UTC')->addHour()->format('Y-m-d\TH:i'),
+            'source' => 'iaea', 'topic' => 'energy', 'date' => '2026-12-17', 'body' => 'Text', 'summary' => 'Lead', 'keywords' => 'energy', 'illustration' => 'lab'];
+        $this->post('/secure-control/save', $story)->assertSessionHasErrors('url');
+        $story['en']['url'] = 'https://www.iaea.org/topics/fusion';
+        $story['ar'] = ['title' => 'اختبار الجدولة'] + $story['en'];
+        unset($story['ar']['publish_at']);
+        $this->post('/secure-control/save', $story)->assertSessionHasNoErrors();
+        $this->get('/news/scheduled?lang=ar')->assertNotFound();
+        $this->get('/search?q=ScheduledFixture')->assertDontSeeText('ScheduledFixture');
+        $this->get('/news')->assertDontSee('/news/scheduled');
+        $this->travel(65)->minutes();
+        $this->get('/news/scheduled?lang=ar')->assertOk()->assertSee('اختبار الجدولة');
+        $this->get('/search?q=ScheduledFixture&lang=en')->assertSee('/news/scheduled');
+    }
+
+    public function test_studio_identity_library_and_contact_controls(): void
+    {
+        $this->artisan('personal:showcase')->assertSuccessful();
+        $this->get('/memberships?lang=en')->assertSee('Research identity')->assertDontSee('CERN Indico');
+        $this->get('/achievements?lang=en')->assertSee('/memberships/orcid')->assertDontSee('class="result glass"', false)->assertDontSee('?credential=');
+        $this->get('/about')->assertSee('tel:+12832077007')->assertSee('/memberships');
+        $this->get('/publications?category=fusion&lang=en')->assertSee('24525493');
+        $this->get('/publications?from=2026-12-01')->assertDontSee('24525493');
+        $this->get('/publications/zenodo-24525493?lang=en')->assertSee('Copy APA')->assertSee('@misc{')->assertSee('Copy DOI');
+        $this->actingAs($this->owner());
+        $this->post('/secure-control/save', ['kind' => 'memberships', 'slug' => 'indico', 'original' => 'me.memberships.indico', 'position' => 1, 'status' => 'published', 'en' => [
+            'title' => 'CERN Indico', 'institution' => 'سيرن', 'standing' => 'Active', 'profile' => 'https://example.com', 'url' => 'https://example.com', 'classification' => 'Professional membership',
+        ]])->assertSessionHasErrors('classification');
+        $this->post('/secure-control/save', ['kind' => 'site', 'slug' => 'home', 'original' => 'me.site.home', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Owner', 'phone_visibility' => 'Hidden', 'email_visibility' => 'Hidden']])->assertSessionHasNoErrors();
+        $this->get('/about?lang=en')->assertDontSee('tel:')->assertDontSee('mailto:');
+        $this->post('/secure-control/save', ['kind' => 'research', 'slug' => 'repeat', 'position' => 1, 'status' => 'published', 'en' => ['title' => 'Duplicate', 'doi' => '10.5281/ZENODO.24525493']])->assertSessionHasErrors('doi');
     }
 }

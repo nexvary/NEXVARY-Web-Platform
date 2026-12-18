@@ -6,7 +6,7 @@ use RuntimeException;
 
 final class PersonalRelease
 {
-    public const VERSION = '1.0.0-rc.6.2';
+    public const VERSION = '1.0.0-rc.6.3';
 
     public static function verify(string $root, string $version, string $current): array
     {
@@ -62,7 +62,8 @@ final class PersonalRelease
     public static function catalog(string $root, ?array &$errors = null): array
     {
         $list = [];
-        foreach (array_slice(glob($root.'/me-releases/NEXVARY-ME-*.json') ?: [], 0, 20) as $file) {
+        $manifests = array_filter(glob($root.'/me-releases/NEXVARY-ME-*.json') ?: [], fn ($file) => ! str_ends_with($file, '.files.json'));
+        foreach (array_slice($manifests, 0, 20) as $file) {
             $version = substr(basename($file, '.json'), 11);
             try {
                 $list[$version] = self::verify($root, $version, self::VERSION);

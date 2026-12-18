@@ -97,6 +97,8 @@ final class PersonalAdminController
                     in_array($field, config('portfolio.files')) => 'nullable|string|regex:/^[a-f0-9]{64}$/D',
                     config("portfolio.options.$field") !== null => ['nullable', Rule::in(config("portfolio.options.$field"))],
                     $field === 'parent' => 'nullable|regex:/^[a-zA-Z0-9-]{1,80}$/D',
+                    $field === 'publish_at' => 'nullable|date_format:Y-m-d\TH:i',
+                    $field === 'phone' => ['nullable', 'regex:/^\+[1-9][0-9 ]{6,20}$/D'],
                     $field === 'contact_email' => 'nullable|email|max:254',
                     $field === 'symbol' => 'nullable|string|max:16',
                     $field === 'reactor' => ['nullable', 'regex:/^(photo|[a-f0-9]{64})$/D'],
@@ -105,7 +107,7 @@ final class PersonalAdminController
                     $field === 'limit' => 'nullable|integer|between:1,20',
                     $field === 'seo_title' => 'nullable|string|max:70',
                     $field === 'seo_description' => 'nullable|string|max:180',
-                    str_starts_with($field, 'nav_') => 'nullable|string|max:28',
+                    str_starts_with($field, 'nav_') => 'nullable|string|max:60',
                     $field === 'title' => 'nullable|string|max:180',
                     in_array($field, ['start', 'date', 'expiry', 'reviewed']) => 'nullable|date_format:Y-m-d',
                     default => 'nullable|string|max:8000',
@@ -130,12 +132,50 @@ final class PersonalAdminController
                 }
                 $asset = DB::table('content_blocks')->where('key', 'asset.'.$hash)->where('is_published', true)->first();
                 $mime = $asset ? json_decode($asset->body, true)['mime'] : '';
-                if (! $asset || ($field === 'clip' && $mime !== 'video/mp4') || (in_array($field, ['cover', 'lab', 'reactor', 'logo', 'portrait']) && ! str_starts_with($mime, 'image/')) || (in_array($field, ['pdf', 'cv', 'dossier']) && $mime !== 'application/pdf')) {
+                if (! $asset || ($field === 'clip' && $mime !== 'video/mp4') || (in_array($field, ['cover', 'seal', 'product_logo', 'lab', 'reactor', 'logo', 'portrait']) && ! str_starts_with($mime, 'image/')) || (in_array($field, ['pdf', 'cv', 'dossier']) && $mime !== 'application/pdf')) {
                     throw ValidationException::withMessages([$field => app()->isLocale('ar') ? 'اختر ملفًا عامًا بالنوع المناسب.' : 'Select a public asset of the correct type.']);
                 }
             }
             if (strlen(json_encode($translations[$lang])) > 58000) {
                 throw ValidationException::withMessages([$lang => app()->isLocale('ar') ? 'المحتوى أكبر من السعة المسموحة.' : 'Content exceeds storage limit.']);
+            }
+        }
+        if ($kind === 'news') {
+            $times = array_unique(array_filter(array_column($translations, 'publish_at')));
+            if (count($times) > 1) {
+                throw ValidationException::withMessages(['publish_at' => 'Use a single UTC time / وحّد موعد النشر']);
+            }
+            foreach (array_keys($translations) as $locale) {
+                if ($times) {
+                    $translations[$locale]['publish_at'] = reset($times);
+                }
+            }
+        }
+        foreach ($translations as $entry) {
+            if (empty($entry['title']) || $data['status'] !== 'published') {
+                continue;
+            }
+            if ($kind === 'news') {
+                validator($entry, ['summary' => 'required', 'body' => 'required', 'url' => 'required', 'date' => 'required',
+                    'keywords' => 'required', 'source' => 'required', 'topic' => 'required', 'cover' => 'required_without:illustration'])->validate();
+                foreach (['topic', 'source'] as $field) {
+                    if (! Catalog::records(true, ["me.{$field}s.".$entry[$field]])->count()) {
+                        throw ValidationException::withMessages([$field => 'Select a published record / اختر سجلًا منشورًا']);
+                    }
+                }
+            }
+            if ($kind === 'memberships') {
+                validator($entry, ['profile' => 'required', 'url' => 'required', 'standing' => 'required', 'classification' => 'required', 'institution' => 'required'])->validate();
+                $fixed = ['orcid' => 'Research identity', 'researcherid' => 'Research identity', 'indico' => 'External account'];
+                if (($fixed[$slug] ?? $entry['classification']) !== $entry['classification']) {
+                    throw ValidationException::withMessages(['classification' => 'Check identity type / راجع نوع الصفة']);
+                }
+            }
+            if ($kind === 'research' && ! empty($entry['doi'])) {
+                $doi = Catalog::concept($entry['doi']);
+                if (Catalog::records(false)->except($key)->flatten(1)->contains(fn ($r) => Catalog::concept($r['doi'] ?? '') === $doi)) {
+                    throw ValidationException::withMessages(['doi' => 'DOI already recorded / المعرّف مسجل بالفعل']);
+                }
             }
         }
         if ($kind === 'achievements') {

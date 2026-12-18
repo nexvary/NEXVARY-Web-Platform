@@ -1,3 +1,34 @@
+## RC6.3 · upgrade of the existing personal installation only
+
+This procedure supersedes historical notes. Deployment is reserved to the account with authorized cPanel access. Use the signed distribution and reviewed digests in the RC6.3 HANDOFF from the feature branch. No build, signing, CI reruns, fresh installation, seed or DNS changes. Keep #86 draft. Never use the example environment on this upgrade.
+
+1. Verify PHP CLI 8.4 and extensions, Python 3.11, MariaDB client and dump, free space and ownership. Confirm the personal vhost points exclusively to `$HOME/nexvary-me-installation/public_html`, mode personal, separate existing DB and account, private Laravel app `nexvary_me`, installed version 1.0.0-rc.6.2. Compare SHA-256 of the **decoded** existing me-trust.pub to `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6`. Never replace the pin. Confirm the six downloaded files match the signed commit and independently reviewed digests.
+2. Stage the files privately in me-releases, preserving prior releases. Transfer the manifest last. Use the RC6.2 owner's Updates screen to verify the exact eligible version and ZIP digest and request offline installation. The extra rejected .files row on the OLD runtime is harmless only for the confirmed inventory alias. Never delete the inventory. This center checks local files and records a request. There is no automatic GitHub polling or online application.
+3. Record the original cPanel document root and personal settings. Temporarily point ONLY me.nexvary.com to a separate static maintenance root. Require cache-busted HTTPS 503 at origin and publicly for health, home and achievements. Parent IP directives were ineffective. Stop personal workers and scheduled writes. Do not set artisan down manually. Preserve the corporate site and its services. Abort on any isolation uncertainty.
+4. Before changing application or database, make a full encrypted off-host backup of personal SQL, users, passkeys, content, sessions, private app including .env and storage, public files, media, releases, pin, history and vhost configuration. Verify decryption, hashes and restoration in isolation. Record private baseline digests of authentication records, settings, media and content. Keep older backups and snapshots. Never include secrets in logs.
+5. Use a trusted copy of the installed RC6.2 updater and companion verifier outside both swapped directories. Only while the preceding conditions hold, run each step separately. Rehearsal here validates the actual host backup and rollback. It must restore RC6.2 and match the baseline before application.
+
+```bash
+set -eu
+umask 077
+root="$HOME/nexvary-me-installation"
+runner=$(mktemp -d "$root/operator.XXXXXXXX")
+cp "$root/nexvary_me/me-update.py" "$root/nexvary_me/PersonalRelease.php" "$runner/"
+py=/opt/alt/python311/bin/python3.11
+"$py" "$runner/me-update.py" "$root" rehearse 1.0.0-rc.6.3 --offline
+# Pause here, confirm rollback and recheck the external maintenance gate.
+# Only after the owner requested this exact update in the center
+"$py" "$runner/me-update.py" "$root" apply requested --offline
+```
+
+An operator explicitly authorized to deploy via CLI may use `apply 1.0.0-rc.6.3 --offline` instead of requested when there is no studio request. Never fabricate a request or bypass a mismatch. Record the actual pre-apply snapshot ID privately. The updater migrates the existing DB and rebuilds caches.
+6. Verify history, installed constant, migration 2026_12_18_000002_expand_studio, authentication and content preservation, private storage and media. Test both languages on /, /about, /achievements, /memberships, /news, /projects and /publications plus detail pages, studio and health in proven isolation where available. Restore the exact original personal document root, repeat smoke checks publicly, verify private paths are denied, owner sign-in, passkeys, clean inventory listing and corporate availability. Resume personal jobs and remove temporary access, maintenance root and transient copies after success.
+7. On failure keep or reinstate 503. Confirm automatic rollback. If needed run `"$py" "$runner/me-update.py" "$root" restore snapshot-REPLACE_WITH_PRE_APPLY_ID --offline` with the recorded identifier. Verify RC6.2 and all baseline digests before reopening. If recovery fails, keep traffic closed and restore the verified encrypted backup under authorized supervision.
+
+---
+
+## Historical checkpoints through RC6.2
+
 ## RC6.2 production deployment completed — 2026-12-18
 
 The signed candidate is now live at https://me.nexvary.com/. The exact production deployment, backup verification and rollback references are recorded at the top of AGENTS.md and HANDOFF.md. The existing personal root remains `~/nexvary-me-installation/public_html` on the owner-approved shared cPanel account. Do not repeat RC6.1 installation or RC6.2 signing.

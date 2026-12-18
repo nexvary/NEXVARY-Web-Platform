@@ -26,7 +26,7 @@ final class PersonalController
         $pager = null;
         $keys = null;
         if (in_array($section, ['search', 'publications']) && ! $slug) {
-            $filters = $request->validate(['page' => 'sometimes|integer|min:1|max:1000000', 'q' => 'nullable|string|max:120', 'year' => 'nullable|digits:4', 'category' => 'nullable|string|max:90', 'language' => 'nullable|in:ar,en']);
+            $filters = $request->validate(['page' => 'sometimes|integer|min:1|max:1000000', 'q' => 'nullable|string|max:120', 'from' => 'nullable|date_format:Y-m-d', 'until' => 'nullable|date_format:Y-m-d', 'year' => 'nullable|digits:4', 'category' => 'nullable|string|max:90', 'language' => 'nullable|in:ar,en']);
             $pager = Catalog::search($filters, $section === 'publications');
             $matches = $pager->pluck('key')->all();
             $keys = array_merge($matches, ['me.site.home', 'me.about.bio'], DB::table('content_blocks')->where('key', 'like', 'me.areas.%')->where('is_published', true)->distinct()->limit(200)->pluck('key')->all());
@@ -45,13 +45,28 @@ final class PersonalController
             $item = $bio;
             $items = $rows->where('kind', 'timeline');
         } elseif ($item) {
-            $items = $kind === 'areas' ? $rows->where('kind', 'research')->where('category', $slug) : collect();
+            $items = $kind === 'areas' ? $rows->where('kind', 'research')->filter(fn ($r) => in_array($slug, [$r['category'] ?? '', $r['secondary'] ?? ''], true)) : collect();
         }
         if ($section === 'achievements' && ! $slug && $request->filled('credential')) {
             $items = $items->where('credential', $request->validate(['credential' => 'string|max:80'])['credential']);
         }
         if ($section === 'achievements' && ! $slug && $request->filled('type')) {
             $items = $items->where('type', $request->validate(['type' => 'string|max:120'])['type']);
+        }
+        if ($kind === 'news' && ! $item) {
+            $items = $items->sortByDesc('date');
+            foreach (['topic', 'source'] as $field) {
+                if ($request->filled($field)) {
+                    $items = $items->where($field, $request->validate([$field => 'string|max:80'])[$field]);
+                }
+            }
+        }
+        if ($item && in_array($kind, ['news', 'research'])) {
+            $field = $kind === 'news' ? 'topic' : 'category';
+            $items = $rows->where('kind', $kind)->except($item['key'])
+                ->filter(fn ($r) => (isset($item[$field]) && ($r[$field] ?? '') === $item[$field])
+                    || ($kind === 'news' && isset($item['source']) && ($r['source'] ?? '') === $item['source']))
+                ->take(3);
         }
         if ($section === 'projects' && ! $slug && $request->filled('category')) {
             $filter = $request->validate(['category' => 'string|max:80'])['category'];
@@ -93,7 +108,15 @@ final class PersonalController
     {
         $paper = Catalog::localized(Catalog::records())->where('kind', 'research')->firstWhere('slug', $slug);
         abort_unless($paper, 404);
-        $bib = '@misc{'.$slug;
+        [$bib, $ris] = self::references($paper);
+
+        return response($format === 'bib' ? $bib : $ris)
+            ->header('Content-Type', 'text/plain; charset=utf-8')->header('Content-Disposition', "attachment; filename=$slug.$format");
+    }
+
+    public static function references(array $paper): array
+    {
+        $bib = '@misc{'.$paper['slug'];
         $ris = "TY  - GEN\r\n";
         foreach (['title' => 'TI', 'authors' => 'AU', 'date' => 'DA', 'publisher' => 'PB', 'doi' => 'DO', 'url' => 'UR'] as $field => $tag) {
             if (isset($paper[$field])) {
@@ -110,8 +133,7 @@ final class PersonalController
             }
         }
 
-        return response($format === 'bib' ? $bib."\n}\n" : $ris."ER  - \r\n")
-            ->header('Content-Type', 'text/plain; charset=utf-8')->header('Content-Disposition', "attachment; filename=$slug.$format");
+        return [$bib."\n}\n", $ris."ER  - \r\n"];
     }
 
     public function contact(Request $request)
@@ -136,12 +158,12 @@ final class PersonalController
 
     public function sitemap()
     {
-        $paths = ['/', '/about', '/research', '/publications', '/projects', '/achievements', '/contact'];
+        $paths = ['/', '/about', '/research', '/publications', '/projects', '/achievements', '/news', '/memberships', '/contact'];
         $xml = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
         foreach (['en', 'ar'] as $lang) {
             $links = $paths;
             foreach (Catalog::records() as $group) {
-                if ($group->has($lang) && in_array($group[$lang]['kind'], ['areas', 'research', 'projects', 'achievements', 'profiles'])) {
+                if ($group->has($lang) && in_array($group[$lang]['kind'], ['areas', 'research', 'projects', 'achievements', 'profiles', 'news', 'memberships'])) {
                     $links[] = self::path($group[$lang]);
                 }
             }

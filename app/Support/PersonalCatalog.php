@@ -11,6 +11,13 @@ use Illuminate\Support\Str;
 
 final class PersonalCatalog
 {
+    public static function concept(string $doi): string
+    {
+        $doi = strtolower(trim($doi));
+
+        return config('personal-dois')[$doi] ?? $doi;
+    }
+
     public static function fields(string $kind): array
     {
         $extra = config("portfolio.types.$kind.2");
@@ -35,6 +42,7 @@ final class PersonalCatalog
 
             return ['key' => $row->key, 'kind' => $kind, 'slug' => $slug, 'locale' => $row->locale, 'title' => $row->title] + ($data ?? []);
         })->filter(fn ($r) => isset($r['position']) && config('portfolio.types.'.$r['kind']))
+            ->filter(fn ($r) => ! $public || empty($r['publish_at']) || $r['publish_at'] <= now('UTC')->format('Y-m-d\TH:i'))
             ->sortBy('position')->groupBy('key')->map(fn ($rows) => $rows->keyBy('locale'));
     }
 
@@ -45,13 +53,20 @@ final class PersonalCatalog
             ->where(function ($q) use ($papers) {
                 $q->where('key', 'like', 'research.%');
                 if (! $papers) {
-                    foreach (['areas', 'projects', 'achievements'] as $kind) {
+                    foreach (['areas', 'projects', 'achievements', 'news', 'memberships'] as $kind) {
                         $q->orWhere('key', 'like', "me.$kind.%");
                     }
                 }
             });
         $extract = fn ($field) => DB::getDriverName() === 'sqlite'
             ? "json_extract(body, '$.$field')" : "json_unquote(json_extract(body, '$.$field'))";
+        $query->where(fn ($q) => $q->whereRaw($extract('publish_at').' IS NULL')
+            ->orWhereRaw($extract('publish_at').' <= ?', [now('UTC')->format('Y-m-d\TH:i')]));
+        foreach (['from' => '>=', 'until' => '<='] as $field => $op) {
+            if (filled($filters[$field] ?? null)) {
+                $query->whereRaw($extract('date')." $op ?", [$filters[$field]]);
+            }
+        }
         if (filled($filters['language'] ?? null)) {
             $query->where('locale', $filters['language']);
         }
@@ -59,7 +74,8 @@ final class PersonalCatalog
             $query->whereRaw($extract('date').' LIKE ?', [$filters['year'].'%']);
         }
         if (filled($filters['category'] ?? null)) {
-            $query->whereRaw($extract('category').' = ?', [$filters['category']]);
+            $query->where(fn ($q) => $q->whereRaw($extract('category').' = ?', [$filters['category']])
+                ->orWhereRaw($extract('secondary').' = ?', [$filters['category']]));
         }
         if (filled($filters['q'] ?? null)) {
             $query->where(function ($q) use ($filters, $extract) {
@@ -123,6 +139,35 @@ final class PersonalCatalog
             if (! DB::table('content_blocks')->where('key', $key)->exists()
                 && ! DB::table('personal_revisions')->where('title', $key)->exists()) {
                 self::write($key, $entry['translations'], 'published', $entry['position'], false);
+            }
+        }
+    }
+
+    public static function extendStudio(): void
+    {
+        $entries = json_decode(file_get_contents(database_path('personal/rc63.json')), true, 16, JSON_THROW_ON_ERROR);
+        foreach ($entries as $key => $entry) {
+            if (! DB::table('content_blocks')->where('key', $key)->exists()
+                && ! DB::table('personal_revisions')->where('title', $key)->exists()) {
+                self::write($key, $entry['translations'], $entry['status'], $entry['position'], false);
+            }
+        }
+        $details = json_decode(file_get_contents(database_path('personal/project-details.json')), true, 16, JSON_THROW_ON_ERROR);
+        $details['research.zenodo-24525493'] = array_fill_keys(['en', 'ar'], ['secondary' => 'fusion']);
+        $stock = json_decode(file_get_contents(database_path('personal/showcase.json')), true, 16, JSON_THROW_ON_ERROR)
+            + json_decode(file_get_contents(database_path('personal/collection.json')), true, 16, JSON_THROW_ON_ERROR);
+        foreach (DB::table('content_blocks')->whereIn('key', ['me.site.home', ...array_keys($details)])->lockForUpdate()->get() as $row) {
+            $data = $old = json_decode($row->body, true, 16, JSON_THROW_ON_ERROR);
+            if ($row->key === 'me.site.home') {
+                if (! empty($data['menu'])) {
+                    $data['menu'] = implode(',', array_unique([...explode(',', $data['menu']), 'news', 'memberships']));
+                }
+            } elseif (($stock[$row->key]['translations'][$row->locale]['title'] ?? null) === $row->title
+                && ! DB::table('personal_revisions')->where('title', $row->key)->exists()) {
+                $data += $details[$row->key][$row->locale];
+            }
+            if ($old !== $data) {
+                DB::table('content_blocks')->where('id', $row->id)->update(['body' => json_encode($data, JSON_THROW_ON_ERROR)]);
             }
         }
     }

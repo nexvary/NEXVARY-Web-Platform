@@ -7,7 +7,8 @@ $base = config('app.url');
 $asset = '/assets/personal/';
 $path = fn($row) => App\Http\Controllers\PersonalController::path($row);
 $nav = ['home'=>$t('Home','الرئيسية'),'about'=>$t('About','نبذة عني'),'research'=>$t('Research','الأبحاث'),'projects'=>$t('Projects','المشروعات'),'publications'=>$t('Research library','مكتبة الأبحاث'),'contact'=>$t('Contact','تواصل')];
-$nav+=['achievements'=>$t('Achievements','الإنجازات'),'profiles'=>$t('Profiles','الحسابات')];
+$seal=isset($site['seal'])?'/media/'.$site['seal']:$asset.'tughra.webp';
+$nav+=['news'=>$t('Nuclear Research News','أخبار الأبحاث النووية'),'memberships'=>$t('Scientific & Professional Memberships','العضويات العلمية والمهنية'),'achievements'=>$t('Achievements','الإنجازات'),'profiles'=>$t('Profiles','الحسابات')];
 foreach($nav as $key=>$label) $nav[$key]=$site['nav_'.$key]??$label;
 $menu=array_intersect(explode(',',$site['menu']??config('portfolio.default_menu')),array_keys($nav));
 $seo=$section==='home'?$site:($item??[]);
@@ -43,6 +44,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 <link rel="stylesheet" href="{{ $asset }}me.css">
 <link rel="stylesheet" href="{{ $asset }}showcase.css">
 <link rel="stylesheet" href="{{ $asset }}tree.css">
+<link rel="stylesheet" href="{{ $asset }}studio.css">
 <style nonce="{{ Vite::cspNonce() }}">body {
 @if(isset($site['ink']))--ink:{{ $site['ink'] }};@endif
 @if(isset($site['accent']))--accent:{{ $site['accent'] }};@endif
@@ -50,7 +52,7 @@ if ($section==='home') $schema['mainEntity']=['@type'=>'Person','name'=>$name];
 @if(isset($site['heading_font']))--heading:{{ $site['heading_font'] }};@endif
 }</style>
 @if(isset($site['accent']))<style nonce="{{ Vite::cspNonce() }}">:root{--gold:{{ $site['accent'] }}}</style>@endif
-<script defer src="{{ $asset }}me.js"></script>
+<script defer src="{{ $asset }}me.js?v=63"></script>
 </head>
 <body class="{{ $preview['theme']??'light' }}" data-lighting="{{ $site['lighting']??'Full' }}" data-preview="{{ isset($preview)?'yes':'no' }}">
 <a class="skip-content" href="#content">{{ $t('Skip to content','انتقل إلى المحتوى') }}</a>

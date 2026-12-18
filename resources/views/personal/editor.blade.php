@@ -61,7 +61,7 @@ $duplicate=request()->boolean('duplicate');
 @foreach($list->where('kind',$kind) as $entry)
 <div class="record" draggable="true"><input type="checkbox" name="keys[]" value="{{ $entry['key'] }}" aria-label="{{ $entry['title'] }}"><a href="{{ $prefix }}?edit={{ $entry['key'] }}#edit">{{ $entry['title'] }}</a>
 <span class="moves"><button type="button" data-shift="-1" aria-label="{{ $t('Move up','تحريك لأعلى') }}">↑</button><button type="button" data-shift="1" aria-label="{{ $t('Move down','تحريك لأسفل') }}">↓</button></span>
-<small>{{ $entry['key'] }} · {{ $t($entry['status'],config('personal-options.'.$entry['status'])) }}</small>
+<small>{{ $entry['key'] }} @isset($entry['publish_at']) · {{ $entry['publish_at'] }} UTC @endisset · {{ $t($entry['status'],config('personal-options.'.$entry['status'])) }}</small>
 @if(!in_array($kind,['site','about']))<a href="{{ $prefix }}?edit={{ $entry['key'] }}&duplicate=1#edit">{{ $t('Duplicate','نسخ') }}</a>@endif</div>
 @endforeach
 </div>
@@ -95,6 +95,8 @@ $duplicate=request()->boolean('duplicate');
 @endforeach</select></label>
 <label><input type="checkbox" name="featured" value="1" @checked($current['featured']??false)> {{ $t('Feature on homepage','تمييز على الرئيسية') }}</label>
 </div>
+@if($kind==='memberships')<p>{{ $t('Use the other language for Institution. Only attach public, redacted proof. Check the classification and public verification link.','اكتب اسم المؤسسة باللغة الأخرى وأرفق إثباتًا عامًا منزوع البيانات الشخصية فقط. راجع الصفة ورابط التحقق.') }}</p>@endif
+@if($kind==='news')<p>{{ $t('Use the original article URL. Set Published and a future UTC time to schedule both translations. Date is the editorial date.','ضع رابط المقال الأصلي. اختر منشورًا وموعدًا مستقبليًا بالتوقيت العالمي لجدولة الترجمتين. التاريخ هو تاريخ التحرير.') }}</p>@endif
 @if($kind==='site')<p>{{ $t('Separate specialties with |. Open a preview to see edits as you type. Use the arrows to order visible sections.','افصل التخصصات بالرمز | وافتح المعاينة لرؤية التعديلات أثناء الكتابة. استخدم الأسهم لترتيب الأقسام الظاهرة.') }}</p>@endif
 @if($kind==='portfolio')<p>{{ $t('Select published entries for each language.','اختر السجلات المنشورة لكل لغة.') }}</p>@endif
 <div class="grid">
@@ -122,7 +124,7 @@ $duplicate=request()->boolean('duplicate');
 </datalist>
 @elseif(in_array($field,['parent','target']))
 <select name="{{ $locale }}[{{ $field }}]"><option value="">—</option>
-@foreach($list->whereIn('kind',$field==='parent'?['nodes']:['projects','research'])->except($current['key']??'') as $choice)
+@foreach($list->whereIn('kind',$field==='parent'?['nodes']:['projects','research','memberships'])->except($current['key']??'') as $choice)
 @php($id=$field==='parent'?$choice['slug']:$choice['key'])
 <option value="{{ $id }}" @selected($value===$id)>{{ $choice['title'] }}</option>
 @endforeach
@@ -137,14 +139,21 @@ $duplicate=request()->boolean('duplicate');
 <select name="{{ $locale }}[credential]"><option value="">—</option>
 @foreach($list->where('kind','credentials') as $cat)<option value="{{ $cat['slug'] }}" @selected($value===$cat['slug'])>{{ $cat['title'] }}</option>@endforeach
 </select>
+@elseif($field==='publish_at')
+<input type="datetime-local" name="{{ $locale }}[publish_at]" value="{{ $value }}" dir="ltr"> UTC
+@elseif(in_array($field,['topic','source','secondary']))
+<select name="{{ $locale }}[{{ $field }}]"><option value="">—</option>
+@foreach($list->where('kind',$field==='secondary'?'areas':$field.'s')->where('status','published') as $option)
+<option value="{{ $option['slug'] }}" @selected($value===$option['slug'])>{{ $option['title'] }}</option>
+@endforeach</select>
 @elseif($field==='category')
 <select name="{{ $locale }}[category]"><option value="">—</option>
 @foreach($list->where('kind',$kind==='research'?'areas':'categories') as $area)
 <option value="{{ $area['slug'] }}" @selected($value===$area['slug'])>{{ $area['title'] }}</option>
 @endforeach
 @if($value && !$list->where('kind',$kind==='research'?'areas':'categories')->firstWhere('slug',$value))<option selected>{{ $value }}</option>@endif</select>
-@elseif(in_array($field,['summary','body','abstract','methodology','findings','objectives','conclusions','references','limitations','citation']))
-<textarea name="{{ $locale }}[{{ $field }}]">{{ $value }}</textarea>
+@elseif(in_array($field,['summary','body','abstract','methodology','findings','objectives','conclusions','references','limitations','citation','problem','features','history','roadmap','recommendations']))
+<textarea data-prose name="{{ $locale }}[{{ $field }}]">{{ $value }}</textarea>
 @elseif($field==='gallery')
 <input type="hidden" data-order name="{{ $locale }}[gallery]" value="{{ $value }}">
 <span class="gallery-picker">

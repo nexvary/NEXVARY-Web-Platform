@@ -37,7 +37,7 @@ Route::middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin',
 });
 Route::get('/', [Site::class, 'page'])->name('personal.home');
 Route::get('/{section}/{slug?}', [Site::class, 'page'])
-    ->whereIn('section', ['about', 'research', 'projects', 'publications', 'achievements', 'verify', 'search', 'contact', 'profiles']);
+    ->whereIn('section', ['about', 'research', 'projects', 'publications', 'achievements', 'verify', 'search', 'contact', 'profiles', 'news', 'memberships']);
 
 Route::middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin'])->prefix(config('nexvary.admin_prefix'))->group(function () {
     Route::get('/', function (Request $request) {

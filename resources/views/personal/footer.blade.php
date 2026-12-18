@@ -7,14 +7,14 @@ $links=[
 ];
 @endphp
 <footer class="endbar">
-<a href="/">{{ $site['brand']??$name }}</a>
+<a href="/">{{ $name }} · NEXVARY Inc.</a>
 @foreach($menu as $key)<a href="{{ $key==='home'?'/':'/'.$key }}">{{ $nav[$key] }}</a>@endforeach
 <div class="social">
 @foreach($links as $id=>[$label,$url])
 <a href="{{ $profiles->get($id)['url']??$url }}" rel="me noopener noreferrer">
 <svg width="22" height="22" aria-hidden="true" class="brand-{{ $id }}"><use href="{{ $asset }}brands.svg#{{ $id }}"/></svg>{{ $label }}</a>
 @endforeach
-<a href="mailto:{{ $site['contact_email']??'founder@nexvary.com' }}">@include('personal.mark',['mark'=>$site['icon_contact']??'mail']) {{ $site['contact_label']??$t('Email','البريد الإلكتروني') }}</a>
+@include('personal.contact-links')
 </div>
 @foreach($profiles->except(array_keys($links)) as $profile)
 <a href="{{ $profile['url']??$path($profile) }}">{{ $profile['title'] }}</a>
