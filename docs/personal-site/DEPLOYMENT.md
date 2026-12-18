@@ -1,3 +1,11 @@
+## RC6.3 live deployment and permission checkpoint — 2026-12-18
+
+**Completed on the actual shared cPanel host.** The public personal site serves RC6.3; do not rerun the RC6.2 upgrade procedure. See [HANDOFF](HANDOFF.md) for the completed backup, rehearsal, apply and verification record. The following instructions remain a historical reference and template for a separately authorized future release.
+
+**Mandatory correction for the next upgrade:** a restrictive updater umask left public Apache-readable files at 0600; home returned 200 but rewritten routes initially returned 404. The live repair restored only public directories to 0755 and public files to 0644. Before reopening the personal vhost, verify the exact intended public document root and ownership, inspect for symlinks and sensitive files (including .env) and abort if present. Apply the hosting-appropriate modes only to that verified public tree; do not chmod the private app, releases, backup, trust or other domains. Keep private directories 0700. Check health and multiple rewritten public routes in both languages after root restoration. Restore maintenance and rollback if the checks fail. Do not alter signed distribution bytes. Investigate a separately qualified updater fix in the next release.
+
+---
+
 ## RC6.3 release record
 
 Use [the approved offline package and exact staging commands](HANDOFF.md) at signed commit `72fab607a0673db45a3626bf29355e2e8a0bdb47`. The following procedure is for the authorized cPanel operator only. Production was deliberately excluded from this release preparation. The Arabic staging check ran successfully against a restored RC6.2 test installation.
