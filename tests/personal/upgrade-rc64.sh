@@ -36,12 +36,13 @@ require 'vendor/autoload.php';
 use App\Support\PersonalRelease;
 $root = dirname(getcwd());
 $version = '1.0.0-rc.6.4';
+$errors = [];
 $catalog = PersonalRelease::catalog($root, $errors);
 // RC6.3 correctly ignores inventory aliases; require one eligible update.
 if (PersonalRelease::VERSION !== '1.0.0-rc.6.3'
     || array_keys(array_filter($catalog)) !== [$version]
     || $catalog[$version]['sha256'] !== getenv('RC64_ZIP_SHA')
-    || $errors !== []) exit(1);
+    || $errors !== []) throw new RuntimeException('Catalog expectation failed: '.json_encode(['keys'=>array_keys($catalog),'errors'=>$errors]));
 $file = $root.'/me-releases/NEXVARY-ME-'.$version.'.zip';
 $length = filesize($file);
 file_put_contents($file, 'tamper', FILE_APPEND);
