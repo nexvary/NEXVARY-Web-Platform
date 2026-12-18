@@ -64,7 +64,24 @@ body header.executive-header #nav :is(a[aria-current], details[data-current] > s
   color: var(--nav-gold);
   box-shadow: inset 0 -2px var(--nav-gold);
 }
-.executive-header .nav-group { position: relative; }
+body header.executive-header #nav > .nav-group {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+body header.executive-header #nav > a,
+body header.executive-header #nav > .nav-group > summary {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  background: transparent;
+}
 .executive-header .nav-dropdown {
   position: absolute;
   inset-block-start: calc(100% + 4px);
