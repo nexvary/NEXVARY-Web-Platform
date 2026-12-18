@@ -35,7 +35,12 @@ use App\Support\PersonalRelease;
 $root = dirname(getcwd());
 $version = '1.0.0-rc.6.2';
 $catalog = PersonalRelease::catalog($root, $errors);
-if (PersonalRelease::VERSION !== '1.0.0-rc.6.1' || empty($catalog[$version]) || $errors) exit(1);
+// RC6.1 also enumerates the adjacent .files.json as a version and rejects it.
+// Require exactly one eligible update and reject any other error.
+if (PersonalRelease::VERSION !== '1.0.0-rc.6.1'
+    || array_keys(array_filter($catalog)) !== [$version]
+    || $catalog[$version]['sha256'] !== 'f2611c1c365d738c87a79a7cb78a1cb4a327c3fa9653dda240f7f3e52cc1f6e4'
+    || $errors !== [$version.'.files' => 'version']) exit(1);
 $file = $root.'/me-releases/NEXVARY-ME-'.$version.'.zip';
 $length = filesize($file);
 file_put_contents($file, 'tamper', FILE_APPEND);
