@@ -89,8 +89,13 @@ foreach(['users','passkeys'] as $table) $state[]=DB::table($table)->orderBy('id'
 $blocks=DB::table('content_blocks')->orderBy('id')->get();
 if($argv[1]==='installed'){
  $new=json_decode(file_get_contents('database/personal/rc63.json'),true,16,JSON_THROW_ON_ERROR);
+ // The RC6.2 showcase already includes fusion. Preserve both original rows in the comparison.
+ $previous=json_decode(file_get_contents('database/personal/collection.json'),true,16,JSON_THROW_ON_ERROR);
+ if(array_keys(array_intersect_key($new,$previous))!==['me.areas.fusion']) exit(1);
+ $new=array_diff_key($new,$previous);
  $added=$blocks->whereIn('key',array_keys($new));
  if($added->count()!==2*count($new)) exit(1);
+ if($added->pluck('key')->unique()->count()!==count($new)) exit(1);
  $blocks=$blocks->whereNotIn('key',array_keys($new))->values();
  $details=json_decode(file_get_contents('database/personal/project-details.json'),true,16,JSON_THROW_ON_ERROR);
  $details['research.zenodo-24525493']=array_fill_keys(['en','ar'],['secondary'=>'fusion']);
