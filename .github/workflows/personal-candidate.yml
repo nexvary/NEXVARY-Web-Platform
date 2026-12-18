@@ -8,14 +8,14 @@ concurrency:
   group: personal-rc64-candidate
   cancel-in-progress: false
 env:
-  SOURCE: c0b731162162119f6798f44c325ebe9f6817cdf9
+  SOURCE: 09aab2a5309a00f9060e55d007e58df51c892c0b
   BASE: NEXVARY-ME-1.0.0-rc.6.4
 jobs:
   build:
     if: >-
       github.repository == 'nexvary/NEXVARY-Web-Platform' &&
       github.actor == 'nexvary' && github.triggering_actor == 'nexvary' &&
-      github.event.before == 'c0b731162162119f6798f44c325ebe9f6817cdf9' &&
+      github.event.before == '09aab2a5309a00f9060e55d007e58df51c892c0b' &&
       github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
