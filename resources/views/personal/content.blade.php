@@ -21,7 +21,7 @@
 </form>
 @else
 @if($section==='memberships' && !$item)
-<p>{{ $t('Research identities, publication profiles and professional participation. An external registration or owner declaration is not an institutional endorsement.','الهويات البحثية وملفات النشر والمشاركات المهنية. التسجيل الخارجي أو إفادة المالك لا يعني اعتمادًا من المؤسسة.') }}</p>
+<p>{{ $t('Research identities, academic profiles and professional participation. External accounts are distinct from institutional membership.','الهويات البحثية، والملفات الأكاديمية، والمشاركات العلمية والمهنية. تختلف صفة التسجيل الخارجي عن العضوية المؤسسية.') }}</p>
 @endif
 @if($section==='news' && !$item)
 <div class="filters"><a href="/news">{{ $t('All','الكل') }}</a>
