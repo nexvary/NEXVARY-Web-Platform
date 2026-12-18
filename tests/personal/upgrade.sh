@@ -28,8 +28,33 @@ fi
 php artisan key:generate --force
 php artisan migrate --force >"$root/migrate"
 php artisan personal:init
+php <<'CHECK'
+<?php
+require 'vendor/autoload.php';
+use App\Support\PersonalRelease;
+$root = dirname(getcwd());
+$version = '1.0.0-rc.6.2';
+$catalog = PersonalRelease::catalog($root, $errors);
+if (PersonalRelease::VERSION !== '1.0.0-rc.6.1' || empty($catalog[$version]) || $errors) exit(1);
+$file = $root.'/me-releases/NEXVARY-ME-'.$version.'.zip';
+$length = filesize($file);
+file_put_contents($file, 'tamper', FILE_APPEND);
+try {
+    PersonalRelease::verify($root, $version, PersonalRelease::VERSION);
+    throw new Exception('Tampered ZIP accepted');
+} catch (RuntimeException $e) {
+    if ($e->getMessage() !== 'checksum') throw $e;
+} finally {
+    $handle = fopen($file, 'r+b');
+    if (!ftruncate($handle, $length)) throw new Exception('Fixture restore failed');
+    fclose($handle);
+}
+echo "RC6.1 catalog and ZIP tamper rejection passed\n";
+CHECK
 php artisan config:cache
 echo 'local-only-test' >storage/app/private/example.txt
+mkdir -p storage/app/private/fixture-media
+cp ../public_html/assets/personal/cx.png storage/app/private/fixture-media/owner.png
 cat >"$root/test.php" <<'PHP'
 <?php
 require 'vendor/autoload.php';
@@ -42,7 +67,7 @@ if($argv[1]==='seed'){
  $user=App\Models\User::create(['email'=>'fixture@example.test','name'=>'Fixture','role'=>'owner','is_admin'=>true,'password'=>bin2hex(random_bytes(20))]);
  DB::table('passkeys')->insert(['user_id'=>$user->id,'name'=>'Fixture','credential_id'=>'test-only','credential'=>'{}']);
 }
-$state=[config('app.key'),file_get_contents('storage/app/private/example.txt')];
+$state=[config('app.key'),file_get_contents('storage/app/private/example.txt'),hash_file('sha256','storage/app/private/fixture-media/owner.png'),hash_file('sha256','.env')];
 foreach(['users','passkeys'] as $table) $state[]=DB::table($table)->orderBy('id')->get();
 $blocks=DB::table('content_blocks')->orderBy('id')->get();
 if($argv[1]==='installed'){
