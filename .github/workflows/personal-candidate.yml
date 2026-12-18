@@ -1,50 +1,47 @@
-name: Personal candidate — RC5 successor
+name: Personal RC6.2 unsigned archive
 on:
   push:
     branches: [feature/me-nexvary-personal-portfolio]
-    paths:
-      - '.github/workflows/personal-candidate.yml'
-permissions:
-  contents: read
-concurrency:
-  group: personal-rc5-successor-candidate
-  cancel-in-progress: false
+    paths: ['.github/workflows/personal-candidate.yml']
+permissions: {}
 jobs:
-  package:
-    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+  materialize:
+    if: >-
+      github.repository == 'nexvary/NEXVARY-Web-Platform' &&
+      github.actor == 'nexvary' && github.triggering_actor == 'nexvary' &&
+      github.event.before == 'cbb3774f744148ed543ea8ffda786f882373ac6d' &&
+      github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 8
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          persist-credentials: false
-      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
-        with:
-          php-version: '8.4'
-          extensions: gd, zip, sodium, pdo_sqlite, intl, mbstring, curl, xml
-          tools: composer:v2
-          coverage: none
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24'
-      - name: Build unsigned candidate with no signing credential
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/personal-site/dist/
+      - name: Recover the exact reviewed ZIP and append only that file
+        shell: bash
         run: |
           set -euo pipefail
-          cp .env.example .env
-          composer install --prefer-dist --no-interaction
-          php artisan key:generate
-          npm ci
-          npm run build
-          npm run types:check
-          npm run security:gate
-          NEXVARY_SITE_MODE=corporate php artisan test
-          NEXVARY_SITE_MODE=personal php artisan test tests/personal
-          bash scripts/build-personal.sh "$RUNNER_TEMP/personal-candidate"
-          python3 scripts/personal-manifest.py "$RUNNER_TEMP/personal-candidate" "$GITHUB_SHA" --verify
-          sha256sum "$RUNNER_TEMP/personal-candidate"/NEXVARY-ME-1.0.0-rc.5.*
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: personal-rc5-candidate-${{ github.sha }}
-          path: ${{ runner.temp }}/personal-candidate/NEXVARY-ME-1.0.0-rc.5.*
-          if-no-files-found: error
-          retention-days: 7
+          test "$(git rev-parse HEAD^)" = cbb3774f744148ed543ea8ffda786f882373ac6d
+          dist=docs/personal-site/dist
+          old=$dist/NEXVARY-ME-1.0.0-rc.6.1
+          new=$dist/NEXVARY-ME-1.0.0-rc.6.2
+          test ! -e "$new.zip"
+          echo "50ba1ee0e6705f708bd717c9acca075548e19ce5c113187b50bbb767e58bc039  $old.zip" | sha256sum -c -
+          echo "1ee0a534c69fce53be82b467d6a8504e2feebbec8f8ebd393d21995d6c8a4841  $dist/RC62-recovery.patch.gz" | sha256sum -c -
+          echo "c26e8bd47e37de7185601b52a0af9393f2c912466a30e0c1921b93c88a6bde73  $new.json" | sha256sum -c -
+          echo "7610f892ef473280a3b740091c05a23714dadc4e24087216d608404c07790578  $new.files.json" | sha256sum -c -
+          scratch=$(mktemp -d "$RUNNER_TEMP/rc62.XXXXXXXX")
+          cp "$old.zip" "$scratch/candidate.zip"
+          gzip -cd "$dist/RC62-recovery.patch.gz" | (cd "$scratch" && git apply --no-index --binary --include=candidate.zip -)
+          echo "f2611c1c365d738c87a79a7cb78a1cb4a327c3fa9653dda240f7f3e52cc1f6e4  $scratch/candidate.zip" | sha256sum -c -
+          mv "$scratch/candidate.zip" "$new.zip"
+          git add -f -- "$new.zip"
+          test "$(git diff --cached --name-only)" = "$new.zip"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Attach verified unsigned personal RC6.2 candidate"
+          git push origin HEAD:refs/heads/feature/me-nexvary-personal-portfolio
