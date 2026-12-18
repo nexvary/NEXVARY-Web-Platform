@@ -18,7 +18,7 @@ concurrency:
 env:
   APPROVED_SOURCE: ${{ inputs.source }}
   APPROVED_MANIFEST: ${{ inputs.manifest }}
-  CANDIDATE: 2167505a0cbfcf05047388359bd3a815c0d7a5bb
+  CANDIDATE: 9fc3210a0ef2c82f7d34800bf5a47108023901f2
   BASE: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.2
 jobs:
   qualify:
@@ -38,8 +38,8 @@ jobs:
       - name: Bind review to the candidate and runtime
         run: |
           set -euo pipefail
-          test "$APPROVED_SOURCE" = dd494d862fce0e613747cb296ac1a50cbae85adf
-          test "$APPROVED_MANIFEST" = 5dafed60d0a6931824a95ba8e07b2768e2e322d5ed3f7d59ae072af547200e93
+          test "$APPROVED_SOURCE" = cbb3774f744148ed543ea8ffda786f882373ac6d
+          test "$APPROVED_MANIFEST" = c26e8bd47e37de7185601b52a0af9393f2c912466a30e0c1921b93c88a6bde73
           git diff --exit-code origin/main "$GITHUB_SHA" -- .github/workflows/personal-release-signing.yml
           git merge-base --is-ancestor "$CANDIDATE" "$GITHUB_SHA"
           git merge-base --is-ancestor "$APPROVED_SOURCE" "$CANDIDATE"
