@@ -1,3 +1,31 @@
+## NEXVARY ME 1.0.0-rc.6.2 · signed candidate · production pending
+
+This record supersedes the unsigned checkpoints and separate hosting proposals below. [PR #86](https://github.com/nexvary/NEXVARY-Web-Platform/pull/86) stays a draft. [PR #90](https://github.com/nexvary/NEXVARY-Web-Platform/pull/90) changed only the protected signing workflow and merged at `dd7ede0bf6e95d07c837cfd7f414d21379aacbea`. Keep the shared cPanel account and isolated personal vhost, DB user, storage, app key and trust pin. Do not change DNS or corporate settings.
+
+| Evidence | Immutable reference |
+|---|---|
+| Runtime source | `cbb3774f744148ed543ea8ffda786f882373ac6d` |
+| [Archive transfer](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50198995164) | `9fc3210a0ef2c82f7d34800bf5a47108023901f2` |
+| [Protected signing](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50199663644) | `aa87dcdb12fe9e2700cf9e55ab3c6cb2e869ff48` |
+| [Signed distribution](https://github.com/nexvary/NEXVARY-Web-Platform/tree/ceb9c24054bc9669b3e29f85b08539b3e300ad85/docs/personal-site/dist) | `ceb9c24054bc9669b3e29f85b08539b3e300ad85` |
+| ZIP SHA-256 | `f2611c1c365d738c87a79a7cb78a1cb4a327c3fa9653dda240f7f3e52cc1f6e4` |
+| Manifest SHA-256 | `c26e8bd47e37de7185601b52a0af9393f2c912466a30e0c1921b93c88a6bde73` |
+| Inventory SHA-256, 8,500 files | `7610f892ef473280a3b740091c05a23714dadc4e24087216d608404c07790578` |
+| Raw Ed25519 key SHA-256 | `3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6` |
+
+The existing owner session requested and approved signing in personal-release-signing after the credential-free rebuild matched the inventory. The owner exception remains in force with admin bypass disabled. OpenSSL verified the detached signature and rejected a modified manifest. Do not regenerate keys, re-sign or replace the candidate. The recovery patch reconstructs only the ZIP. Restore the detached signature from the signed distribution. Preserve the independent trust pin and prior custody rules.
+
+[Signed qualification 50200331630](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50200331630) passed on SQLite, MariaDB 11.4 and MySQL 8.4. The checks covered fresh installation, discovery by the actual RC6.1 catalog, altered ZIP rejection, simulated failure rollback, rehearsal, upgrade and explicit restore. Fixture checks included login records, passkeys, settings, media and editorial content. [Website audit 50199153341](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50199153341) passed. No new percentage is assigned.
+
+Known catalog issue in RC6.1 and this build: the adjacent .files.json may appear as a rejected extra version. [First run 50200073077](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50200073077) failed because the test required an empty error list. The corrected assertion requires exactly one eligible signed target with the reviewed ZIP digest in the isolated fixture, and only the rejected inventory alias. No runtime or signed bytes changed. On a real installation keep previous releases and investigate unrelated errors. Filter inventory filenames before enumerating versions in the next release.
+
+The last confirmed production installation remains RC6.1. HTTPS health reported personal mode, Arabic and English returned 200 with RTL/LTR, guest studio redirected and the previous founder wording remained visible. No live backup, migration or rollback was performed for this candidate. Next step requires the authorized hosting operator session. Verify the installed version before changing anything.
+
+
+---
+
+## Historical records · earlier checkpoints
+
 ## RC6.2 · catalog and release review
 
 Resume from 42ddd47. The earlier unsigned build was reproduced byte-for-byte, then superseded by content and visual changes. Verify the source and exact candidate again before updating the workflow-only PR #90. PR #86 remains a draft. Only the protected owner session may sign. RC6.1 remains the last confirmed production version. Use the existing shared account, isolated root and encrypted backups. Keep all earlier custody, recovery and approval controls.

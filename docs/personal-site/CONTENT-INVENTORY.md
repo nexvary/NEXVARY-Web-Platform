@@ -1,3 +1,11 @@
+# RC6.2 · public catalog
+
+Seventeen distinct works are published in both languages. DataCite returned 34 records by Nexvary affiliation. Pair concept and version DOIs by their declared relationships and preserve the three established internal links. ORCID 0009-0004-6718-2360 listed ten groups. Five works absent from the ORCID identifier query were confirmed by both ORCID and individual DataCite records (24429525, 24439490, 24440953, 24444168, 24450016). Keep translations together and preserve original English titles. Verify new entries before publication. Do not imply peer review.
+
+FoodGuard 0.7.0-rc2, NetScan 0.2.9 and Tower Guard 0.7.0 use the respective public repositories’ versions and interface captures. Existing approved CX Cloud, MQ and RankForge cards remain. MR lacks an approved public screenshot and description. Keep its draft private. Do not publish private repository links, unverified account roles or membership claims.
+
+## Earlier inventory
+
 # سجل المحتوى
 
 - تحتوي البداية على اسم أحمد محمود ووصفه المهني والنبذة والمجالات الخمسة باللغتين، وفق النص المقدم. صور المختبر والمفاعل توضيحية. لا تشير إلى امتلاك منشأة أو العمل فيها.

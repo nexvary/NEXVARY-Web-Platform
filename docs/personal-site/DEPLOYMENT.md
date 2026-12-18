@@ -1,3 +1,23 @@
+## Signed RC6.2 · deployment pending
+
+[Signed files](https://github.com/nexvary/NEXVARY-Web-Platform/tree/ceb9c24054bc9669b3e29f85b08539b3e300ad85/docs/personal-site/dist) passed [three-engine qualification](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50200331630). The shared cPanel decision and upgrade procedure below take precedence over historical installation notes. The last confirmed live version is RC6.1. See HANDOFF.md for immutable references and known limitations.
+
+## RC6.2 personal upgrade on the existing account
+
+Use the operator session for the existing cPanel account. The personal and corporate sites share a Unix identity. Preserve the personal document root, application key, database grants and existing owner. Older fresh installation instructions below do not apply to this upgrade. Do not run key generation, installation, content seeding, password reset or a corporate release workflow.
+
+1. Confirm the private installation resolves to the personal site at `$HOME/nexvary-me-installation`. Verify the vhost points only to its `public_html`, the application is in personal mode, the installed release is RC6.1 and the DB user is scoped to the existing personal database. Verify the raw 32-byte pin against the independent publisher record. Never overwrite `me-trust.pub` from a download.
+2. Obtain the six RC6.2 files from `docs/personal-site/dist` at commit `ceb9c24054bc9669b3e29f85b08539b3e300ad85`. Verify the manifest and ZIP against the independent values in RELEASE-NOTES. Transfer into the private `me-releases` directory without replacing older releases. Confirm that the RC6.1 studio lists the verified upgrade and the same archive SHA-256. Submit the offline request only after review.
+3. Suspend public writes, queue workers and schedules for the personal installation. Keep the external traffic gate independent of the two directories the updater swaps. The updater checks for an existing Laravel maintenance marker and manages that marker itself. Never change the parent account or corporate access policy.
+4. Before rehearsal, make and verify an encrypted full backup outside both web roots. Include SQL with authentication, sessions, content and settings, the entire personal application including .env and storage, public files, media, trust pin, releases, history and vhost settings. Compare source and decrypted digests on the authorized operator system. The editorial export excludes authentication. Local rollback snapshots alone are not encrypted off-host backups.
+5. Verify PHP 8.4 extensions, MariaDB client and dump access, free space, file ownership and PHP CLI paths. Use the trusted offline updater outside the directories being replaced. On this host use `/opt/alt/python311/bin/python3.11`. While workers and traffic are stopped, run `rehearse 1.0.0-rc.6.2 --offline` with the absolute personal installation root as the first argument to the updater. Verify restoration of the prior version, DB, media and login before applying. Run `apply requested --offline` with the same root. Record the snapshot identifier for this exact operation.
+6. Check installed version directly from PersonalRelease, the update history, both language directions, projects, publications, tree and dialogs, HTTPS, CSP, admin sign-in, existing passkeys, stored content and media. Reopen only after private checks pass. Repeat public checks and ensure private routes remain protected. If a critical check fails, keep traffic stopped, restore the recorded pre-apply snapshot with `restore snapshot-… --offline`, and repeat checks against RC6.1. Use the independently verified encrypted backup for disaster recovery.
+
+
+---
+
+## Historical records · earlier checkpoints
+
 ## RC6.2 · catalog and release review
 
 Retain the isolated personal vhost under ~/nexvary-me-installation on the existing shared account. Encrypt the preflight database, files, media, .env and pin snapshot outside public_html. Confirm recovery before applying the verified update. Rehearse, then check HTTPS, both languages, owner login and installed version. Roll back using the verified preflight snapshot if any critical check fails. Never deploy a recovered unsigned archive.

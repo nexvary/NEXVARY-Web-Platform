@@ -1,3 +1,13 @@
+## Signed RC6.2 · evidence
+
+[Signed qualification 50200331630](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50200331630) passed on SQLite, MariaDB 11.4 and MySQL 8.4. The checks covered fresh installation, discovery by the actual RC6.1 catalog, altered ZIP rejection, simulated failure rollback, rehearsal, upgrade and explicit restore. Fixture checks included login records, passkeys, settings, media and editorial content. [Website audit 50199153341](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50199153341) passed. No new percentage is assigned.
+
+Known catalog issue in RC6.1 and this build: the adjacent .files.json may appear as a rejected extra version. [First run 50200073077](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50200073077) failed because the test required an empty error list. The corrected assertion requires exactly one eligible signed target with the reviewed ZIP digest in the isolated fixture, and only the rejected inventory alias. No runtime or signed bytes changed. On a real installation keep previous releases and investigate unrelated errors. Filter inventory filenames before enumerating versions in the next release.
+
+---
+
+## Historical records · earlier checkpoints
+
 ## RC6.2 · catalog and release review
 
 Four focused tests passed with 97 assertions including ten additional localized report pages, project release labels, tree editing, draft visibility and cycle rejection. Retain prior evidence separately. No signed qualification or percentage claimed.
