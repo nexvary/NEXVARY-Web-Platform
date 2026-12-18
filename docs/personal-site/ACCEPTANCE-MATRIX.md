@@ -1,3 +1,9 @@
+## RC6.2 live host acceptance — 2026-12-18
+
+Actual production MariaDB rehearsal restored RC6.1 and verified owner authentication/environment fingerprint; subsequent exact signed RC6.2 upgrade succeeded. Encrypted off-host backup verified by decryption and SHA-256, pre-apply snapshot retained. Public domain and original hosting root restored. HTTPS bilingual smoke passed eight routes with RTL/LTR, public health + four routes 200, corporate homepage 200, guest studio 302, .env 403; confirmed 17 published research works, six published projects and expansion of the nuclear research branch in the local browser. The private HTTP IP gate did not block non-operator traffic after original root restoration: public smoke was conducted immediately; do not credit a private-only HTTP acceptance. Authenticated studio login on this release and production mail were not newly tested. No new aggregate acceptance score. See AGENTS.md and HANDOFF.md.
+
+---
+
 ## Signed RC6.2 · evidence
 
 [Signed qualification 50200331630](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50200331630) passed on SQLite, MariaDB 11.4 and MySQL 8.4. The checks covered fresh installation, discovery by the actual RC6.1 catalog, altered ZIP rejection, simulated failure rollback, rehearsal, upgrade and explicit restore. Fixture checks included login records, passkeys, settings, media and editorial content. [Website audit 50199153341](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50199153341) passed. No new percentage is assigned.
