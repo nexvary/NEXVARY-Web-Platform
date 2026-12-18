@@ -51,7 +51,7 @@ def encode(value):
 inventory = encode(files)
 archive = sha(path('.zip').read_bytes())
 manifest = encode(dict(product='NEXVARY-ME',version=VERSION,source=args.source,
-                       php='8.3.0',sha256=archive,files_sha256=sha(inventory),
+                       php='8.4.0',sha256=archive,files_sha256=sha(inventory),
                        signer_sha256=sha(bytes.fromhex(PIN)),**{'from':['1.0.0-rc.6.2']}))
 outputs = {'.files.json':inventory,'.json':manifest,'.pub':PIN.encode(),
            '.zip.sha256':(archive+'  '+path('.zip').name+'\n').encode()}
