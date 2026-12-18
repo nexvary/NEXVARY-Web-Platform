@@ -1,6 +1,12 @@
+## Live status — 2026-12-18
+
+**RC6.3 has been applied to https://me.nexvary.com/ using the exact signed distribution below.** Live host rehearsal and rollback passed before application; the full encrypted off-host backup and pre-apply snapshot are retained. Verified installed version and original trust pin, public pages in both languages, tree expansion, guest protection, inventory catalog and the corporate site. Public-file permissions were corrected for rewritten routes without changing signed bytes. Temporary SSH and key removed. See [HANDOFF](HANDOFF.md) and [DEPLOYMENT](DEPLOYMENT.md). Authenticated owner login, production mail and missing external proof remain open. No change to the approved artifacts, DNS, corporate site or draft PR #86.
+
+---
+
 ## NEXVARY ME 1.0.0-rc.6.3 · 2026-12-18
 
-Signed offline upgrade from RC6.2, PHP 8.4. Release files at [72fab607a0673db45a3626bf29355e2e8a0bdb47](https://github.com/nexvary/NEXVARY-Web-Platform/tree/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist). [Operator handoff](HANDOFF.md) and [deployment procedure](DEPLOYMENT.md). The last verified live version remains RC6.2. An authorized cPanel operator owns deployment.
+Signed offline upgrade from RC6.2, PHP 8.4. Release files at [72fab607a0673db45a3626bf29355e2e8a0bdb47](https://github.com/nexvary/NEXVARY-Web-Platform/tree/72fab607a0673db45a3626bf29355e2e8a0bdb47/docs/personal-site/dist). [Operator handoff](HANDOFF.md) and [deployment procedure](DEPLOYMENT.md). Live deployment has now completed as recorded above.
 
 - **Achievements** replaces the duplicate listing and filter strip with the enlarged navy tree. Gold seal, violet, turquoise and green branches, nested disclosure, pan, zoom, fullscreen and linked details remain available. Stored credentials and direct verification survive. Old filtered links remain compatible.
 - **Nuclear Research News** adds five bilingual editorial items with sources from [APS](https://summit.aps.org/), [CERN](https://careers.cern/programmes/summer-studentship/) and [IAEA](https://www.iaea.org/topics/fusion). Dates refer to site edits. Media are identified as illustrations. Manage sources, topics and stories independently. A published story with a future UTC time becomes visible on request at that time, including related links and search. No paid service or RSS job is needed.
