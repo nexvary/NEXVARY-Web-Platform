@@ -8,14 +8,14 @@ concurrency:
   group: personal-rc64-candidate
   cancel-in-progress: false
 env:
-  SOURCE: 00d2e51655cc9882d753df81529bb5e7e0ccb4f3
+  SOURCE: c0b731162162119f6798f44c325ebe9f6817cdf9
   BASE: NEXVARY-ME-1.0.0-rc.6.4
 jobs:
   build:
     if: >-
       github.repository == 'nexvary/NEXVARY-Web-Platform' &&
       github.actor == 'nexvary' && github.triggering_actor == 'nexvary' &&
-      github.event.before == '00d2e51655cc9882d753df81529bb5e7e0ccb4f3' &&
+      github.event.before == 'c0b731162162119f6798f44c325ebe9f6817cdf9' &&
       github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -49,12 +49,29 @@ jobs:
           npm run security:gate
           NEXVARY_SITE_MODE=corporate php artisan test
           NEXVARY_SITE_MODE=personal php artisan test tests/personal
+          export NEXVARY_SITE_MODE=personal APP_ENV=local APP_URL=http://127.0.0.1:8123 DB_CONNECTION=sqlite DB_DATABASE="$RUNNER_TEMP/rc64-visual.sqlite" SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php artisan personal:init
+          php artisan personal:showcase
+          php -S 127.0.0.1:8123 -t public scripts/audit-router.php >"$RUNNER_TEMP/rc64-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8123/health && break; sleep 1; done
+          npx playwright install chromium
+          node tests/personal/rc64.cjs
           bash scripts/build-personal.sh "$RUNNER_TEMP/candidate"
           python3 scripts/personal-manifest.py "$RUNNER_TEMP/candidate" "$SOURCE" --verify
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: rc64-unsigned-candidate
           path: ${{ runner.temp }}/candidate/NEXVARY-ME-1.0.0-rc.6.4.*
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rc64-responsive-evidence
+          path: artifacts/rc64-ui/*.png
           if-no-files-found: error
           retention-days: 7
   materialize:
