@@ -91,7 +91,7 @@ jobs:
             --arg download_url "$ASSET_URL" \
             --arg sha256 "$SHA256" \
             --arg published_at "$PUBLISHED_AT" \
-            --arg notes "Verified stable release from commit $HEAD_SHA" \
+            --arg notes "إدارة النسخ الاحتياطية والاسترجاع. تحقّق الناشر من حجم الحزمة وبصمة SHA-256. يتحقق الموقع من البصمة بعد التنزيل. | Backup Manager and recovery · $SIZE bytes · Publisher verified SHA-256 and size. Local checksum checked after download. Build $HEAD_SHA" \
             '{bytes:$bytes,format:$format,project:$project,commit:$commit,version:$version,download_url:$download_url,sha256:$sha256,published_at:$published_at,notes:$notes}' \
             > update-manifest.json
 
