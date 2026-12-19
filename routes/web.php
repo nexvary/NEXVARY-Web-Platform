@@ -356,3 +356,5 @@ Route::get('/{redirectSlug}', [ShortLinkController::class, 'resolve'])
     ->middleware('throttle:short-links')
     ->name('redirect.short-link')
     ->fallback();
+
+require __DIR__.'/backups.php';

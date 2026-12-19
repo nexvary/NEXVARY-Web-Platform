@@ -35,6 +35,7 @@ export default function Updates({ backups, status, checked, result, error }: Pro
         {checked && <div className="mt-5 rounded-xl border border-white/15 p-5"><h2 className="text-xl font-bold">{checked.update_available ? t('يتوفر تحديث', 'Update available') : t('أنت تستخدم أحدث إصدار', 'You are up to date')} <span dir="ltr">{checked.available_version}</span></h2>{checked.notes && <p className="mt-3 whitespace-pre-wrap text-slate-300">{checked.notes}</p>}{checked.update_available && <button className={`${button} mt-5`} disabled={!!busy || !status.can_install} onClick={() => run('install')}>{t('تثبيت التحديث', 'Install update')}</button>}</div>}
       </div><p className="mt-5 text-sm leading-7 text-slate-400">{t('التحديث يثبت إصلاحًا منشورًا ومختبرًا. لا يشخّص الأخطاء الجديدة تلقائيًا. التثبيت والاستعادة متاحان للمالك بعد تأكيد كلمة المرور.', 'Updates install published, tested fixes. They do not diagnose new problems automatically. Installation and recovery require owner access and password confirmation.')}</p>
     </NxCard>
+    {backups && <a className={button + ' mt-5 inline-flex items-center'} href={status.admin_prefix + '/backups'}>{t('النسخ الكاملة والاسترجاع', 'Full backups and recovery')}</a>}
     {backups && <BackupPanel data={backups} arabic={arabic} prefix={status.admin_prefix} />}
   </div></main></>;
 }
