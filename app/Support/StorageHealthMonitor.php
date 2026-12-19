@@ -11,6 +11,44 @@ use RuntimeException;
 
 final class StorageHealthMonitor
 {
+    public static function account(array $limits, ?string $binary): array
+    {
+        if (! $binary || ! is_executable($binary) || realpath($binary) !== $binary) {
+            return $limits;
+        }
+        try {
+            $process = new \Symfony\Component\Process\Process([$binary, '--output=json', 'StatsBar', 'get_stats', 'display=fileusage|diskusage']);
+            $process->setTimeout(6);
+            $process->mustRun();
+
+            return self::parseAccount($limits, $process->getOutput());
+        } catch (\Throwable) {
+            return $limits;
+        }
+    }
+
+    public static function parseAccount(array $limits, string $output): array
+    {
+        $report = json_decode($output, true);
+        $result = $report['result'] ?? $report;
+        if (($result['status'] ?? null) !== 1 || ! is_array($result['data'] ?? null)) {
+            return $limits;
+        }
+        foreach ($result['data'] as $stat) {
+            $count = (string) ($stat['count'] ?? '');
+            if (($stat['id'] ?? '') === 'fileusage' && preg_match('/^[0-9]+$/D', $count)) {
+                $limits['used'] = (int) $count;
+                $limits['source'] = 'cPanel';
+            }
+            if (($stat['id'] ?? '') === 'diskusage' && preg_match('/^[0-9]+$/D', $count)
+                && in_array($stat['units'] ?? null, ['bytes', 'B'], true)) {
+                $limits['disk_bytes'] = (int) $count;
+            }
+        }
+
+        return $limits;
+    }
+
     public static function measure(string $root, array $limits): array
     {
         if (realpath($root) !== $root) {
@@ -43,7 +81,7 @@ final class StorageHealthMonitor
         return [
             'time' => gmdate('c'), 'source' => 'updates-directory', 'inodes' => $inodes,
             'bytes' => $bytes, 'temporary' => $temporary, 'vault' => $archives,
-            'manualAccountInodes' => $used, 'level' => $level, 'limits' => $limits,
+            'accountInodes' => $used, 'accountSource' => $limits['source'] ?? ($used === null ? null : 'manual'), 'level' => $level, 'limits' => $limits,
         ];
     }
 

@@ -68,3 +68,8 @@ $historic = 'Nexvary-Me-8-snapshots-20261219-1797691530081.tar.gz';
 touch($dir.'/'.$historic);
 assert(StorageHealthMonitor::discover($dir)[$historic] === 'protected');
 echo "Safety suite passed\n";
+assert(StorageHealthMonitor::parseAccount([], 'invalid') === []);
+assert(StorageHealthMonitor::parseAccount([], '{"result":{"status":0,"data":[]}}') === []);
+$stats = StorageHealthMonitor::parseAccount([], '{"result":{"status":1,"data":[{"id":"fileusage","count":"187000"}]}}');
+assert($stats['used'] === 187000 && $stats['source'] === 'cPanel');
+echo "Offline account parser passed\n";
