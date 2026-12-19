@@ -76,3 +76,5 @@ Schedule::command('nexvary:backup-verify')->dailyAt('01:15')->withoutOverlapping
     ->onFailure(static fn () => App\Support\BackupAlert::sendOnce('backup-verify-failed'));
 Schedule::command('nexvary:backup-cleanup')->dailyAt('03:15')->withoutOverlapping(60)
     ->onFailure(static fn () => App\Support\BackupAlert::sendOnce('backup-cleanup-failed'));
+
+require __DIR__.'/backup-console.php';

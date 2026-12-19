@@ -19,7 +19,7 @@ final class BackupAlert extends Notification
     {
         Log::warning('NEXVARY Backup Manager', ['event' => $event]);
         try {
-            $recipient = config('updates.alert_email');
+            $recipient = config('backup.alert_email') ?: config('updates.alert_email');
             if ($recipient && ! app()->runningUnitTests() && Cache::add('backup.alert.'.$event, true, 3600)) {
                 Notifications::route('mail', $recipient)->notify(new self($event));
             }
