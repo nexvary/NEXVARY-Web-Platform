@@ -15,7 +15,16 @@ python3 scripts/me-public-modes.py "$ROOT" "$VERSION" "$INVENTORY"
 python3 scripts/me-host-gate.py "$ROOT" "$RC641_INVENTORY" "$PERSONAL_DB"
 ```
 
-The account check expects cPanel UAPI StatsBar numeric count/max with explicit byte units for disk and LangPHP vhost metadata. Unsupported units, missing values, socket overrides or uncertain cache settings block the operation. The local safety allowance is six times the application plus database size and 512 MiB, and six times the application entry count plus 20,000. This is a conservative estimate. Confirm dump, retention and recovery space separately. A live read-only pass cannot prove write access, database restore privileges, FPM extension parity, web routing after the switch or recovery under load.
+### Namecheap and CloudLinux
+
+Use `/opt/alt/python311/bin/python3.11 -IB` in place of `python3` on this host. The default interpreter may be too old. Run the reviewed external scripts from a private location. Keep the approved database identifier independent of the running configuration.
+
+* The gate checks the fixed system paths `/bin/uapi` and `/usr/local/cpanel/bin/uapi` for root ownership and unsafe permissions. It can switch clients for a missing or nonfunctional launcher. An API denial or malformed reply does not authorize trying a different client.
+* LangPHP must identify a single matching virtual host. Only the explicit missing MultiPHP feature response permits a DomainInfo lookup. This still needs the exact server name, canonical public directory, `phpversion=ea-php84` and `php_fpm=1`. A selector default, PHP CLI version or successful HTTP response cannot establish those fields. If absent, keep the hold and request authoritative per-domain runtime evidence from the provider.
+* StatsBar needs an exact byte quota and a file count limit. For a formatted `unlimited` disk or an absent file counter, Quota/get_local_quota_info must supply the corresponding numeric pair (`bytes_used` and `byte_limit`, or `inodes_used` and `inode_limit`). Zero, unlimited, ambiguous or inadequate capacity blocks. Filesystem availability is checked independently. No manual override.
+* Previous host observations showed the MultiPHP feature unavailable and no explicit FPM mapping in DomainInfo. The quota display alone could not prove both limits. QA-04 stays open until the complete gate passes on the host. A fixture pass is insufficient.
+
+The local safety allowance is six times the application plus database size and 512 MiB, and six times the application entry count plus 20,000. This is a conservative estimate. Confirm dump, retention and recovery space separately. A live read-only pass cannot prove write access, database restore privileges, FPM extension parity, web routing after the switch or recovery under load.
 
 Only after explicit production approval, an independently verified off-host backup, maintenance isolation and an authenticated owner request, use the host gate with `--apply-requested-offline` to repeat checks immediately before delegating to the repository updater. The signed ZIP's embedded CLI does not include this external gate. Do not invoke the raw updater as a substitute. A failed postcheck keeps traffic offline.
 
@@ -34,5 +43,5 @@ This locks the vault, preserves the byte-identical private JSONL log by SHA-256 
 - PHP 8.4.29, Apache 2.4 with separate PHP-FPM pool owner. Restricted clean RC6.42 extraction required 175 public mode corrections. Home, health, Arabic home, research and JavaScript returned 200, .env 403 and guest control 302.
 - Chromium logged in to RC6.41 using an ephemeral owner and clicked the password-confirmed update request. All application requests were relayed to network-isolated Docker. The offline operator applied the exact requested digest. The same browser session saw RC6.42 and then RC6.41 after rollback and history conversion. Automatic unattended installation is intentionally absent.
 - Users, content blocks, revisions, migrations, .env, private test media and publisher trust had identical combined fingerprints before, after and on restore. Public probes returned 403 for .env and 404 for the private app environment, backup path, backup key and release ZIP on both versions.
-- The live public health endpoint returned HTTP 200 and personal mode. No authenticated cPanel evidence is available yet. Functionality was exercised only in Docker. No staging environment is required.
+- The live public health endpoint returned HTTP 200 and personal mode. Subsequent read-only cPanel observations are summarized above. Functionality was exercised only in Docker. No staging environment is required.
 - Run the three Python regressions under tests/personal named public-modes.py, restore-history.py and host-gate.py as an unprivileged account. The host tests simulate cPanel responses. The separate MariaDB check passed with a matching database and refused a different name and a conflicting cached socket.
