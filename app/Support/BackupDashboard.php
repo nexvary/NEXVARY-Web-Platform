@@ -7,6 +7,7 @@ namespace App\Support;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
+use Inertia\Inertia;
 use Throwable;
 
 final class BackupDashboard
@@ -23,8 +24,11 @@ final class BackupDashboard
     public function index(Request $request)
     {
         $this->authorize($request, 'view');
+        if ($request->header('X-Inertia')) {
+            return Inertia::location(route('backup.index', $request->only('lang', 'theme')));
+        }
         $rows = $state = $downloads = [];
-        $health = Cache::get('backup.full.health');
+        $health = Cache::get('backup.full.health.'.(config('nexvary.personal') ? 'me' : 'main'));
         $available = false;
         try {
             $manager = new FullBackup;
@@ -65,7 +69,7 @@ final class BackupDashboard
             default => abort(404),
         });
         $options = $request->validate(match ($action) {
-            'settings' => ['keep' => 'required|integer|between:2,10', 'history' => 'required|integer|between:0,3', 'daily' => 'sometimes|boolean'],
+            'settings' => ['keep' => 'required|integer|between:2,10', 'history' => 'required|integer|between:0,3', 'hour' => 'sometimes|integer|between:0,23', 'early' => 'sometimes|integer|between:50,70', 'daily' => 'sometimes|boolean'],
             'cleanup' => ['confirmed' => 'accepted', 'digest' => ['required', 'regex:/^[a-f0-9]{64}$/D']],
             'cancel', 'resume-create' => ['op' => ['required', 'string', 'regex:/^[a-f0-9]{16}$/D']],
             'queue', 'preview' => [],
@@ -75,6 +79,8 @@ final class BackupDashboard
             $request->validate(['confirmed' => 'accepted']);
         }
         $id = $options['id'] ?? null;
+        // Expensive decryption and extraction run under the existing CLI scheduler.
+        $options['defer'] = in_array($action, ['resume-create', 'verify', 'restore'], true);
         try {
             $result = (new FullBackup)->run($action, $id, $request->user()->id, $options);
         } catch (Throwable) {

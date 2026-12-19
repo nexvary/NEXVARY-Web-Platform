@@ -20,8 +20,11 @@ final class BackupAlert extends Notification
         Log::warning('NEXVARY Backup Manager', ['event' => $event]);
         try {
             $recipient = config('backup.alert_email') ?: config('updates.alert_email');
-            if ($recipient && ! app()->runningUnitTests() && Cache::add('backup.alert.'.$event, true, 3600)) {
+            $key = 'backup.alert.'.(config('nexvary.personal') ? 'me.' : 'main.').$event;
+            // Briefly reserve delivery. A failed transport should not suppress an hour of retries.
+            if ($recipient && ! app()->runningUnitTests() && Cache::add($key, 'sending', 300)) {
                 Notifications::route('mail', $recipient)->notify(new self($event));
+                Cache::put($key, 'sent', 3600);
             }
         } catch (Throwable) {
             Log::warning('Backup alert delivery failed');

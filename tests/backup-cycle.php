@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\FullBackup;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Carbon;
 use Symfony\Component\Process\Process;
 
 require __DIR__.'/../vendor/autoload.php';
@@ -126,3 +127,45 @@ assert(! is_dir($root.'/foreign/stage'));
 assert($recover($site, $root.'/import') === 0);
 assert($recover($site, $root.'/import') !== 0);
 assert((new PDO('sqlite:'.$root.'/import/stage/db'))->query('SELECT COUNT(*) FROM entries')->fetchColumn() === 3);
+
+config(['backup.account.used' => null]);
+$manager->run('settings', null, 7, ['keep' => 2, 'history' => 0, 'daily' => true, 'hour' => 5, 'early' => 55]);
+assert($manager->state()['early'] === 55);
+$oldZone = date_default_timezone_get();
+date_default_timezone_set('America/New_York');
+$moment = static function (string $utc): void {
+    Carbon::setTestNow(Carbon::parse($utc, 'UTC'));
+};
+$before = $manager->rows();
+$moment('2036-11-02 04:55');
+$manager->run('tick');
+assert($manager->rows() === $before);
+$moment('2036-11-02 05:30');
+$manager->run('tick');
+$first = $manager->rows();
+assert(count($first) === 2 && $first !== $before);
+$moment('2036-11-02 06:30');
+$manager->run('tick');
+assert($manager->rows() === $first);
+$moment('2036-11-05 14:00');
+$handle = fopen($manager->directory().'/operations.lock', 'c');
+assert(flock($handle, LOCK_EX | LOCK_NB));
+try {
+    $manager->run('tick');
+    throw new LogicException('Concurrent scheduler entered');
+} catch (RuntimeException $error) {
+    assert($error->getMessage() === 'Operation in progress');
+}
+fclose($handle);
+$manager->run('tick');
+$after = $manager->rows();
+assert(count(array_intersect_key($first, $after)) === 1);
+$manager->run('tick');
+assert($manager->rows() === $after);
+assert($manager->state()['lastDaily'] === '2036-11-05');
+$moment('2036-11-04 14:00');
+$manager->run('tick');
+assert($manager->rows() === $after);
+Carbon::setTestNow();
+date_default_timezone_set($oldZone);
+echo "UTC, repeated DST hour, clock reversal, missed schedule, overlapping and released locks passed\n";

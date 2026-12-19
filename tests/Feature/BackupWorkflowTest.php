@@ -51,10 +51,17 @@ final class BackupWorkflowTest extends TestCase
             for ($n = 1; $n <= 3; $n++) {
                 $send('queue');
                 $send('resume-create', ['op' => $manager->state()['job']['op']]);
+                $this->assertSame('Scheduled', $manager->state()['job']['status']);
+                $this->assertCount($n - 1, $manager->rows());
+                $manager->run('tick');
                 $this->assertCount($n, $manager->rows());
+                $this->assertNotContains('Interrupted', array_column($manager->state()['events'], 'status'));
             }
             $id = array_key_first($manager->rows());
             $send('verify', compact('id'));
+            $this->assertSame('Pending', $manager->state()['job']['status']);
+            $manager->run('tick');
+            $this->assertSame('Completed', $manager->state()['job']['status']);
             $send('pin', compact('id'));
             $this->assertTrue($manager->rows()[$id]['protected']);
             $send('unpin', compact('id'));
@@ -63,6 +70,8 @@ final class BackupWorkflowTest extends TestCase
             $response = $this->get($url)->assertDownload($id.'.zip');
             $this->assertSame($manager->rows()[$id]['sha256'], hash_file('sha256', $response->baseResponse->getFile()->getPathname()));
             $send('restore', ['id' => $id, 'confirmed' => 1]);
+            $this->assertFileDoesNotExist($manager->directory().'/recovery-'.$id.'/db');
+            $manager->run('tick');
             $this->assertFileExists($manager->directory().'/recovery-'.$id.'/db');
             $manager->run('close-stage', $id);
             $send('settings', ['keep' => 2, 'history' => 0]);

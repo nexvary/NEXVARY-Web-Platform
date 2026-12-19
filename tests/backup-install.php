@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\BackupManager;
 use App\Support\CpanelReleaseInstaller;
 
 foreach (['BackupManager', 'BackupPolicy', 'CpanelReleaseInstaller'] as $class) {
@@ -17,7 +18,7 @@ $installer = new CpanelReleaseInstaller("$base/app", "$base/web", "$base/updates
         $fail = false;
         throw new RuntimeException('Probe failed');
     }
-}, random_bytes(32));
+}, $key = random_bytes(32));
 $measure = static function (string $stage) use ($base) {
     $n = $dirs = $bytes = 0;
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$base/updates", FilesystemIterator::SKIP_DOTS), 1) as $file) {
@@ -74,7 +75,33 @@ for ($attempt = 1; $attempt <= 30; $attempt++) {
     assert(file_get_contents("$base/app/vendor/autoload.php") === 'release-30');
 }
 echo json_encode(array_map(static fn ($row) => $row['sha256'], $rows))."\n";
-$installer->backups('verify');
+$rows = $installer->backups('verify');
+if (($argv[2] ?? '') === '--interrupt-rollback') {
+    if (ini_get('zend.assertions') !== '1' || ! function_exists('pcntl_fork')) {
+        throw new LogicException('Require assertions and pcntl');
+    }
+    $pid = pcntl_fork();
+    if ($pid === 0) {
+        $rollback = new CpanelReleaseInstaller("$base/app", "$base/web", "$base/updates", static function () {
+            posix_kill(getmypid(), SIGKILL);
+        }, $key);
+        $rollback->rollback();
+        exit(2);
+    }
+    assert($pid > 0 && pcntl_waitpid($pid, $status) === $pid);
+    assert(pcntl_wifsignaled($status) && pcntl_wtermsig($status) === SIGKILL);
+    clearstatcache();
+    assert(is_file("$base/app/storage/framework/down"));
+    assert(file_get_contents("$base/app/vendor/autoload.php") === 'release-29');
+    $vault = new BackupManager("$base/updates/vault-v1", 'main', $key);
+    assert($vault->rows() === $rows);
+    foreach ($rows as $id => $row) {
+        assert(hash_file('sha256', "$base/updates/vault-v1/$id.zip") === $row['sha256']);
+        $vault->verify($id, "$base/recovered-$id");
+    }
+    echo "Rollback interrupted at health check, maintenance retained and both archives restored\n";
+    exit(0);
+}
 foreach ([29, 28] as $expected) {
     $installer->rollback();
     assert(file_get_contents("$base/app/vendor/autoload.php") === "release-$expected");

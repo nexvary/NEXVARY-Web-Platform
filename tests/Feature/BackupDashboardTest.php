@@ -32,6 +32,8 @@ final class BackupDashboardTest extends TestCase
     {
         $this->actingAs($this->account(true));
         config(['backup.key_file' => null]);
+        $this->get('/secure-control/backups?lang=ar', ['X-Inertia' => 'true'])->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', route('backup.index', ['lang' => 'ar']));
         $this->get('/secure-control/backups?lang=ar')->assertOk()->assertSee('الخزنة الخاصة غير متاحة');
         $this->get('/secure-control/backups?lang=en')->assertOk()->assertSee('Private vault unavailable');
         $this->post('/secure-control/backups/queue')->assertRedirect();
@@ -50,7 +52,7 @@ final class BackupDashboardTest extends TestCase
         $this->actingAs($this->account(true))->withSession(['auth.password_confirmed_at' => time()]);
         $this->post('/secure-control/backups/cleanup', ['digest' => str_repeat('a', 64)])->assertSessionHasErrors('confirmed');
         $this->post('/secure-control/backups/restore', ['id' => '../mail', 'confirmed' => 1])->assertSessionHasErrors('id');
-        $this->post('/secure-control/backups/settings', ['keep' => 1, 'history' => 4])->assertSessionHasErrors(['keep', 'history']);
+        $this->post('/secure-control/backups/settings', ['keep' => 1, 'history' => 4, 'hour' => 24, 'early' => 90])->assertSessionHasErrors(['keep', 'history', 'hour', 'early']);
         foreach (['cancel', 'resume-create'] as $action) {
             $this->post('/secure-control/backups/'.$action, ['op' => 'invalid'])->assertSessionHasErrors('op');
         }
