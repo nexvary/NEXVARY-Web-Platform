@@ -22,3 +22,7 @@ On a disposable isolated machine install the trusted checkout and Composer depen
     php scripts/backup-recover.php main /private/key /private/ID.tar.gz /private/empty
 
 Only fixed member streams are copied. The tool authenticates the registry, validates encrypted bytes, checks inventory, site and database digest and runs SQLite checks. A successful run creates source and stage under the destination. Keep source separate from managed vaults because its registry can reference other archives. Continue with steps 3–5 using a copy of stage. Do not use close-stage on offline exports. Preserve a failed directory for review and use a new empty one to retry. Offline destinations are never auto-deleted.
+
+## Phase III failure triage
+
+Stop new updates and retain the current marker, signed journal, registry, operation ID, private key escrow and all archives. Distinguish a successful rollback with cleanup pending from failed recovery. Check the installed marker, health and previous pointer on an isolated copy. Compare the retained archive IDs and actual SHA-256 values against independent receipts, then restore both generations. A failed health probe, ambiguous publication or modified workspace requires manual review. Do not erase a marker to force a retry. For a failed SQL trial retain the random schema and inspect the isolated server and job evidence. Never drop a control schema or an unrecognized trial. No test authorizes activation on hosting.
