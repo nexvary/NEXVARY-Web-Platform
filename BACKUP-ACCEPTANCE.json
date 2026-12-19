@@ -801,7 +801,7 @@
       "accountFixtures": {"accepted": 1, "blocked": 12},
       "privateArchiveSha256": "8d96febeaf69d54df6b15628f8bdfb8667c42dbba4f5a38d710a7d1eb4f02ead",
       "testStateSha256": "57861b77f8cf9ad4389c584cc5f7ffa287523bf21a910722896e70495adc7db2",
-      "targetCpanel": "Read-only public health HTTP 200 personal. Authenticated host preflight pending. No staging or live changes.",
+      "targetCpanel": "Public health returned HTTP 200 in personal mode. QA-04 remains open. The owner’s cPanel Statistics screenshot shows spare account file entries and an unmetered disk quota. It does not establish free filesystem bytes or inodes, the per-site reserve, PHP-FPM mapping, paths, permissions or database compatibility. The host gate blocks nonnumeric limits. Read-only checks on the host are still required.",
       "productionApproved": false,
       "decision": "NOT READY"
     }
