@@ -66,7 +66,7 @@ final class CpanelReleaseInstaller
             }
             if ($this->full) {
                 try {
-                    $this->full->run('create', installationLock: $handle);
+                    $snapshot = $this->full->run('create', installationLock: $handle);
                 } catch (Throwable $failure) {
                     $this->clearStage($stage, $manifest['entries']);
                     rmdir($job);
@@ -157,14 +157,13 @@ final class CpanelReleaseInstaller
                     try {
                         $rejected = $this->restore($job, $ledger);
                         ($this->healthCheck)();
-                        if ($vault) {
-                            $vault->consumed($id);
-                        }
                         $this->json($this->workRoot.'/last-backup.json', $previous);
                         $this->maintenance(false);
                         if ($vault) {
                             $this->releaseWorkspace($job, $inventory, $rejected);
                             $this->clearStage($stage, $manifest['entries']);
+                            $vault->retireAttempt($id, 'PENDING');
+                            $this->full?->run('retire-attempt', $snapshot['id'], installationLock: $handle);
                         }
                     } catch (Throwable $rollbackFailure) {
                         throw new RuntimeException('Update and recovery failed; maintenance retained. Use the protected backup.', 0, $rollbackFailure);

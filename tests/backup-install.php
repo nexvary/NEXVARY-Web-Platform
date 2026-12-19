@@ -19,12 +19,15 @@ $installer = new CpanelReleaseInstaller("$base/app", "$base/web", "$base/updates
     }
 }, random_bytes(32));
 $measure = static function (string $stage) use ($base) {
-    $n = $bytes = 0;
+    $n = $dirs = $bytes = 0;
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$base/updates", FilesystemIterator::SKIP_DOTS), 1) as $file) {
         $n++;
+        $dirs += (int) $file->isDir();
         $bytes += $file->isFile() ? $file->getSize() : 0;
     }
-    echo "$stage entries=$n bytes=$bytes\n";
+    echo "$stage entries=$n directories=$dirs bytes=$bytes\n";
+
+    return [$n, $dirs, $bytes];
 };
 $measure('start');
 for ($i = 1; $i <= 30; $i++) {
@@ -51,6 +54,27 @@ for ($i = 1; $i <= 30; $i++) {
 }
 assert(! glob("$base/updates/stage-*"));
 assert(! glob("$base/updates/*/old-vendor"));
+$installer->backups('protect', array_key_first($installer->backups('list')));
+$rows = $installer->backups('list');
+$baseline = $measure('before failures');
+for ($attempt = 1; $attempt <= 30; $attempt++) {
+    $fail = true;
+    try {
+        $installer->install($path, $release);
+        throw new LogicException('Failure ignored');
+    } catch (RuntimeException $error) {
+        assert(str_contains($error->getMessage(), 'previous version was restored'));
+    }
+    clearstatcache();
+    assert($installer->backups('list') === $rows);
+    assert($measure("failure=$attempt") === $baseline);
+    foreach ($rows as $id => $row) {
+        assert(hash_file('sha256', "$base/updates/vault-v1/$id.zip") === $row['sha256']);
+    }
+    assert(file_get_contents("$base/app/vendor/autoload.php") === 'release-30');
+}
+echo json_encode(array_map(static fn ($row) => $row['sha256'], $rows))."\n";
+$installer->backups('verify');
 foreach ([29, 28] as $expected) {
     $installer->rollback();
     assert(file_get_contents("$base/app/vendor/autoload.php") === "release-$expected");
