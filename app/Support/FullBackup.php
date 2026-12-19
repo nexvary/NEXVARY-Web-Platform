@@ -194,11 +194,50 @@ final class FullBackup
         if (! preg_match('/^nexvary_drill_[a-z0-9_]+$/D', $target->getDatabaseName())
             || $target->getDatabaseName() === DB::connection()->getDatabaseName()
             || $pdo->query('SELECT DATABASE()')->fetchColumn() !== $target->getDatabaseName()
-            || $pdo->query('SHOW TABLES')->fetchColumn()) {
+            || $pdo->query('SHOW TABLES')->fetchColumn()
+            || $pdo->query('SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema=DATABASE()')->fetchColumn()
+            || $pdo->query('SELECT COUNT(*) FROM information_schema.events WHERE event_schema=DATABASE()')->fetchColumn()) {
             throw new RuntimeException('Require an empty isolated drill schema');
         }
 
         return $target;
+    }
+
+    private function rehearseDatabase(string $file, array $record): void
+    {
+        $target = $this->drill();
+        $config = $target->getConfig();
+        if (! config('backup.ephemeral_drill')) {
+            (new BackupDatabase($config))->rehearse($file, $record, $target->getPdo());
+
+            return;
+        }
+        $prefix = 'nexvary_drill_'.$this->site.'_';
+        $socket = $config['unix_socket'] ?? '';
+        if (! str_starts_with($target->getDatabaseName(), $prefix)
+            || ! $socket || realpath($socket) !== $socket || filetype($socket) !== 'socket'
+            || ! empty($config['url']) || ! empty($config['read']) || ! empty($config['write'])
+            || $config['driver'] !== $record['driver'] || $target->getPdo()->getAttribute(\PDO::ATTR_SERVER_VERSION) !== $record['server']) {
+            throw new RuntimeException('Require a site-specific isolated local drill server');
+        }
+        $name = $prefix.bin2hex(random_bytes(16));
+        $control = $target->getPdo();
+        $control->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4");
+        $config['database'] = $name;
+        unset($config['name']);
+        // Never recycle a previous name or drop a failed or uncertain import.
+        $trial = DB::build($config);
+        try {
+            $pdo = $trial->getPdo();
+            (new BackupDatabase($config))->rehearse($file, $record, $pdo);
+            if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== $name
+                || $control->query('SELECT DATABASE()')->fetchColumn() !== $target->getDatabaseName()) {
+                throw new RuntimeException('Drill identity changed');
+            }
+            $control->exec("DROP DATABASE `$name`");
+        } finally {
+            DB::purge($trial->getName());
+        }
     }
 
     private function create(BackupManager $vault, array &$state, bool $deferRetention): void
@@ -255,8 +294,7 @@ final class FullBackup
         }
         $manifest = $this->validate($trial);
         if ($manifest['database']['driver'] !== 'sqlite') {
-            $target = $this->drill();
-            (new BackupDatabase($target->getConfig()))->rehearse($trial.'/db', $manifest['database'], $target->getPdo());
+            $this->rehearseDatabase($trial.'/db', $manifest['database']);
         }
         if ($row['status'] !== 'PENDING') {
             throw new RuntimeException('Invalid recovery state');
@@ -316,7 +354,25 @@ final class FullBackup
             throw new RuntimeException('Installation recovery in progress');
         }
         $vault = $this->vault();
-        $pending = isset($state['job']) && ! in_array($state['job']['status'], ['Completed', 'Failed'], true);
+        $pending = isset($state['job']) && ! in_array($state['job']['status'], ['Completed', 'Failed', 'Cancelled'], true);
+        if (in_array($action, ['cancel', 'resume-create'], true)) {
+            if (! $pending || $state['job']['action'] !== 'create'
+                || ! hash_equals($state['job']['op'], $options['op'] ?? '')
+                || $state['job']['status'] === 'Quarantined') {
+                throw new RuntimeException('Refresh the pending backup');
+            }
+            if ($action === 'cancel') {
+                if ($state['job']['status'] !== 'Pending') {
+                    throw new RuntimeException('Only queued backups can be cancelled');
+                }
+                $state['job']['cancelledBy'] = $actor;
+                $this->mark($state, 'Cancelled');
+
+                return [];
+            }
+            $state['job']['resumedBy'] = $actor;
+            $action = 'resume';
+        }
         if ($action === 'tick') {
             $state['heartbeat'] = time();
             $this->save($state);

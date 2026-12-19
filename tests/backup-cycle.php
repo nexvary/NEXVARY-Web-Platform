@@ -81,6 +81,23 @@ for ($i = 0; $i < 100; $i++) {
 }
 assert(count($manager->rows()) === 2);
 assert(count($manager->state()['events']) === 64);
+$manager->run('queue', null, 7);
+$op = $manager->state()['job']['op'];
+$manager->run('cancel', null, 7, ['op' => $op]);
+$manager->run('tick');
+assert($manager->state()['job']['status'] === 'Cancelled');
+$manager->run('queue', null, 7);
+foreach (['cancel', 'resume-create'] as $action) {
+    try {
+        $manager->run($action, null, 7, ['op' => $op]);
+        throw new LogicException('Stale operation accepted');
+    } catch (RuntimeException $e) {
+        assert($manager->state()['job']['status'] === 'Pending');
+    }
+}
+$manager->run('resume-create', null, 7, ['op' => $manager->state()['job']['op']]);
+assert($manager->state()['job']['status'] === 'Completed');
+assert(count($manager->state()['events']) === 64);
 assert($before[0] === $measure()[0]);
 config(['backup.account.used' => 199999]);
 try {

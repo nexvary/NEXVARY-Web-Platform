@@ -38,7 +38,7 @@ final class BackupDashboardTest extends TestCase
         $this->withSession(['auth.password_confirmed_at' => time()]);
         $this->get('/secure-control/backups/download?id=abc')->assertForbidden();
         config(['backup.abilities' => ['view']]);
-        foreach (['queue', 'preview', 'cleanup', 'restore', 'verify', 'pin', 'unpin', 'settings'] as $op) {
+        foreach (['queue', 'cancel', 'resume-create', 'preview', 'cleanup', 'restore', 'verify', 'pin', 'unpin', 'settings'] as $op) {
             $this->post('/secure-control/backups/'.$op)->assertForbidden();
         }
         config(['backup.abilities' => []]);
@@ -51,6 +51,9 @@ final class BackupDashboardTest extends TestCase
         $this->post('/secure-control/backups/cleanup', ['digest' => str_repeat('a', 64)])->assertSessionHasErrors('confirmed');
         $this->post('/secure-control/backups/restore', ['id' => '../mail', 'confirmed' => 1])->assertSessionHasErrors('id');
         $this->post('/secure-control/backups/settings', ['keep' => 1, 'history' => 4])->assertSessionHasErrors(['keep', 'history']);
+        foreach (['cancel', 'resume-create'] as $action) {
+            $this->post('/secure-control/backups/'.$action, ['op' => 'invalid'])->assertSessionHasErrors('op');
+        }
         $this->post('/secure-control/backups/unknown')->assertNotFound();
     }
 

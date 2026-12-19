@@ -60,13 +60,14 @@ final class BackupDashboard
     public function operate(Request $request, string $action)
     {
         $this->authorize($request, match ($action) {
-            'queue' => 'create', 'pin', 'unpin' => 'pin', 'preview', 'cleanup' => 'cleanup',
+            'queue', 'cancel', 'resume-create' => 'create', 'pin', 'unpin' => 'pin', 'preview', 'cleanup' => 'cleanup',
             'verify', 'settings', 'restore' => $action,
             default => abort(404),
         });
         $options = $request->validate(match ($action) {
             'settings' => ['keep' => 'required|integer|between:2,10', 'history' => 'required|integer|between:0,3', 'daily' => 'sometimes|boolean'],
             'cleanup' => ['confirmed' => 'accepted', 'digest' => ['required', 'regex:/^[a-f0-9]{64}$/D']],
+            'cancel', 'resume-create' => ['op' => ['required', 'string', 'regex:/^[a-f0-9]{16}$/D']],
             'queue', 'preview' => [],
             default => ['id' => ['required', 'regex:/^[a-f0-9]{24}$/D']],
         });

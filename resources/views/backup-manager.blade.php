@@ -14,7 +14,8 @@ $restored = collect($events)->first(fn($event)=>$event['status']==='Completed' &
 $theme = request('theme')==='light'?'light':'dark';
 $action = fn($name)=>route('backup.operate',$name);
 $preview = session('preview');
-$labels = ['Pending'=>'بانتظار التنفيذ','Running'=>'قيد التشغيل','Verifying'=>'جارٍ التحقق','Completed'=>'اكتملت','Failed'=>'فشلت','Interrupted'=>'انقطاع','Recovering'=>'استئناف','Quarantined'=>'معزولة','create'=>'نسخ','restore'=>'استرجاع مرحلي','verify'=>'تحقق','pin'=>'تثبيت','unpin'=>'إلغاء التثبيت','cleanup'=>'تنظيف','preview'=>'معاينة','settings'=>'الإعدادات','download'=>'تنزيل','VERIFIED'=>'سليمة','PENDING'=>'معلقة','QUARANTINED'=>'معزولة','EXPIRING'=>'انتهاء الصلاحية','insufficient-recovery-points'=>'أقل من نسختين سليمتين','scheduler-stale'=>'تأخر الجدولة','unexpected-growth'=>'نمو غير معتاد','protected'=>'محمية','temporary'=>'مؤقتة','protected-unverified'=>'محمية بانتظار التحقق','unknown'=>'غير معروفة','incomplete'=>'ناقصة'];
+$job = $state['job']??null;
+$labels = ['Cancelled'=>'ملغاة','Pending'=>'بانتظار التنفيذ','Running'=>'قيد التشغيل','Verifying'=>'جارٍ التحقق','Completed'=>'اكتملت','Failed'=>'فشلت','Interrupted'=>'انقطاع','Recovering'=>'استئناف','Quarantined'=>'معزولة','create'=>'نسخ','restore'=>'استرجاع مرحلي','verify'=>'تحقق','pin'=>'تثبيت','unpin'=>'إلغاء التثبيت','cleanup'=>'تنظيف','preview'=>'معاينة','settings'=>'الإعدادات','download'=>'تنزيل','VERIFIED'=>'سليمة','PENDING'=>'معلقة','QUARANTINED'=>'معزولة','EXPIRING'=>'انتهاء الصلاحية','insufficient-recovery-points'=>'أقل من نسختين سليمتين','scheduler-stale'=>'تأخر الجدولة','unexpected-growth'=>'نمو غير معتاد','protected'=>'محمية','temporary'=>'مؤقتة','protected-unverified'=>'محمية بانتظار التحقق','unknown'=>'غير معروفة','incomplete'=>'ناقصة'];
 $label=fn($key)=>$ar?($labels[$key]??$key):ucfirst(strtolower(str_replace('-',' ',$key)));
 @endphp
 <!doctype html><html lang="{{ $ar?'ar':'en' }}" dir="{{ $ar?'rtl':'ltr' }}" data-theme="{{ $theme }}">
@@ -38,6 +39,20 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,sa
 @if(!$available)<div class="notice" role="alert">{{ $t('Private vault unavailable. Check the recovery key, directory permissions and signed registry.','الخزنة الخاصة غير متاحة. راجع مفتاح الاسترجاع وأذونات المجلد وسلامة السجل.') }}</div>
 @else
 @if(session('backupStatus') || $errors->any())<div role="status" class="notice">{{ $errors->any() || session('backupStatus')==='failed'?$t('Operation blocked. Review the log and refresh before retrying.','توقفت العملية. راجع السجل وحدّث الصفحة قبل إعادة المحاولة.'):(session('backupStatus')==='queue'?$t('Queued for the next scheduler tick.','سُجّل الطلب للتنفيذ في دورة الجدولة التالية.'): $t('Operation completed.','اكتملت العملية.')) }}</div>@endif
+@if($job && !in_array($job['status'],['Completed','Failed','Cancelled'],true))
+<section role="status">
+<h2>{{ $label($job['action']) }} · {{ $label($job['status']) }}</h2>
+<bdi>{{ $job['at'] }}</bdi> · <code>{{ $job['op'] }}</code>
+@if($can('create') && $job['action']==='create' && $job['status']!=='Quarantined')
+<div class="actions">
+<form method="post" action="{{ $action('resume-create') }}">@csrf<input type="hidden" name="op" value="{{ $job['op'] }}"><button>{{ $t('Start or resume backup','بدء النسخ أو استئنافه') }}</button></form>
+@if($job['status']==='Pending')
+<form method="post" action="{{ $action('cancel') }}">@csrf<input type="hidden" name="op" value="{{ $job['op'] }}"><button>{{ $t('Cancel queued backup','إلغاء طلب النسخ') }}</button></form>
+@endif
+</div>
+@endif
+</section>
+@endif
 <div class="cards">
 <section><small>{{ $t('Verified full backups','النسخ الكاملة السليمة') }}</small><span class="value" dir="ltr">{{ count($verified) }} / {{ $state['keep'] }}</span><span class="accent">{{ count($verified)>=2?$t('Protected','محمية'):$t('More copies needed','الحماية غير مكتملة') }}</span></section>
 <section><small>{{ $t('Encrypted archives','الأرشيفات المشفرة') }}</small><bdi class="value" dir="ltr">{{ $size(array_sum(array_column($rows,'bytes'))) }}</bdi><small>AES-256 · ZIP</small></section>
