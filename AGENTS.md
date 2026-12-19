@@ -1,3 +1,7 @@
+## Backup Manager development hold
+
+Read DEVELOPMENT_HANDOFF.md and BACKUP-ACCEPTANCE.json before work on the vault. Test only in disposable roots. Never sign, deploy, change trust, prune unknown files, or operate on live data during development. Keep corporate and personal changes on separate bases. Synchronize shared PHP vault, policy, monitor and their tests between integration branches. Preserve prior releases, legacy rollback trees and both manually protected historical archives. A failed gate keeps both PRs in draft.
+
 ## RC6.4.1 deployed to me.nexvary.com — 2026-12-18
 
 The live version is `1.0.0-rc.6.41`. The previous verifier accepts two numeric RC components. Check version ordering against this installed identifier before choosing the next release number. Keep the three verification cards off both homepages. Keep the separate achievements tree and direct, accurate Arabic and English descriptions. Check page introductions as well as stored summaries for editorial attribution or generation notes. Preserve substantive research topics and accurate membership status.
