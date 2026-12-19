@@ -1,10 +1,11 @@
 {
+  "bytes": 26506233,
   "format": "nexvary-cpanel-v2",
   "project": "nexvary/NEXVARY-Web-Platform",
-  "commit": "7cbe9b74811c9ba2a20436124b768db050dd4f13",
-  "version": "1.0.814",
-  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/806510494",
-  "sha256": "63379d5cc89fe56d9d230a10339daee73fdec1c8ab54f534afb9bfd9661e38f9",
-  "published_at": "2026-11-29T00:29:32Z",
-  "notes": "Verified stable release from commit 7cbe9b74811c9ba2a20436124b768db050dd4f13"
+  "commit": "8dd24d00d7145fe04abe9cdfda6368da913b8dc8",
+  "version": "1.0.1102",
+  "download_url": "https://api.github.com/repos/nexvary/NEXVARY-Web-Platform/releases/assets/907393623",
+  "sha256": "cc52e4a7c3b0292ddcce6238d0162983eaa9d9fcfcbc3e5acb9c6ee702aad173",
+  "published_at": "2026-12-19T19:28:00Z",
+  "notes": "إدارة النسخ الاحتياطية والاسترجاع. تحقّق الناشر من حجم الحزمة وبصمة SHA-256. يتحقق الموقع من البصمة بعد التنزيل. | Backup Manager and recovery · 26506233 bytes · Publisher verified SHA-256 and size. Local checksum checked after download. Build 8dd24d00d7145fe04abe9cdfda6368da913b8dc8"
 }
