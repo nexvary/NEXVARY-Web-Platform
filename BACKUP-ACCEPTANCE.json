@@ -1,5 +1,5 @@
 {
-  "version": "0.2-dev",
+  "version": "0.3-dev",
   "productionApproved": false,
   "scope": "Section 18. Local evidence across both isolated installations. No authorization for deployment.",
   "baseline": {
@@ -36,24 +36,23 @@
       3,
       6,
       7,
-      9
+      9,
+      10,
+      13,
+      14
     ],
     "partial": [
       4,
       5,
       8,
-      10,
       11,
       12,
-      14,
       15
     ],
-    "failed": [
-      13
-    ],
+    "failed": [],
     "unverified": [],
     "total": 15,
-    "count": 6
+    "count": 9
   },
   "requirements": [
     {
@@ -82,14 +81,14 @@
       "original": "عدم حذف أي نسخة لازمة للاسترجاع.",
       "before": "partial",
       "after": "partial",
-      "evidence": "backup-safety.php checks pins, required newer links, changed key, other site, links and damaged ZIP. All interruption and pointer transition combinations remain unproved."
+      "evidence": "Eight interruption boundaries per vault identity in backup-interruption.php. Reopened and restored both originals. Main rollback killed at health, maintenance retained. Personal mid-switch and all pointer transitions remain open."
     },
     {
       "id": 5,
       "original": "عدم تراكم ملفات التحديث المؤقتة.",
       "before": "partial",
       "after": "partial",
-      "evidence": "Phase III recovered attempts preserved both original receipts in reduced fixtures. Uncertain interruptions, legacy roots, history and quarantine remain outside this result."
+      "evidence": "Phase III counts retained. Corporate 30 repeated failures stayed at 6 entries, 30 malformed packages also flat. Interrupted publication, quarantine, offline history and unmanaged workspaces still require reconciliation."
     },
     {
       "id": 6,
@@ -101,7 +100,7 @@
     {
       "id": 7,
       "original": "نجاح التحقق من قواعد البيانات والملفات.",
-      "before": "partial",
+      "before": "met",
       "after": "met",
       "evidence": "backup-database.php, backup-cycle.php and backup-inodes.php. Four SQL export/import/re-export comparisons, Arabic, indexes, FK, nonempty target refusal, SQLite checks and matching file inventory."
     },
@@ -110,12 +109,12 @@
       "original": "عمل لوحة التحكم بالكامل.",
       "before": "partial",
       "after": "partial",
-      "evidence": "Authenticated controls including download, cleanup and stage worked. Recovery approval, status of long HTTP operations, diagnostics and interaction failure matrix are incomplete."
+      "evidence": "Real Chromium owner login, password reconfirmation, queue, cancel, scheduled start, settings, verify, pin/unpin, signed download, preview, cleanup and staged recovery on both. Failure states, recovery approval and full diagnostics remain partial."
     },
     {
       "id": 9,
       "original": "نجاح العربية والإنجليزية.",
-      "before": "partial",
+      "before": "met",
       "after": "met",
       "evidence": "Real owner login, ar RTL and en LTR, 390/768/1360 px, both themes, 12 layouts per site plus bilingual artifact probes."
     },
@@ -123,43 +122,43 @@
       "id": 10,
       "original": "نجاح الجدولة والتنبيهات.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "Laravel schedule:test and duplicate tick passed. Two identical SMTP events produced one loopback delivery per site. Unattended Cron outages, clock shifts and resource limits remain."
+      "after": "met",
+      "evidence": "backup-cycle.php UTC, DST repeat, reversal, missed days, duplicate and contention. backup-scheduler.php real SIGKILL, file lock and virtual 120 minute expiration. Loopback SMTP outage, recovery after six virtual minutes and duplicate suppression on each site. No live cron claim."
     },
     {
       "id": 11,
       "original": "نجاح اختبارات الأمن والصلاحيات.",
       "before": "partial",
       "after": "partial",
-      "evidence": "BackupDashboardTest, safety suite, CSRF 419, guest, role, ability, reauthentication, signed URL, tamper and key isolation passed. No independent hosting permission audit or complete session and log review."
+      "evidence": "Guest, role, capability, CSRF, password reconfirmation, signed URL and tamper checks. Separate cache namespaces. Hosting isolation, full session and log review outstanding."
     },
     {
       "id": 12,
       "original": "نجاح اختبارات التحمل.",
       "before": "partial",
       "after": "partial",
-      "evidence": "30 updates each in reduced fixtures, 20 personal rehearsals, 100 cleanups per site, 5003-entry tree, SIGKILL, write limit and quota refusal. No full-host ENOSPC, all-phase kill or repeated production-size signed load."
+      "evidence": "Real ext4 byte and inode ENOSPC plus EDQUOT on hosted runner with corporate delta fixture. Killed source connections, restored both archives on MySQL and MariaDB per site. No exhaustive interruption or sustained full-size qualification."
     },
     {
       "id": 13,
       "original": "نجاح GitHub Actions المرتبطة بالتطوير.",
       "before": "failed",
-      "after": "failed",
-      "evidence": "GitHub annotations on the seven baseline jobs report account payments or spending limits prevented startup. The PR release-candidate condition independently skips Release Gate."
+      "after": "met",
+      "evidence": "Development jobs ran steps and passed on pushed branches. See phaseIV.successfulDevelopmentRuns. Release Gate separately conditional."
     },
     {
       "id": 14,
       "original": "اكتمال وثائق التشغيل والاسترجاع.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "Operating, retention, recovery and handoff guides updated. End-to-end disaster cutover and recovery from quarantine are not qualified."
+      "after": "met",
+      "evidence": "Operating guide, retention, recovery and handoff updated. Clean isolated copies of both browser recovery stages passed SQLite integrity, FK, owner count, /health and bilingual login HTTP 200. Offline export recovery exercised in backup-cycle.php. No live cutover."
     },
     {
       "id": 15,
       "original": "عدم تأثر وظائف المنصة الحالية.",
-      "before": "unverified",
+      "before": "partial",
       "after": "partial",
-      "evidence": "Laravel 95 main, 91 inherited corporate and 39 personal passed. Public audit 125 pages with zero findings. Hosted, full cross-browser and release gates are incomplete."
+      "evidence": "See phaseIV.phpunit, hosted UI audits, isolated corporate package install and rollback and prior signed rc.6.4 to rc.6.41 SQLite rehearsal, post-migration failure and rollback. Next signed upgrade and final release regression still open."
     }
   ],
   "applications": [
@@ -644,5 +643,66 @@
       "mandatory remote gates",
       "protected release and owner discovery"
     ]
+  },
+  "phaseIV": {
+    "testedCode": "e6fc71c5e568ef2d3ec60e28a50a5a3da1f37133",
+    "site": "me",
+    "initialHead": "50796cd5353c892a1e5dca2b11ae7fafabf62e21",
+    "before": {
+      "met": [
+        1,
+        2,
+        3,
+        6,
+        7,
+        9
+      ],
+      "partial": [
+        4,
+        5,
+        8,
+        10,
+        11,
+        12,
+        14,
+        15
+      ],
+      "failed": [
+        13
+      ],
+      "unverified": [],
+      "total": 15,
+      "count": 6
+    },
+    "successfulDevelopmentRuns": [
+      50522466461,
+      50522466492,
+      50522470396,
+      50522470402
+    ],
+    "releaseGate": "skipped, no release-candidate label",
+    "isolatedBuild": {
+      "version": "1.0.0-rc.6.42",
+      "bytes": 32470605,
+      "sha256": "2692f573af05e6dc6e84a4a1b831b8af16a6d6cb4fad8833a8aa68b8988c3cc6",
+      "published": false,
+      "signed": false
+    },
+    "sqlTrialsPerEngine": 12,
+    "phpunit": {
+      "main": [
+        96,
+        21532
+      ],
+      "inherited": [
+        91,
+        21435
+      ],
+      "personal": [
+        41,
+        1142
+      ]
+    },
+    "scope": "Local disposable installations and GitHub-hosted development runs. Check the final PR head independently."
   }
 }

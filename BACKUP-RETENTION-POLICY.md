@@ -20,3 +20,7 @@ The source is hashed, encrypted, fully read back, extracted, compared and checke
 ## Recovered attempts
 
 After a verified return to the previous installation, retire only the newest unpinned attempt under the installation lock. Verify the authenticated receipts before expiration. A pending corporate delta is specific to that attempt. An independent full snapshot is retained if fewer than two eligible predecessors exist. Normal cleanup does not run in the recovered personal failure path. Preserve incomplete, altered and unrecognized work for review. The measured stable counts exclude the separate personal history file and the bounded full-vault journal.
+
+## Interruption review
+
+Keep the current signed job separately from the last 64 events. Keep active, staged, pinned, uncertain and historical material out of automatic retirement. A stable count after handled rollback does not bound quarantine or manual exports. Inventory updates, me-backups, me-releases/.incoming, restore and stage directories, rehearsals, temporary ZIPs, history, logs and locks after each failed run. Record owner, operation ID, byte and inode changes. Pause new work on unexplained growth. Preserve both original receipts and historical tarballs. Never delete by age or name alone.

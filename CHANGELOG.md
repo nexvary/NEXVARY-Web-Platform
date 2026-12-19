@@ -18,3 +18,7 @@
 - Preserved rollback identities across failed updates and limited cleanup to identified transient data.
 - Added optional isolated SQL trials, authenticated queue cancellation and resume, HTTP workflow tests and registry I/O fault tests.
 - Fixed SQLite migration rollback order for indexed role and review columns. Publication remains blocked.
+
+## Backup Manager · Phase IV · Unreleased
+
+Defer expensive owner actions to the scheduler, handle Inertia password returns, isolate health cache and alert suppression, retry failed delivery, configure UTC scheduling and early warnings. Added crash, disk, inode, quota, SQL disconnect and mutex recovery tests. Personal owner discovery and verified staging use the original publisher pin. The rc.6.42 build is unsigned.
