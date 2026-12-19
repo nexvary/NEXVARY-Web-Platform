@@ -50,6 +50,7 @@ final class ReleaseUpdater
             'current_version' => $version, 'available_version' => $m['version'],
             'update_available' => version_compare($m['version'], $version, '>'),
             'download_url' => $m['download_url'], 'sha256' => $m['sha256'], 'commit' => $m['commit'],
+            'bytes' => is_int($m['bytes'] ?? null) && $m['bytes'] > 0 ? $m['bytes'] : null,
             'notes' => is_string($m['notes'] ?? null) ? mb_substr($m['notes'], 0, 4000) : null,
             'published_at' => $m['published_at'] ?? null,
         ];
@@ -68,10 +69,22 @@ final class ReleaseUpdater
         if (! is_dir($directory)) {
             mkdir($directory, 0700, true);
         }
-        $archive = $directory.'/download-'.bin2hex(random_bytes(12)).'.zip';
+        if (realpath($directory) !== $directory || glob($directory.'/download-*.zip')) {
+            BackupAlert::sendOnce('recovery-review-required');
+            throw new RuntimeException('Inspect unfinished download');
+        }
+        $archive = $directory.'/download-current.zip';
+        $reservation = fopen($archive, 'xb');
+        if (! $reservation) {
+            throw new RuntimeException('Download already in progress');
+        }
+        fclose($reservation);
         try {
             $this->download($release['download_url'], $archive);
 
+            if (isset($release['bytes']) && filesize($archive) !== $release['bytes']) {
+                throw new RuntimeException('Incomplete package');
+            }
             $result = $this->installer(true)->install($archive, $release);
             if (($result['cleanup'] ?? '') !== 'complete') {
                 BackupAlert::sendOnce('cleanup-inspection');

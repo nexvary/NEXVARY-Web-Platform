@@ -88,7 +88,7 @@ if (getenv('APP_ENV') === 'testing' && ini_get('zend.assertions') === '1') {
     $source = $app['db']->connection('fixture')->getPdo();
     assert($source->query('SELECT DATABASE()')->fetchColumn() === $prefix.'_source');
     $connectionId = (int) $source->query('SELECT CONNECTION_ID()')->fetchColumn();
-    $server->exec("KILL CONNECTION $connectionId");
+    $server->query("KILL CONNECTION $connectionId");
     try {
         $manager->run('create');
         throw new LogicException('Disconnected source was accepted');
@@ -104,7 +104,7 @@ if (getenv('APP_ENV') === 'testing' && ini_get('zend.assertions') === '1') {
         $manager->run('close-stage', $id);
     }
     echo "Source connection loss preserved and restored both archives\n";
-    $server->exec("CREATE TABLE `$control`.unknown_data(id INT)");
+    $server->query("CREATE TABLE `$control`.unknown_data(id INT)");
     try {
         $manager->run('create');
         throw new LogicException('Nonempty schema reused');

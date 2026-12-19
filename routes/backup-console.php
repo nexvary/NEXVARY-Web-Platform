@@ -62,6 +62,9 @@ Artisan::command('nexvary:backup-health', function () {
     if (count(array_filter($manager->rows(), static fn ($r) => $r['status'] === 'VERIFIED' && $r['eligible'])) < 2) {
         $health['alerts'][] = 'insufficient-recovery-points';
     }
+    if ($manager->reviewRequired()) {
+        $health['alerts'][] = 'recovery-review-required';
+    }
     Cache::put($cacheKey, $health, now()->addHours(25));
     foreach ($health['alerts'] as $event) {
         BackupAlert::sendOnce($event);

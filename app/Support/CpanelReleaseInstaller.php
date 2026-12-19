@@ -27,6 +27,7 @@ final class CpanelReleaseInstaller
     public function install(string $archive, array $release): array
     {
         return $this->locked(function ($handle) use ($archive, $release): array {
+            $this->requireClearWorkspace();
             $id = bin2hex(random_bytes(12));
             $job = $this->workRoot.'/'.$id;
             $vault = $this->vault();
@@ -132,6 +133,9 @@ final class CpanelReleaseInstaller
                 $this->clearCompiled();
                 ($this->healthCheck)();
                 $this->json($this->workRoot.'/last-backup.json', ['id' => $id, 'version' => $manifest['version']]);
+                if ($vault) {
+                    $vault->activate($id);
+                }
                 $this->maintenance(false);
 
                 $cleanup = 'complete';
@@ -146,7 +150,6 @@ final class CpanelReleaseInstaller
                         }
                     }
                     if ($vault) {
-                        $vault->activate($id);
                         $this->discard($job, $inventory);
                         $vault->cleanup(true, $this->limits['keep'] ?? 2, $this->limits['history'] ?? 0);
                     }
@@ -186,6 +189,7 @@ final class CpanelReleaseInstaller
     public function rollback(): array
     {
         return $this->locked(function (): array {
+            $this->requireClearWorkspace();
             $record = $this->latest();
             if (! preg_match('/^[a-f0-9]{24}$/D', $record['id'] ?? '')) {
                 throw new RuntimeException('No verified rollback is available.');
@@ -251,6 +255,20 @@ final class CpanelReleaseInstaller
 
             return ['installed_version' => $this->version(), 'rolled_back' => true];
         });
+    }
+
+    private function requireClearWorkspace(): void
+    {
+        $pending = 0;
+        foreach (new \FilesystemIterator($this->workRoot) as $entry) {
+            $name = $entry->getFilename();
+            if (preg_match('/^(?:restore-|stage-|verify-|quarantine|last-backup\.json\.tmp-)/i', $name)
+                || (preg_match('/^[0-9a-f]{24}$/D', $name) && ! is_file($entry->getPathname().'/ledger.json'))) {
+                if (++$pending >= 2) {
+                    throw new RuntimeException('Recovery storage needs inspection');
+                }
+            }
+        }
     }
 
     public function latest(): array

@@ -78,9 +78,12 @@ jobs:
           RELEASE_JSON="$(gh api "repos/$REPO/releases/tags/$TAG")"
           ASSET_URL="$(jq -r '.assets[] | select(.name=="NEXVARY-update.zip") | .url' <<< "$RELEASE_JSON")"
           SHA256="$(cat NEXVARY-update.sha256)"
+          SIZE="$(stat -c %s NEXVARY-update.zip)"
+          jq -e --arg hash "sha256:$SHA256" --argjson size "$SIZE" '[.assets[] | select(.name=="NEXVARY-update.zip" and .size==$size and .digest==$hash)] | length == 1' <<< "$RELEASE_JSON" >/dev/null
           PUBLISHED_AT="$(jq -r '.published_at' <<< "$RELEASE_JSON")"
 
           jq -n \
+            --argjson bytes "$SIZE" \
             --arg format "nexvary-cpanel-v2" \
             --arg project "$REPO" \
             --arg commit "$HEAD_SHA" \
@@ -89,7 +92,7 @@ jobs:
             --arg sha256 "$SHA256" \
             --arg published_at "$PUBLISHED_AT" \
             --arg notes "Verified stable release from commit $HEAD_SHA" \
-            '{format:$format,project:$project,commit:$commit,version:$version,download_url:$download_url,sha256:$sha256,published_at:$published_at,notes:$notes}' \
+            '{bytes:$bytes,format:$format,project:$project,commit:$commit,version:$version,download_url:$download_url,sha256:$sha256,published_at:$published_at,notes:$notes}' \
             > update-manifest.json
 
           if ! gh api "repos/$REPO/git/ref/heads/update-channel" >/dev/null 2>&1; then

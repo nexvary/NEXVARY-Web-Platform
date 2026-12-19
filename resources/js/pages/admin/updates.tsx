@@ -8,7 +8,7 @@ import { NxCard } from '../../components/ui/nx-card';
 import BackupPanel, { type BackupData } from './backup-panel';
 
 type Status = { current_version: string; channel: string; configured: boolean; manifest_url: string; can_install: boolean; can_rollback: boolean; admin_prefix: string; locale: string };
-type Checked = { available_version: string; update_available: boolean; notes: string | null } | null;
+type Checked = { bytes: number | null; available_version: string; update_available: boolean; notes: string | null } | null;
 type Result = { installed_version: string; rolled_back?: boolean; backup_id?: string } | null;
 type Props = { backups: BackupData | null; status: Status; checked: Checked; result: Result; error: string | null };
 
@@ -32,7 +32,7 @@ export default function Updates({ backups, status, checked, result, error }: Pro
         {busy && <p className="mt-4 text-cyan-200">{t('جارٍ التنفيذ. اترك هذه الصفحة مفتوحة حتى ظهور النتيجة.', 'Working. Keep this page open until the result appears.')}</p>}
         {error && <div role="alert" className="mt-5 rounded-xl bg-rose-950 p-4"><p>{t('لم تكتمل العملية.', 'The operation did not complete.')}</p><p className="mt-2 text-sm" dir="ltr">{error}</p></div>}
         {result && <p className="mt-5 rounded-xl bg-emerald-950 p-4">{result.rolled_back ? t('تم الرجوع إلى الإصدار السابق:', 'Restored previous release:') : t('تم تثبيت الإصدار بنجاح:', 'Release installed successfully:')} <b dir="ltr">{result.installed_version}</b></p>}
-        {checked && <div className="mt-5 rounded-xl border border-white/15 p-5"><h2 className="text-xl font-bold">{checked.update_available ? t('يتوفر تحديث', 'Update available') : t('أنت تستخدم أحدث إصدار', 'You are up to date')} <span dir="ltr">{checked.available_version}</span></h2>{checked.notes && <p className="mt-3 whitespace-pre-wrap text-slate-300">{checked.notes}</p>}{checked.update_available && <button className={`${button} mt-5`} disabled={!!busy || !status.can_install} onClick={() => run('install')}>{t('تثبيت التحديث', 'Install update')}</button>}</div>}
+        {checked && <div className="mt-5 rounded-xl border border-white/15 p-5"><h2 className="text-xl font-bold">{checked.update_available ? t('يتوفر تحديث', 'Update available') : t('أنت تستخدم أحدث إصدار', 'You are up to date')} <span dir="ltr">{checked.available_version}</span></h2><p>{t('تم التحقق من بيانات الإصدار. تُفحص بصمة الحزمة عند التنزيل.', 'Release metadata checked. The package checksum is verified on download.')}</p>{checked.bytes && <p dir="ltr">{checked.bytes.toLocaleString()} B</p>}{checked.notes && <p className="mt-3 whitespace-pre-wrap text-slate-300">{checked.notes}</p>}{checked.update_available && <button className={`${button} mt-5`} disabled={!!busy || !status.can_install} onClick={() => run('install')}>{t('تثبيت التحديث', 'Install update')}</button>}</div>}
       </div><p className="mt-5 text-sm leading-7 text-slate-400">{t('التحديث يثبت إصلاحًا منشورًا ومختبرًا. لا يشخّص الأخطاء الجديدة تلقائيًا. التثبيت والاستعادة متاحان للمالك بعد تأكيد كلمة المرور.', 'Updates install published, tested fixes. They do not diagnose new problems automatically. Installation and recovery require owner access and password confirmation.')}</p>
     </NxCard>
     {backups && <a className={button + ' mt-5 inline-flex items-center'} href={status.admin_prefix + '/backups'}>{t('النسخ الكاملة والاسترجاع', 'Full backups and recovery')}</a>}

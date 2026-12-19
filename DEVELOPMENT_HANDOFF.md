@@ -46,3 +46,7 @@
 أُعيد إنتاج زيادة العناصر من 6 إلى 18 بعد 12 فشلًا في الرئيسي. اختبر tests/backup-install.php أو tests/backup-personal.py حسب الفرع. تُقارن المعرّفات والبصمات ويجري الاسترجاع من النسختين. سجل التاريخ الشخصي خارج القياس. شغّل BackupParityTest مع BACKUP_PEER_ROOT على الشجرتين. اختبرنا فشل الكتابة وإعادة التسمية والحذف بالمحاكاة. لم نُنه اختبار امتلاء وحدة مستقلة أو جميع نقاط الانقطاع والجدولة. يُختبر البريد محليًا فقط.
 
 القناة الرئيسية لا تزال 1.0.814. اختُبر عميلها باستجابة محلية مصطنعة وحزمة غير منشورة. الشخصي 1.0.0-rc.6.41 يقرأ me-releases محليًا ويطلب تطبيقًا خارج الاتصال. نجح الانتقال التاريخي الموقّع من 6.4 إلى 6.41 على SQLite والرجوع. يلزم مسار انتقال معتمد للنسخة المثبتة وتحديث المراجعة المثبّتة لمسار التوقيع عبر المراجعة الرسمية. لم تتغير الثقة أو القنوات أو الاستضافة.
+
+## Phase V review
+
+Owner confirmed no automatic installation from merge or publication for either site. No live installation authorized. Previous deployment notes are historical. Recheck the latest PR SHA and Release Gate. Reproduce storage admission with tests/backup-io.php in a fresh private directory with assertions enabled. Run BackupWorkflowTest for role revocation before dispatch and stale cleanup confirmation. The personal branch also exercises bounded offline rehearsals in tests/backup-personal.py. Rebuild the reviewed candidate after runtime changes and use only the original protected signing path. Never reuse the Phase IV manifest digest.

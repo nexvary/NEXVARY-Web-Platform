@@ -38,6 +38,9 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,sa
 @if($available && $can('create'))<form method="post" action="{{ $action('queue') }}">@csrf<button class="primary">＋ {{ $t('Schedule a full backup','طلب نسخة كاملة') }}</button></form>@endif</div>
 @if(!$available)<div class="notice" role="alert">{{ $t('Private vault unavailable. Check the recovery key, directory permissions and signed registry.','الخزنة الخاصة غير متاحة. راجع مفتاح الاسترجاع وأذونات المجلد وسلامة السجل.') }}</div>
 @else
+@if($review ?? false)
+<div role="alert" class="notice">{{ $t('Recovery storage needs inspection. New work is paused. Review the private journal and close verified recovery stages.','تحتاج مساحة الاسترجاع إلى مراجعة. أوقفنا العمليات الجديدة. راجع السجل الخاص وأغلق مساحات الاسترجاع المتحقق منها.') }}</div>
+@endif
 @if(session('backupStatus') || $errors->any())<div role="status" class="notice">{{ $errors->any() || session('backupStatus')==='failed'?$t('Operation blocked. Review the log and refresh before retrying.','توقفت العملية. راجع السجل وحدّث الصفحة قبل إعادة المحاولة.'):(in_array(session('backupStatus'),['queue','resume-create','verify','restore'],true)?$t('Queued for the next scheduler tick.','سُجّل الطلب للتنفيذ في دورة الجدولة التالية.'): $t('Operation completed.','اكتملت العملية.')) }}</div>@endif
 @if($job && !in_array($job['status'],['Completed','Failed','Cancelled'],true))
 <section role="status">

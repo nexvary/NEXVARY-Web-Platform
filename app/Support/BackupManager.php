@@ -52,7 +52,7 @@ final class BackupManager
     {
         $raw = json_encode($this->rows, JSON_THROW_ON_ERROR);
         $data = json_encode([$raw, hash_hmac('sha256', $raw, $this->password)], JSON_THROW_ON_ERROR);
-        $tmp = $this->index.'.'.bin2hex(random_bytes(8));
+        $tmp = $this->index.'.next';
         $out = fopen($tmp, 'xb');
         if (! $out) {
             throw new RuntimeException('Registry commit failed');
@@ -119,8 +119,33 @@ final class BackupManager
         return $files;
     }
 
+    // The authenticated registry is authoritative. Unknown files never become cleanup candidates.
+    public function reviewRequired(): bool
+    {
+        $unknown = 0;
+        foreach (new FilesystemIterator($this->dir) as $item) {
+            $name = $item->getFilename();
+            if ($name === 'registry.json') {
+                continue;
+            }
+            if ($name === 'registry.json.next' || $item->isLink()) {
+                return true;
+            }
+            if (! str_ends_with($name, '.zip') || ! isset($this->rows[substr($name, 0, -4)])) {
+                if (++$unknown >= 4) {
+                    return true;
+                }
+            }
+        }
+
+        return count(array_filter($this->rows, static fn ($r) => in_array($r['status'], ['PENDING', 'QUARANTINED', 'EXPIRING'], true))) >= 2;
+    }
+
     public function create(string $id, string $source, string $from, string $to, ?string $vendor = null, ?array $sources = null): array
     {
+        if ($this->reviewRequired()) {
+            throw new RuntimeException('Recovery storage needs inspection');
+        }
         $path = $this->path($id);
         if (isset($this->rows[$id]) || file_exists($path) || str_starts_with($this->dir.'/', $source.'/')) {
             throw new RuntimeException('Unsafe destination');

@@ -87,3 +87,35 @@ foreach (array_slice($ids, 1) as $id) {
     $open()->verify($id);
 }
 echo "Simulated write, quota, publication, commit and 30 expiration failures passed\n";
+
+// Simulate a restart with unknown remnants and an interrupted index commit.
+$dir = $root.'/vault';
+foreach (['orphan.zip', 'job.zip.part', 'job.zip.part.local', 'unknown'] as $file) {
+    file_put_contents($dir.'/'.$file, 'preserve');
+}
+$inventory = BackupManager::inventory($dir);
+for ($n = 0; $n < 100; $n++) {
+    $vault = $open();
+    assert($vault->reviewRequired());
+    try {
+        $vault->create(bin2hex(random_bytes(12)), $root.'/source', 'a', 'b');
+        throw new LogicException('Unbounded publication');
+    } catch (RuntimeException $error) {
+        assert($error->getMessage() === 'Recovery storage needs inspection');
+    }
+    assert(BackupManager::inventory($dir) === $inventory);
+}
+file_put_contents($dir.'/registry.json.next', 'interrupted');
+for ($n = 0; $n < 10; $n++) {
+    try {
+        @$open()->protect($ids[1], true);
+        throw new LogicException('Overwrote interrupted state');
+    } catch (RuntimeException $error) {
+        assert($error->getMessage() === 'Registry commit failed');
+    }
+}
+assert(file_get_contents($dir.'/registry.json.next') === 'interrupted');
+foreach (array_slice($ids, 1) as $id) {
+    $open()->verify($id, $root.'/recovered-'.$id);
+}
+echo "100 blocked restarts, fixed journal slot and both extractions passed\n";

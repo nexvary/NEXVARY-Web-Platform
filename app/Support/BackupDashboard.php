@@ -39,12 +39,13 @@ final class BackupDashboard
                     $downloads[$id] = URL::temporarySignedRoute('backup.download', now()->addMinutes(5), ['id' => $id]);
                 }
             }
+            $review = $manager->reviewRequired();
             $available = true;
         } catch (Throwable) {
             $rows = $state = $downloads = [];
         }
 
-        return response()->view('backup-manager', compact('rows', 'state', 'downloads', 'health', 'available'))
+        return response()->view('backup-manager', ['review' => $review ?? false] + compact('rows', 'state', 'downloads', 'health', 'available'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -80,6 +81,7 @@ final class BackupDashboard
         }
         $id = $options['id'] ?? null;
         // Expensive decryption and extraction run under the existing CLI scheduler.
+        $options['ownerRequest'] = true;
         $options['defer'] = in_array($action, ['resume-create', 'verify', 'restore'], true);
         try {
             $result = (new FullBackup)->run($action, $id, $request->user()->id, $options);
