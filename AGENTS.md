@@ -235,3 +235,7 @@ The [inventory](docs/personal-site/HANDOFF.md#rc5-audit) found no recoverable pr
 ### Permanent procedure for future accounts
 
 Do not create another key. Do not request the owner's original statement or signing credentials again. For each new version independently review the exact sources, candidate manifest, complete file inventory, signature program, branch and environment protection; obtain owner approval for a workflow-only PR if pins change. Dispatch as `nexvary` only; let qualification complete before the manual environment approval. Run the separate verification and tamper tests, record immutable digests and artifact references, then update the acceptance ledger. If the environment secret is unavailable, the owner/custodian restores from vault `ME-ED25519-20261217-01` locally, verifies fingerprint and binds it directly to that environment using authenticated CLI stdin; do not print material. This is an owner-operated exception, not independent dual custody.
+
+## Backup Manager qualification
+
+Keep both draft integration branches isolated. Run BackupParityTest with BACKUP_PEER_ROOT set to the other working tree. Review both implementations before updating tests/backup-shared.json together. Explain any divergence in DEVELOPMENT_HANDOFF.md. Never use a production DB, mail transport, signing key or backup in drills. A green local run does not lift the release hold.

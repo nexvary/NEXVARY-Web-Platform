@@ -1,4 +1,4 @@
-# NEXVARY Backup Manager · development preview 0.1
+# NEXVARY Backup Manager · isolated qualification
 
 Production hold. Corporate integration [#95](https://github.com/nexvary/NEXVARY-Web-Platform/pull/95) and personal integration [#94](https://github.com/nexvary/NEXVARY-Web-Platform/pull/94) have separate bases. Install neither draft on live hosting. No changes to release signing.
 
@@ -10,7 +10,7 @@ ZIP entries are AES encrypted. Filenames and sizes remain visible. Registry HMAC
 
 ## Corporate operator
 
-Use the existing authenticated Updates page as owner. History is loaded from the registry and health from the scheduler cache. The signed download expires in five minutes. Refresh history to renew it. Existing rollback applies one delta at a time. Every release must have migrations disabled. There is no database snapshot in this path. Back up databases and media independently before an authorized deployment.
+Use the existing authenticated Updates page as owner. History is loaded from the registry and health from the scheduler cache. The signed download expires in five minutes. Refresh history to renew it. Existing rollback applies one delta at a time. Every release must have migrations disabled. Deltas contain no database. With BACKUP_KEY_FILE configured the release updater also requests a verified full snapshot before installation. Back up databases and media independently before an authorized deployment.
 
 Available console commands in the corporate branch
 
@@ -25,7 +25,7 @@ Use the application scheduler once per minute in cPanel on a disposable clone fi
 
     * * * * * cd /absolute/app && /absolute/php artisan schedule:run
 
-BACKUP_KEEP defaults to 2 and BACKUP_HISTORY to 0 through 3. Corporate settings include BACKUP_WARNING, BACKUP_AUTO, BACKUP_CRITICAL, BACKUP_LIMIT, BACKUP_ACCOUNT_LIMIT, BACKUP_GB. The auto threshold currently emits a warning. Cleanup runs post-update and daily. Set BACKUP_CPANEL_UAPI only to an approved canonical local executable for the installation account. StatsBar get_stats is read-only. Unsupported units are ignored. Optional BACKUP_ACCOUNT_INODES and BACKUP_ACCOUNT_BYTES are manual values and can go stale. Directory counts cover only updates and do not represent hosting account quotas. Verify both current quotas externally before a real rollout. BACKUP_ALERT_EMAIL is opt-in. Keep it empty in tests. Use a fake mail transport for integration QA.
+BACKUP_KEEP defaults to 2 and BACKUP_HISTORY to 0 through 3. Corporate settings include BACKUP_WARNING, BACKUP_AUTO, BACKUP_CRITICAL, BACKUP_LIMIT, BACKUP_ACCOUNT_LIMIT, BACKUP_GB. The auto threshold currently emits a warning. Cleanup runs post-update and daily. Set BACKUP_CPANEL_UAPI only to an approved canonical local executable for the installation account. StatsBar get_stats is read-only. Unsupported units are ignored. Optional BACKUP_ACCOUNT_INODES and BACKUP_ACCOUNT_BYTES are manual values and can go stale. These legacy directory counts cover only updates and do not represent hosting account quotas. Verify both current quotas externally before a real rollout. BACKUP_ALERT_EMAIL is opt-in. Keep it empty in tests. Use a fake mail transport for integration QA.
 
 ## Personal operator
 
@@ -42,7 +42,7 @@ Use a dedicated isolated root. Stop traffic, workers and database writers before
 An unresolved operation marker blocks subsequent mutations in the update path. Consult BACKUP-RECOVERY-RUNBOOK.md before proceeding. Confirm the separate key and exact protected signing trust are available. Do not run unattended personal updates or rehearsal on a live account.
 ### Isolated test procedure
 
-Use PHP 8.4 CLI with zip and PHP assertions enabled. Create a new empty private directory for each PHP invocation. The argument must always point to disposable test storage. Fixtures deliberately corrupt and replace test files. No Laravel boot or mail transport is required.
+Use PHP 8.4 CLI with zip and PHP assertions enabled. Create a new empty private directory for each PHP invocation. The argument must always point to disposable test storage. Fixtures deliberately corrupt and replace test files. These reduced fixtures need no mail transport. The full cycle and SQL integration tests below require Laravel.
 
     php -d zend.assertions=1 tests/backup-vault.php "$(mktemp -d)"
     php -d zend.assertions=1 tests/backup-safety.php "$(mktemp -d)"
@@ -55,4 +55,24 @@ Personal branch only
 
     python3 tests/backup-personal.py
 
-Personal QA uses real offline switch logic, PHP archive bridge and SQLite. A temporary PHP application stub stands in for Laravel commands, application probes and signature acceptance. No signing keys are generated. Corporate QA uses synthetic update ZIPs and a callback health probe. UI evidence in #95 is a standalone render of the component against locally generated registry data. The Inertia transport is stubbed. Browser checks covered direction, row presence and horizontal overflow in 12 layouts at widths 390, 768 and 1120 in both languages and color schemes. No claim of authenticated browser E2E.
+
+## Full vault on either clone
+
+Use independent local Laravel installs, databases, cache prefixes, app keys, session domains and a separate BACKUP_KEY_FILE per site. Provision 32–4096 random bytes at an absolute canonical file path with mode 0600 outside application, web, update and vault roots. Escrow a second copy offline. Do not reuse APP_KEY, the runner key or signing material. Create private directories as the runtime owner with mode 0700. Set NEXVARY_PUBLIC_ROOT to the actual public directory. The full vault is storage/app/backup-manager for corporate and ROOT/me-backups/full for personal. Only public assets belong under the web root. Block public serving of storage and staging. Links are rejected, so validate the actual uploads layout before relying on backup. Freeze writes on a disposable clone for a consistent file and DB point. Ensure extra space for inputs, trial, archive, rollback and a second DB.
+
+SQLite uses VACUUM INTO. MySQL and MariaDB require InnoDB, matching CLI client and dump tools, private local credentials and a separate Laravel connection named by BACKUP_DRILL_CONNECTION. Configure it for an empty nexvary_drill_… schema on an isolated compatible server with no access to live databases or external effects. Match the exact server version and driver. Use least privileges for schema, routine and event export. Provision a fresh empty target for each run. The system refuses a used target and never drops it. Keep daily creation off without a reliable isolation and recycling service. Remote TLS configuration and restricted cPanel process support are unqualified.
+
+Visit the configured admin prefix plus /backups as a verified owner. Review config/backup.php abilities and thresholds. Reconfirm the password before changes or download. The UI queues creation, shows signed downloads and stages recovery. For an isolated test run use the CLI from the application directory.
+
+    php artisan nexvary:backup list
+    php artisan nexvary:backup create
+    php artisan nexvary:backup verify ID
+    php artisan nexvary:backup pin ID
+    php artisan nexvary:backup unpin ID
+    php artisan nexvary:backup cleanup --dry-run
+    php artisan nexvary:backup-health
+    php artisan schedule:list
+
+The same minute cron runs tick every five minutes, measures at minute 12 and evaluates cleanup at 04:17 application time. Daily creation is opt-in and deduplicated by UTC day. Use a persistent isolated cache for locks and alert suppression. Health data covers the full directory, with legacy discovery and separate optional account limits. Unknown quotas are not free capacity. BACKUP_DISK_QUOTA_BYTES is the account limit in bytes. Review 70/80/90/95 percent thresholds. Alerts are best effort with one-hour suppression per event. A stopped scheduler cannot notify on its own. Monitor its heartbeat externally. Never enable a real recipient in tests.
+
+Run APP_ENV=testing php -d zend.assertions=1 tests/backup-cycle.php with a fresh private empty directory argument. The cycle includes a tar round trip and needs the tar executable. Repeat with tests/backup-faults.php as non-root with pcntl and posix, then tests/backup-inodes.php with another empty directory. For tests/backup-database.php supply driver, absolute disposable socket, local fixture user and private parent directory, in that order. This test creates and retains disposable databases. Use only a dedicated throwaway server. Run BACKUP_PEER_ROOT=/absolute/other-checkout php artisan test --filter=BackupParityTest. See DEVELOPMENT_HANDOFF.md for results.
