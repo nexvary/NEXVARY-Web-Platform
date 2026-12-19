@@ -21,7 +21,7 @@ final class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn () => Inertia::render('auth/login'));
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+        Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password', ['personalArabic' => config('nexvary.personal') && app()->isLocale('ar')]));
 
         Fortify::authenticateUsing(function (Request $request): ?User {
             $email = Str::lower(trim((string) $request->input('email')));
@@ -31,13 +31,13 @@ final class FortifyServiceProvider extends ServiceProvider
 
             if ($user === null || ! Hash::check($password, (string) $user->password)) {
                 throw ValidationException::withMessages([
-                    'email' => 'The email address or password is incorrect.',
+                    'email' => config('nexvary.personal') && app()->isLocale('ar') ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' : 'The email address or password is incorrect.',
                 ]);
             }
 
             if (! $user->is_admin) {
                 throw ValidationException::withMessages([
-                    'email' => 'This account does not have administrative access.',
+                    'email' => config('nexvary.personal') && app()->isLocale('ar') ? 'لا يملك الحساب صلاحية الإدارة.' : 'This account does not have administrative access.',
                 ]);
             }
 

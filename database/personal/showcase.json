@@ -1,0 +1,295 @@
+{
+    "me.projects.cx-cloud": {
+        "position": 1,
+        "translations": {
+            "en": {
+                "title": "NEXVARY CX Cloud",
+                "screen": "cx",
+                "category": "cloud", "platforms": "web",
+                "summary": "Unified VoIP, PBX and contact center platform.",
+                "body": "Manage extensions, call queues, routing and voice menus from a self-hosted console. The dashboard shows PBX connectivity and service status.",
+                "technology": "Laravel · React · TypeScript · FreeSWITCH",
+                "version": "Update 14.1",
+                "date": "2026-12-17",
+                "stage": "Development",
+                "github": "https://github.com/nexvary/NEXVARY-CX-Cloud"
+            },
+            "ar": {
+                "title": "NEXVARY CX Cloud",
+                "screen": "cx",
+                "category": "cloud", "platforms": "web",
+                "summary": "منصة موحدة للاتصالات ومراكز الاتصال.",
+                "body": "تتيح لوحة مستضافة ذاتيًا إدارة التحويلات وطوابير المكالمات والتوجيه والقوائم الصوتية، ومتابعة حالة المقسم والخدمات.",
+                "technology": "Laravel · React · TypeScript · FreeSWITCH",
+                "version": "Update 14.1",
+                "date": "2026-12-17",
+                "stage": "Development",
+                "github": "https://github.com/nexvary/NEXVARY-CX-Cloud"
+            }
+        }
+    },
+    "me.projects.mobile-quality": {
+        "position": 2,
+        "translations": {
+            "en": {
+                "title": "NEXVARY MQ",
+                "screen": "mq",
+                "category": "android", "platforms": "web",
+                "summary": "Android device farm and automated app testing.",
+                "body": "Organize devices and review test sessions in a self-hosted workspace. The experimental browser lab supports one local Android session.",
+                "technology": "Android · Web · API",
+                "version": "MQ-V5.2",
+                "date": "2026-12-16",
+                "stage": "Internal Testing"
+            },
+            "ar": {
+                "title": "NEXVARY MQ",
+                "screen": "mq",
+                "category": "android", "platforms": "web",
+                "summary": "منصة لاختبار تطبيقات أندرويد وإدارة الأجهزة.",
+                "body": "تنظم المنصة الأجهزة وجلسات اختبار التطبيقات وتتيح مراجعتها في بيئة مستضافة ذاتيًا. يدعم المختبر التجريبي جلسة أندرويد محلية واحدة عبر المتصفح.",
+                "technology": "Android · Web · API",
+                "version": "MQ-V5.2",
+                "date": "2026-12-16",
+                "stage": "Internal Testing"
+            }
+        }
+    },
+    "me.projects.rankforge": {
+        "position": 3,
+        "translations": {
+            "en": {
+                "title": "NEXVARY RankForge",
+                "screen": "rank",
+                "category": "windows",
+                "summary": "SEO analysis, site audits and guided optimization.",
+                "body": "Review search visibility, inspect pages and prioritize improvements. The desktop preview brings project dashboards, reports and Search Console tools together.",
+                "technology": "Python · Google Search Console",
+                "version": "1.8.0rc11",
+                "date": "2026-11-03",
+                "stage": "Beta"
+            },
+            "ar": {
+                "title": "NEXVARY RankForge",
+                "screen": "rank",
+                "category": "windows",
+                "summary": "تحليل الظهور في محركات البحث وتدقيق المواقع.",
+                "body": "تجمع النسخة التجريبية لوحات المشاريع والتقارير وأدوات متابعة البحث لمراجعة ظهور الصفحات وتحديد أولويات التحسين.",
+                "technology": "Python · Google Search Console",
+                "version": "1.8.0rc11",
+                "date": "2026-11-03",
+                "stage": "Beta"
+            }
+        }
+    },
+    "research.zenodo-24525493": {
+        "position": 1,
+        "translations": {
+            "en": {
+                "title": "Laser Technologies and the Future of Nuclear Energy: Nuclear Fusion, Peaceful Applications and Technological Transformation to 2050",
+                "card_title": "Laser Technologies & Nuclear Energy",
+                "summary": "Civilian uses of photonics through 2050.",
+                "objectives": "Assess the readiness of civilian laser applications and distinguish fusion milestones from the requirements of commercial generation.",
+                "abstract": "This report examines civilian applications of laser and photonic technologies in nuclear energy through 2050. It draws on a selective review of institutional and published sources, a qualitative comparison of fusion pathways, an illustrative financial exercise, and scenarios for 2030, 2040, and 2050. It distinguishes laboratory fusion results from the evidence needed to demonstrate net facility electricity, reliable operation, safety, and commercial viability. It also considers applications in optical measurement, nondestructive inspection, facility documentation, and radiotherapy support.\n\nThe report proposes the L-READY framework to assess the quality of scientific evidence, industrial integration, availability, safety, economics, and institutional acceptance. It recommends staged investment in measurable civilian applications and research capabilities, with Egypt as an example, while treating commercial fusion timelines as uncertain.\n\nThis record includes the revised Arabic, English, and Japanese editions.",
+                "methodology": "Selective review, qualitative comparison and scenarios for 2030, 2040 and 2050.",
+                "findings": "Laboratory results alone do not establish net electricity production or commercial viability.",
+                "conclusions": "Invest in measurable stages while commercial timelines remain uncertain.",
+                "theme_title": "Nuclear Fusion",
+                "theme_summary": "From laboratory results to reliable power.",
+                "icon": "atom",
+                "theme_icon": "sun",
+                "authors": "Ahmed Mahmoud",
+                "category": "nuclear",
+                "date": "2026-11-25",
+                "doi": "10.5281/zenodo.24525493",
+                "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24525493",
+                "license": "CC BY 4.0",
+                "publisher": "Zenodo",
+                "type": "Research report",
+                "theme_position": 2
+            },
+            "ar": {
+                "title": "تقنيات الليزر ومستقبل الطاقة النووية: الاندماج النووي والتطبيقات السلمية والتحول التقني حتى 2050",
+                "card_title": "تقنيات الليزر والطاقة النووية",
+                "summary": "آفاق تطبيقات الضوء السلمية حتى 2050.",
+                "objectives": "تقييم جاهزية تطبيقات الليزر المدنية والتمييز بين تقدم أبحاث الاندماج ومتطلبات التوليد التجاري.",
+                "abstract": "يفحص التقرير تطبيقات الليزر والفوتونيات المدنية في الطاقة النووية حتى عام 2050، بما فيها القياس البصري والفحص غير الإتلافي وتوثيق المنشآت ودعم العلاج الإشعاعي. ويقترح إطار L-READY لتقييم الدليل العلمي والتكامل الصناعي والتوافر والسلامة والاقتصاد والقبول المؤسسي. تتوفر نسخ عربية وإنجليزية ويابانية على Zenodo.",
+                "methodology": "مراجعة انتقائية ومقارنة نوعية لمسارات الاندماج وتمرين مالي توضيحي وسيناريوهات لأعوام 2030 و2040 و2050.",
+                "findings": "لا تكفي نتائج المختبر لإثبات صافي إنتاج الكهرباء على مستوى المنشأة أو الجدوى التجارية.",
+                "conclusions": "يوصي التقرير بالتدرج في الاستثمار مع بقاء توقيت الاستخدام التجاري غير مؤكد.",
+                "theme_title": "الاندماج النووي",
+                "theme_summary": "من نتائج المختبر إلى إنتاج الكهرباء.",
+                "icon": "atom",
+                "theme_icon": "sun",
+                "authors": "أحمد محمود",
+                "category": "nuclear",
+                "date": "2026-11-25",
+                "doi": "10.5281/zenodo.24525493",
+                "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24525493",
+                "license": "CC BY 4.0",
+                "publisher": "Zenodo",
+                "type": "تقرير بحثي",
+                "theme_position": 2
+            }
+        }
+    },
+    "research.zenodo-24524599": {
+        "position": 2,
+        "translations": {
+            "en": {
+                "title": "Artificial Intelligence and the Future of Nuclear Safety: Risk Management, Predictive Maintenance and Nuclear Infrastructure Protection to 2050",
+                "card_title": "AI & Nuclear Safety",
+                "summary": "Evaluating AI for safety decisions.",
+                "objectives": "Determine how AI decision support can be evaluated before use in civilian nuclear safety.",
+                "abstract": "This report examines how artificial intelligence could support civilian nuclear safety through 2050. A selective narrative review of public standards, regulatory guidance, and research covers predictive maintenance, digital twins, human factors, cybersecurity governance, and emergency preparedness. The report proposes the N-SAFE framework for evaluating whether AI decision-support applications are ready for use. It uses a hypothetical example to show how the rarity of events can affect the reliability of alerts and explores three conditional adoption scenarios.\n\nThe report recommends phased adoption based on evidence that applications are fit for their intended use, independent validation, and accountable human oversight. It emphasizes preserving the independence of approved safety systems. The analysis is based on published sources and illustrative scenarios.\n\nThis record contains the English, Arabic, and Russian editions of the report.",
+                "methodology": "Narrative review of public guidance and research with three conditional scenarios.",
+                "findings": "A hypothetical example illustrates how rare events affect alert reliability.",
+                "conclusions": "Adopt in stages with independent validation and human oversight.",
+                "theme_title": "Predictive Maintenance",
+                "theme_summary": "How reliable are rare-event alerts?",
+                "icon": "cpu",
+                "theme_icon": "settings",
+                "authors": "Ahmed Mahmoud",
+                "category": "nuclear",
+                "date": "2026-11-25",
+                "doi": "10.5281/zenodo.24524599",
+                "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24524599",
+                "license": "CC BY 4.0",
+                "publisher": "Zenodo",
+                "type": "Research report",
+                "theme_position": 5
+            },
+            "ar": {
+                "title": "الذكاء الاصطناعي ومستقبل السلامة النووية: إدارة المخاطر والصيانة التنبؤية وحماية البنية التحتية النووية حتى 2050",
+                "card_title": "الذكاء الاصطناعي والسلامة النووية",
+                "summary": "تقييم أدوات دعم قرارات السلامة.",
+                "objectives": "تحديد كيفية تقييم نظم دعم القرار قبل توظيفها في السلامة النووية المدنية.",
+                "abstract": "يدرس التقرير إمكان دعم الذكاء الاصطناعي للسلامة النووية المدنية حتى 2050. يتناول الصيانة التنبؤية والتوائم الرقمية والعوامل البشرية وحوكمة الأمن السيبراني والاستعداد للطوارئ. ويقترح إطار N-SAFE لتقييم جاهزية أدوات دعم القرار. تتوفر نسخ عربية وإنجليزية وروسية على Zenodo.",
+                "methodology": "مراجعة سردية انتقائية للمعايير والإرشادات التنظيمية والأبحاث المنشورة مع ثلاثة سيناريوهات مشروطة.",
+                "findings": "يوضح مثال افتراضي أثر ندرة الأحداث على موثوقية التنبيهات.",
+                "conclusions": "يوصي التقرير بالتبني التدريجي والتحقق المستقل والرقابة البشرية والحفاظ على استقلال نظم السلامة المعتمدة.",
+                "theme_title": "الصيانة التنبؤية",
+                "theme_summary": "ما مدى موثوقية تنبيهات الأحداث النادرة؟",
+                "icon": "cpu",
+                "theme_icon": "settings",
+                "authors": "أحمد محمود",
+                "category": "nuclear",
+                "date": "2026-11-25",
+                "doi": "10.5281/zenodo.24524599",
+                "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24524599",
+                "license": "CC BY 4.0",
+                "publisher": "Zenodo",
+                "type": "تقرير بحثي",
+                "theme_position": 5
+            }
+        }
+    },
+    "research.zenodo-24523856": {
+        "position": 3,
+        "translations": {
+            "en": {
+                "title": "Nuclear Energy and Water Security in the Middle East and North Africa: A Strategic Outlook to 2050",
+                "card_title": "Nuclear Energy & Water Security",
+                "summary": "Assessing energy options for desalination.",
+                "objectives": "Compare reliable power supplies for desalination within a wider water management strategy.",
+                "abstract": "This research report examines the conditions under which civilian nuclear electricity could contribute to water security in the Middle East and North Africa (MENA) by supplying seawater reverse osmosis. It combines a targeted review of international sources with illustrative 2050 scenarios and sensitivity analysis for electricity intensity, prices, and distribution losses. In the illustrative 5% scenario, producing 1.25 billion cubic metres of desalinated water per year at 4 kWh/m³ would require 5 TWh of electricity annually. The report compares firm nuclear supply with grid and renewable electricity options and considers water reuse, leakage reduction, and demand management within the same planning framework.\n\nUsing Egypt as a focal example, the report identifies criteria for comparing alternatives, including the life-cycle cost of delivered water, continuity of service, household affordability, regulatory readiness, drinking-water quality, and cumulative coastal impacts. It recommends phased screening, feasibility assessment, and expansion conditional on demonstrated performance. The scenarios are illustrative and are intended to inform comparative planning through 2050.\n\nThis record contains the English, Arabic, and Spanish editions of the report (V3).",
+                "methodology": "Source review, 2050 scenarios and sensitivity analysis.",
+                "findings": "The illustrative 5% scenario requires 5 TWh a year for 1.25 billion m³ at 4 kWh/m³.",
+                "conclusions": "Expand only after feasibility and performance checks.",
+                "theme_title": "Peaceful Applications",
+                "theme_summary": "Water supply and coastal sustainability.",
+                "icon": "waves",
+                "theme_icon": "sprout",
+                "authors": "Ahmed Mahmoud",
+                "category": "nuclear",
+                "date": "2026-11-25",
+                "doi": "10.5281/zenodo.24523856",
+                "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24523856",
+                "license": "CC BY 4.0",
+                "publisher": "Zenodo",
+                "type": "Research report",
+                "theme_position": 3
+            },
+            "ar": {
+                "title": "الطاقة النووية والأمن المائي في الشرق الأوسط وشمال أفريقيا: نظرة استراتيجية حتى 2050",
+                "card_title": "الطاقة النووية والأمن المائي",
+                "summary": "مقارنة مصادر الطاقة لتحلية المياه.",
+                "objectives": "مقارنة بدائل الإمداد المستمر بالكهرباء للتحلية ضمن استراتيجية أوسع لإدارة المياه.",
+                "abstract": "يبحث التقرير شروط مساهمة الكهرباء النووية المدنية في تحلية مياه البحر بالتناضح العكسي في الشرق الأوسط وشمال أفريقيا. ويقارنها بالشبكة والطاقة المتجددة، مع مراعاة إعادة الاستخدام وخفض التسرب وإدارة الطلب. ويتناول مصر نموذجًا لدراسة التكلفة والاستمرارية والقدرة على الدفع والآثار الساحلية. تتوفر نسخ عربية وإنجليزية وإسبانية على Zenodo.",
+                "methodology": "مراجعة مصادر دولية وسيناريوهات لعام 2050 وتحليل حساسية لاستهلاك الكهرباء والأسعار وفاقد التوزيع.",
+                "findings": "في سيناريو 5% التوضيحي، يتطلب إنتاج 1.25 مليار متر مكعب سنويًا عند 4 كيلوواط ساعة للمتر المكعب 5 تيراواط ساعة سنويًا.",
+                "conclusions": "يوصي التقرير بالفحص المرحلي ودراسة الجدوى وربط التوسع بالأداء المثبت.",
+                "theme_title": "التطبيقات السلمية",
+                "theme_summary": "إمدادات المياه واستدامة السواحل.",
+                "icon": "waves",
+                "theme_icon": "sprout",
+                "authors": "أحمد محمود",
+                "category": "nuclear",
+                "date": "2026-11-25",
+                "doi": "10.5281/zenodo.24523856",
+                "zenodo": "https://zenodo.org/doi/10.5281/zenodo.24523856",
+                "license": "CC BY 4.0",
+                "publisher": "Zenodo",
+                "type": "تقرير بحثي",
+                "theme_position": 3
+            }
+        }
+    },
+    "me.achievements.founder": {
+        "position": 1,
+        "translations": {
+            "en": {
+                "icon": "layers",
+                "title": "Founder",
+                "summary": "Founder of Nexvary Inc.",
+                "verification": "Self-Declared",
+                "type": "Experience"
+            },
+            "ar": {
+                "icon": "layers",
+                "title": "مؤسس شركة",
+                "summary": "تأسيس شركة Nexvary Inc.",
+                "verification": "Self-Declared",
+                "type": "خبرة"
+            }
+        }
+    },
+    "me.achievements.systems": {
+        "position": 2,
+        "translations": {
+            "en": {
+                "icon": "code-xml",
+                "title": "Systems Engineering",
+                "summary": "Communications and software testing.",
+                "verification": "Self-Declared",
+                "type": "Experience"
+            },
+            "ar": {
+                "icon": "code-xml",
+                "title": "هندسة النظم",
+                "summary": "أنظمة الاتصالات واختبار البرمجيات.",
+                "verification": "Self-Declared",
+                "type": "خبرة"
+            }
+        }
+    },
+    "me.achievements.research": {
+        "position": 3,
+        "translations": {
+            "en": {
+                "icon": "book-open",
+                "title": "Scientific Research",
+                "summary": "Nuclear energy, safety and water security.",
+                "verification": "Self-Declared",
+                "type": "Experience"
+            },
+            "ar": {
+                "icon": "book-open",
+                "title": "البحث العلمي",
+                "summary": "الطاقة النووية والسلامة والأمن المائي.",
+                "verification": "Self-Declared",
+                "type": "خبرة"
+            }
+        }
+    }
+}

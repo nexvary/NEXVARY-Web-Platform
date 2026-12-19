@@ -1,0 +1,118 @@
+name: Personal RC6.4.1 unsigned candidate
+on:
+  push:
+    branches: [feature/me-nexvary-personal-portfolio]
+    paths: ['.github/workflows/personal-candidate.yml']
+permissions: {}
+concurrency:
+  group: personal-rc641-candidate
+  cancel-in-progress: false
+env:
+  SOURCE: 1b5c3f78696ee9424c8dff0f23f102361c3ba41a
+  BASE: NEXVARY-ME-1.0.0-rc.6.41
+jobs:
+  build:
+    if: >-
+      github.repository == 'nexvary/NEXVARY-Web-Platform' &&
+      github.actor == 'nexvary' && github.triggering_actor == 'nexvary' &&
+      github.event.before == '1b5c3f78696ee9424c8dff0f23f102361c3ba41a' &&
+      github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          extensions: gd, zip, sodium, pdo_sqlite, intl, mbstring, curl, xml
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Qualify code without credentials
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction
+          php artisan key:generate
+          npm ci
+          npm run build
+          npm run lint:check
+          npm run types:check
+          npm run security:gate
+          NEXVARY_SITE_MODE=corporate php artisan test
+          NEXVARY_SITE_MODE=personal php artisan test tests/personal
+          export NEXVARY_SITE_MODE=personal APP_ENV=local APP_URL=http://127.0.0.1:8123 DB_CONNECTION=sqlite DB_DATABASE="$RUNNER_TEMP/rc641-visual.sqlite" SESSION_DRIVER=file CACHE_STORE=array QUEUE_CONNECTION=sync
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          php artisan personal:init
+          php artisan personal:showcase
+          php -S 127.0.0.1:8123 -t public scripts/audit-router.php >"$RUNNER_TEMP/rc641-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8123/health && break; sleep 1; done
+          npx playwright install chromium
+          RC64_SCREEN_DIR=artifacts/rc641-ui node tests/personal/rc64.cjs
+          bash scripts/build-personal.sh "$RUNNER_TEMP/candidate"
+          python3 scripts/personal-manifest.py "$RUNNER_TEMP/candidate" "$SOURCE" --verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rc641-unsigned-candidate
+          path: ${{ runner.temp }}/candidate/NEXVARY-ME-1.0.0-rc.6.41.*
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rc641-responsive-evidence
+          path: artifacts/rc641-ui/*.png
+          if-no-files-found: error
+          retention-days: 7
+  materialize:
+    needs: build
+    if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.actor == 'nexvary' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/personal-site/dist/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: rc641-unsigned-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Append only unsigned reviewed candidate files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          dist=docs/personal-site/dist
+          cand="$RUNNER_TEMP/candidate"
+          test "$(find "$cand" -maxdepth 1 -type f | wc -l)" = 5
+          test ! -e "$cand/$BASE.sig"
+          (cd "$cand" && sha256sum -c "$BASE.zip.sha256")
+          jq -e --arg s "$SOURCE" '.source==$s and .version=="1.0.0-rc.6.41" and .from==["1.0.0-rc.6.4"] and .signer_sha256=="3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6"' "$cand/$BASE.json"
+          # Append new files only; retain all previous signed artifacts.
+          for ext in zip zip.sha256 json files.json pub sig; do
+            test ! -e "$dist/$BASE.$ext"
+          done
+          for ext in zip zip.sha256 json files.json pub; do
+            cp "$cand/$BASE.$ext" "$dist/$BASE.$ext"
+            git add -f -- "$dist/$BASE.$ext"
+          done
+          test "$(git diff --cached --name-only | wc -l)" = 5
+          test "$(git diff --cached --name-only | grep -Fc "$dist/$BASE.")" = 5
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'RC6.4.1: qualified unsigned candidate'
+          git push origin HEAD:refs/heads/feature/me-nexvary-personal-portfolio
+          sha256sum "$dist/$BASE.json"

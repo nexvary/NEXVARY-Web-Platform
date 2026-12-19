@@ -10,6 +10,7 @@
 .env
 .env.*
 !.env.example
+!.env.personal.example
 .phpunit.result.cache
 npm-debug.log*
 .DS_Store
@@ -25,3 +26,9 @@ __pycache__/
 
 /evidence/
 /NEXVARY-cPanel-Ready.zip
+/storage/framework/testing/
+/storage/app/private/
+
+# Private runtime storage
+/storage/app/backup-manager/
+/storage/app/updates/

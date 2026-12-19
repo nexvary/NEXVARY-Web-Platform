@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160">
+<defs><linearGradient id="bar" x2="0" y2="1"><stop stop-color="#f9d994"/><stop offset="1" stop-color="#17558a"/></linearGradient><pattern id="grid" width="25" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H25" stroke="#3a6178" fill="none"/></pattern></defs>
+<path fill="#122c41" d="M0 0H360V160H0Z"/><path fill="url(#grid)" d="M0 0H360V160H0Z"/>
+<path fill="url(#bar)" d="M60 110V82h17v28m9 0V67h17v43m9 0V59h17v51m9 0V72h17v38m9 0V48h17v62m9 0V31h17v79m9 0V40h17v70m9 0V21h17v89"/>
+<path stroke="#ffdc89" fill="none" d="M0 95L43 76 55 80 110 47 140 58 186 20 212 28 260 8"/>
+<path stroke="#89caf6" stroke-width="3" d="M267 40h70m-70 9h36m-36 9h50m-50 20h70m-70 9h32"/>
+</svg>

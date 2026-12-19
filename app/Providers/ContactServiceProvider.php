@@ -16,6 +16,10 @@ final class ContactServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        if (config('nexvary.personal')) {
+            return;
+        }
+
         Route::middleware('web')->group(function (): void {
             Route::get('/contact', fn () => Inertia::render('contact'))->name('contact');
 
