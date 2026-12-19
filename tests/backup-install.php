@@ -57,3 +57,23 @@ try {
 assert(file_get_contents("$base/app/vendor/autoload.php") === 'release-28');
 assert(file_get_contents("$base/mail/control") === 'untouched');
 echo "rollback 29, 28 and health failure passed\n";
+
+$lock = fopen("$base/updates/install.lock", 'c');
+flock($lock, LOCK_EX);
+foreach (['verify', 'cleanup'] as $action) {
+    try {
+        $installer->backups($action);
+        throw new LogicException('Concurrent operation allowed');
+    } catch (RuntimeException $e) {
+        assert(str_contains($e->getMessage(), 'running'));
+    }
+}
+fclose($lock);
+$limited = new CpanelReleaseInstaller("$base/app", "$base/web", "$base/updates", static fn () => null, null, ['used' => 184999]);
+try {
+    $limited->install($path, $release);
+    throw new LogicException('Quota guard missed');
+} catch (RuntimeException $e) {
+    assert(str_contains($e->getMessage(), 'inode'));
+}
+echo "Lock and quota guards passed\n";

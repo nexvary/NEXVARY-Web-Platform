@@ -29,6 +29,13 @@ final class CpanelReleaseInstaller
             $id = bin2hex(random_bytes(12));
             $job = $this->workRoot.'/'.$id;
             $vault = $this->vault();
+            if ($vault) {
+                $active = array_filter($vault->rows(), static fn ($row) => $row['status'] !== 'RESTORED');
+                if ($active && (array_key_last($active) !== ($this->latest()['id'] ?? null)
+                    || end($active)['target'] !== $this->version() || end($active)['status'] !== 'VERIFIED')) {
+                    throw new RuntimeException('Resolve interrupted recovery chain first.');
+                }
+            }
             if (! mkdir($job, 0700)) {
                 throw new RuntimeException('Job creation failed.');
             }
@@ -83,9 +90,9 @@ final class CpanelReleaseInstaller
             if ($vault) {
                 $this->json($job.'/parent.json', $previous);
                 $inventory = $vault->create($id, $job, $this->version(), $manifest['version'], $this->appRoot.'/vendor');
-            }
-            if ($vault && BackupManager::inventory($this->appRoot.'/vendor') === []) {
-                throw new RuntimeException('Missing live vendor');
+                $trial = $this->workRoot.'/verify-'.$id;
+                $vault->verify($id, $trial);
+                $this->discard($trial, $inventory);
             }
             $this->maintenance(true);
             $moved = false;
@@ -115,12 +122,12 @@ final class CpanelReleaseInstaller
 
                 $cleanup = 'complete';
                 try {
+                    $this->clearStage($stage, $manifest['entries']);
                     if ($vault) {
                         $vault->activate($id);
                         $this->discard($job, $inventory);
                         $vault->cleanup(true, $this->limits['keep'] ?? 2, $this->limits['history'] ?? 0);
                     }
-                    $this->clearStage($stage, $manifest['entries']);
                 } catch (Throwable) {
                     $cleanup = 'inspection-required';
                 }
@@ -158,13 +165,34 @@ final class CpanelReleaseInstaller
             $vault = $this->vault();
             $managed = $vault && isset($vault->rows()[$record['id']]);
             if ($managed) {
+                $row = $vault->rows()[$record['id']];
+                if ($row['target'] !== $this->version() || ! $row['eligible']) {
+                    throw new RuntimeException('Rollback does not match installed version');
+                }
                 $job = $this->workRoot.'/restore-'.bin2hex(random_bytes(12));
                 $vault->verify($record['id'], $job);
+            }
+            if (realpath($job) !== $job || is_link($job.'/ledger.json') || realpath($job.'/old-vendor') !== $job.'/old-vendor') {
+                throw new RuntimeException('Unsafe recovery job');
             }
             $ledger = json_decode((string) file_get_contents($job.'/ledger.json'), true, flags: JSON_THROW_ON_ERROR);
             // The backup is server-generated; revalidate every target before touching it.
             foreach ($ledger as $entry) {
                 $this->assertInsideRoots($entry['target']);
+                $backup = $entry['backup'];
+                $target = $entry['target'];
+                $source = $job.'/backup/'.$backup;
+                if ($entry['existed'] && (! is_file($source) || realpath($source) !== $source)) {
+                    throw new RuntimeException('Missing original file');
+                }
+                if ($target !== $this->appRoot.'/NEXVARY-RELEASE.json') {
+                    $member = str_starts_with($backup, 'app/') ? 'nexvary_app/'.substr($backup, 4) : 'public_html/'.substr($backup, 4);
+                    if ($this->target($member) !== $target || str_starts_with($target, $this->appRoot.'/vendor/')) {
+                        throw new RuntimeException('Invalid ledger target');
+                    }
+                } elseif ($backup !== 'app/NEXVARY-RELEASE.json') {
+                    throw new RuntimeException('Invalid marker');
+                }
                 if (! preg_match('~^(app|web)/[A-Za-z0-9_./-]+$~D', $entry['backup']) || str_contains($entry['backup'], '..')) {
                     throw new RuntimeException('Invalid recovery ledger.');
                 }
@@ -264,6 +292,10 @@ final class CpanelReleaseInstaller
             || str_starts_with($this->workRoot.'/', $this->webRoot.'/')) {
             throw new RuntimeException('Unsafe update directory');
         }
+        if (realpath(dirname($this->workRoot)) !== dirname($this->workRoot) || realpath($this->appRoot) !== $this->appRoot
+            || realpath($this->webRoot) !== $this->webRoot) {
+            throw new RuntimeException('Noncanonical installation roots');
+        }
         $this->directory($this->workRoot);
         if (realpath($this->workRoot) !== $this->workRoot) {
             throw new RuntimeException('Noncanonical update directory');
@@ -307,7 +339,34 @@ final class CpanelReleaseInstaller
                 || ($m['migrations'] ?? true) !== false || ! is_array($m['entries'] ?? null) || count($m['entries']) > 20000) {
                 throw new RuntimeException('Incompatible release manifest.');
             }
-            $peak = $zip->numFiles * 3 + 32;
+            if ($zip->numFiles > 20001) {
+                throw new RuntimeException('Excess update members');
+            }
+            $names = [];
+            $unpacked = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entry = $zip->statIndex($i);
+                if ($entry['name'] === '' || strlen($entry['name']) > 1024 || substr_count($entry['name'], '/') > 64) {
+                    throw new RuntimeException('Excessive update path depth');
+                }
+                $unpacked += $entry['size'];
+                for ($name = $entry['name']; $name !== '.' && $name !== '/'; $name = dirname($name)) {
+                    $names[$name] = true;
+                }
+            }
+            $vendor = BackupManager::inventory($this->appRoot.'/vendor');
+            $vendorBytes = 0;
+            foreach ($vendor as $name => $hash) {
+                if ($hash !== null) {
+                    $vendorBytes += filesize($this->appRoot.'/vendor/'.$name);
+                }
+            }
+            $peak = count($names) * 3 + count($vendor) + 32;
+            $needed = 4 * $unpacked + 2 * $vendorBytes + 33554432;
+            $free = disk_free_space($this->workRoot);
+            if ($free === false || $free < $needed || $unpacked > 540016640) {
+                throw new RuntimeException('Insufficient update and recovery headroom.');
+            }
             $used = $this->limits['used'] ?? null;
             if ($used !== null && $used + $peak >= ($this->limits['critical'] ?? 185000)) {
                 throw new RuntimeException('Update peak exceeds inode safety threshold.');
