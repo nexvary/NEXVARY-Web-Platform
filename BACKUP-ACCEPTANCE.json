@@ -89,7 +89,7 @@
       "original": "عدم تراكم ملفات التحديث المؤقتة.",
       "before": "partial",
       "after": "partial",
-      "evidence": "No registered stage/restore debris in success runs. Abrupt publication, partial deletion, rejected packages and unknown legacy roots need reconciliation. A failed update after two rollbacks retained an extra record."
+      "evidence": "Phase III recovered attempts preserved both original receipts in reduced fixtures. Uncertain interruptions, legacy roots, history and quarantine remain outside this result."
     },
     {
       "id": 6,
@@ -145,7 +145,7 @@
       "original": "نجاح GitHub Actions المرتبطة بالتطوير.",
       "before": "failed",
       "after": "failed",
-      "evidence": "Five main and two personal development workflows failed. No executed steps visible. Release Gate skipped independently by PR label condition."
+      "evidence": "GitHub annotations on the seven baseline jobs report account payments or spending limits prevented startup. The PR release-candidate condition independently skips Release Gate."
     },
     {
       "id": 14,
@@ -607,5 +607,45 @@
     "Both authenticated cleanup previews removed exactly one fixture each. Both retained generations booted again per site after cleanup.",
     "TAR.GZ offline extraction with a separate key passed for both full application exports. Nonempty destinations and wrong keys refused. Foreign site refused in backup-cycle.php.",
     "Laravel schedule:test for nexvary:backup tick succeeded twice across two installations."
-  ]
+  ],
+  "phaseIII": {
+    "testedCode": "0affb7f5a1997db858b85ddb6d93abd4484b9fee",
+    "site": "main",
+    "scope": "Disposable local fixtures. No approval for publication or live activation.",
+    "failedUpdates": 30,
+    "beforeAndAfter": {
+      "files": 5,
+      "directories": 1,
+      "bytes": 5909,
+      "archiveSHA256ById": {
+        "fc6e91dfaac0d2a86d897f22": "5f4cf5a93844e48a64bbf6cfa8f38e9d6e725e2f3683a3bc42a3780557b73ccc",
+        "abd8b39dae146bb58a18373d": "de54dcef567b26972be431632f56bf98dcfc247e6e5b2147d25efd4e62d71e3b"
+      }
+    },
+    "restoredBoth": true,
+    "SQLTrialsPerEngine": 12,
+    "SQLServerVersions": [
+      "8.4.13",
+      "11.8.9-MariaDB"
+    ],
+    "sqliteStageRestores": 4,
+    "cleanupCycles": 100,
+    "httpWorkflowAssertions": 46,
+    "laravelTests": 96,
+    "laravelAssertions": 21515,
+    "simulatedOnly": [
+      "write failure (ENOSPC and EDQUOT equivalent)",
+      "short write",
+      "commit and archive rename failure",
+      "30 unlink failures",
+      "account inode limit"
+    ],
+    "outstanding": [
+      "physical disk and inode exhaustion",
+      "full crash matrix",
+      "host cron and mail outages",
+      "mandatory remote gates",
+      "protected release and owner discovery"
+    ]
+  }
 }
