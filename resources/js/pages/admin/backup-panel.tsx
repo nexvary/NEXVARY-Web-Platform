@@ -23,7 +23,7 @@ export default function BackupPanel({ data, arabic, prefix }: {
     const number = (value: number) => value.toLocaleString(locale);
     const size = (value: number) => value < 1024 ? number(value) + ' B' :
         (value / 1048576).toLocaleString(locale, { maximumFractionDigits: 3 }) + ' MiB';
-    const date = (time: string) => new Date(time).toLocaleString(locale);
+    const date = (time: string) => <bdi>{new Date(time).toLocaleString(locale)}</bdi>;
     const failure = t('تعذرت العملية. تحقق من القفل وسلامة السجل.', 'Operation unavailable. Check the lock and registry integrity.');
     if ('unavailable' in data) return <p role="alert">{failure}</p>;
     const { health, result, rows, abilities } = data;
@@ -49,11 +49,11 @@ export default function BackupPanel({ data, arabic, prefix }: {
             {[[t('أرشيفات السجل', 'Registered archives'), number(Object.keys(rows).length)],
               [t('الاحتفاظ + التاريخية', 'Retention + history'), data.keep + ' + ' + data.history],
               [t('حجم الأرشيفات', 'Archive size'), size(Object.values(rows).reduce((n, r) => n + r.bytes, 0))]].map(([label, value]) =>
-                <div key={label} className="rounded-2xl bg-slate-100 p-4 dark:bg-slate-800"><p className="text-sm opacity-80">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>)}
+                <div key={label} className="rounded-2xl bg-slate-100 p-4 dark:bg-slate-800"><p className="text-sm opacity-80">{label}</p><p className="mt-1 text-2xl font-bold"><bdi dir="ltr">{value}</bdi></p></div>)}
         </div>
         <h3 className="font-bold">{t('مجلد التحديثات فقط', 'Updates directory only')}</h3>
         {health ? <div className="my-3 text-sm">
-            <p>{number(health.inodes)} inodes · {size(health.bytes)} · {t('مؤقت', 'Temporary')} {size(health.temporary)} · {date(health.time)}</p>
+            <p><bdi dir="ltr">{number(health.inodes)} inodes</bdi> · <bdi dir="ltr">{size(health.bytes)}</bdi> · {t('مؤقت', 'Temporary')} <bdi dir="ltr">{size(health.temporary)}</bdi> · {date(health.time)}</p>
             <meter className="mt-2 w-full" aria-label={t('حصة الخزنة من المجلد', 'Vault share of directory')} value={health.vault} max={health.bytes || 1} />
             <p>{t('استهلاك الحساب المُدخل يدويًا', 'Manual account usage')} · {health.manualAccountInodes === null ? '—' : number(Number(health.manualAccountInodes)) + ' / ' + number(health.limits.account)}</p>
         </div> : <p className="my-3 text-sm">{t('لا يوجد قياس مجدول بعد.', 'No scheduled measurement yet.')}</p>}
@@ -62,7 +62,7 @@ export default function BackupPanel({ data, arabic, prefix }: {
         {Object.entries(rows).reverse().map(([id, row]) => <article key={id} className="my-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-400/30 pt-4">
             <div><strong dir="ltr">{row.source} → {row.target}</strong> · <span>{row.status === 'VERIFIED' && row.eligible ? t('تم التحقق', 'Verified') : t('خارج الاحتفاظ النشط', 'Inactive')}</span>
                 {row.protected && <span> · {t('محمية', 'Protected')}</span>}
-                <p className="mt-1 text-sm opacity-80">{date(row.created)} · {size(row.bytes)} · {number(row.files)} {t('ملف', 'files')}</p>
+                <p className="mt-1 text-sm opacity-80">{date(row.created)} · <bdi dir="ltr">{size(row.bytes)}</bdi> · {number(row.files)} {t('ملف', 'files')}</p>
                 <p className="text-xs opacity-75">{t('وقت التحقق المسجل', 'Recorded verification')} · {date(row.verified)}</p></div>
             <div className="flex flex-wrap gap-2">
                 {can('verify') && <button className={button} disabled={busy} onClick={() => run('verify', id)}>{t('تحقق', 'Verify')}</button>}
