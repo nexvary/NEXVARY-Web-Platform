@@ -2,11 +2,6 @@
 
 // Owner-approved public introductions only. No release or repository URLs.
 return [
-    'nexvary-recorder-studio' => [
-        'name' => 'NEXVARY Recorder Studio', 'platform' => 'Android',
-        'en' => ['Recording & Media', 'A recording studio in development for screen and voice capture, local audio workflows and user-controlled broadcasting.'],
-        'ar' => ['التسجيل والوسائط', 'استوديو قيد التطوير لتسجيل الشاشة والصوت ومعالجة الوسائط محليًا والبث الذي يتحكم فيه المستخدم.'],
-    ],
     'nexvary-foodguard' => [
         'name' => 'NEXVARY FoodGuard', 'platform' => 'Android',
         'en' => ['Food Guidance', 'A project in development for food freshness education, visible spoilage guidance and storage information. It does not certify food safety or replace laboratory testing.'],
