@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'abilities' => ['backup.view', 'backup.verify', 'backup.configure', 'backup.cleanup', 'backup.download', 'backup.restore'],
     'backups' => [
         'keep' => (int) env('BACKUP_KEEP', 2),
         'history' => (int) env('BACKUP_HISTORY', 0),

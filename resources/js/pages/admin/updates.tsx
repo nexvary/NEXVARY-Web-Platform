@@ -5,12 +5,14 @@ import { usePage } from '@inertiajs/react';
 import { AdminIcon, AdminNav } from '../../components/admin/admin-nav';
 import { NxCard } from '../../components/ui/nx-card';
 
+import BackupPanel, { type BackupData } from './backup-panel';
+
 type Status = { current_version: string; channel: string; configured: boolean; manifest_url: string; can_install: boolean; can_rollback: boolean; admin_prefix: string; locale: string };
 type Checked = { available_version: string; update_available: boolean; notes: string | null } | null;
 type Result = { installed_version: string; rolled_back?: boolean; backup_id?: string } | null;
-type Props = { status: Status; checked: Checked; result: Result; error: string | null };
+type Props = { backups: BackupData | null; status: Status; checked: Checked; result: Result; error: string | null };
 
-export default function Updates({ status, checked, result, error }: Props) {
+export default function Updates({ backups, status, checked, result, error }: Props) {
   const arabic = usePage<{ locale: string }>().props.locale === 'ar';
   const [busy, setBusy] = useState<string | null>(null);
   const t = (ar: string, en: string) => arabic ? ar : en;
@@ -33,5 +35,6 @@ export default function Updates({ status, checked, result, error }: Props) {
         {checked && <div className="mt-5 rounded-xl border border-white/15 p-5"><h2 className="text-xl font-bold">{checked.update_available ? t('يتوفر تحديث', 'Update available') : t('أنت تستخدم أحدث إصدار', 'You are up to date')} <span dir="ltr">{checked.available_version}</span></h2>{checked.notes && <p className="mt-3 whitespace-pre-wrap text-slate-300">{checked.notes}</p>}{checked.update_available && <button className={`${button} mt-5`} disabled={!!busy || !status.can_install} onClick={() => run('install')}>{t('تثبيت التحديث', 'Install update')}</button>}</div>}
       </div><p className="mt-5 text-sm leading-7 text-slate-400">{t('التحديث يثبت إصلاحًا منشورًا ومختبرًا. لا يشخّص الأخطاء الجديدة تلقائيًا. التثبيت والاستعادة متاحان للمالك بعد تأكيد كلمة المرور.', 'Updates install published, tested fixes. They do not diagnose new problems automatically. Installation and recovery require owner access and password confirmation.')}</p>
     </NxCard>
+    {backups && <BackupPanel data={backups} arabic={arabic} prefix={status.admin_prefix} />}
   </div></main></>;
 }
