@@ -23,7 +23,9 @@ final class BackupPolicy
         // Registry insertion order is serialized by the installation lock.
         $candidates = array_slice($eligible, 0, max(0, count($eligible) - $keep - $history));
         foreach ($rows as $id => $row) {
-            if ($row['protected']) {
+            if ($row['protected'] && $row['type'] === 'full') {
+                $candidates = array_diff($candidates, [$id]);
+            } elseif ($row['protected']) {
                 // Preserve every intermediate delta back to a pinned version.
                 $candidates = array_intersect($candidates, array_slice($eligible, 0, array_search($id, $eligible, true)));
             }

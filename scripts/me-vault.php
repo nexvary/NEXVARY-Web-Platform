@@ -30,7 +30,7 @@ $result = match ($action) {
     'extract' => $vault->verify($id, $store.'/'.$argv[4].'/snapshot'),
     'list' => $vault->rows(),
     'discover' => App\Support\StorageHealthMonitor::discover($store),
-    'verify' => $vault->verify($id),
+    'verify' => $vault->inspect($id),
     'cleanup', 'preview' => $vault->cleanup($action === 'cleanup', $keep, $history),
     'protect', 'unprotect' => $vault->protect($id, $action === 'protect'),
 };
