@@ -16,7 +16,7 @@ mkdir "$root/me-releases" "$root/hook"
 # Ephemeral backup encryption only. Publisher verification uses the permanent pin below.
 openssl rand 48 >"$root/me-backup.key"
 cp "$artifacts"/NEXVARY-ME-1.0.0-rc.6.41.{zip,json,files.json,sig} "$root/me-releases/"
-python3 scripts/personal-manifest.py "$artifacts" "$(python3 -c 'import sys,json;print(json.load(open(sys.argv[1]))["source"])' "$artifacts/NEXVARY-ME-1.0.0-rc.6.41.json")" --verify
+python3 scripts/personal-manifest.py "$artifacts" "$(python3 -c 'import sys,json;print(json.load(open(sys.argv[1]))["source"])' "$artifacts/NEXVARY-ME-1.0.0-rc.6.41.json")" --verify --historical-641
 printf '%s' 1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7 > "$root/me-trust.pub"
 cd "$root/nexvary_me"
 cp .env.personal.example .env
