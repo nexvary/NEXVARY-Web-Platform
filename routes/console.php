@@ -48,3 +48,27 @@ Artisan::command('security:audit-verify', function (): int {
 })->purpose('Verify the tamper-evident security audit chain');
 
 Schedule::command('model:prune')->daily();
+
+foreach (['list', 'verify', 'cleanup', 'discover'] as $operation) {
+    Artisan::command("nexvary:backup-{$operation} {--dry-run}", function () use ($operation) {
+        $result = $operation === 'discover'
+            ? App\Support\StorageHealthMonitor::discover(storage_path('app/updates'))
+            : app(App\Support\ReleaseUpdater::class)->installer()->backups(
+                $operation === 'cleanup' && $this->option('dry-run') ? 'preview' : $operation
+            );
+        $this->line(json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+    });
+}
+
+Artisan::command('nexvary:storage-health', function () {
+    $health = App\Support\StorageHealthMonitor::measure(storage_path('app/updates'), config('updates.backups'));
+    Illuminate\Support\Facades\Cache::put('backup.health', $health, now()->addDays(3));
+    if (! in_array($health['level'], ['normal', 'unknown'], true)) {
+        logger()->warning('Backup account threshold reached', ['level' => $health['level']]);
+    }
+    $this->line(json_encode($health, JSON_THROW_ON_ERROR));
+});
+
+Schedule::command('nexvary:storage-health')->hourly()->withoutOverlapping(55);
+Schedule::command('nexvary:backup-verify')->dailyAt('01:15')->withoutOverlapping(60);
+Schedule::command('nexvary:backup-cleanup')->dailyAt('03:15')->withoutOverlapping(60);
