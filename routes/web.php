@@ -7,6 +7,7 @@ use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\ShortLinkController;
 use App\Models\ResearchPublication;
 use App\Models\ShortLink;
+use App\Support\BackupConsole;
 use App\Support\PublicIndexing;
 use App\Support\PublicLocales;
 use App\Support\ReleaseUpdater;
@@ -255,16 +256,16 @@ Route::prefix(config('nexvary.admin_prefix'))
             return back();
         })->name('admin.safescan.update');
 
-        Route::get('/updates/backups/download', App\Support\BackupConsole::class)
+        Route::get('/updates/backups/download', BackupConsole::class)
             ->defaults('action', 'download')->middleware(['signed', 'password.confirm'])->name('admin.backups.download');
 
-        Route::post('/updates/backups/{action}', App\Support\BackupConsole::class)
+        Route::post('/updates/backups/{action}', BackupConsole::class)
             ->middleware('password.confirm')->name('admin.backups');
 
         Route::get('/updates', function (Request $request, ReleaseUpdater $updater) {
             return Inertia::render('admin/updates', [
                 'status' => $updater->status(),
-                'backups' => App\Support\BackupConsole::overview($request, $updater),
+                'backups' => BackupConsole::overview($request, $updater),
                 'checked' => $request->session()->get('update.checked'),
                 'result' => $request->session()->get('update.result'),
                 'error' => $request->session()->get('update.error'),
@@ -305,7 +306,7 @@ Route::prefix(config('nexvary.admin_prefix'))
         })->middleware('password.confirm')->name('admin.updates.install');
 
         Route::post('/updates/rollback', function (ReleaseUpdater $updater): RedirectResponse {
-            abort_unless(App\Support\BackupConsole::allowed(request(), 'restore'), 403);
+            abort_unless(BackupConsole::allowed(request(), 'restore'), 403);
             try {
                 return back()->with('update.result', $updater->rollback());
             } catch (Throwable $exception) {

@@ -21,11 +21,12 @@ final class CpanelReleaseInstaller
         private readonly Closure $healthCheck,
         private readonly ?string $backupKey = null,
         private readonly array $limits = [],
+        private readonly ?FullBackup $full = null,
     ) {}
 
     public function install(string $archive, array $release): array
     {
-        return $this->locked(function () use ($archive, $release): array {
+        return $this->locked(function ($handle) use ($archive, $release): array {
             $id = bin2hex(random_bytes(12));
             $job = $this->workRoot.'/'.$id;
             $vault = $this->vault();
@@ -62,6 +63,15 @@ final class CpanelReleaseInstaller
             }
             if (! is_file($stage.'/nexvary_app/vendor/autoload.php')) {
                 throw new RuntimeException('Complete production vendor is required.');
+            }
+            if ($this->full) {
+                try {
+                    $this->full->run('create', installationLock: $handle);
+                } catch (Throwable $failure) {
+                    $this->clearStage($stage, $manifest['entries']);
+                    rmdir($job);
+                    throw $failure;
+                }
             }
             $marker = $this->appRoot.'/NEXVARY-RELEASE.json';
             $this->json($job.'/new-marker.json', ['version' => $manifest['version'], 'commit' => $manifest['commit'], 'format' => self::FORMAT]);
@@ -125,6 +135,12 @@ final class CpanelReleaseInstaller
                 try {
                     if ($vault || class_exists(BackupManager::class)) {
                         $this->clearStage($stage, $manifest['entries']);
+                    }
+                    if ($this->full) {
+                        $plan = $this->full->run('preview', installationLock: $handle);
+                        if ($plan['ids']) {
+                            $this->full->run('cleanup', options: ['digest' => $plan['digest']], installationLock: $handle);
+                        }
                     }
                     if ($vault) {
                         $vault->activate($id);
@@ -324,7 +340,7 @@ final class CpanelReleaseInstaller
                 throw new RuntimeException('An existing maintenance session must finish first.');
             }
 
-            return $operation();
+            return $operation($handle);
         } finally {
             flock($handle, LOCK_UN);
             fclose($handle);

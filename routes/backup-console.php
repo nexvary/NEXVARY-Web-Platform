@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('nexvary:backup {action=create} {id?} {--dry-run}', function () {
     $action = $this->argument('action');
     $manager = new FullBackup;
-    if (! in_array($action, ['create', 'export', 'list', 'preview', 'cleanup', 'restore', 'pin', 'unpin', 'verify', 'resume', 'tick'], true)) {
+    if (! in_array($action, ['create', 'close-stage', 'export', 'list', 'preview', 'cleanup', 'restore', 'pin', 'unpin', 'verify', 'resume', 'tick'], true)) {
         return 1;
     }
     if ($this->option('dry-run') && $action !== 'cleanup') {
@@ -31,10 +31,12 @@ Artisan::command('nexvary:backup {action=create} {id?} {--dry-run}', function ()
             $result = $manager->run($action, $id);
         }
         $this->line(json_encode($result ?: $manager->state()['job'] ?? [], JSON_THROW_ON_ERROR));
+
         return 0;
     } catch (Throwable) {
         BackupAlert::sendOnce('backup-'.$action.'-failed');
         $this->error('Review the private recovery journal.');
+
         return 1;
     }
 });

@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Support\FullBackup;
+use Illuminate\Contracts\Console\Kernel;
+
+require __DIR__.'/../vendor/autoload.php';
+$root = $argv[1] ?? '';
+if (getenv('APP_ENV') !== 'testing' || realpath($root) !== $root || scandir($root) !== ['.', '..']
+    || ini_get('zend.assertions') !== '1') {
+    throw new RuntimeException('Require testing environment, assertions and a new private root');
+}
+$app = require __DIR__.'/../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+$site = config('nexvary.personal') ? 'me' : 'main';
+$base = $root.'/application';
+foreach (['vendor', 'public', 'storage/app/private', 'storage/logs', 'bootstrap/cache', 'database'] as $name) {
+    mkdir($base.'/'.$name, 0700, true);
+}
+$app->setBasePath($base);
+$app->useStoragePath($base.'/storage');
+$app->usePublicPath($base.'/public');
+file_put_contents($root.'/key', random_bytes(48));
+chmod($root.'/key', 0600);
+file_put_contents($base.'/.env', 'PRIVATE=fixture');
+file_put_contents($base.'/artisan', 'fixture');
+file_put_contents($base.'/vendor/autoload.php', 'fixture');
+file_put_contents($base.'/public/index.php', 'fixture');
+file_put_contents($base.'/storage/logs/private.log', 'excluded');
+file_put_contents($base.'/storage/app/private/upload', 'صورة خاصة');
+$db = $base.'/database/fixture.sqlite';
+touch($db);
+file_put_contents($base.'/database/other.sqlite', 'auxiliary');
+config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $db,
+    'database.connections.sqlite.url' => null, 'backup.key_file' => $root.'/key', 'backup.public_root' => $base.'/public',
+    'backup.daily' => false, 'backup.uapi' => null, 'backup.account.used' => null, 'backup.account.disk_bytes' => null]);
+DB::purge('sqlite');
+DB::statement('CREATE TABLE entries (id INTEGER PRIMARY KEY, title TEXT)');
+$manager = new FullBackup;
+$measure = static function () use ($manager) {
+    $tree = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($manager->directory(), FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+    $count = $size = 0;
+    foreach ($tree as $file) {
+        $count++;
+        $size += $file->isFile() ? $file->getSize() : 0;
+    }
+
+    return [$count, $size];
+};
+$start = $measure();
+for ($n = 1; $n <= 3; $n++) {
+    DB::table('entries')->insert(['title' => 'اختبار '.$n]);
+    $manager->run('queue', null, 7);
+    $job = $manager->state()['job'];
+    assert($job['status'] === 'Pending');
+    $manager->run('tick');
+    $manager->run('tick');
+    assert($manager->state()['job']['id'] === $job['id']);
+    assert(count($manager->rows()) === min(2, $n));
+}
+$before = $measure();
+foreach (array_keys($manager->rows()) as $offset => $id) {
+    for ($i = 0; $i < 2; $i++) {
+        $manager->run('restore', $id);
+        $trial = $manager->directory().'/recovery-'.$id;
+        assert(! file_exists($trial.'/app/database/fixture.sqlite'));
+        assert(file_get_contents($trial.'/app/database/other.sqlite') === 'auxiliary');
+        assert(! file_exists($trial.'/app/storage/logs/private.log'));
+        assert(! file_exists($trial.'/app/storage/app/backup-manager'));
+        assert(file_get_contents($trial.'/app/storage/app/private/upload') === 'صورة خاصة');
+        assert((new PDO('sqlite:'.$trial.'/db'))->query('SELECT COUNT(*) FROM entries')->fetchColumn() === $offset + 2);
+        $manager->run('close-stage', $id);
+        assert(! file_exists($trial));
+    }
+}
+for ($i = 0; $i < 100; $i++) {
+    $plan = $manager->run('preview');
+    $manager->run('cleanup', null, 0, ['digest' => $plan['digest']]);
+}
+assert(count($manager->rows()) === 2);
+assert(count($manager->state()['events']) === 64);
+assert($before[0] === $measure()[0]);
+config(['backup.account.used' => 199999]);
+try {
+    $manager->run('create');
+    throw new LogicException('Quota was not enforced');
+} catch (RuntimeException $e) {
+    assert(str_contains($e->getMessage(), 'headroom'));
+}
+assert(count($manager->rows()) === 2 && $manager->state()['job']['status'] === 'Failed');
+assert($before[0] === $measure()[0]);
+echo json_encode(compact('site', 'start', 'before') + ['after' => $measure(), 'restores' => 4, 'cleanups' => 100])."\n";

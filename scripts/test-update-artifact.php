@@ -6,6 +6,8 @@ declare(strict_types=1);
 require __DIR__.'/../vendor/autoload.php';
 
 use App\Support\CpanelReleaseInstaller;
+use App\Support\FullBackup;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
@@ -62,12 +64,26 @@ if($response->getStatusCode()!==301 || $response->headers->get('Location')!=='ht
 if(!$app->make('router')->has('admin.redirects.index') || !Illuminate\Support\Facades\Schema::hasTable('content_blocks')) exit(6);
 PROBE, $app]);
     };
-    $installer = new CpanelReleaseInstaller($app, $web, $app.'/storage/app/updates', $health);
+    $application = require $app.'/bootstrap/app.php';
+    $application->make(Kernel::class)->bootstrap();
+    $key = $root.'/test-backup.key';
+    file_put_contents($key, random_bytes(48));
+    chmod($key, 0600);
+    config(['backup.key_file' => $key, 'backup.public_root' => $web, 'database.default' => 'sqlite',
+        'database.connections.sqlite.database' => $db, 'backup.uapi' => null]);
+    $full = new FullBackup;
+    $installer = new CpanelReleaseInstaller($app, $web, $app.'/storage/app/updates', $health, random_bytes(48), [], $full);
     $installer->install($archive, ['sha256' => hash_file('sha256', $archive), 'available_version' => $manifest['version'], 'commit' => $manifest['commit']]);
     if ($installer->version() !== $manifest['version']) {
         throw new RuntimeException('Version not installed');
     }
+    if (count($full->rows()) !== 1 || count($installer->backups('list')) !== 1) {
+        throw new RuntimeException('Required snapshot missing');
+    }
     $installer->rollback();
+    if (glob($app.'/storage/app/updates/restore-*') || glob($app.'/storage/app/updates/stage-*')) {
+        throw new RuntimeException('Temporary installation files remain');
+    }
     foreach ([$db, $app.'/.env', $web.'/index.php'] as $i => $path) {
         if (! hash_equals($protected[$i], hash_file('sha256', $path))) {
             throw new RuntimeException('Protected input changed');

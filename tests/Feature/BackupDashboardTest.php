@@ -38,7 +38,7 @@ final class BackupDashboardTest extends TestCase
         $this->withSession(['auth.password_confirmed_at' => time()]);
         $this->get('/secure-control/backups/download?id=abc')->assertForbidden();
         config(['backup.abilities' => ['view']]);
-        foreach (['queue','preview','cleanup','restore','verify','pin','unpin','settings'] as $op) {
+        foreach (['queue', 'preview', 'cleanup', 'restore', 'verify', 'pin', 'unpin', 'settings'] as $op) {
             $this->post('/secure-control/backups/'.$op)->assertForbidden();
         }
         config(['backup.abilities' => []]);
@@ -57,8 +57,8 @@ final class BackupDashboardTest extends TestCase
     public function test_thresholds_unavailable_data_and_mail_isolation(): void
     {
         $limits = ['used' => 90, 'account' => 100, 'disk_bytes' => 95, 'disk_limit' => 100];
-        $this->assertSame(['inodes-90','disk-95'], StorageHealthMonitor::alerts($limits, [70,80,90,95]));
-        $this->assertSame([], StorageHealthMonitor::alerts([], [70,80,90,95]));
+        $this->assertSame(['inodes-90', 'disk-95'], StorageHealthMonitor::alerts($limits, [70, 80, 90, 95]));
+        $this->assertSame([], StorageHealthMonitor::alerts([], [70, 80, 90, 95]));
         Notification::fake();
         config(['backup.alert_email' => 'sink@example.test']);
         BackupAlert::sendOnce('backup-verify-failed');

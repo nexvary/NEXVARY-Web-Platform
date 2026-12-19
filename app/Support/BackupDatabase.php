@@ -47,7 +47,7 @@ final class BackupDatabase
             throw new RuntimeException('Missing SQLite snapshot');
         }
         $copy = new PDO('sqlite:'.$path);
-        $copy->exec('PRAGMA query_only=ON');
+        $copy->query('PRAGMA query_only=ON');
         if ($copy->query('PRAGMA integrity_check')->fetchColumn() !== 'ok'
             || $copy->query('PRAGMA foreign_key_check')->fetch() !== false
             || ! $copy->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn()) {
@@ -62,7 +62,7 @@ final class BackupDatabase
             throw new RuntimeException('Existing snapshot destination');
         }
         if ($driver === 'sqlite') {
-            $connection->exec('VACUUM INTO '.$connection->quote($path));
+            $connection->prepare('VACUUM INTO ?')->execute([$path]);
             self::checkSqlite($path);
         } else {
             if ($connection->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE' AND engine <> 'InnoDB'")->fetchColumn()

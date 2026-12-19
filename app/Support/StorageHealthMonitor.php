@@ -8,6 +8,7 @@ use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 
 final class StorageHealthMonitor
 {
@@ -17,7 +18,7 @@ final class StorageHealthMonitor
             return $limits;
         }
         try {
-            $process = new \Symfony\Component\Process\Process([$binary, '--output=json', 'StatsBar', 'get_stats', 'display=fileusage|diskusage']);
+            $process = new Process([$binary, '--output=json', 'StatsBar', 'get_stats', 'display=fileusage|diskusage']);
             $process->setTimeout(6);
             $process->mustRun();
 
@@ -57,7 +58,7 @@ final class StorageHealthMonitor
                 continue;
             }
             foreach (array_reverse($thresholds) as $threshold) {
-                if ($limits[$used] * 100 >= $threshold * $limits[$total]) {
+                if ($threshold * $limits[$total] <= $limits[$used] * 100) {
                     $alerts[] = $label.'-'.$threshold;
                     break;
                 }

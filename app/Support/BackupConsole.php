@@ -6,6 +6,7 @@ namespace App\Support;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\URL;
 use Throwable;
 
 final class BackupConsole
@@ -25,7 +26,7 @@ final class BackupConsole
             $rows = $updater->installer()->backups('list');
             if (self::allowed($request, 'download')) {
                 foreach (array_keys($rows) as $id) {
-                    $rows[$id]['download'] = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                    $rows[$id]['download'] = URL::temporarySignedRoute(
                         'admin.backups.download', now()->addMinutes(5), ['id' => $id]
                     );
                 }

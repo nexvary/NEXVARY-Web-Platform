@@ -146,7 +146,7 @@ PROBE;
             if ($process->run() !== 0) {
                 throw new RuntimeException('Fresh-process application health check failed.');
             }
-        }, (string) config('app.key'), $limits);
+        }, (string) config('app.key'), $limits, $measure && config('backup.key_file') ? new FullBackup : null);
     }
 
     private function phpBinary(): string

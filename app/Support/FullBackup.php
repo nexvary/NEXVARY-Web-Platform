@@ -6,14 +6,16 @@ namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
-use Symfony\Component\Process\Process;
 use Throwable;
 
 final class FullBackup
 {
     private string $root;
+
     private string $secret;
+
     private string $site;
+
     private string $web;
 
     public function __construct()
@@ -33,6 +35,9 @@ final class FullBackup
             $this->privateDirectory(dirname(base_path()).'/me-backups');
         }
         $this->root = $this->site === 'me' ? dirname(base_path()).'/me-backups/full' : storage_path('app/backup-manager');
+        if (realpath(storage_path()) === storage_path() && ! file_exists(storage_path('app'))) {
+            mkdir(storage_path('app'), 0700);
+        }
         if (realpath(storage_path('app')) !== storage_path('app')) {
             throw new RuntimeException('Noncanonical storage');
         }
@@ -119,12 +124,15 @@ final class FullBackup
     private function sources(): array
     {
         $files = [];
-        $walk = function (string $dir, string $name) use (&$walk, &$files): void {
+        $db = DB::connection();
+        $sqlite = $db->getDriverName() === 'sqlite' ? realpath($db->getDatabaseName()) : false;
+        $walk = function (string $dir, string $name) use (&$walk, &$files, $sqlite): void {
             if (is_link($dir) || realpath($dir) !== $dir || (! is_dir($dir) && ! is_file($dir))) {
                 throw new RuntimeException('Unsupported recovery input');
             }
             if (is_file($dir)) {
                 $files[$name] = $dir;
+
                 return;
             }
             $files[$name] = null;
@@ -132,7 +140,7 @@ final class FullBackup
                 $child = $name.'/'.$item->getFilename();
                 if (in_array($child, ['app/storage/app/updates', 'app/storage/app/backup-manager',
                     'app/storage/framework', 'app/storage/logs', 'app/bootstrap/cache'], true)
-                    || preg_match('~^app/database/[^/]+\\.sqlite(?:-.*)?$~D', $child)) {
+                    || ($sqlite && in_array($item->getPathname(), [$sqlite, $sqlite.'-wal', $sqlite.'-shm', $sqlite.'-journal'], true))) {
                     continue;
                 }
                 $walk($item->getPathname(), $child);
@@ -175,7 +183,25 @@ final class FullBackup
         return $manifest;
     }
 
-    private function create(BackupManager $vault, array &$state): void
+    private function drill()
+    {
+        $name = config('backup.drill_connection');
+        if (! $name || $name === DB::getDefaultConnection()) {
+            throw new RuntimeException('Separate SQL drill connection required');
+        }
+        $target = DB::connection($name);
+        $pdo = $target->getPdo();
+        if (! preg_match('/^nexvary_drill_[a-z0-9_]+$/D', $target->getDatabaseName())
+            || $target->getDatabaseName() === DB::connection()->getDatabaseName()
+            || $pdo->query('SELECT DATABASE()')->fetchColumn() !== $target->getDatabaseName()
+            || $pdo->query('SHOW TABLES')->fetchColumn()) {
+            throw new RuntimeException('Require an empty isolated drill schema');
+        }
+
+        return $target;
+    }
+
+    private function create(BackupManager $vault, array &$state, bool $deferRetention): void
     {
         $id = $state['job']['id'];
         $scratch = $this->root.'/input-'.$id;
@@ -191,11 +217,19 @@ final class FullBackup
             $bytes = array_sum(array_map('filesize', array_filter($files)));
             $limits = StorageHealthMonitor::account(config('backup.account'), config('backup.uapi'));
             if (disk_free_space($scratch) < 2 * $bytes + 33554432
-                || ($limits['used'] !== null && $limits['used'] + count($files) + 20 >= $limits['critical'])) {
+                || ($limits['used'] !== null && $limits['critical'] <= $limits['used'] + count($files) + 20)) {
                 throw new RuntimeException('Insufficient backup headroom');
             }
             $connection = DB::connection();
+            if ($connection->getDriverName() !== 'sqlite') {
+                $this->drill();
+            }
             $database = (new BackupDatabase($connection->getConfig()))->export($connection->getPdo(), $scratch.'/db');
+            $peak = 2 * $bytes + 3 * $database['bytes'] + 33554432;
+            if (disk_free_space($scratch) < $peak || (is_numeric($limits['disk_bytes'] ?? null)
+                && min((int) ($limits['disk_limit'] ?? PHP_INT_MAX), (int) config('backup.max_bytes')) <= $limits['disk_bytes'] + $peak)) {
+                throw new RuntimeException('Insufficient database recovery headroom');
+            }
             $version = $this->site === 'me' ? PersonalRelease::VERSION : (is_file(base_path('NEXVARY-RELEASE.json'))
                 ? json_decode(file_get_contents(base_path('NEXVARY-RELEASE.json')), true)['version'] : config('updates.current_version'));
             $manifest = json_encode(['schema' => 1, 'site' => $this->site, 'version' => $version, 'database' => $database,
@@ -208,19 +242,22 @@ final class FullBackup
         if ($vault->rows()[$id]['status'] === 'VERIFIED') {
             $vault->verify($id);
             $this->clearInputs($id);
+
             return;
         }
         $this->mark($state, 'Verifying');
         $trial = $this->root.'/trial-'.$id;
-        if (! file_exists($trial)) {
-            $vault->verify($id, $trial);
-        }
+        $vault->resumeTrial($id, $trial);
         $row = $vault->rows()[$id];
         $files = BackupManager::inventory($trial);
         if (! hash_equals($row['inventory'], hash('sha256', json_encode($files, JSON_THROW_ON_ERROR)))) {
             throw new RuntimeException('Interrupted trial requires review');
         }
-        $this->validate($trial);
+        $manifest = $this->validate($trial);
+        if ($manifest['database']['driver'] !== 'sqlite') {
+            $target = $this->drill();
+            (new BackupDatabase($target->getConfig()))->rehearse($trial.'/db', $manifest['database'], $target->getPdo());
+        }
         if ($row['status'] !== 'PENDING') {
             throw new RuntimeException('Invalid recovery state');
         }
@@ -233,7 +270,9 @@ final class FullBackup
         rmdir($trial);
         $vault->activate($id);
         $this->clearInputs($id);
-        $vault->cleanup(true, $state['keep'], $state['history']);
+        if (! $deferRetention) {
+            $vault->cleanup(true, $state['keep'], $state['history']);
+        }
     }
 
     private function clearInputs(string $id): void
@@ -253,7 +292,7 @@ final class FullBackup
         }
     }
 
-    public function run(string $action, ?string $id = null, int $actor = 0, array $options = []): array
+    public function run(string $action, ?string $id = null, int $actor = 0, array $options = [], mixed $installationLock = null): array
     {
         $lock = $this->lock($this->root.'/operations.lock');
         $state = $this->state();
@@ -264,8 +303,16 @@ final class FullBackup
         if (realpath($updates) !== $updates) {
             throw new RuntimeException('Invalid installation lock root');
         }
-        $install = $this->lock($updates.($this->site === 'main' ? '/install.lock' : '/.lock'));
-        if (is_file($updates.'/operation') || app()->isDownForMaintenance()) {
+        $lockFile = $updates.($this->site === 'main' ? '/install.lock' : '/.lock');
+        if ($installationLock === null) {
+            $install = $this->lock($lockFile);
+        } elseif (! is_resource($installationLock) || is_link($lockFile)
+            || fstat($installationLock)['dev'] !== stat($lockFile)['dev']
+            || fstat($installationLock)['ino'] !== fileinode($lockFile)
+            || ! flock($installationLock, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException('Invalid installation lock');
+        }
+        if (is_link($updates.'/operation') || is_file($updates.'/operation') || app()->isDownForMaintenance()) {
             throw new RuntimeException('Installation recovery in progress');
         }
         $vault = $this->vault();
@@ -316,7 +363,7 @@ final class FullBackup
         try {
             switch ($action) {
                 case 'create':
-                    $this->create($vault, $state);
+                    $this->create($vault, $state, $installationLock !== null);
                     $state['lastDaily'] = gmdate('Y-m-d');
                     break;
                 case 'verify':
@@ -330,6 +377,9 @@ final class FullBackup
                     break;
                 case 'pin':
                 case 'unpin':
+                    if (isset($state['staged'][$id])) {
+                        throw new RuntimeException('Finish recovery before changing protection');
+                    }
                     $vault->protect($id, $action === 'pin');
                     break;
                 case 'preview':
@@ -356,9 +406,37 @@ final class FullBackup
                     $vault->checkReceipt($id);
                     BackupTransfer::export($vault, $id, $this->root.'/'.$id.'.tar.gz');
                     break;
+                case 'close-stage':
+                    if (! isset($state['staged'][$id])) {
+                        throw new RuntimeException('Unregistered recovery workspace');
+                    }
+                    $vault->checkReceipt($id);
+                    $path = $this->root.'/recovery-'.$id;
+                    $files = BackupManager::inventory($path);
+                    if (! hash_equals($vault->rows()[$id]['inventory'], hash('sha256', json_encode($files, JSON_THROW_ON_ERROR)))) {
+                        throw new RuntimeException('Staged data changed, retain for review');
+                    }
+                    foreach (array_reverse($files, true) as $name => $digest) {
+                        $member = $path.'/'.$name;
+                        if (is_link($member) || ($digest === null ? ! rmdir($member) : ! unlink($member))) {
+                            throw new RuntimeException('Workspace retirement interrupted');
+                        }
+                    }
+                    rmdir($path);
+                    $vault->protect($id, $state['staged'][$id]);
+                    unset($state['staged'][$id]);
+                    break;
                 case 'restore':
                     $path = $this->root.'/recovery-'.$id;
                     $vault->checkReceipt($id);
+                    if (! isset($state['staged'][$id])) {
+                        if (file_exists($path) || is_link($path)) {
+                            throw new RuntimeException('Unregistered workspace');
+                        }
+                        $state['staged'][$id] = $vault->rows()[$id]['protected'];
+                        $this->save($state);
+                        $vault->protect($id, true);
+                    }
                     if (! file_exists($path)) {
                         $vault->verify($id, $path);
                     }

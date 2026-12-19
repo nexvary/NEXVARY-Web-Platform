@@ -18,6 +18,15 @@ $installer = new CpanelReleaseInstaller("$base/app", "$base/web", "$base/updates
         throw new RuntimeException('Probe failed');
     }
 }, random_bytes(32));
+$measure = static function (string $stage) use ($base) {
+    $n = $bytes = 0;
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$base/updates", FilesystemIterator::SKIP_DOTS), 1) as $file) {
+        $n++;
+        $bytes += $file->isFile() ? $file->getSize() : 0;
+    }
+    echo "$stage entries=$n bytes=$bytes\n";
+};
+$measure('start');
 for ($i = 1; $i <= 30; $i++) {
     $zip = new ZipArchive;
     $path = "$base/package.zip";
@@ -37,7 +46,7 @@ for ($i = 1; $i <= 30; $i++) {
     assert($result['cleanup'] === 'complete');
     assert(count($installer->backups('list')) === min(2, $i));
     if (in_array($i, [2, 30])) {
-        echo "updates=$i inodes=".iterator_count(new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$base/updates", FilesystemIterator::SKIP_DOTS), 1))."\n";
+        $measure("updates=$i");
     }
 }
 assert(! glob("$base/updates/stage-*"));
@@ -82,3 +91,4 @@ assert(! glob("$base/updates/restore-*"));
 assert(! glob("$base/updates/*/rejected-vendor-*"));
 assert(! glob("$base/updates/stage-*"));
 echo "No registered rollback workspaces remain\n";
+$measure('final');
