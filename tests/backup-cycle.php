@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\FullBackup;
 use Illuminate\Contracts\Console\Kernel;
+use Symfony\Component\Process\Process;
 
 require __DIR__.'/../vendor/autoload.php';
 $root = $argv[1] ?? '';
@@ -91,3 +92,20 @@ try {
 assert(count($manager->rows()) === 2 && $manager->state()['job']['status'] === 'Failed');
 assert($before[0] === $measure()[0]);
 echo json_encode(compact('site', 'start', 'before') + ['after' => $measure(), 'restores' => 4, 'cleanups' => 100])."\n";
+
+$id = array_key_last($manager->rows());
+$manager->run('export', $id);
+$archive = $manager->directory().'/'.$id.'.tar.gz';
+$recover = static function (string $mode, string $dest) use ($root, $archive): int {
+    $process = new Process([PHP_BINARY, dirname(__DIR__).'/scripts/backup-recover.php',
+        $mode, $root.'/key', $archive, $dest]);
+
+    return $process->run();
+};
+mkdir($root.'/import', 0700);
+mkdir($root.'/foreign', 0700);
+assert($recover($site === 'me' ? 'main' : 'me', $root.'/foreign') !== 0);
+assert(! is_dir($root.'/foreign/stage'));
+assert($recover($site, $root.'/import') === 0);
+assert($recover($site, $root.'/import') !== 0);
+assert((new PDO('sqlite:'.$root.'/import/stage/db'))->query('SELECT COUNT(*) FROM entries')->fetchColumn() === 3);
