@@ -54,9 +54,23 @@ final class BackupManager
         $data = json_encode([$raw, hash_hmac('sha256', $raw, $this->password)], JSON_THROW_ON_ERROR);
         $tmp = $this->index.'.'.bin2hex(random_bytes(8));
         $out = fopen($tmp, 'xb');
-        if (! $out || ! chmod($tmp, 0600) || fwrite($out, $data) !== strlen($data)
-            || ! fflush($out) || ! fsync($out) || ! fclose($out) || ! rename($tmp, $this->index)) {
+        if (! $out) {
             throw new RuntimeException('Registry commit failed');
+        }
+        $inode = fstat($out)['ino'];
+        try {
+            if (! chmod($tmp, 0600) || fwrite($out, $data) !== strlen($data)
+                || ! fflush($out) || ! fsync($out) || ! fclose($out) || ! rename($tmp, $this->index)) {
+                throw new RuntimeException('Registry commit failed');
+            }
+        } finally {
+            if (is_resource($out)) {
+                fclose($out);
+            }
+            clearstatcache(true, $tmp);
+            if (realpath($tmp) === $tmp && fileinode($tmp) === $inode) {
+                unlink($tmp);
+            }
         }
     }
 
