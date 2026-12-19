@@ -2,6 +2,10 @@
 
 **Hold production.** The [reviewed candidate](https://github.com/nexvary/NEXVARY-Web-Platform/commit/f68a09520085cfe00b1562889ba47242af66c5aa) and [protected signing run](https://github.com/nexvary/NEXVARY-Web-Platform/actions/runs/50529205606) remain unchanged. See phaseV in BACKUP-ACCEPTANCE.json for digests and prior candidate history. The owner has a private copy of artifact 17326605750 and its detached signature. Do not add the signature to dist or publish a channel without approval.
 
+## Shared hosting revision, 2026-12-19
+
+**QA-04 remains blocked.** Follow [current hosting decisions](NAMECHEAP-SHARED-HOSTING.md) and [test evidence](QA04-ACCEPTANCE-REPORT.md). Keep me-host-policy.py beside the external gate. The revised reserve includes both trees, expanded payload, archive and dump overhead. The earlier numeric-only and PHP-FPM assumptions below document the original baseline. Neither a missing ceiling nor a selector default is a pass. No operator evidence service is known to exist on the reviewed account.
+
 ## External controls
 
 Run the reviewed repository tools outside the signed installation. Only the personal public_html may be the document root. Use the dedicated non-root owner, a canonical absolute installation root, umask 077 and Python 3.11+. Keep releases, backups, history, keys, the application and test data outside every web root. Stop writers and isolate traffic before any repair or switch. Never allow untrusted local writers during these steps.
@@ -15,7 +19,7 @@ python3 scripts/me-public-modes.py "$ROOT" "$VERSION" "$INVENTORY"
 python3 scripts/me-host-gate.py "$ROOT" "$RC641_INVENTORY" "$PERSONAL_DB"
 ```
 
-### Namecheap and CloudLinux
+### Namecheap and CloudLinux, historical gate at f6a38d3
 
 Use `/opt/alt/python311/bin/python3.11 -IB` in place of `python3` on this host. The default interpreter may be too old. Run the reviewed external scripts from a private location. Keep the approved database identifier independent of the running configuration.
 

@@ -178,6 +178,7 @@ def disk(rows, local, proof, required):
         need(local.get("byte_limit") in (None, "unlimited"), "UNKNOWN_QUOTA: conflicting limits")
         need(proof.get("plan") == "unmetered", "UNKNOWN_QUOTA: no provider plan confirmation")
         integer(local.get("bytes_used"))
+        need(proof.get("medium") == "account-entitlement", "unsupported reservation mechanism")
         need(all(proof.get(k) is True for k in ("policy_ok", "all_limits_checked",
                                                "exclusive", "through_recovery", "enforced")),
              "VERIFIED_UNMETERED: missing enforced account guarantee")
@@ -213,6 +214,25 @@ def filesystem(root, paths, required, entries):
         need(fs.f_bavail * fs.f_frsize >= required and fs.f_favail >= entries,
              "insufficient filesystem bytes or entries", "FAIL")
     return "same-device reserve available"
+
+
+def installed_code(root, inventory):
+    """Check the historical vendor tree before loading Composer code."""
+    need(digest(inventory) == "d9c76b99fab809a08e738630e58ead113eb2c8766ea0a5fd4c6867deeccc8407",
+         "installed inventory mismatch", "FAIL")
+    entries = json.loads(inventory.read_bytes(), object_pairs_hook=unique)
+    prefix = "nexvary_me/vendor/"
+    expected = {n: h for n, h in entries.items() if n.startswith(prefix)}
+    actual = {}
+    def on_error(error):
+        raise error
+    for folder, _, files in os.walk(root / prefix, onerror=on_error):
+        for name in files:
+            path = Path(folder) / name
+            secure_file(path)
+            actual[str(path.relative_to(root))] = digest(path)
+    need(expected and actual == expected, "installed dependencies differ", "FAIL")
+    return "pinned Composer dependencies"
 
 
 def digest(path):

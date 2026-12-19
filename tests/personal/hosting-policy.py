@@ -10,6 +10,7 @@ import runpy
 import subprocess
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -32,7 +33,7 @@ domain = dict(servername=p.HOST, documentroot=str(doc))
 disk = dict(id="diskusage", count=100, max=200, units="bytes")
 meterless = dict(id="diskusage", count="1.6 GB", max="unlimited", units="MB")
 account = dict(bytes_used=100, byte_limit=None, inodes_used=2, inode_limit=12)
-grant = dict(plan="unmetered", policy_ok=True, all_limits_checked=True, exclusive=True,
+grant = dict(plan="unmetered", medium="account-entitlement", policy_ok=True, all_limits_checked=True, exclusive=True,
              through_recovery=True, enforced=True, guaranteed_bytes=100)
 request = dict(hostname=p.HOST, uid=uid, docroot=str(doc), nonce="one", release=gate["PIN"], device=1)
 recovery = dict(independent_backup_verified=True, restore_verified=True, rollback_history_verified=True,
@@ -288,10 +289,13 @@ class Policy(unittest.TestCase):
 
     def test_47_concurrent_writer(self):
         self.reject(p.recovery, dict(recovery, writers_quiesced=False))
-        with (self.root / "lock").open("w") as first, (self.root / "lock").open() as other:
+        self.tree()
+        lock = self.root / "me-backups/.lock"
+        lock.touch(mode=0o600)
+        with lock.open("rb") as first:
             fcntl.flock(first, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            with self.assertRaises(BlockingIOError):
-                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.reject(gate["private_tree"], self.root)
+        gate["private_tree"](self.root)
 
     def test_48_private_exposure(self):
         self.reject(p.recovery, dict(recovery, private_paths_denied=False))
@@ -350,8 +354,48 @@ class Policy(unittest.TestCase):
         self.assertEqual(runner.call_count, 1)
         self.assertNotIn("--offline", runner.call_args.args[0])
 
+    def test_no_sparse_or_small_file_guarantee(self):
+        for medium in ("sparse", "write-test", "shared-free", "manual"):
+            self.reject(p.disk, [meterless], account, dict(grant, medium=medium), 1)
+
+    def test_reject_unpinned_dependencies(self):
+        inventory = self.root / "inventory"
+        inventory.write_text("{}")
+        self.reject(p.installed_code, self.root, inventory)
+
+    def test_snapshot_backlog(self):
+        self.tree()
+        for n in range(4):
+            (self.root / "me-backups" / ("snapshot-" + str(n))).mkdir()
+        self.reject(gate["private_tree"], self.root)
+
     def test_inventory_incomplete(self):
         self.reject(p.package, self.root, self.fixture(partial=True), lambda *a: True)
+
+    def test_full_read_only_assessment_with_synthetic_trusted_inputs(self):
+        self.tree()
+        args = SimpleNamespace(root=self.root, inventory=self.root / "inventory", database="fixture")
+        public_root = str(self.root / "public_html")
+        evidence = dict(web=dict(web, docroot=public_root), sampled=int(time.time()), recovery=recovery)
+        responses = {"DomainInfo": dict(domain, documentroot=public_root),
+                     "LangPHP": [dict(row, documentroot=public_root)],
+                     "StatsBar": [dict(disk, max=10**10)],
+                     "Quota": dict(bytes_used=100, byte_limit=10**10, inodes_used=1, inode_limit=100000)}
+        with patch.dict(gate, query=lambda module, *a: responses[module],
+                        database=lambda args: 128, public=lambda args: "verified"), \
+                patch.object(p, "broker", return_value=evidence), \
+                patch.object(p, "installed_code", return_value="verified"), \
+                patch.object(p, "package", return_value=(2048, 4096, 10)), \
+                patch.object(p, "filesystem", return_value="verified"), \
+                patch.object(subprocess, "run") as runner:
+            report = []
+            gate["assess"](args, report)
+            self.assertTrue(all(item["status"] == "PASS" for item in report), report)
+            responses["Quota"]["byte_limit"] = None
+            report = []
+            gate["assess"](args, report)
+            self.assertEqual([item["id"] for item in report if item["status"] != "PASS"], ["diskusage"])
+            runner.assert_not_called()
 
     def test_reserve_floor(self):
         size, count = p.reserve(100, 50, 20, 200, 500, 60, 4096)

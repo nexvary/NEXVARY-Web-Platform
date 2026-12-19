@@ -1,14 +1,15 @@
 """Read-only RC6.41 cPanel gate, with a separate explicit offline apply mode."""
 import argparse
+import fcntl
 import json
-import time
 import os
 from pathlib import Path
 import runpy
 import shutil
-from types import SimpleNamespace
 import subprocess
 import sys
+import time
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 PIN = "78c9224b01131c49b73b2ac30659c9cfd8c9da4ed6a885a5201f139765932b51"
@@ -51,13 +52,15 @@ def query(*args):
         if proc.returncode and not proc.stdout.strip():
             continue
         require(proc.returncode == 0, "UAPI process failed")
+        require(len(proc.stdout) <= 2 * 1024 * 1024, "oversized UAPI response")
         result = json.loads(proc.stdout, object_pairs_hook=P.unique)["result"]
+        require(isinstance(result, dict) and type(result.get("status")) is int, "invalid UAPI status")
         if (args == ("LangPHP", "php_get_vhost_versions") and result.get("status") == 0
                 and result.get("data") is None
                 and result.get("errors") in (["You do not have the feature multiphp"],
                                               ["You do not have the feature “multiphp”."])):
             return None
-        require(type(result.get("status")) is int and result.get("status") == 1 and not result.get("errors")
+        require(result.get("status") == 1 and not result.get("errors")
                 and result.get("data") is not None, "UAPI query failed")
         return result["data"]
     raise SystemExit("BLOCKED: no usable system UAPI client")
@@ -157,7 +160,9 @@ try {
         || !empty($e['DB_URL']) || !empty($e['DB_SOCKET'])
         || !in_array($e['DB_HOST']??'', ['localhost','127.0.0.1'], true)) exit(4);
     $host=$e['DB_HOST'];
-    $port=(int)($e['DB_PORT']??3306);
+    $rawPort=(string)($e['DB_PORT']??'3306');
+    if (!ctype_digit($rawPort) || (int)$rawPort < 1 || (int)$rawPort > 65535) exit(4);
+    $port=(int)$rawPort;
     if (is_file('bootstrap/cache/config.php')) {
         $config=require 'bootstrap/cache/config.php';
         $db=$config['database']['connections']['mysql'];
@@ -217,15 +222,27 @@ def private_tree(root):
         P.need(path.stat().st_dev == root.stat().st_dev and os.access(path, os.W_OK | os.X_OK),
                "missing same-device access")
     P.need(not os.path.lexists(vault / "operation"), "unfinished operation")
-    P.need(P.secure_file(root / "me-backup.key", True).st_size >= 32, "invalid backup key")
+    key = P.secure_file(root / "me-backup.key", True)
+    P.need(key.st_size >= 32 and key.st_mode & 0o777 == 0o600, "invalid backup key")
     trust = root / "me-trust.pub"
     P.secure_file(trust)
-    require(trust.read_text().strip() ==
+    require(trust.read_text().strip() == PUBLISHER_KEY ==
             "1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7", "publisher mismatch")
     P.secure_file(app / ".env", True)
     for path in (vault / ".lock", root / "me-history.jsonl"):
         if os.path.lexists(path):
             P.secure_file(path, True)
+    history = root / "me-history.jsonl"
+    P.need(not history.exists() or history.stat().st_size < 4 * 1024**2, "audit history full")
+    transient = ("tmp", "snapshot-", "quarantine", "rehearsal-")
+    P.need(sum(entry.name.startswith(transient) for entry in vault.iterdir()) < 4,
+           "recovery storage needs review")
+    if (vault / ".lock").exists():
+        with (vault / ".lock").open("rb") as guard:
+            try:
+                fcntl.flock(guard, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise P.Refusal("another operation holds the vault lock") from None
     size = count = 0
     for tree in (app, root / "public_html"):
         P.secure_file(tree, directory=True)
@@ -294,6 +311,9 @@ def assess(args, report):
                "Review installation isolation", lambda: private_tree(root))
     mapping = run("domain", "Domain mapping", "LangPHP and DomainInfo", "one matching canonical root",
                   "Request authoritative virtual host data", lambda: domain_mapping(root))
+    code = run("dependencies", "Installed dependency integrity", "RC6.41 private inventory",
+               "exact Composer tree", "Review installed vendor files against immutable inventory",
+               lambda: P.installed_code(root, args.inventory) if tree and installed else missing())
     provider = run("provider", "Live attestation", "local root peer", "fresh bound response",
                    "Obtain hosting operator integration", lambda: P.broker(root, PIN))
     if provider == {}:
@@ -303,9 +323,20 @@ def assess(args, report):
     evidence = provider or {}
     if evidence and not isinstance(evidence, dict):
         raise P.Refusal("provider response structure")
+    cache = root / "nexvary_me/bootstrap/cache/config.php"
+
+    def db_check():
+        if not code:
+            return missing()
+        if os.path.lexists(cache):
+            P.secure_file(cache, True)
+            P.need(evidence.get("verified_cache_sha256") == P.digest(cache),
+                   "cached executable configuration lacks an independent integrity receipt")
+        return database(args)
+
     db = run("database", "PHP CLI and database", "PHP CLI, read-only PDO", "8.4, extensions, DB identity",
              "Verify CLI and database mapping privately",
-             lambda: database(args) if tree and installed else missing())
+             db_check)
     stack = run("web", "Web runtime", "domain and attested worker", "matching PHP 8.4, UID, extensions",
                 "Verify actual domain worker independently of selector defaults",
                 lambda: P.runtime(evidence.get("web"), root / "public_html", os.geteuid(),

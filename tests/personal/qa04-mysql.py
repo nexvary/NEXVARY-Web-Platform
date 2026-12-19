@@ -48,6 +48,7 @@ with tempfile.TemporaryDirectory(prefix="qa04-", dir="/tmp") as sandbox:
             for name in z.namelist():
                 if name.startswith("nexvary_me/"):
                     z.extract(name, root)
+        gate["P"].installed_code(root, archive.with_suffix(".files.json"))
         app = root / "nexvary_me"
         (app / ".env").write_text(
             "NEXVARY_SITE_MODE=personal\nAPP_URL=https://me.nexvary.com\nDB_DATABASE=qa04\n"
