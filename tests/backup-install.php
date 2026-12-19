@@ -77,3 +77,8 @@ try {
     assert(str_contains($e->getMessage(), 'inode'));
 }
 echo "Lock and quota guards passed\n";
+
+assert(! glob("$base/updates/restore-*"));
+assert(! glob("$base/updates/*/rejected-vendor-*"));
+assert(! glob("$base/updates/stage-*"));
+echo "No registered rollback workspaces remain\n";

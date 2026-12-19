@@ -89,6 +89,7 @@ final class CpanelReleaseInstaller
             $previous = $this->latest();
             if ($vault) {
                 $this->json($job.'/parent.json', $previous);
+                $this->json($job.'/installed-vendor.json', BackupManager::inventory($stage.'/nexvary_app/vendor'));
                 $inventory = $vault->create($id, $job, $this->version(), $manifest['version'], $this->appRoot.'/vendor');
                 $trial = $this->workRoot.'/verify-'.$id;
                 $vault->verify($id, $trial);
@@ -138,13 +139,17 @@ final class CpanelReleaseInstaller
             } catch (Throwable $failure) {
                 if ($moved) {
                     try {
-                        $this->restore($job, $ledger);
+                        $rejected = $this->restore($job, $ledger);
                         ($this->healthCheck)();
                         if ($vault) {
                             $vault->consumed($id);
                         }
                         $this->json($this->workRoot.'/last-backup.json', $previous);
                         $this->maintenance(false);
+                        if ($vault) {
+                            $this->releaseWorkspace($job, $inventory, $rejected);
+                            $this->clearStage($stage, $manifest['entries']);
+                        }
                     } catch (Throwable $rollbackFailure) {
                         throw new RuntimeException('Update and recovery failed; maintenance retained. Use the protected backup.', 0, $rollbackFailure);
                     }
@@ -173,6 +178,7 @@ final class CpanelReleaseInstaller
                 }
                 $job = $this->workRoot.'/restore-'.bin2hex(random_bytes(12));
                 $vault->verify($record['id'], $job);
+                $inventory = BackupManager::inventory($job);
             }
             if (realpath($job) !== $job || is_link($job.'/ledger.json') || realpath($job.'/old-vendor') !== $job.'/old-vendor') {
                 throw new RuntimeException('Unsafe recovery job');
@@ -201,7 +207,7 @@ final class CpanelReleaseInstaller
             }
             $this->maintenance(true);
             try {
-                $this->restore($job, $ledger);
+                $rejected = $this->restore($job, $ledger);
                 ($this->healthCheck)();
                 if ($managed) {
                     $vault->consumed($record['id']);
@@ -215,6 +221,10 @@ final class CpanelReleaseInstaller
                 $this->maintenance(false);
             } catch (Throwable $failure) {
                 throw new RuntimeException('Recovery incomplete; maintenance retained for inspection.', 0, $failure);
+            }
+
+            if ($managed) {
+                $this->releaseWorkspace($job, $inventory, $rejected);
             }
 
             return ['installed_version' => $this->version(), 'rolled_back' => true];
@@ -459,10 +469,33 @@ final class CpanelReleaseInstaller
         }
     }
 
-    private function restore(string $job, array $ledger): void
+    private function releaseWorkspace(string $job, array $inventory, ?string $rejected): void
     {
+        // Older deltas have no authenticated record of the displaced vendor tree.
+        if (! isset($inventory['installed-vendor.json'])
+            || hash_file('sha256', $job.'/installed-vendor.json') !== $inventory['installed-vendor.json']) {
+            return;
+        }
+        $files = array_filter($inventory, static fn ($name) => $name !== 'old-vendor'
+            && ! str_starts_with($name, 'old-vendor/'), ARRAY_FILTER_USE_KEY);
+        if ($rejected !== null) {
+            $files[$rejected] = null;
+            foreach (json_decode(file_get_contents($job.'/installed-vendor.json'), true, flags: JSON_THROW_ON_ERROR) as $path => $hash) {
+                $files[$rejected.'/'.$path] = $hash;
+            }
+        }
+        ksort($files);
+        if (BackupManager::inventory($job) === $files) {
+            $this->discard($job, $files);
+        }
+    }
+
+    private function restore(string $job, array $ledger): ?string
+    {
+        $rejected = null;
         if (is_dir($this->appRoot.'/vendor')) {
-            if (! rename($this->appRoot.'/vendor', $job.'/rejected-vendor-'.bin2hex(random_bytes(4)))) {
+            $rejected = 'rejected-vendor-'.bin2hex(random_bytes(4));
+            if (! rename($this->appRoot.'/vendor', $job.'/'.$rejected)) {
                 throw new RuntimeException('Cannot preserve rejected vendor.');
             }
         }
@@ -477,6 +510,8 @@ final class CpanelReleaseInstaller
             }
         }
         $this->clearCompiled();
+
+        return $rejected;
     }
 
     private function maintenance(bool $enabled): void
