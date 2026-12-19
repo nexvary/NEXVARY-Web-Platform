@@ -11,6 +11,7 @@ if (PHP_SAPI !== 'cli' || ! flock(STDIN, LOCK_EX | LOCK_NB)) {
 umask(0077);
 require __DIR__.'/../app/Support/BackupManager.php';
 require __DIR__.'/../app/Support/BackupPolicy.php';
+require __DIR__.'/../app/Support/StorageHealthMonitor.php';
 
 [, $root, $action, $id] = $argv;
 $store = $root.'/me-backups';
@@ -28,6 +29,7 @@ $result = match ($action) {
     'create' => (bool) $vault->create($id, $store.'/'.$argv[4], $argv[5], $argv[6]),
     'extract' => $vault->verify($id, $store.'/'.$argv[4].'/snapshot'),
     'list' => $vault->rows(),
+    'discover' => App\Support\StorageHealthMonitor::discover($store),
     'verify' => $vault->verify($id),
     'cleanup', 'preview' => $vault->cleanup($action === 'cleanup', $keep, $history),
     'protect', 'unprotect' => $vault->protect($id, $action === 'protect'),

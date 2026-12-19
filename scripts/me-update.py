@@ -18,7 +18,7 @@ import zipfile
 os.umask(0o077)
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
-parser.add_argument("action", choices=["apply", "rehearse", "restore", "backup", "list", "verify", "preview", "cleanup", "protect", "unprotect"])
+parser.add_argument("action", choices=["apply", "rehearse", "restore", "backup", "discover", "list", "verify", "preview", "cleanup", "protect", "unprotect"])
 parser.add_argument("target", nargs="?", default="", help="version, requested, or snapshot directory name")
 parser.add_argument("--offline", required=True, action="store_true", help="confirm traffic and workers are stopped")
 args = parser.parse_args()
@@ -44,7 +44,7 @@ def manager(action, identifier="", *params):
         ["php", str(runner/"me-vault.php"), str(root), action, identifier, *params],
         stdin=lock, text=True))
 
-if args.action in {"list", "verify", "preview", "cleanup", "protect", "unprotect"}:
+if args.action in {"discover", "list", "verify", "preview", "cleanup", "protect", "unprotect"}:
     if args.action == "cleanup" and ((vault/"operation").exists() or (vault/"operation").is_symlink()):
         raise SystemExit("Resolve interrupted operation first")
     print(json.dumps(manager(args.action, args.target)))
