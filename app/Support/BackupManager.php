@@ -41,6 +41,8 @@ final class BackupManager
             $this->rows = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
         } elseif (count(scandir($dir)) > 2) {
             throw new RuntimeException('Missing registry');
+        } else {
+            $this->save();
         }
     }
 
@@ -239,6 +241,17 @@ final class BackupManager
         return hash('sha256', json_encode($seen, JSON_THROW_ON_ERROR));
     }
 
+    /** Validate immutable bytes against the authenticated post-decryption receipt. */
+    public function checkReceipt(string $id): void
+    {
+        $path = $this->path($id);
+        $row = $this->rows[$id] ?? null;
+        if (! $row || $row['schema'] !== 1 || $row['site'] !== $this->site || ! is_file($path)
+            || ! hash_equals($row['sha256'], hash_file('sha256', $path))) {
+            throw new RuntimeException('Archive receipt mismatch');
+        }
+    }
+
     public function verify(string $id, ?string $dest = null): void
     {
         $path = $this->path($id);
@@ -281,7 +294,7 @@ final class BackupManager
 
     public function activate(string $id): void
     {
-        $this->verify($id);
+        $this->checkReceipt($id);
         if (($this->rows[$id]['status'] ?? null) !== 'PENDING') {
             throw new RuntimeException('Invalid archive promotion');
         }
@@ -291,7 +304,7 @@ final class BackupManager
 
     public function protect(string $id, bool $value): void
     {
-        $this->verify($id);
+        $this->checkReceipt($id);
         if ($this->rows[$id]['status'] !== 'VERIFIED') {
             throw new RuntimeException('Inactive recovery record');
         }
@@ -307,12 +320,12 @@ final class BackupManager
         foreach ($this->rows as $id => $row) {
             if ($row['status'] === 'EXPIRING') {
                 if (is_file($this->path($id))) {
-                    $this->verify($id);
+                    $this->checkReceipt($id);
                 }
                 $retired[] = $id;
                 continue;
             }
-            $this->verify($id);
+            $this->checkReceipt($id);
             if ($row['status'] === 'RESTORED') {
                 if (! $row['protected']) {
                     $retired[] = $id;
@@ -341,7 +354,7 @@ final class BackupManager
         }
         if ($execute && $expired) {
             foreach (array_slice(array_keys($active), -$keep) as $id) {
-                $this->verify($id);
+                $this->checkReceipt($id);
             }
         }
 

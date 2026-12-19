@@ -141,3 +141,5 @@ if (config('nexvary.personal')) {
         return 0;
     });
 }
+
+require __DIR__.'/backup-console.php';

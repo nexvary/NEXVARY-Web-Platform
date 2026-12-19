@@ -49,22 +49,44 @@ final class StorageHealthMonitor
         return $limits;
     }
 
+    public static function alerts(array $limits, array $thresholds): array
+    {
+        $alerts = [];
+        foreach (['inodes' => ['used', 'account'], 'disk' => ['disk_bytes', 'disk_limit']] as $label => [$used, $total]) {
+            if (! is_numeric($limits[$used] ?? null) || ! is_numeric($limits[$total] ?? null) || $limits[$total] <= 0) {
+                continue;
+            }
+            foreach (array_reverse($thresholds) as $threshold) {
+                if ($limits[$used] * 100 >= $threshold * $limits[$total]) {
+                    $alerts[] = $label.'-'.$threshold;
+                    break;
+                }
+            }
+        }
+
+        return $alerts;
+    }
+
     public static function measure(string $root, array $limits): array
     {
         if (realpath($root) !== $root) {
             throw new RuntimeException('Noncanonical storage root');
         }
-        $bytes = $inodes = $temporary = $archives = 0;
+        $bytes = $inodes = $temporary = $archives = $files = $directories = 0;
         $tree = new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS);
         foreach (new RecursiveIteratorIterator($tree, RecursiveIteratorIterator::SELF_FIRST) as $item) {
             $inodes++;
+            if (! $item->isLink()) {
+                $files += (int) $item->isFile();
+                $directories += (int) $item->isDir();
+            }
             if ($item->isLink() || ! $item->isFile()) {
                 continue;
             }
             $name = substr($item->getPathname(), strlen($root) + 1);
             $size = $item->getSize();
             $bytes += $size;
-            if (preg_match('~^(stage-|download-)|/stage/|\.part$~', $name)) {
+            if (preg_match('~^(stage-|download-|input-|trial-)|/stage/|\.part$~', $name)) {
                 $temporary += $size;
             } elseif (str_starts_with($name, 'vault-v1/')) {
                 $archives += $size;
@@ -79,7 +101,7 @@ final class StorageHealthMonitor
         }
 
         return [
-            'time' => gmdate('c'), 'source' => 'updates-directory', 'inodes' => $inodes,
+            'time' => gmdate('c'), 'source' => basename($root).'-directory', 'files' => $files, 'directories' => $directories, 'inodes' => $inodes,
             'bytes' => $bytes, 'temporary' => $temporary, 'vault' => $archives,
             'accountInodes' => $used, 'accountSource' => $limits['source'] ?? ($used === null ? null : 'manual'), 'level' => $level, 'limits' => $limits,
         ];

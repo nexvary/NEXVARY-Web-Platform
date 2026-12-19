@@ -74,7 +74,9 @@ else:
     auth=["--no-defaults","--user="+db["username"]]
     auth += ["--socket="+db["unix_socket"]] if db.get("unix_socket") else ["--host="+db["host"],"--port="+str(db["port"])]
     env=dict(os.environ,MYSQL_PWD=str(db.get("password") or ""))
-    client=[shutil.which("mariadb") or "mysql",*auth,db["database"]]
+    binary = ("mariadb" if driver == "mariadb" else "mysql")
+    client=[shutil.which(binary) or shutil.which("mariadb") or "mysql",*auth,db["database"]]
+    dump = shutil.which("mariadb-dump" if driver=="mariadb" else "mysqldump") or shutil.which("mariadb-dump") or "mysqldump"
     def tables():
         return subprocess.check_output(client+["-NBe","SHOW TABLES"],env=env,text=True).splitlines()
 
@@ -111,7 +113,7 @@ def snapshot():
     else:
         (path/"tables").write_text(json.dumps(tables()))
         with (path/"db").open("wb") as out:
-            subprocess.run([shutil.which("mariadb-dump") or "mysqldump",*auth,"--single-transaction","--hex-blob",db["database"]],env=env,stdout=out,check=True)
+            subprocess.run([dump,*auth,"--single-transaction","--quick","--no-tablespaces","--hex-blob",db["database"]],env=env,stdout=out,check=True)
     if not (path/"db").stat().st_size:
         raise RuntimeError("Empty database backup")
     for name in ("me-trust.pub", "me-history.jsonl"):
