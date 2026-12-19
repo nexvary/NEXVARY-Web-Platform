@@ -7,7 +7,7 @@ type Row = {
 };
 type Health = {
     time: string; bytes: number; temporary: number; vault: number; inodes: number;
-    manualAccountInodes: string | null; limits: { account: number; limit: number };
+    accountInodes: string | number | null; accountSource: string | null; limits: { account: number; limit: number };
 };
 export type BackupData = { unavailable: true } | {
     rows: Record<string, Row>; health: Health | null; keep: number; history: number;
@@ -55,7 +55,7 @@ export default function BackupPanel({ data, arabic, prefix }: {
         {health ? <div className="my-3 text-sm">
             <p><bdi dir="ltr">{number(health.inodes)} inodes</bdi> · <bdi dir="ltr">{size(health.bytes)}</bdi> · {t('مؤقت', 'Temporary')} <bdi dir="ltr">{size(health.temporary)}</bdi> · {date(health.time)}</p>
             <meter className="mt-2 w-full" aria-label={t('حصة الخزنة من المجلد', 'Vault share of directory')} value={health.vault} max={health.bytes || 1} />
-            <p>{t('استهلاك الحساب المُدخل يدويًا', 'Manual account usage')} · {health.manualAccountInodes === null ? '—' : number(Number(health.manualAccountInodes)) + ' / ' + number(health.limits.account)}</p>
+            <p>{health.accountSource === 'cPanel' ? 'cPanel' : t('استهلاك الحساب المُدخل يدويًا', 'Manual account usage')} · {health.accountInodes == null ? '—' : number(Number(health.accountInodes)) + ' / ' + number(health.limits.account)}</p>
         </div> : <p className="my-3 text-sm">{t('لا يوجد قياس مجدول بعد.', 'No scheduled measurement yet.')}</p>}
         <h3 className="mt-5 font-bold">{t('سجل النسخ', 'Backup history')}</h3>
         {!Object.keys(rows).length && <p className="py-3">{t('لا توجد نسخ مسجلة.', 'No registered archives.')}</p>}

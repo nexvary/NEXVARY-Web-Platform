@@ -122,7 +122,9 @@ final class CpanelReleaseInstaller
 
                 $cleanup = 'complete';
                 try {
-                    $this->clearStage($stage, $manifest['entries']);
+                    if ($vault || class_exists(BackupManager::class)) {
+                        $this->clearStage($stage, $manifest['entries']);
+                    }
                     if ($vault) {
                         $vault->activate($id);
                         $this->discard($job, $inventory);
@@ -354,7 +356,7 @@ final class CpanelReleaseInstaller
                     $names[$name] = true;
                 }
             }
-            $vendor = BackupManager::inventory($this->appRoot.'/vendor');
+            $vendor = $this->backupKey !== null ? BackupManager::inventory($this->appRoot.'/vendor') : [];
             $vendorBytes = 0;
             foreach ($vendor as $name => $hash) {
                 if ($hash !== null) {
@@ -367,8 +369,15 @@ final class CpanelReleaseInstaller
             if ($free === false || $free < $needed || $unpacked > 540016640) {
                 throw new RuntimeException('Insufficient update and recovery headroom.');
             }
+            $accountBytes = $this->limits['disk_bytes'] ?? null;
+            if ($accountBytes !== null && (! is_numeric($accountBytes) || $accountBytes < 0
+                || $accountBytes + $needed >= ($this->limits['gb'] ?? 25) * 1000000000)) {
+                throw new RuntimeException('Account backup disk threshold at risk');
+            }
             $used = $this->limits['used'] ?? null;
-            if ($used !== null && $used + $peak >= ($this->limits['critical'] ?? 185000)) {
+            if ($used !== null && (! is_numeric($used) || $used < 0 || $used + $peak >= min(
+                $this->limits['critical'] ?? 185000, $this->limits['limit'] ?? 200000, $this->limits['account'] ?? 300000
+            ))) {
                 throw new RuntimeException('Update peak exceeds inode safety threshold.');
             }
             $seen = [];

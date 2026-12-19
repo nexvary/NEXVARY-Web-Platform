@@ -61,14 +61,18 @@ foreach (['list', 'verify', 'cleanup', 'discover'] as $operation) {
 }
 
 Artisan::command('nexvary:storage-health', function () {
-    $health = App\Support\StorageHealthMonitor::measure(storage_path('app/updates'), config('updates.backups'));
+    $limits = App\Support\StorageHealthMonitor::account(config('updates.backups'), config('updates.uapi'));
+    $health = App\Support\StorageHealthMonitor::measure(storage_path('app/updates'), $limits);
     Illuminate\Support\Facades\Cache::put('backup.health', $health, now()->addDays(3));
     if (! in_array($health['level'], ['normal', 'unknown'], true)) {
-        logger()->warning('Backup account threshold reached', ['level' => $health['level']]);
+        App\Support\BackupAlert::sendOnce('storage-'.$health['level']);
     }
     $this->line(json_encode($health, JSON_THROW_ON_ERROR));
 });
 
-Schedule::command('nexvary:storage-health')->hourly()->withoutOverlapping(55);
-Schedule::command('nexvary:backup-verify')->dailyAt('01:15')->withoutOverlapping(60);
-Schedule::command('nexvary:backup-cleanup')->dailyAt('03:15')->withoutOverlapping(60);
+Schedule::command('nexvary:storage-health')->hourly()->withoutOverlapping(55)
+    ->onFailure(static fn () => App\Support\BackupAlert::sendOnce('storage-health-failed'));
+Schedule::command('nexvary:backup-verify')->dailyAt('01:15')->withoutOverlapping(60)
+    ->onFailure(static fn () => App\Support\BackupAlert::sendOnce('backup-verify-failed'));
+Schedule::command('nexvary:backup-cleanup')->dailyAt('03:15')->withoutOverlapping(60)
+    ->onFailure(static fn () => App\Support\BackupAlert::sendOnce('backup-cleanup-failed'));

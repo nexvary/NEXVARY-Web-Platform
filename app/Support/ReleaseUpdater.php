@@ -72,7 +72,15 @@ final class ReleaseUpdater
         try {
             $this->download($release['download_url'], $archive);
 
-            return $this->installer()->install($archive, $release);
+            $result = $this->installer(true)->install($archive, $release);
+            if (($result['cleanup'] ?? '') !== 'complete') {
+                BackupAlert::sendOnce('cleanup-inspection');
+            }
+
+            return $result;
+        } catch (\Throwable $error) {
+            BackupAlert::sendOnce('installation-or-backup-failed');
+            throw $error;
         } finally {
             if (is_file($archive)) {
                 unlink($archive);
@@ -87,16 +95,26 @@ final class ReleaseUpdater
         }
         @set_time_limit(180);
 
-        return $this->installer()->rollback();
+        try {
+            return $this->installer()->rollback();
+        } catch (\Throwable $error) {
+            BackupAlert::sendOnce('recovery-failed');
+            throw $error;
+        }
     }
 
-    public function installer(): CpanelReleaseInstaller
+    public function installer(bool $measure = false): CpanelReleaseInstaller
     {
         $root = rtrim(base_path(), '/');
         $defaultWeb = is_file(dirname($root).'/public_html/index.php') ? dirname($root).'/public_html' : public_path();
         $web = realpath((string) (config('updates.public_root') ?: $defaultWeb));
         if ($web === false) {
             throw new RuntimeException('Public root is not available.');
+        }
+
+        $limits = config('updates.backups', []);
+        if ($measure) {
+            $limits = StorageHealthMonitor::account($limits, config('updates.uapi'));
         }
 
         return new CpanelReleaseInstaller($root, $web, storage_path('app/updates'), function () use ($root): void {
@@ -128,7 +146,7 @@ PROBE;
             if ($process->run() !== 0) {
                 throw new RuntimeException('Fresh-process application health check failed.');
             }
-        }, (string) config('app.key'), config('updates.backups', []));
+        }, (string) config('app.key'), $limits);
     }
 
     private function phpBinary(): string
