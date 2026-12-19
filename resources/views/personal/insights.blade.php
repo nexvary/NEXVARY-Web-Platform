@@ -16,7 +16,7 @@ $ratio=round(100*count(array_intersect_key($en,$arabic))/max(1,count($en+$arabic
 <a href="{{ $prefix }}?edit={{ $key }}#edit" class="record">{{ $group->first()['title'] }} · {{ $ratio }}%</a>
 @endforeach
 </details>
-<details id="updates"><summary>{{ $t('Updates and runtime','التحديثات وبيئة التشغيل') }}</summary>
+<details id="updates" @if(session('channelStatus') || $errors->has('version')) open @endif><summary>{{ $t('Updates and runtime','التحديثات وبيئة التشغيل') }}</summary>
 @include('personal.updates')
 <p>Laravel {{ app()->version() }} · PHP {{ PHP_VERSION }} · {{ config('database.default') }}</p>
 <p>{{ $t('Only install a reviewed personal bundle. Verify its SHA-256 and restore a backup in staging before switching releases.','استخدم حزمة شخصية تمت مراجعتها. تحقّق من البصمة واختبر الاستعادة في بيئة معزولة قبل التحديث.') }}</p>

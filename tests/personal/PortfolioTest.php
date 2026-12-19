@@ -447,6 +447,8 @@ class PortfolioTest extends TestCase
         $owner->update(compact('password'));
         $replacement = bin2hex(random_bytes(18));
         $this->actingAs($owner)->get('/secure-control')->assertSee('Installed version')->assertSee('1.0.0-rc.6.41')->assertHeader('X-Frame-Options', 'DENY');
+        $this->post('/secure-control/security', ['current_password' => 'wrong', 'action' => 'check-release'])->assertSessionHasErrors('current_password');
+        $this->post('/secure-control/security', ['current_password' => $password, 'action' => 'stage-release', 'digest' => 'bad'])->assertSessionHasErrors('digest');
         $this->put('/secure-control/users/password', ['current_password' => $password, 'password' => $replacement, 'password_confirmation' => $replacement])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertTrue(Hash::check($replacement, $owner->fresh()->password));
         $this->actingAs($owner->fresh());

@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Support\PersonalArchive;
 use App\Support\PersonalCatalog;
+use App\Support\PersonalChannel;
 use App\Support\PersonalRelease;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ final class PersonalSecurityController
 {
     public function security(Request $request)
     {
-        $data = $request->validate(['current_password' => 'required|current_password:web', 'action' => 'required|in:enable,confirm,disable,unlock,sessions,backup,rotate,update', 'code' => 'nullable|digits:6|required_if:action,confirm']);
+        $data = $request->validate(['current_password' => 'required|current_password:web', 'action' => 'required|in:enable,confirm,disable,unlock,sessions,backup,rotate,update,check-release,stage-release', 'code' => 'nullable|digits:6|required_if:action,confirm']);
         $user = $request->user();
         $request->session()->put('auth.password_confirmed_at', time());
         switch ($data['action']) {
@@ -37,6 +38,17 @@ final class PersonalSecurityController
                 app(ConfirmTwoFactorAuthentication::class)($user, $data['code']);
 
                 return back()->with('show_codes', true);
+            case 'check-release':
+            case 'stage-release':
+                $stage = $data['action'] === 'stage-release';
+                $digest = $stage ? $request->validate(['digest' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D']])['digest'] : null;
+                try {
+                    $offer = (new PersonalChannel)->check(dirname(base_path()), PersonalRelease::VERSION, $stage, $digest);
+                } catch (\Throwable $error) {
+                    return back()->withErrors(['version' => PersonalRelease::reason($error->getMessage(), app()->isLocale('ar'))])->with('channelStatus', 'failed');
+                }
+
+                return back()->with('channelStatus', $offer ? ($stage ? 'staged' : 'available') : 'current')->with('personalOffer', $offer);
             case 'update':
                 $version = $request->validate(['version' => 'required|string|max:40'])['version'];
                 try {
