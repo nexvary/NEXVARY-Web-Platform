@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use ZipArchive;
+
+/** Each caller must hold the installation lock throughout the transaction. */
+final class BackupManager
+{
+    private string $index;
+    private array $rows = [];
+    private string $password;
+
+    public function __construct(private string $dir, private string $site, string $key)
+    {
+        if (strlen($key) < 32 || ! in_array($site, ['main', 'me'], true)) {
+            throw new RuntimeException('Backup key or site unavailable');
+        }
+        $this->password = hash_hkdf('sha256', $key, 32, 'nexvary-backup-v1/'.$site);
+        if (! file_exists($dir) && ! mkdir($dir, 0700)) {
+            throw new RuntimeException('Private storage unavailable');
+        }
+        if (realpath($dir) !== $dir || is_link($dir) || (fileperms($dir) & 0777) !== 0700 || ! is_writable($dir)) {
+            throw new RuntimeException('Unsafe vault');
+        }
+        $this->index = $dir.'/registry.json';
+        if (is_link($this->index)) {
+            throw new RuntimeException('Registry link refused');
+        }
+        if (file_exists($this->index)) {
+            [$raw, $mac] = json_decode(file_get_contents($this->index), true, flags: JSON_THROW_ON_ERROR);
+            if (! hash_equals(hash_hmac('sha256', $raw, $this->password), $mac)) {
+                throw new RuntimeException('Registry authentication failed');
+            }
+            $this->rows = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+        } elseif (count(scandir($dir)) > 2) {
+            throw new RuntimeException('Missing registry');
+        }
+    }
+
+    private function save(): void
+    {
+        $raw = json_encode($this->rows, JSON_THROW_ON_ERROR);
+        $data = json_encode([$raw, hash_hmac('sha256', $raw, $this->password)], JSON_THROW_ON_ERROR);
+        $tmp = $this->index.'.'.bin2hex(random_bytes(8));
+        $out = fopen($tmp, 'xb');
+        if (! $out || ! chmod($tmp, 0600) || fwrite($out, $data) !== strlen($data)
+            || ! fflush($out) || ! fsync($out) || ! fclose($out) || ! rename($tmp, $this->index)) {
+            throw new RuntimeException('Registry commit failed');
+        }
+    }
+
+    public function rows(): array
+    {
+        return $this->rows;
+    }
+
+    public function path(string $id): string
+    {
+        if (! preg_match('/^[a-f0-9]{24}$/D', $id)) {
+            throw new RuntimeException('Bad identifier');
+        }
+        $path = $this->dir.'/'.$id.'.zip';
+        if (is_link($path)) {
+            throw new RuntimeException('Archive link refused');
+        }
+
+        return $path;
+    }
+
+    private function member(string $name): void
+    {
+        if (str_contains($name, '\\') || str_contains($name, "\0")
+            || array_intersect(['', '.', '..'], explode('/', $name))) {
+            throw new RuntimeException('Invalid member');
+        }
+    }
+
+    public static function inventory(string $root): array
+    {
+        if (! is_dir($root) || realpath($root) !== $root) {
+            throw new RuntimeException('Unsafe source');
+        }
+        $files = [];
+        $tree = new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS);
+        foreach (new RecursiveIteratorIterator($tree, RecursiveIteratorIterator::SELF_FIRST) as $item) {
+            if ($item->isLink() || (! $item->isFile() && ! $item->isDir())) {
+                throw new RuntimeException('Special file refused');
+            }
+            $name = substr($item->getPathname(), strlen($root) + 1);
+            $files[$name] = $item->isDir() ? null : hash_file('sha256', $item->getPathname());
+        }
+        ksort($files);
+
+        return $files;
+    }
+
+    public function create(string $id, string $source, string $from, string $to): array
+    {
+        $path = $this->path($id);
+        if (isset($this->rows[$id]) || file_exists($path) || str_starts_with($this->dir.'/', $source.'/')) {
+            throw new RuntimeException('Unsafe destination');
+        }
+        $files = self::inventory($source);
+        $required = $this->site === 'me'
+            ? ['manifest', 'db', 'nexvary_me/.env', 'nexvary_me/artisan', 'public_html/index.php', 'nexvary_me/vendor/autoload.php']
+            : ['ledger.json', 'old-vendor/autoload.php'];
+        foreach ($required as $name) {
+            if (empty($files[$name]) || ! filesize($source.'/'.$name)) {
+                throw new RuntimeException('Missing recovery component');
+            }
+        }
+        $tmp = $path.'.part';
+        $zip = new ZipArchive;
+        if (is_link($tmp) || $zip->open($tmp, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
+            throw new RuntimeException('Cannot start archive');
+        }
+        $password = bin2hex($this->password);
+        foreach ($files as $name => $hash) {
+            $this->member($name);
+            if ($hash === null) {
+                if (! $zip->addEmptyDir($name)) {
+                    throw new RuntimeException('Directory archive failed');
+                }
+            } elseif (! $hash || ! $zip->addFile($source.'/'.$name, $name)
+                || ! $zip->setEncryptionName($name, ZipArchive::EM_AES_256, $password)) {
+                throw new RuntimeException('Encrypted archive failed');
+            }
+        }
+        if (! $zip->close() || ! chmod($tmp, 0600)) {
+            throw new RuntimeException('Archive write failed');
+        }
+        $this->read($tmp, $files);
+        if (! rename($tmp, $path)) {
+            throw new RuntimeException('Archive publication failed');
+        }
+        $this->rows[$id] = [
+            'site' => $this->site, 'source' => $from, 'target' => $to, 'created' => gmdate('c'),
+            'verified' => gmdate('c'), 'type' => $this->site === 'me' ? 'full' : 'delta',
+            'database' => $this->site === 'me', 'bytes' => filesize($path),
+            'files' => count(array_filter($files)), 'sha256' => hash_file('sha256', $path),
+            'schema' => 1, 'status' => 'VERIFIED', 'protected' => false, 'eligible' => true,
+            'inventory' => hash('sha256', json_encode($files, JSON_THROW_ON_ERROR)),
+        ];
+        $this->save();
+
+        return $files;
+    }
+
+    private function read(string $path, ?array $expected = null, ?string $dest = null): string
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path, ZipArchive::RDONLY) !== true || ! $zip->setPassword(bin2hex($this->password))) {
+            throw new RuntimeException('Cannot read archive');
+        }
+        if ($dest !== null && (! mkdir($dest, 0700) || realpath($dest) !== $dest)) {
+            throw new RuntimeException('Extraction requires a new private directory');
+        }
+        $seen = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $entry = $zip->getNameIndex($i);
+            $name = rtrim($entry, '/');
+            $this->member($name);
+            if (array_key_exists($name, $seen)) {
+                throw new RuntimeException('Duplicate member');
+            }
+            if ($entry !== $name) {
+                if ($dest !== null && ! mkdir($dest.'/'.$name, 0700)) {
+                    throw new RuntimeException('Directory restore failed');
+                }
+                $seen[$name] = null;
+
+                continue;
+            }
+            $stream = $zip->getStream($entry);
+            $out = $dest === null ? null : fopen($dest.'/'.$name, 'xb');
+            $ctx = hash_init('sha256');
+            $size = 0;
+            while (! feof($stream)) {
+                $chunk = fread($stream, 65536);
+                if ($chunk === false || ($chunk === '' && ! feof($stream))
+                    || ($out !== null && fwrite($out, $chunk) !== strlen($chunk))) {
+                    throw new RuntimeException('Archive stream failed');
+                }
+                hash_update($ctx, $chunk);
+                $size += strlen($chunk);
+            }
+            fclose($stream);
+            if (($out !== null && ! fclose($out)) || $size !== $zip->statIndex($i)['size']) {
+                throw new RuntimeException('Truncated entry');
+            }
+            $seen[$name] = hash_final($ctx);
+        }
+        $zip->close();
+        if ($expected !== null && $expected !== $seen) {
+            throw new RuntimeException('Source changed during compression');
+        }
+
+        return hash('sha256', json_encode($seen, JSON_THROW_ON_ERROR));
+    }
+
+    public function verify(string $id, ?string $dest = null): void
+    {
+        $path = $this->path($id);
+        $row = $this->rows[$id] ?? null;
+        if (! $row || $row['schema'] !== 1 || $row['site'] !== $this->site || ! is_file($path)
+            || ! hash_equals($row['sha256'], hash_file('sha256', $path))
+            || ! hash_equals($row['inventory'], $this->read($path, null, $dest))) {
+            throw new RuntimeException('Recovery verification failed');
+        }
+    }
+
+    public function protect(string $id, bool $value): void
+    {
+        $this->verify($id);
+        $this->rows[$id]['protected'] = $value;
+        $this->save();
+    }
+
+    public function cleanup(bool $execute = false, int $keep = 2, int $history = 0): array
+    {
+        $bytes = 0;
+        foreach ($this->rows as $id => $row) {
+            $this->verify($id);
+        }
+        $expired = BackupPolicy::expired($this->rows, $keep, $history);
+        foreach ($expired as $id) {
+            $bytes += $this->rows[$id]['bytes'];
+            if ($execute) {
+                $path = $this->path($id);
+                unset($this->rows[$id]);
+                $this->save();
+                // A crash here can orphan a private file, never a referenced backup.
+                if (! unlink($path)) {
+                    throw new RuntimeException('Expired archive retained');
+                }
+            }
+        }
+
+        return ['ids' => $expired, 'bytes' => $bytes, 'inodes' => count($expired)];
+    }
+}
