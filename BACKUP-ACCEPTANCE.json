@@ -755,9 +755,55 @@
     },
     "automaticInstallation": "Owner confirmed absent for both sites. Live installation excluded.",
     "scope": "Isolated tests. Final head and publishing workflows must succeed independently. No approval for installing on hosting.",
-    "candidate": "1c0b5fb02192a6be959a9064fdb3bff1e06676c8",
-    "manifest": "871079840e54530552b726623e711e5ceb2754f11cad5298eb2e9e3f48fbcb26",
-    "zip": "3109068681d57c07e6c7cea2d406e1881301d4d4be643de08457a917b864b2bc",
-    "bytes": 32471663
+    "candidate": "f68a09520085cfe00b1562889ba47242af66c5aa",
+    "manifest": "26e0fb21a3318a1585b5aff215db9463e20deb7cb558e6a4dc6d8e1fd96c5774",
+    "zip": "78c9224b01131c49b73b2ac30659c9cfd8c9da4ed6a885a5201f139765932b51",
+    "bytes": 32472734,
+    "previousCandidates": [
+      {
+        "candidate": "1c0b5fb02192a6be959a9064fdb3bff1e06676c8",
+        "manifest": "871079840e54530552b726623e711e5ceb2754f11cad5298eb2e9e3f48fbcb26",
+        "zip": "3109068681d57c07e6c7cea2d406e1881301d4d4be643de08457a917b864b2bc",
+        "bytes": 32471663
+      }
+    ],
+    "signedQualification": {
+      "version": "1.0.0-rc.6.42",
+      "signingHead": "6e64a0df5f82608cd4bdc3081a6fd795627953b0",
+      "run": 50529205606,
+      "artifact": 17326605750,
+      "artifactSha256": "570df4de7c3d1eb5bd44bb15cc33fb281da489b578a4a40ee57f12f281adf145",
+      "signatureSha256": "4fe039779156e45375a5f3b7b5af1409569f9ae03f6e72da8b13ef0477dffc8f",
+      "inventorySha256": "284a1f0a9415beb2dc66d57ec9984c522402870c86217bdbb2a91361b954c67c",
+      "filesVerified": 8583,
+      "publisherSha256": "3e58f7436953d53594b7294ecc8b6cb249532eaf96eaab425b7cad3a78bc16d6",
+      "signatureArchive": "Private owner copy verified by readback. No channel publication.",
+      "environment": "Isolated PHP 8.4.29, SQLite and MariaDB 11.8.9",
+      "cleanInstallUpgradeRehearsalFailureRecoveryAndRollback": [
+        "sqlite",
+        "mariadb"
+      ],
+      "personalPhpunit": {
+        "passed": 40,
+        "assertions": 1142,
+        "excluded": "Synthetic publisher key test",
+        "smtp": "local receiver passed"
+      },
+      "interruptionFixturesPassed": 10,
+      "capacityFixturesPassed": [
+        "bytes",
+        "inodes"
+      ],
+      "homepageCombinationsPassed": 8,
+      "publicModeGate": "External offline preflight, 166 files and 9 directories per version, umask 077",
+      "browser": "Chromium, isolated SQLite owner request, offline apply, authenticated RC6.42 and RC6.41 after restore and external history compatibility step",
+      "rollbackHistory": "RC6.41 HTTP 500 on retention object. Original log archived byte-for-byte and external compatibility conversion verified with same authenticated session.",
+      "accountFixtures": {"accepted": 1, "blocked": 12},
+      "privateArchiveSha256": "8d96febeaf69d54df6b15628f8bdfb8667c42dbba4f5a38d710a7d1eb4f02ead",
+      "testStateSha256": "57861b77f8cf9ad4389c584cc5f7ffa287523bf21a910722896e70495adc7db2",
+      "targetCpanel": "Read-only public health HTTP 200 personal. Authenticated host preflight pending. No staging or live changes.",
+      "productionApproved": false,
+      "decision": "NOT READY"
+    }
   }
 }
