@@ -28,3 +28,7 @@ __pycache__/
 /NEXVARY-cPanel-Ready.zip
 /storage/framework/testing/
 /storage/app/private/
+
+# Private runtime storage
+/storage/app/backup-manager/
+/storage/app/updates/

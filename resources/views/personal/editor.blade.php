@@ -27,6 +27,7 @@ $duplicate=request()->boolean('duplicate');
 <a href="{{ $prefix }}?edit=me.site.home#edit">{{ $t('Menus, theme & SEO','القوائم والمظهر ومحركات البحث') }}</a>
 <a href="#languages">{{ $t('Translation coverage','اكتمال الترجمة') }}</a>
 <a href="#analytics">{{ $t('Analytics','التحليلات') }}</a>
+<a href="{{ route('backup.index') }}">{{ $t('Backup & Storage Health','النسخ الاحتياطية وصحة التخزين') }}</a>
 <a href="#updates">{{ $t('Updates','التحديثات') }}</a>
 <a href="#accounts">{{ $t('Users & permissions','المستخدمون والصلاحيات') }}</a>
 <a href="#access">{{ $t('Two-factor & passkeys','المصادقة ومفاتيح المرور') }}</a>
