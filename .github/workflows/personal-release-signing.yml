@@ -18,7 +18,7 @@ concurrency:
 env:
   APPROVED_SOURCE: ${{ inputs.source }}
   APPROVED_MANIFEST: ${{ inputs.manifest }}
-  CANDIDATE: 1c0b5fb02192a6be959a9064fdb3bff1e06676c8
+  CANDIDATE: f68a09520085cfe00b1562889ba47242af66c5aa
   BASE: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.42
 jobs:
   qualify:
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$APPROVED_SOURCE" = bf45aa8e489ee2b2af71ac09a40953dffe95523b
-          test "$APPROVED_MANIFEST" = 871079840e54530552b726623e711e5ceb2754f11cad5298eb2e9e3f48fbcb26
+          test "$APPROVED_MANIFEST" = 26e0fb21a3318a1585b5aff215db9463e20deb7cb558e6a4dc6d8e1fd96c5774
           git diff --exit-code origin/main "$GITHUB_SHA" -- .github/workflows/personal-release-signing.yml
           git merge-base --is-ancestor "$CANDIDATE" "$GITHUB_SHA"
           git merge-base --is-ancestor "$APPROVED_SOURCE" "$CANDIDATE"
@@ -52,7 +52,7 @@ jobs:
         with:
           php-version: '8.4'
           extensions: gd, zip, sodium, pdo_sqlite, intl, mbstring, curl, xml
-          tools: composer:v2
+          tools: composer:2.11.4
           coverage: none
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
