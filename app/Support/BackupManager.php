@@ -14,7 +14,9 @@ use ZipArchive;
 final class BackupManager
 {
     private string $index;
+
     private array $rows = [];
+
     private string $password;
 
     public function __construct(private string $dir, private string $site, string $key)
@@ -172,13 +174,14 @@ final class BackupManager
         return $files;
     }
 
-    private function read(string $path, ?array $expected = null, ?string $dest = null): string
+    private function read(string $path, ?array $expected = null, ?string $dest = null, bool $resume = false): string
     {
         $zip = new ZipArchive;
         if ($zip->open($path, ZipArchive::RDONLY) !== true || ! $zip->setPassword(bin2hex($this->password))) {
             throw new RuntimeException('Cannot read archive');
         }
-        if ($dest !== null && (! mkdir($dest, 0700) || realpath($dest) !== $dest)) {
+        if ($dest !== null && ((! ($resume && is_dir($dest)) && ! mkdir($dest, 0700))
+            || realpath($dest) !== $dest || (fileperms($dest) & 0777) !== 0700)) {
             throw new RuntimeException('Extraction requires a new private directory');
         }
         $bytes = 0;
@@ -204,7 +207,8 @@ final class BackupManager
                 throw new RuntimeException('Duplicate member');
             }
             if ($entry !== $name) {
-                if ($dest !== null && ! mkdir($dest.'/'.$name, 0700)) {
+                if ($dest !== null && ! ($resume && is_dir($dest.'/'.$name) && realpath($dest.'/'.$name) === $dest.'/'.$name)
+                    && ! mkdir($dest.'/'.$name, 0700)) {
                     throw new RuntimeException('Directory restore failed');
                 }
                 $seen[$name] = null;
@@ -212,7 +216,12 @@ final class BackupManager
                 continue;
             }
             $stream = $zip->getStream($entry);
-            $out = $dest === null ? null : fopen($dest.'/'.$name, 'xb');
+            $existing = $resume && $dest !== null && is_file($dest.'/'.$name);
+            if ($existing && (realpath($dest.'/'.$name) !== $dest.'/'.$name || stat($dest.'/'.$name)['nlink'] !== 1)) {
+                throw new RuntimeException('Unsafe partial extraction');
+            }
+            $out = $dest === null ? null : fopen($dest.'/'.$name, $existing ? 'r+b' : 'xb');
+            $left = $existing ? fstat($out)['size'] : 0;
             if (! $stream || ($dest !== null && (! $out || ! chmod($dest.'/'.$name, 0600)))) {
                 throw new RuntimeException('Cannot open private recovery stream');
             }
@@ -220,15 +229,23 @@ final class BackupManager
             $size = 0;
             while (! feof($stream)) {
                 $chunk = fread($stream, 65536);
-                if ($chunk === false || ($chunk === '' && ! feof($stream))
-                    || ($out !== null && fwrite($out, $chunk) !== strlen($chunk))) {
+                if ($chunk === false || ($chunk === '' && ! feof($stream))) {
                     throw new RuntimeException('Archive stream failed');
+                }
+                $prefix = min($left, strlen($chunk));
+                if ($prefix > 0 && fread($out, $prefix) !== substr($chunk, 0, $prefix)) {
+                    throw new RuntimeException('Changed partial recovery file');
+                }
+                $left -= $prefix;
+                if ($out !== null && $prefix < strlen($chunk)
+                    && fwrite($out, substr($chunk, $prefix)) !== strlen($chunk) - $prefix) {
+                    throw new RuntimeException('Extraction write failed');
                 }
                 hash_update($ctx, $chunk);
                 $size += strlen($chunk);
             }
             fclose($stream);
-            if (($out !== null && ! fclose($out)) || $size !== $zip->statIndex($i)['size']) {
+            if ($left || ($out !== null && ! fclose($out)) || $size !== $zip->statIndex($i)['size']) {
                 throw new RuntimeException('Truncated entry');
             }
             $seen[$name] = hash_final($ctx);
@@ -260,6 +277,15 @@ final class BackupManager
             || ! hash_equals($row['sha256'], hash_file('sha256', $path))
             || ! hash_equals($row['inventory'], $this->read($path, null, $dest))) {
             throw new RuntimeException('Recovery verification failed');
+        }
+    }
+
+    public function resumeTrial(string $id, string $destination): void
+    {
+        $this->checkReceipt($id);
+        if ($this->rows[$id]['status'] !== 'PENDING' || ! hash_equals($this->rows[$id]['inventory'],
+            $this->read($this->path($id), null, $destination, true))) {
+            throw new RuntimeException('Trial inventory mismatch');
         }
     }
 
@@ -323,6 +349,7 @@ final class BackupManager
                     $this->checkReceipt($id);
                 }
                 $retired[] = $id;
+
                 continue;
             }
             $this->checkReceipt($id);

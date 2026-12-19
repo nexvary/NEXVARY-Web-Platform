@@ -49,6 +49,10 @@ esac
     def count():
         return len(list((root/"me-backups").rglob("*")))
 
+    def measure():
+        return count(), sum(f.stat().st_size for f in (root/"me-backups").rglob("*") if f.is_file())
+
+    print("start", measure())
     for i in range(1, 31):
         prefix = releases/f"NEXVARY-ME-{i}"
         archive = prefix.with_suffix(".zip")
@@ -72,7 +76,7 @@ esac
         run("apply", str(i))
         assert (web/"index.php").read_text() == str(i)
         if i in (2, 30):
-            print(i, count())
+            print(i, measure())
     rows = json.loads(run("list"))
     assert len(rows) == 2
     run("restore", next(iter(rows)))
@@ -80,3 +84,4 @@ esac
     assert (app/"storage/media").read_text() == "kept"
     assert (app/".env").read_text() == "private"
     print("Restored older personal archive")
+    print("final", measure())

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Support\BackupManager;
+use App\Support\StorageHealthMonitor;
 
 // Internal bridge. me-update.py passes the already locked descriptor on stdin.
 if (PHP_SAPI !== 'cli' || ! flock(STDIN, LOCK_EX | LOCK_NB)) {
@@ -30,7 +31,7 @@ $result = match ($action) {
     'create' => (bool) $vault->create($id, $store.'/'.$argv[4], $argv[5], $argv[6]),
     'extract' => $vault->verify($id, $store.'/'.$argv[4].'/snapshot'),
     'list' => $vault->rows(),
-    'discover' => App\Support\StorageHealthMonitor::discover($store),
+    'discover' => StorageHealthMonitor::discover($store),
     'verify' => $vault->inspect($id),
     'cleanup', 'preview' => $vault->cleanup($action === 'cleanup', $keep, $history),
     'protect', 'unprotect' => $vault->protect($id, $action === 'protect'),

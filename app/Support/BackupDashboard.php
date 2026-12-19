@@ -50,6 +50,7 @@ final class BackupDashboard
         $id = $request->validate(['id' => ['required', 'regex:/^[a-f0-9]{24}$/D']])['id'];
         try {
             $result = (new FullBackup)->run('download', $id, $request->user()->id);
+
             return response()->download($result['path'], $id.'.zip', ['Cache-Control' => 'private, no-store']);
         } catch (Throwable) {
             abort(409);
@@ -77,6 +78,7 @@ final class BackupDashboard
             $result = (new FullBackup)->run($action, $id, $request->user()->id, $options);
         } catch (Throwable) {
             BackupAlert::sendOnce('backup-'.$action.'-failed');
+
             return back()->with('backupStatus', 'failed');
         }
 

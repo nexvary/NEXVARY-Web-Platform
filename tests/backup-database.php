@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Support\BackupDatabase;
+use App\Support\FullBackup;
+use Illuminate\Contracts\Console\Kernel;
 
 require __DIR__.'/../vendor/autoload.php';
 
@@ -14,14 +16,14 @@ $prefix = 'nexvary_drill_'.bin2hex(random_bytes(5));
 $server = new PDO("mysql:unix_socket=$socket;charset=utf8mb4", $user, '');
 foreach (['source', 'copy'] as $role) {
     $name = $prefix.'_'.$role;
-    $server->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4");
+    $server->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4");
     $pdo[$role] = new PDO("mysql:unix_socket=$socket;dbname=$name;charset=utf8mb4", $user, '');
     $tools[$role] = new BackupDatabase(['database' => $name, 'driver' => $driver, 'unix_socket' => $socket, 'username' => $user]);
 }
 $db = $pdo['source'];
-$db->exec('CREATE TABLE groups_fixture(id INT PRIMARY KEY) ENGINE=InnoDB');
-$db->exec('INSERT INTO groups_fixture VALUES(1)');
-$db->exec('CREATE TABLE articles(id INT PRIMARY KEY, parent INT, title VARCHAR(200), INDEX by_title(title), FOREIGN KEY(parent) REFERENCES groups_fixture(id)) ENGINE=InnoDB');
+$db->query('CREATE TABLE groups_fixture(id INT PRIMARY KEY) ENGINE=InnoDB');
+$db->query('INSERT INTO groups_fixture VALUES(1)');
+$db->query('CREATE TABLE articles(id INT PRIMARY KEY, parent INT, title VARCHAR(200), INDEX by_title(title), FOREIGN KEY(parent) REFERENCES groups_fixture(id)) ENGINE=InnoDB');
 $db->beginTransaction();
 $insert = $db->prepare('INSERT INTO articles VALUES (?,1,?)');
 for ($i = 0; $i < 25000; $i++) {
@@ -35,9 +37,49 @@ assert($pdo['copy']->query('SELECT COUNT(*) FROM articles')->fetchColumn() === 2
 assert($pdo['copy']->query('SELECT title FROM articles WHERE id=100')->fetchColumn() === 'مقالة تجريبية رقم 100');
 assert(count($pdo['copy']->query('SHOW INDEX FROM articles')->fetchAll()) >= 3);
 try {
-    $pdo['copy']->exec("INSERT INTO articles VALUES(25001,2,'bad')");
+    $pdo['copy']->query("INSERT INTO articles VALUES(25001,2,'bad')");
     throw new LogicException('Lost foreign key');
 } catch (PDOException $e) {
     assert((string) $e->getCode() === '23000');
 }
 echo json_encode($meta)." verified\n";
+
+if (getenv('APP_ENV') === 'testing' && ini_get('zend.assertions') === '1') {
+    $app = require __DIR__.'/../bootstrap/app.php';
+    $app->make(Kernel::class)->bootstrap();
+    $root = $directory.'/'.$prefix;
+    $base = $root.'/app';
+    foreach (['storage/app', 'public', 'vendor'] as $folder) {
+        mkdir($base.'/'.$folder, 0700, true);
+    }
+    $app->setBasePath($base);
+    $app->useStoragePath($base.'/storage');
+    $app->usePublicPath($base.'/public');
+    file_put_contents($root.'/key', random_bytes(48));
+    chmod($root.'/key', 0600);
+    file_put_contents($base.'/public/index.php', 'fixture');
+    file_put_contents($base.'/artisan', 'fixture');
+    file_put_contents($base.'/.env', 'FIXTURE=1');
+    file_put_contents($base.'/vendor/autoload.php', 'fixture');
+    $config = ['driver' => $driver, 'unix_socket' => $socket, 'username' => $user,
+        'password' => '', 'charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'];
+    $server->query("CREATE DATABASE `{$prefix}_trial` CHARACTER SET utf8mb4");
+    config(['database.default' => 'fixture', 'database.connections.fixture' => $config + ['database' => $prefix.'_source'],
+        'database.connections.drill' => $config + ['database' => $prefix.'_trial'], 'backup.drill_connection' => 'drill',
+        'backup.key_file' => $root.'/key', 'backup.public_root' => $base.'/public', 'backup.uapi' => null,
+        'backup.account.used' => null, 'backup.account.disk_bytes' => null]);
+    $manager = new FullBackup;
+    $manager->run('create');
+    $id = array_key_first($manager->rows());
+    $restored = $manager->run('restore', $id);
+    assert($restored['database']['sha256'] === $meta['sha256']);
+    $manager->run('close-stage', $id);
+    try {
+        $manager->run('create');
+        throw new LogicException('Nonempty schema reused');
+    } catch (RuntimeException $e) {
+        assert(str_contains($e->getMessage(), 'empty isolated'));
+    }
+    assert(count($manager->rows()) === 1);
+    echo "Full SQL archive, recovery and nonempty schema refusal passed\n";
+}

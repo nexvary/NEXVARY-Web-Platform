@@ -34,5 +34,5 @@ $data['test_fixture'] = true;
 $raw = json_encode($data, JSON_THROW_ON_ERROR);
 file_put_contents($root.'/me-trust.pub', bin2hex($pub));
 file_put_contents($base.'.json', $raw);
-file_put_contents($base.'.sig', bin2hex(sodium_crypto_sign_detached($raw,sodium_crypto_sign_secretkey($key))));
+file_put_contents($base.'.sig', bin2hex(sodium_crypto_sign_detached($raw, sodium_crypto_sign_secretkey($key))));
 sodium_memzero($key);
