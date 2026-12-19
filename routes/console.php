@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Support\BackupAlert;
+use App\Support\ReleaseUpdater;
+use App\Support\StorageHealthMonitor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
@@ -48,3 +52,33 @@ Artisan::command('security:audit-verify', function (): int {
 })->purpose('Verify the tamper-evident security audit chain');
 
 Schedule::command('model:prune')->daily();
+
+foreach (['list', 'verify', 'cleanup', 'discover'] as $operation) {
+    Artisan::command("nexvary:backup-{$operation} {--dry-run}", function () use ($operation) {
+        $result = $operation === 'discover'
+            ? StorageHealthMonitor::discover(storage_path('app/updates'))
+            : app(ReleaseUpdater::class)->installer()->backups(
+                $operation === 'cleanup' && $this->option('dry-run') ? 'preview' : $operation
+            );
+        $this->line(json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+    });
+}
+
+Artisan::command('nexvary:storage-health', function () {
+    $limits = StorageHealthMonitor::account(config('updates.backups'), config('updates.uapi'));
+    $health = StorageHealthMonitor::measure(storage_path('app/updates'), $limits);
+    Cache::put('backup.health', $health, now()->addDays(3));
+    if (! in_array($health['level'], ['normal', 'unknown'], true)) {
+        BackupAlert::sendOnce('storage-'.$health['level']);
+    }
+    $this->line(json_encode($health, JSON_THROW_ON_ERROR));
+});
+
+Schedule::command('nexvary:storage-health')->hourly()->withoutOverlapping(55)
+    ->onFailure(static fn () => BackupAlert::sendOnce('storage-health-failed'));
+Schedule::command('nexvary:backup-verify')->dailyAt('01:15')->withoutOverlapping(60)
+    ->onFailure(static fn () => BackupAlert::sendOnce('backup-verify-failed'));
+Schedule::command('nexvary:backup-cleanup')->dailyAt('03:15')->withoutOverlapping(60)
+    ->onFailure(static fn () => BackupAlert::sendOnce('backup-cleanup-failed'));
+
+require __DIR__.'/backup-console.php';

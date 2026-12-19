@@ -17,7 +17,7 @@ rsync -a app bootstrap config database lang resources routes storage vendor arti
   --exclude='/storage/framework/views/*' \
   --exclude='/storage/framework/cache/data/*' \
   --exclude='/storage/app/*'
-mkdir -p "$APP/storage/framework/"{sessions,views,cache/data} "$APP/storage/logs" "$APP/bootstrap/cache"
+mkdir -p "$APP/storage/app" "$APP/storage/framework/"{sessions,views,cache/data} "$APP/storage/logs" "$APP/bootstrap/cache"
 python3 - <<'CHECK'
 import json
 from pathlib import Path

@@ -50,6 +50,7 @@ final class ReleaseUpdater
             'current_version' => $version, 'available_version' => $m['version'],
             'update_available' => version_compare($m['version'], $version, '>'),
             'download_url' => $m['download_url'], 'sha256' => $m['sha256'], 'commit' => $m['commit'],
+            'bytes' => is_int($m['bytes'] ?? null) && $m['bytes'] > 0 ? $m['bytes'] : null,
             'notes' => is_string($m['notes'] ?? null) ? mb_substr($m['notes'], 0, 4000) : null,
             'published_at' => $m['published_at'] ?? null,
         ];
@@ -68,11 +69,31 @@ final class ReleaseUpdater
         if (! is_dir($directory)) {
             mkdir($directory, 0700, true);
         }
-        $archive = $directory.'/download-'.bin2hex(random_bytes(12)).'.zip';
+        if (realpath($directory) !== $directory || glob($directory.'/download-*.zip')) {
+            BackupAlert::sendOnce('recovery-review-required');
+            throw new RuntimeException('Inspect unfinished download');
+        }
+        $archive = $directory.'/download-current.zip';
+        $reservation = fopen($archive, 'xb');
+        if (! $reservation) {
+            throw new RuntimeException('Download already in progress');
+        }
+        fclose($reservation);
         try {
             $this->download($release['download_url'], $archive);
 
-            return $this->installer()->install($archive, $release);
+            if (isset($release['bytes']) && filesize($archive) !== $release['bytes']) {
+                throw new RuntimeException('Incomplete package');
+            }
+            $result = $this->installer(true)->install($archive, $release);
+            if (($result['cleanup'] ?? '') !== 'complete') {
+                BackupAlert::sendOnce('cleanup-inspection');
+            }
+
+            return $result;
+        } catch (\Throwable $error) {
+            BackupAlert::sendOnce('installation-or-backup-failed');
+            throw $error;
         } finally {
             if (is_file($archive)) {
                 unlink($archive);
@@ -87,16 +108,26 @@ final class ReleaseUpdater
         }
         @set_time_limit(180);
 
-        return $this->installer()->rollback();
+        try {
+            return $this->installer()->rollback();
+        } catch (\Throwable $error) {
+            BackupAlert::sendOnce('recovery-failed');
+            throw $error;
+        }
     }
 
-    private function installer(): CpanelReleaseInstaller
+    public function installer(bool $measure = false): CpanelReleaseInstaller
     {
         $root = rtrim(base_path(), '/');
         $defaultWeb = is_file(dirname($root).'/public_html/index.php') ? dirname($root).'/public_html' : public_path();
         $web = realpath((string) (config('updates.public_root') ?: $defaultWeb));
         if ($web === false) {
             throw new RuntimeException('Public root is not available.');
+        }
+
+        $limits = config('updates.backups', []);
+        if ($measure) {
+            $limits = StorageHealthMonitor::account($limits, config('updates.uapi'));
         }
 
         return new CpanelReleaseInstaller($root, $web, storage_path('app/updates'), function () use ($root): void {
@@ -128,7 +159,7 @@ PROBE;
             if ($process->run() !== 0) {
                 throw new RuntimeException('Fresh-process application health check failed.');
             }
-        });
+        }, (string) config('app.key'), $limits, $measure && config('backup.key_file') ? new FullBackup : null);
     }
 
     private function phpBinary(): string

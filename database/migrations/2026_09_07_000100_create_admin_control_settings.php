@@ -71,6 +71,7 @@ return new class extends Migration
         Schema::dropIfExists('site_settings');
 
         Schema::table('users', function (Blueprint $table): void {
+            $table->dropIndex(['role']);
             $table->dropColumn('role');
         });
     }
