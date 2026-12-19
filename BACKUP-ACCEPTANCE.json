@@ -1,8 +1,8 @@
 {
-  "version": "0.1-dev",
+  "version": "0.2-dev",
   "productionApproved": false,
-  "scope": "Isolated fixture evidence only. Gate numbers follow section 18 of the request.",
-  "localEvidence": {
+  "scope": "Section 18. Local evidence across both isolated installations. No authorization for deployment.",
+  "baseline": {
     "met": [
       1,
       2,
@@ -29,222 +29,583 @@
     "count": 4,
     "total": 15
   },
-  "tests": {
-    "resourcesColumns": [
-      "elapsedSeconds",
-      "cpuUserSeconds",
-      "cpuSystemSeconds",
-      "peakKiB"
+  "localEvidence": {
+    "met": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      9
     ],
-    "safety": [
-      0.1,
-      0.06,
-      0.02,
-      12856
+    "partial": [
+      4,
+      5,
+      8,
+      10,
+      11,
+      12,
+      14,
+      15
     ],
-    "install": [
-      1.95,
-      1.54,
-      0.29,
-      13584
+    "failed": [
+      13
     ],
-    "vault": [
-      6.36,
-      5.99,
-      0.24,
-      13528
-    ],
-    "personal": [
-      12.1,
-      8.67,
-      3.3,
-      13956
-    ],
-    "siteUpdates": [
-      30,
-      30
-    ],
-    "rehearsals": 20,
-    "cleanupsPerSite": 100,
-    "activeArchivesPerSite": 2,
-    "managedDirectoryEntriesAfterUpdates2And30": {
-      "main": [
-        6,
-        6
-      ],
-      "me": [
-        5,
-        5
-      ]
-    },
-    "layouts": 12
+    "unverified": [],
+    "total": 15,
+    "count": 6
   },
-  "integrations": [
+  "requirements": [
     {
-      "base": "main",
-      "baseSHA": "f2617328cc8ed99ba677c276a1b48e0bebcae75d",
-      "branch": "feature/nexvary-backup-manager",
-      "testedCode": "643624fb0e0e3c7339b85259b9df966020c4aa89",
-      "draft": 95,
-      "actions": [
+      "id": 1,
+      "original": "عمل محرك النسخ الاحتياطي فعليًا.",
+      "before": "met",
+      "after": "met",
+      "evidence": "FullBackup + backup-cycle.php on both Laravel installations. ZIP entries encrypted and read back, HMAC index and manifest verified."
+    },
+    {
+      "id": 2,
+      "original": "دمج المحرك مع تحديث الموقعين.",
+      "before": "met",
+      "after": "met",
+      "evidence": "Corporate cPanel artifact installed with delta and full snapshots. Existing signed personal rc.6.4 to rc.6.41 exercised with independent updater snapshots on three DB engines."
+    },
+    {
+      "id": 3,
+      "original": "الاحتفاظ بنسختين سليمتين لكل موقع عند توفرهما.",
+      "before": "met",
+      "after": "met",
+      "evidence": "backup-vault.php and backup-cycle.php plus authenticated manual preview and removal of the third fixture on each site. Two per managed index."
+    },
+    {
+      "id": 4,
+      "original": "عدم حذف أي نسخة لازمة للاسترجاع.",
+      "before": "partial",
+      "after": "partial",
+      "evidence": "backup-safety.php checks pins, required newer links, changed key, other site, links and damaged ZIP. All interruption and pointer transition combinations remain unproved."
+    },
+    {
+      "id": 5,
+      "original": "عدم تراكم ملفات التحديث المؤقتة.",
+      "before": "partial",
+      "after": "partial",
+      "evidence": "No registered stage/restore debris in success runs. Abrupt publication, partial deletion, rejected packages and unknown legacy roots need reconciliation. A failed update after two rollbacks retained an extra record."
+    },
+    {
+      "id": 6,
+      "original": "نجاح الاسترجاع الفعلي في بيئة معزولة.",
+      "before": "met",
+      "after": "met",
+      "evidence": "Four real staged installations booted with HTTP 200 /health. Both SQLite generations checked. Installer rollback on both platforms. Automatic full activation is not qualified."
+    },
+    {
+      "id": 7,
+      "original": "نجاح التحقق من قواعد البيانات والملفات.",
+      "before": "partial",
+      "after": "met",
+      "evidence": "backup-database.php, backup-cycle.php and backup-inodes.php. Four SQL export/import/re-export comparisons, Arabic, indexes, FK, nonempty target refusal, SQLite checks and matching file inventory."
+    },
+    {
+      "id": 8,
+      "original": "عمل لوحة التحكم بالكامل.",
+      "before": "partial",
+      "after": "partial",
+      "evidence": "Authenticated controls including download, cleanup and stage worked. Recovery approval, status of long HTTP operations, diagnostics and interaction failure matrix are incomplete."
+    },
+    {
+      "id": 9,
+      "original": "نجاح العربية والإنجليزية.",
+      "before": "partial",
+      "after": "met",
+      "evidence": "Real owner login, ar RTL and en LTR, 390/768/1360 px, both themes, 12 layouts per site plus bilingual artifact probes."
+    },
+    {
+      "id": 10,
+      "original": "نجاح الجدولة والتنبيهات.",
+      "before": "partial",
+      "after": "partial",
+      "evidence": "Laravel schedule:test and duplicate tick passed. Two identical SMTP events produced one loopback delivery per site. Unattended Cron outages, clock shifts and resource limits remain."
+    },
+    {
+      "id": 11,
+      "original": "نجاح اختبارات الأمن والصلاحيات.",
+      "before": "partial",
+      "after": "partial",
+      "evidence": "BackupDashboardTest, safety suite, CSRF 419, guest, role, ability, reauthentication, signed URL, tamper and key isolation passed. No independent hosting permission audit or complete session and log review."
+    },
+    {
+      "id": 12,
+      "original": "نجاح اختبارات التحمل.",
+      "before": "partial",
+      "after": "partial",
+      "evidence": "30 updates each in reduced fixtures, 20 personal rehearsals, 100 cleanups per site, 5003-entry tree, SIGKILL, write limit and quota refusal. No full-host ENOSPC, all-phase kill or repeated production-size signed load."
+    },
+    {
+      "id": 13,
+      "original": "نجاح GitHub Actions المرتبطة بالتطوير.",
+      "before": "failed",
+      "after": "failed",
+      "evidence": "Five main and two personal development workflows failed. No executed steps visible. Release Gate skipped independently by PR label condition."
+    },
+    {
+      "id": 14,
+      "original": "اكتمال وثائق التشغيل والاسترجاع.",
+      "before": "partial",
+      "after": "partial",
+      "evidence": "Operating, retention, recovery and handoff guides updated. End-to-end disaster cutover and recovery from quarantine are not qualified."
+    },
+    {
+      "id": 15,
+      "original": "عدم تأثر وظائف المنصة الحالية.",
+      "before": "unverified",
+      "after": "partial",
+      "evidence": "Laravel 95 main, 91 inherited corporate and 39 personal passed. Public audit 125 pages with zero findings. Hosted, full cross-browser and release gates are incomplete."
+    }
+  ],
+  "applications": [
+    {
+      "site": "main",
+      "staged": {
+        "files": 21557,
+        "directories": 3208,
+        "inodes": 24765,
+        "bytes": 338988437,
+        "temporary": 0
+      },
+      "closed": {
+        "files": 6,
+        "directories": 1,
+        "inodes": 7,
+        "bytes": 158861800,
+        "temporary": 0
+      },
+      "manualExpiredBytes": 53567821,
+      "cycle": {
+        "site": "main",
+        "start": [
+          0,
+          0
+        ],
+        "before": [
+          6,
+          8591
+        ],
+        "after": [
+          6,
+          18185
+        ],
+        "restores": 4,
+        "cleanups": 100
+      },
+      "sql": [
         {
-          "id": 50505702943,
-          "name": "Fast UI Gate",
-          "conclusion": "failure"
+          "driver": "mysql",
+          "server": "8.4.13",
+          "sha256": "fc2721bfd72dd2b20b7751f2f40d818106cae58335e773f8961ddba9e7be2bd0",
+          "bytes": 1255112
         },
         {
-          "id": 50505702978,
-          "name": "Release Gate",
-          "conclusion": "skipped"
-        },
-        {
-          "id": 50505703076,
-          "name": "One-click Update Gate",
-          "conclusion": "failure"
-        },
-        {
-          "id": 50505703079,
-          "name": "Corporate Daylight Verification",
-          "conclusion": "failure"
-        },
-        {
-          "id": 50505703072,
-          "name": "cPanel Ready Bundle",
-          "conclusion": "failure"
-        },
-        {
-          "id": 50505703086,
-          "name": "Verified Website Audit",
-          "conclusion": "failure"
+          "driver": "mariadb",
+          "server": "11.8.9-MariaDB-0+deb13u1 from Debian",
+          "sha256": "1b94cbea6cc867dba045d92f02c5db07d0b2ab42c4c95b016b3a8ff9ef2724dd",
+          "bytes": 1280378
         }
       ],
-      "commits": [
+      "afterFinalRecovery": {
+        "files": 6,
+        "directories": 1,
+        "temporary": 0,
+        "bytes": 141127416
+      },
+      "retainedAfterPreview": [
         {
-          "sha": "0f86f5df507ec16ff80ed5150e3e627a8a7e9054",
-          "message": "Define conservative ordered recovery chain retention"
+          "files": 10802,
+          "bytes": 53712137,
+          "status": "VERIFIED"
         },
         {
-          "sha": "bd540dacb04ffe974ff4cdacfcd8844bfd2795dd",
-          "message": "Authenticate the registry and verify streaming AES ZIP recovery before retention"
-        },
-        {
-          "sha": "15a9048c7be5f306eecaaf1dfebb7dcfde19aa68",
-          "message": "Capture verified rollback deltas before vendor switch and reclaim verified staging trees"
-        },
-        {
-          "sha": "c4847d9b0fed31dd1710e4dfebad2361ae10a982",
-          "message": "Add scoped storage metrics, read-only discovery and daily Laravel checks"
-        },
-        {
-          "sha": "612928922b159c128d0829ef672a0b94fc0c5d2b",
-          "message": "Integrate bilingual storage panel, owner permissions and short-lived encrypted downloads"
-        },
-        {
-          "sha": "2ef99f3238bad8e734b919cad81a2a1f3bc95522",
-          "message": "Isolate RTL units and record Chromium fixture renders"
-        },
-        {
-          "sha": "e288c0c1cf0d5ada47339e43a98d47c7ef1a5c81",
-          "message": "Test tamper rejection, protected chains, private permissions and recovery guards"
-        },
-        {
-          "sha": "3b10f49c93c5a78bef97cc5635cbb1dde78d6715",
-          "message": "Parse optional local cPanel UAPI readings with explicit fallback and offline checks"
-        },
-        {
-          "sha": "643624fb0e0e3c7339b85259b9df966020c4aa89",
-          "message": "Quarantine failed verification and distinguish full pins from delta chains"
+          "files": 10912,
+          "bytes": 35833440,
+          "status": "VERIFIED"
         }
-      ],
-      "files": [
-        "app/Support/BackupAlert.php",
-        "app/Support/BackupConsole.php",
-        "app/Support/BackupManager.php",
-        "app/Support/BackupPolicy.php",
-        "app/Support/CpanelReleaseInstaller.php",
-        "app/Support/ReleaseUpdater.php",
-        "app/Support/StorageHealthMonitor.php",
-        "config/updates.php",
-        "docs/backup-qa/ar-1120.png",
-        "docs/backup-qa/ar-390.png",
-        "docs/backup-qa/en-1120.png",
-        "docs/backup-qa/en-390.png",
-        "resources/js/pages/admin/backup-panel.tsx",
-        "resources/js/pages/admin/updates.tsx",
-        "routes/console.php",
-        "routes/web.php",
-        "tests/backup-install.php",
-        "tests/backup-safety.php",
-        "tests/backup-vault.php"
       ]
     },
     {
-      "base": "feature/me-nexvary-personal-portfolio",
-      "baseSHA": "406b59f91d5ce82b2ec111b984e0f56ec41bc66a",
-      "branch": "feature/nexvary-backup-manager-me",
-      "testedCode": "606a910b461276e88bc614283edbcb3a06a12884",
-      "draft": 94,
-      "actions": [
+      "site": "me",
+      "staged": {
+        "files": 21882,
+        "directories": 3232,
+        "inodes": 25114,
+        "bytes": 278218159,
+        "temporary": 0
+      },
+      "closed": {
+        "files": 6,
+        "directories": 1,
+        "inodes": 7,
+        "bytes": 121591846,
+        "temporary": 0
+      },
+      "manualExpiredBytes": 41105037,
+      "cycle": {
+        "site": "me",
+        "start": [
+          0,
+          0
+        ],
+        "before": [
+          6,
+          8583
+        ],
+        "after": [
+          6,
+          18073
+        ],
+        "restores": 4,
+        "cleanups": 100
+      },
+      "sql": [
         {
-          "id": 50505695128,
-          "name": "Release Gate",
-          "conclusion": "skipped"
+          "driver": "mysql",
+          "server": "8.4.13",
+          "sha256": "fc2721bfd72dd2b20b7751f2f40d818106cae58335e773f8961ddba9e7be2bd0",
+          "bytes": 1255112
         },
         {
-          "id": 50505695111,
-          "name": "One-click Update Gate",
-          "conclusion": "failure"
-        },
-        {
-          "id": 50505695173,
-          "name": "Fast UI Gate",
-          "conclusion": "failure"
+          "driver": "mariadb",
+          "server": "11.8.9-MariaDB-0+deb13u1 from Debian",
+          "sha256": "1b94cbea6cc867dba045d92f02c5db07d0b2ab42c4c95b016b3a8ff9ef2724dd",
+          "bytes": 1280378
         }
       ],
-      "commits": [
+      "afterFinalRecovery": {
+        "files": 6,
+        "directories": 1,
+        "temporary": 0,
+        "bytes": 122073776
+      },
+      "retainedAfterPreview": [
         {
-          "sha": "7a49b9cab462958a3775ce69c4ed0a5e35c59512",
-          "message": "Share ordered recovery retention policy with personal runner"
+          "files": 10971,
+          "bytes": 41320568,
+          "status": "VERIFIED"
         },
         {
-          "sha": "5202a71e677c5a829441ca98b8fd8974efca86e1",
-          "message": "Authenticate the registry and verify streaming AES ZIP recovery before retention"
-        },
-        {
-          "sha": "80a327a2d3c97bdab4648050546a3e4bac74ae2b",
-          "message": "Sync vault transaction states for shared recovery engine"
-        },
-        {
-          "sha": "647eb47932de809791393fecfe350820019ad3ce",
-          "message": "Archive offline snapshots through the shared PHP engine and verify rehearsal recovery"
-        },
-        {
-          "sha": "f5ab1a96a4c9ad21ff6fd9282719974e4244c7eb",
-          "message": "Expose read-only discovery for protected personal legacy data"
-        },
-        {
-          "sha": "bce2ac1e45f67e7858478d64c0fee29aa458673e",
-          "message": "Test tamper rejection, protected chains, private permissions and recovery guards"
-        },
-        {
-          "sha": "42f3fef3e1d3148af19a854e89f4db8836097fc2",
-          "message": "Parse optional local cPanel UAPI readings with explicit fallback and offline checks"
-        },
-        {
-          "sha": "606a910b461276e88bc614283edbcb3a06a12884",
-          "message": "Quarantine failed verification and distinguish full pins from delta chains"
+          "files": 11035,
+          "bytes": 41586970,
+          "status": "VERIFIED"
         }
-      ],
-      "files": [
-        "app/Support/BackupManager.php",
-        "app/Support/BackupPolicy.php",
-        "app/Support/StorageHealthMonitor.php",
-        "scripts/me-update.py",
-        "scripts/me-vault.php",
-        "tests/backup-personal.py",
-        "tests/backup-safety.php",
-        "tests/backup-vault.php"
       ]
     }
+  ],
+  "measurements": [
+    "Safety suite passed",
+    "Offline account parser passed",
+    "safety wall 0.09s user 0.04s sys 0.05s peak 23548 KiB",
+    "start entries=0 bytes=0",
+    "updates=2 entries=6 bytes=4729",
+    "updates=30 entries=6 bytes=5926",
+    "rollback 29, 28 and health failure passed",
+    "Lock and quota guards passed",
+    "No registered rollback workspaces remain",
+    "final entries=7 bytes=8704",
+    "install wall 1.63s user 1.22s sys 0.30s peak 23868 KiB",
+    "main 30 archives, 100 cleanups, 2 retained, older restored",
+    "me 30 archives, 100 cleanups, 2 retained, older restored",
+    "vault wall 2.18s user 1.78s sys 0.21s peak 23724 KiB",
+    "start (0, 0)",
+    "2 (5, 8184)",
+    "20 rehearsals 5 5",
+    "30 (5, 11929)",
+    "Restored older personal archive",
+    "final (5, 12755)",
+    "personal wall 14.33s user 9.96s sys 4.22s peak 23636 KiB",
+    "Final write cap rejected",
+    "Read-only vault rejected",
+    "Compression killed, both receipts verified",
+    "16 MiB extraction killed, resumed and verified",
+    "faults wall 1.58s user 1.15s sys 0.41s peak 23892 KiB",
+    "{\"site\":\"main\",\"start\":[0,0],\"before\":[6,8593],\"after\":[6,18187],\"restores\":4,\"cleanups\":100}",
+    "cycle wall 1.38s user 0.60s sys 0.33s peak 47300 KiB",
+    "{\"site\":\"me\",\"start\":[0,0],\"before\":[6,8583],\"after\":[6,18073],\"restores\":4,\"cleanups\":100}",
+    "cycle1 wall 1.37s user 0.50s sys 0.46s peak 47000 KiB",
+    "5003 entries, 1048228 archive bytes, inventory identical",
+    "inodes wall 33.16s user 25.32s sys 4.62s peak 30048 KiB"
+  ],
+  "units": "Cycle and personal tuples = entries excluding root, logical file bytes. Wall/user/system in seconds. Linux wait4 peak RSS in KiB. Separate runs, excluding external DB and browser services.",
+  "codeRevisions": [
+    "87e78d8c0b7f56c5b47436f46383ede79a908050",
+    "4158ed219a803abe94d8df505f2f0e72182e61b5"
+  ],
+  "evidenceImages": [
+    "docs/backup-qa/live-0-ar.png",
+    "docs/backup-qa/live-0-en.png"
+  ],
+  "developmentRuns": [
+    50509999338,
+    50509999372,
+    50509999387,
+    50509999433,
+    50509999366
+  ],
+  "priorEvidence": {
+    "version": "0.1-dev",
+    "productionApproved": false,
+    "scope": "Isolated fixture evidence only. Gate numbers follow section 18 of the request.",
+    "localEvidence": {
+      "met": [
+        1,
+        2,
+        3,
+        6
+      ],
+      "partial": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14
+      ],
+      "failed": [
+        13
+      ],
+      "unverified": [
+        15
+      ],
+      "count": 4,
+      "total": 15
+    },
+    "tests": {
+      "resourcesColumns": [
+        "elapsedSeconds",
+        "cpuUserSeconds",
+        "cpuSystemSeconds",
+        "peakKiB"
+      ],
+      "safety": [
+        0.1,
+        0.06,
+        0.02,
+        12856
+      ],
+      "install": [
+        1.95,
+        1.54,
+        0.29,
+        13584
+      ],
+      "vault": [
+        6.36,
+        5.99,
+        0.24,
+        13528
+      ],
+      "personal": [
+        12.1,
+        8.67,
+        3.3,
+        13956
+      ],
+      "siteUpdates": [
+        30,
+        30
+      ],
+      "rehearsals": 20,
+      "cleanupsPerSite": 100,
+      "activeArchivesPerSite": 2,
+      "managedDirectoryEntriesAfterUpdates2And30": {
+        "main": [
+          6,
+          6
+        ],
+        "me": [
+          5,
+          5
+        ]
+      },
+      "layouts": 12
+    },
+    "integrations": [
+      {
+        "base": "main",
+        "baseSHA": "f2617328cc8ed99ba677c276a1b48e0bebcae75d",
+        "branch": "feature/nexvary-backup-manager",
+        "testedCode": "643624fb0e0e3c7339b85259b9df966020c4aa89",
+        "draft": 95,
+        "actions": [
+          {
+            "id": 50505702943,
+            "name": "Fast UI Gate",
+            "conclusion": "failure"
+          },
+          {
+            "id": 50505702978,
+            "name": "Release Gate",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 50505703076,
+            "name": "One-click Update Gate",
+            "conclusion": "failure"
+          },
+          {
+            "id": 50505703079,
+            "name": "Corporate Daylight Verification",
+            "conclusion": "failure"
+          },
+          {
+            "id": 50505703072,
+            "name": "cPanel Ready Bundle",
+            "conclusion": "failure"
+          },
+          {
+            "id": 50505703086,
+            "name": "Verified Website Audit",
+            "conclusion": "failure"
+          }
+        ],
+        "commits": [
+          {
+            "sha": "0f86f5df507ec16ff80ed5150e3e627a8a7e9054",
+            "message": "Define conservative ordered recovery chain retention"
+          },
+          {
+            "sha": "bd540dacb04ffe974ff4cdacfcd8844bfd2795dd",
+            "message": "Authenticate the registry and verify streaming AES ZIP recovery before retention"
+          },
+          {
+            "sha": "15a9048c7be5f306eecaaf1dfebb7dcfde19aa68",
+            "message": "Capture verified rollback deltas before vendor switch and reclaim verified staging trees"
+          },
+          {
+            "sha": "c4847d9b0fed31dd1710e4dfebad2361ae10a982",
+            "message": "Add scoped storage metrics, read-only discovery and daily Laravel checks"
+          },
+          {
+            "sha": "612928922b159c128d0829ef672a0b94fc0c5d2b",
+            "message": "Integrate bilingual storage panel, owner permissions and short-lived encrypted downloads"
+          },
+          {
+            "sha": "2ef99f3238bad8e734b919cad81a2a1f3bc95522",
+            "message": "Isolate RTL units and record Chromium fixture renders"
+          },
+          {
+            "sha": "e288c0c1cf0d5ada47339e43a98d47c7ef1a5c81",
+            "message": "Test tamper rejection, protected chains, private permissions and recovery guards"
+          },
+          {
+            "sha": "3b10f49c93c5a78bef97cc5635cbb1dde78d6715",
+            "message": "Parse optional local cPanel UAPI readings with explicit fallback and offline checks"
+          },
+          {
+            "sha": "643624fb0e0e3c7339b85259b9df966020c4aa89",
+            "message": "Quarantine failed verification and distinguish full pins from delta chains"
+          }
+        ],
+        "files": [
+          "app/Support/BackupAlert.php",
+          "app/Support/BackupConsole.php",
+          "app/Support/BackupManager.php",
+          "app/Support/BackupPolicy.php",
+          "app/Support/CpanelReleaseInstaller.php",
+          "app/Support/ReleaseUpdater.php",
+          "app/Support/StorageHealthMonitor.php",
+          "config/updates.php",
+          "docs/backup-qa/ar-1120.png",
+          "docs/backup-qa/ar-390.png",
+          "docs/backup-qa/en-1120.png",
+          "docs/backup-qa/en-390.png",
+          "resources/js/pages/admin/backup-panel.tsx",
+          "resources/js/pages/admin/updates.tsx",
+          "routes/console.php",
+          "routes/web.php",
+          "tests/backup-install.php",
+          "tests/backup-safety.php",
+          "tests/backup-vault.php"
+        ]
+      },
+      {
+        "base": "feature/me-nexvary-personal-portfolio",
+        "baseSHA": "406b59f91d5ce82b2ec111b984e0f56ec41bc66a",
+        "branch": "feature/nexvary-backup-manager-me",
+        "testedCode": "606a910b461276e88bc614283edbcb3a06a12884",
+        "draft": 94,
+        "actions": [
+          {
+            "id": 50505695128,
+            "name": "Release Gate",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 50505695111,
+            "name": "One-click Update Gate",
+            "conclusion": "failure"
+          },
+          {
+            "id": 50505695173,
+            "name": "Fast UI Gate",
+            "conclusion": "failure"
+          }
+        ],
+        "commits": [
+          {
+            "sha": "7a49b9cab462958a3775ce69c4ed0a5e35c59512",
+            "message": "Share ordered recovery retention policy with personal runner"
+          },
+          {
+            "sha": "5202a71e677c5a829441ca98b8fd8974efca86e1",
+            "message": "Authenticate the registry and verify streaming AES ZIP recovery before retention"
+          },
+          {
+            "sha": "80a327a2d3c97bdab4648050546a3e4bac74ae2b",
+            "message": "Sync vault transaction states for shared recovery engine"
+          },
+          {
+            "sha": "647eb47932de809791393fecfe350820019ad3ce",
+            "message": "Archive offline snapshots through the shared PHP engine and verify rehearsal recovery"
+          },
+          {
+            "sha": "f5ab1a96a4c9ad21ff6fd9282719974e4244c7eb",
+            "message": "Expose read-only discovery for protected personal legacy data"
+          },
+          {
+            "sha": "bce2ac1e45f67e7858478d64c0fee29aa458673e",
+            "message": "Test tamper rejection, protected chains, private permissions and recovery guards"
+          },
+          {
+            "sha": "42f3fef3e1d3148af19a854e89f4db8836097fc2",
+            "message": "Parse optional local cPanel UAPI readings with explicit fallback and offline checks"
+          },
+          {
+            "sha": "606a910b461276e88bc614283edbcb3a06a12884",
+            "message": "Quarantine failed verification and distinguish full pins from delta chains"
+          }
+        ],
+        "files": [
+          "app/Support/BackupManager.php",
+          "app/Support/BackupPolicy.php",
+          "app/Support/StorageHealthMonitor.php",
+          "scripts/me-update.py",
+          "scripts/me-vault.php",
+          "tests/backup-personal.py",
+          "tests/backup-safety.php",
+          "tests/backup-vault.php"
+        ]
+      }
+    ]
+  },
+  "offlineRecoveryRevisions": [
+    "2394e58174559e10cf2e1150f9c9892efae78818",
+    "9fdc33e801d999ca1c454e6f7edf5aae46afbda4"
+  ],
+  "additionalEvidence": [
+    "56/56 Chromium desktop and Android emulation in five Corporate Daylight suites. No Lighthouse or full cross-browser qualification.",
+    "Both authenticated cleanup previews removed exactly one fixture each. Both retained generations booted again per site after cleanup.",
+    "TAR.GZ offline extraction with a separate key passed for both full application exports. Nonempty destinations and wrong keys refused. Foreign site refused in backup-cycle.php.",
+    "Laravel schedule:test for nexvary:backup tick succeeded twice across two installations."
   ]
 }
