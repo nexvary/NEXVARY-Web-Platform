@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import shutil
 import stat
+import secrets
+import sqlite3
 import subprocess
 import tempfile
 import zipfile
@@ -16,8 +18,8 @@ import zipfile
 os.umask(0o077)
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
-parser.add_argument("action", choices=["apply", "rehearse", "restore"])
-parser.add_argument("target", help="version, requested, or snapshot directory name")
+parser.add_argument("action", choices=["apply", "rehearse", "restore", "backup", "discover", "list", "verify", "preview", "cleanup", "protect", "unprotect"])
+parser.add_argument("target", nargs="?", default="", help="version, requested, or snapshot directory name")
 parser.add_argument("--offline", required=True, action="store_true", help="confirm traffic and workers are stopped")
 args = parser.parse_args()
 root = args.root.resolve(strict=True)
@@ -27,12 +29,37 @@ runner = Path(__file__).resolve().parent
 if any(p.is_symlink() for p in [app, web, vault, root/"me-releases", root/"me-trust.pub"]):
     raise SystemExit("Use a dedicated installation with real directories")
 vault.mkdir(exist_ok=True, mode=0o700)
-lock = (vault/".lock").open("a")
+if (vault.stat().st_mode & 0o077 or (vault/".lock").is_symlink()
+        or (root/"me-history.jsonl").is_symlink() or "public_html" in root.parts):
+    raise SystemExit("Require a private installation outside public_html")
+lock = (vault/".lock").open("a+")
 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat()
 def record(event, target):
     with (root/"me-history.jsonl").open("a") as log:
         log.write(json.dumps(dict(time=now(), event=event, target=target))+"\n")
+        log.flush()
+        os.fsync(log.fileno())
+
+def manager(action, identifier="", *params):
+    return json.loads(subprocess.check_output(
+        ["php", str(runner/"me-vault.php"), str(root), action, identifier, *params],
+        stdin=lock, text=True))
+
+if args.action in {"discover", "list", "verify", "preview", "cleanup", "protect", "unprotect"}:
+    if args.action == "cleanup" and ((vault/"operation").exists() or (vault/"operation").is_symlink()):
+        raise SystemExit("Resolve interrupted operation first")
+    print(json.dumps(manager(args.action, args.target)))
+    raise SystemExit(0)
+
+# Refuse additional work before any extraction or migration. Retain all evidence.
+if (vault/"operation").exists() or (vault/"operation").is_symlink():
+    raise SystemExit("Inspect unfinished operation before continuing")
+history = root/"me-history.jsonl"
+if history.exists() and (not history.is_file() or history.stat().st_size >= 4*1024*1024):
+    raise SystemExit("Archive the private update history before continuing")
+if sum(1 for item in vault.iterdir() if item.name.startswith(("tmp", "snapshot-", "quarantine", "rehearsal-"))) >= 4:
+    raise SystemExit("Recovery storage requires review. Preserve interrupted and historical snapshots.")
 
 def php(code, *params):
     return subprocess.check_output(["php","-r",code,*params],cwd=app,text=True).strip()
@@ -58,7 +85,9 @@ else:
     auth=["--no-defaults","--user="+db["username"]]
     auth += ["--socket="+db["unix_socket"]] if db.get("unix_socket") else ["--host="+db["host"],"--port="+str(db["port"])]
     env=dict(os.environ,MYSQL_PWD=str(db.get("password") or ""))
-    client=[shutil.which("mariadb") or "mysql",*auth,db["database"]]
+    binary = ("mariadb" if driver == "mariadb" else "mysql")
+    client=[shutil.which(binary) or shutil.which("mariadb") or "mysql",*auth,db["database"]]
+    dump = shutil.which("mariadb-dump" if driver=="mariadb" else "mysqldump") or shutil.which("mariadb-dump") or "mysqldump"
     def tables():
         return subprocess.check_output(client+["-NBe","SHOW TABLES"],env=env,text=True).splitlines()
 
@@ -66,30 +95,66 @@ def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream,"sha256").hexdigest()
 
-def tree_hash(path):
+def tree_hash(path, metadata=None):
     entries = {}
     for name in ("nexvary_me","public_html","tables"):
-        base = path/name
+        base = (metadata if metadata and name=="tables" else path)/name
         for f in ([base] if name=="tables" else base.rglob("*")):
             if f.is_symlink():
                 raise RuntimeError("Symlinks in backup are unsupported")
             if f.is_file():
-                entries[str(f.relative_to(path))] = digest(f)
+                entries[name if name=="tables" else str(f.relative_to(path))] = digest(f)
     return hashlib.sha256(json.dumps(entries,sort_keys=True).encode()).hexdigest()
+
+def snapshot_inventory(path):
+    result = {}
+    for item in path.rglob("*"):
+        if item.is_symlink() or not (item.is_file() or item.is_dir()):
+            raise RuntimeError("Unsafe snapshot member")
+        result[item.relative_to(path)] = digest(item) if item.is_file() else None
+    return result
 
 def snapshot():
     path=Path(tempfile.mkdtemp(prefix="snapshot-",dir=vault))
     if driver=="sqlite":
         shutil.copy2(file,path/"db")
+        with sqlite3.connect((path/"db").as_uri()+"?mode=ro", uri=True) as connection:
+            if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise RuntimeError("SQLite integrity check failed")
     else:
         (path/"tables").write_text(json.dumps(tables()))
         with (path/"db").open("wb") as out:
-            subprocess.run([shutil.which("mariadb-dump") or "mysqldump",*auth,"--single-transaction","--hex-blob",db["database"]],env=env,stdout=out,check=True)
+            subprocess.run([dump,*auth,"--single-transaction","--quick","--no-tablespaces","--hex-blob",db["database"]],env=env,stdout=out,check=True)
+    if not (path/"db").stat().st_size:
+        raise RuntimeError("Empty database backup")
+    for name in ("me-trust.pub", "me-history.jsonl"):
+        if (root/name).is_file():
+            shutil.copy2(root/name,path/name)
+    def transient(parent, names):
+        parent = Path(parent)
+        excluded = {app/"storage/app": {"updates", "backup-manager"},
+                    app/"storage/framework": {"views", "cache", "sessions"},
+                    app/"storage": {"logs"}, app/"bootstrap": {"cache"}}
+        return excluded.get(parent, set()).intersection(names)
     for src in [app,web]:
-        shutil.copytree(src,path/src.name,symlinks=True)
+        shutil.copytree(src,path/src.name,symlinks=True,ignore=transient)
+    for folder in ("storage/logs", "storage/framework/views", "storage/framework/cache/data",
+                   "storage/framework/sessions", "bootstrap/cache"):
+        (path/app.name/folder).mkdir(parents=True, exist_ok=True)
     (path/"manifest").write_text(json.dumps(dict(driver=driver,name=db["database"],tree=tree_hash(path),sha256=digest(path/"db"))))
-    print(path.name,flush=True)
-    return path
+    if args.action == "rehearse":
+        record("rehearsal-started", path.name)
+    else:
+        identifier = secrets.token_hex(12)
+        manager("create", identifier, path.name, current, args.target or current)
+        print(identifier, flush=True)
+    members = snapshot_inventory(path)
+    if args.action != "rehearse":
+        with tempfile.TemporaryDirectory(dir=vault) as scratch:
+            manager("extract", identifier, Path(scratch).name)
+            if snapshot_inventory(Path(scratch)/"snapshot") != members:
+                raise RuntimeError("Snapshot extraction mismatch")
+    return path, members, identifier if args.action != "rehearse" else None
 
 def restore(path):
     manifest=json.loads((path/"manifest").read_text())
@@ -101,6 +166,10 @@ def restore(path):
         for dest in (app,web):
             copy=Path(temp)/dest.name
             shutil.copytree(path/dest.name,copy,symlinks=True)
+            if dest == web:
+                copy.chmod(0o755)
+                for entry in copy.rglob("*"):
+                    entry.chmod(0o755 if entry.is_dir() else 0o644)
             if dest.exists():
                 dest.rename(Path(temp)/("previous-"+dest.name))
             copy.rename(dest)
@@ -113,21 +182,76 @@ def restore(path):
             subprocess.run(client+["-e","SET FOREIGN_KEY_CHECKS=0; DROP TABLE "+quoted],env=env,check=True)
         with (path/"db").open("rb") as stream:
             subprocess.run(client,env=env,stdin=stream,check=True)
+    if driver == "sqlite" and digest(file) != manifest["sha256"]:
+        raise RuntimeError("Restored database digest differs")
+    if driver != "sqlite" and sorted(tables()) != sorted(json.loads((path/"tables").read_text())):
+        raise RuntimeError("Restored table inventory differs")
+    if tree_hash(root, path) != manifest["tree"]:
+        raise RuntimeError("Restored files differ")
     record("restored",path.name)
-
-if args.action=="restore":
-    if not re.fullmatch(r"snapshot-[a-z0-9_]+",args.target):
-        raise SystemExit("Invalid snapshot")
-    path=vault/args.target
-    if path.is_symlink() or not (path/"manifest").is_file():
-        raise SystemExit("Unknown snapshot")
-    snapshot()
-    restore(path)
-    raise SystemExit(0)
 
 current="1.0.0-rc.3"
 if (app/"app/Support/PersonalRelease.php").exists():
     current=php('require "vendor/autoload.php"; echo App\\Support\\PersonalRelease::VERSION;')
+operation = vault/"operation"
+if operation.exists() or operation.is_symlink():
+    raise SystemExit("Inspect unfinished operation before continuing")
+
+def begin():
+    with operation.open("x") as out:
+        out.write(args.action)
+        out.flush()
+        os.fsync(out.fileno())
+
+def finish(snapshot_data, recovered=False):
+    path, members, identifier = snapshot_data
+    if path.parent != vault or not path.name.startswith("snapshot-") or path.is_symlink():
+        raise RuntimeError("Invalid transient snapshot")
+    # Only this process's freshly generated private snapshot can reach here.
+    if snapshot_inventory(path) != members:
+        raise RuntimeError("Retaining changed snapshot")
+    for name in sorted(members, key=lambda n: len(n.parts), reverse=True):
+        entry = path/name
+        if entry.is_symlink():
+            raise RuntimeError("Snapshot changed")
+        if members[name] is None:
+            entry.rmdir()
+        else:
+            entry.unlink()
+    path.rmdir()
+    if recovered and identifier:
+        manager("retire-attempt", identifier)
+    operation.unlink()
+    if not recovered and args.action != "rehearse":
+        record("retention", manager("cleanup"))
+
+if args.action == "backup":
+    begin()
+    finish(snapshot())
+    raise SystemExit(0)
+
+if args.action == "restore":
+    with tempfile.TemporaryDirectory(dir=vault) as scratch:
+        if re.fullmatch(r"[a-f0-9]{24}", args.target):
+            manager("extract", args.target, Path(scratch).name)
+            path = Path(scratch)/"snapshot"
+        elif re.fullmatch(r"snapshot-[a-z0-9_]+",args.target):
+            path = vault/args.target
+        else:
+            raise SystemExit("Invalid snapshot")
+        if path.is_symlink() or not (path/"manifest").is_file() or any(f.is_symlink() for f in path.rglob("*")):
+            raise SystemExit("Unknown snapshot")
+        begin()
+        safety = snapshot()
+        try:
+            restore(path)
+        except BaseException:
+            restore(safety[0])
+            record("restore-failed", args.target)
+            raise
+        finish(safety)
+    raise SystemExit(0)
+
 request=app/"storage/app/private/update-request.json"
 version=args.target
 if version=="requested":
@@ -168,6 +292,11 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
     for required in [new/"artisan",new/"vendor/autoload.php",stage/web.name/"index.php"]:
         if not required.is_file():
             raise RuntimeError("Incomplete release")
+    for name in ("uploads", "media"):
+        if (web/name).exists():
+            if (web/name).is_symlink() or (stage/web.name/name).exists():
+                raise RuntimeError("Protected media conflict")
+            shutil.copytree(web/name, stage/web.name/name, symlinks=True)
     shutil.copy2(app/".env",new/".env")
     shutil.copytree(app/"storage",new/"storage",dirs_exist_ok=True,symlinks=True)
     if driver=="sqlite" and file.is_relative_to(app):
@@ -176,7 +305,14 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
         shutil.copy2(file,target)
     if (app/"storage/framework/down").exists():
         raise RuntimeError("Already in application maintenance mode")
-    backup=snapshot()
+    for entry in (stage/web.name).rglob("*"):
+        if entry.is_symlink():
+            raise RuntimeError("Public link refused")
+        entry.chmod(0o755 if entry.is_dir() else 0o644)
+    (stage/web.name).chmod(0o755)
+    begin()
+    data=snapshot()
+    backup=data[0]
     record("backup",backup.name)
     try:
         subprocess.run(["php","artisan","down","--retry=60"],cwd=app,check=True)
@@ -199,4 +335,7 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
     except BaseException:
         restore(backup)
         record("failed",version)
+        php(boot+'Illuminate\\Support\\Facades\\DB::table("users")->count(); if(!Illuminate\\Support\\Facades\\Route::has("personal.home"))exit(1);')
+        finish(data, recovered=True)
         raise
+    finish(data)

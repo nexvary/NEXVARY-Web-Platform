@@ -52,3 +52,5 @@ Route::middleware(['auth', 'verified', 'admin', 'throttle:admin', 'audit.admin']
 
 Route::post('/'.config('nexvary.admin_prefix').'/preview', [Panel::class, 'preview'])
     ->middleware(['auth', 'verified', 'admin', 'can:personal-owner', 'throttle:45,1', 'audit.admin']);
+
+require __DIR__.'/backups.php';

@@ -8,12 +8,17 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 PIN = '1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7'
-VERSION = '1.0.0-rc.6.41'
+VERSION = '1.0.0-rc.6.42'
 parser = argparse.ArgumentParser()
 parser.add_argument('directory', type=Path)
 parser.add_argument('source')
 parser.add_argument('--verify', action='store_true')
+parser.add_argument('--historical-641', action='store_true')
 args = parser.parse_args()
+if args.historical_641:
+    if not args.verify:
+        parser.error("Historical packages are read-only")
+    VERSION = '1.0.0-rc.6.41'
 if not re.fullmatch('[0-9a-f]{40}', args.source):
     raise SystemExit('Full commit required')
 base = args.directory / ('NEXVARY-ME-' + VERSION)
@@ -50,9 +55,13 @@ def encode(value):
 
 inventory = encode(files)
 archive = sha(path('.zip').read_bytes())
+metadata = {'from':['1.0.0-rc.6.4']} if args.historical_641 else {
+    'from':['1.0.0-rc.6.41'],
+    'notes':'Backup Manager, protected downloads, isolated recovery and signed update discovery. / إدارة النسخ الاحتياطي والتنزيل المحمي والاسترجاع المعزول والتحقق من التحديثات الموقعة.'
+}
 manifest = encode(dict(product='NEXVARY-ME',version=VERSION,source=args.source,
                        php='8.4.0',sha256=archive,files_sha256=sha(inventory),
-                       signer_sha256=sha(bytes.fromhex(PIN)),**{'from':['1.0.0-rc.6.4']}))
+                       signer_sha256=sha(bytes.fromhex(PIN)),**metadata))
 outputs = {'.files.json':inventory,'.json':manifest,'.pub':PIN.encode(),
            '.zip.sha256':(archive+'  '+path('.zip').name+'\n').encode()}
 for ext,data in outputs.items():
