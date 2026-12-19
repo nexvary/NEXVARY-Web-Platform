@@ -15,7 +15,7 @@ $theme = request('theme')==='light'?'light':'dark';
 $action = fn($name)=>route('backup.operate',$name);
 $preview = session('preview');
 $job = $state['job']??null;
-$labels = ['Cancelled'=>'ملغاة','Pending'=>'بانتظار التنفيذ','Running'=>'قيد التشغيل','Verifying'=>'جارٍ التحقق','Completed'=>'اكتملت','Failed'=>'فشلت','Interrupted'=>'انقطاع','Recovering'=>'استئناف','Quarantined'=>'معزولة','create'=>'نسخ','restore'=>'استرجاع مرحلي','verify'=>'تحقق','pin'=>'تثبيت','unpin'=>'إلغاء التثبيت','cleanup'=>'تنظيف','preview'=>'معاينة','settings'=>'الإعدادات','download'=>'تنزيل','VERIFIED'=>'سليمة','PENDING'=>'معلقة','QUARANTINED'=>'معزولة','EXPIRING'=>'انتهاء الصلاحية','insufficient-recovery-points'=>'أقل من نسختين سليمتين','scheduler-stale'=>'تأخر الجدولة','unexpected-growth'=>'نمو غير معتاد','protected'=>'محمية','temporary'=>'مؤقتة','protected-unverified'=>'محمية بانتظار التحقق','unknown'=>'غير معروفة','incomplete'=>'ناقصة'];
+$labels = ['Scheduled'=>'مجدولة','Cancelled'=>'ملغاة','Pending'=>'بانتظار التنفيذ','Running'=>'قيد التشغيل','Verifying'=>'جارٍ التحقق','Completed'=>'اكتملت','Failed'=>'فشلت','Interrupted'=>'انقطاع','Recovering'=>'استئناف','Quarantined'=>'معزولة','create'=>'نسخ','restore'=>'استرجاع مرحلي','verify'=>'تحقق','pin'=>'تثبيت','unpin'=>'إلغاء التثبيت','cleanup'=>'تنظيف','preview'=>'معاينة','settings'=>'الإعدادات','download'=>'تنزيل','VERIFIED'=>'سليمة','PENDING'=>'معلقة','QUARANTINED'=>'معزولة','EXPIRING'=>'انتهاء الصلاحية','insufficient-recovery-points'=>'أقل من نسختين سليمتين','scheduler-stale'=>'تأخر الجدولة','unexpected-growth'=>'نمو غير معتاد','protected'=>'محمية','temporary'=>'مؤقتة','protected-unverified'=>'محمية بانتظار التحقق','unknown'=>'غير معروفة','incomplete'=>'ناقصة'];
 $label=fn($key)=>$ar?($labels[$key]??$key):ucfirst(strtolower(str_replace('-',' ',$key)));
 @endphp
 <!doctype html><html lang="{{ $ar?'ar':'en' }}" dir="{{ $ar?'rtl':'ltr' }}" data-theme="{{ $theme }}">
@@ -38,14 +38,14 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,sa
 @if($available && $can('create'))<form method="post" action="{{ $action('queue') }}">@csrf<button class="primary">＋ {{ $t('Schedule a full backup','طلب نسخة كاملة') }}</button></form>@endif</div>
 @if(!$available)<div class="notice" role="alert">{{ $t('Private vault unavailable. Check the recovery key, directory permissions and signed registry.','الخزنة الخاصة غير متاحة. راجع مفتاح الاسترجاع وأذونات المجلد وسلامة السجل.') }}</div>
 @else
-@if(session('backupStatus') || $errors->any())<div role="status" class="notice">{{ $errors->any() || session('backupStatus')==='failed'?$t('Operation blocked. Review the log and refresh before retrying.','توقفت العملية. راجع السجل وحدّث الصفحة قبل إعادة المحاولة.'):(session('backupStatus')==='queue'?$t('Queued for the next scheduler tick.','سُجّل الطلب للتنفيذ في دورة الجدولة التالية.'): $t('Operation completed.','اكتملت العملية.')) }}</div>@endif
+@if(session('backupStatus') || $errors->any())<div role="status" class="notice">{{ $errors->any() || session('backupStatus')==='failed'?$t('Operation blocked. Review the log and refresh before retrying.','توقفت العملية. راجع السجل وحدّث الصفحة قبل إعادة المحاولة.'):(in_array(session('backupStatus'),['queue','resume-create','verify','restore'],true)?$t('Queued for the next scheduler tick.','سُجّل الطلب للتنفيذ في دورة الجدولة التالية.'): $t('Operation completed.','اكتملت العملية.')) }}</div>@endif
 @if($job && !in_array($job['status'],['Completed','Failed','Cancelled'],true))
 <section role="status">
 <h2>{{ $label($job['action']) }} · {{ $label($job['status']) }}</h2>
 <bdi>{{ $job['at'] }}</bdi> · <code>{{ $job['op'] }}</code>
-@if($can('create') && $job['action']==='create' && $job['status']!=='Quarantined')
+@if($can('create') && $job['action']==='create' && !in_array($job['status'],['Scheduled','Quarantined'],true))
 <div class="actions">
-<form method="post" action="{{ $action('resume-create') }}">@csrf<input type="hidden" name="op" value="{{ $job['op'] }}"><button>{{ $t('Start or resume backup','بدء النسخ أو استئنافه') }}</button></form>
+<form method="post" action="{{ $action('resume-create') }}">@csrf<input type="hidden" name="op" value="{{ $job['op'] }}"><button>{{ $t('Schedule start or resume','جدولة بدء النسخ أو استئنافه') }}</button></form>
 @if($job['status']==='Pending')
 <form method="post" action="{{ $action('cancel') }}">@csrf<input type="hidden" name="op" value="{{ $job['op'] }}"><button>{{ $t('Cancel queued backup','إلغاء طلب النسخ') }}</button></form>
 @endif
@@ -90,6 +90,9 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,sa
 <label>{{ $t('Keep','احتفظ') }} <input type="number" name="keep" min="2" max="10" value="{{ $state['keep'] }}"></label>
 <label>{{ $t('Historical','تاريخية') }} <input name="history" type="number" min="0" max="3" value="{{ $state['history'] }}"></label></div>
 <p><label><input type="checkbox" name="daily" value="1" @checked($state['daily'])> {{ $t('Daily full backup (UTC)','نسخة كاملة يومية (UTC)') }}</label></p>
+<p><label>{{ $t('Start hour (UTC, 0–23)','ساعة البدء بالتوقيت العالمي (0–23)') }} <input type="number" min="0" max="23" required name="hour" value="{{ $state['hour'] }}"></label></p>
+<p><label>{{ $t('Early disk and inode alert (%)','التنبيه المبكر للمساحة وعدد الملفات (%)') }} <input type="number" min="50" max="70" required name="early" value="{{ $state['early'] }}"></label></p>
+<p>{{ (config('backup.alert_email') ?: config('updates.alert_email')) ? $t('Alert recipient configured','وجهة التنبيهات مضبوطة') : $t('No alert recipient configured','وجهة التنبيهات غير مضبوطة') }}</p>
 <button>{{ $t('Save settings','حفظ الإعدادات') }}</button></form>@endif
 <hr><h2>{{ $t('Scheduler','الجدولة') }}</h2>
 <span class="accent">{{ $stale?$t('Heartbeat overdue','تأخرت إشارة الجدولة'):$t('Recent heartbeat','وصلت إشارة حديثة') }}</span>

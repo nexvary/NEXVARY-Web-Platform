@@ -75,7 +75,7 @@ final class FullBackup
     {
         $file = $this->root.'/operations.json';
         $initial = ['events' => [], 'daily' => config('backup.daily'), 'keep' => config('backup.keep'),
-            'history' => config('backup.history'), 'heartbeat' => null, 'lastDaily' => null];
+            'history' => config('backup.history'), 'heartbeat' => null, 'lastDaily' => null, 'hour' => 0, 'early' => 70];
         if (is_link($file)) {
             throw new RuntimeException('Unsafe operations file');
         }
@@ -371,12 +371,22 @@ final class FullBackup
                 return [];
             }
             $state['job']['resumedBy'] = $actor;
+            if ($options['defer'] ?? false) {
+                $this->mark($state, $state['job']['status'] === 'Pending' ? 'Scheduled' : $state['job']['status']);
+
+                return [];
+            }
             $action = 'resume';
         }
         if ($action === 'tick') {
-            $state['heartbeat'] = time();
+            $clock = now('UTC');
+            $previous = $state['heartbeat'];
+            $state['heartbeat'] = $clock->getTimestamp();
+            if ($previous && $state['heartbeat'] - $previous > 900) {
+                BackupAlert::sendOnce('scheduler-stale');
+            }
             $this->save($state);
-            if (! $pending && (! $state['daily'] || $state['lastDaily'] === gmdate('Y-m-d'))) {
+            if (! $pending && (! $state['daily'] || $clock->hour < $state['hour'] || $state['lastDaily'] >= $clock->toDateString())) {
                 return [];
             }
             $action = $pending ? 'resume' : 'create';
@@ -390,7 +400,7 @@ final class FullBackup
             if ($state['job']['status'] === 'Quarantined') {
                 throw new RuntimeException('Manual recovery review required');
             }
-            if ($state['job']['status'] !== 'Pending') {
+            if (! in_array($state['job']['status'], ['Pending', 'Scheduled'], true)) {
                 $this->mark($state, 'Interrupted');
                 if (! in_array($action, ['create', 'verify', 'cleanup'], true)) {
                     $this->mark($state, 'Quarantined');
@@ -406,7 +416,7 @@ final class FullBackup
             $state['job'] = ['op' => bin2hex(random_bytes(8)), 'action' => $action === 'queue' ? 'create' : $action,
                 'site' => $this->site, 'actor' => $actor, 'id' => $id];
             $this->mark($state, 'Pending');
-            if ($action === 'queue') {
+            if ($action === 'queue' || (($options['defer'] ?? false) && in_array($action, ['verify', 'restore'], true))) {
                 return [];
             }
         }
@@ -423,7 +433,7 @@ final class FullBackup
                     if ($installationLock !== null) {
                         $result['id'] = $id;
                     } else {
-                        $state['lastDaily'] = gmdate('Y-m-d');
+                        $state['lastDaily'] = max($state['lastDaily'], now('UTC')->toDateString());
                     }
                     break;
                 case 'retire-attempt':
@@ -464,6 +474,13 @@ final class FullBackup
                     if ($options['keep'] < 2 || $options['keep'] > 10 || $options['history'] < 0 || $options['history'] > 3) {
                         throw new RuntimeException('Invalid retention');
                     }
+                    $hour = (int) ($options['hour'] ?? $state['hour']);
+                    $early = (int) ($options['early'] ?? $state['early']);
+                    if ($hour < 0 || $hour > 23 || $early < 50 || $early > 70) {
+                        throw new RuntimeException('Invalid schedule or alert setting');
+                    }
+                    $state['hour'] = $hour;
+                    $state['early'] = $early;
                     $state['keep'] = (int) $options['keep'];
                     $state['history'] = (int) $options['history'];
                     $state['daily'] = (bool) ($options['daily'] ?? false);

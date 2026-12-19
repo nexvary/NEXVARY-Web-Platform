@@ -48,18 +48,21 @@ Artisan::command('nexvary:backup-health', function () {
     $health = StorageHealthMonitor::measure($manager->directory(), $limits);
     $legacy = config('nexvary.personal') ? dirname(base_path()).'/me-backups' : storage_path('app/updates');
     $health['legacy'] = is_dir($legacy) ? StorageHealthMonitor::discover($legacy) : [];
-    $health['alerts'] = StorageHealthMonitor::alerts($limits, config('backup.thresholds'));
-    $prior = Cache::get('backup.full.health');
+    $thresholds = array_unique([...config('backup.thresholds'), $state['early']]);
+    sort($thresholds);
+    $health['alerts'] = StorageHealthMonitor::alerts($limits, $thresholds);
+    $cacheKey = 'backup.full.health.'.(config('nexvary.personal') ? 'me' : 'main');
+    $prior = Cache::get($cacheKey);
     if ($prior && $health['inodes'] > max($prior['inodes'] * 2, $prior['inodes'] + 500)) {
         $health['alerts'][] = 'unexpected-growth';
     }
-    if (! $state['heartbeat'] || $state['heartbeat'] < time() - 900) {
+    if (! $state['heartbeat'] || $state['heartbeat'] < now()->getTimestamp() - 900) {
         $health['alerts'][] = 'scheduler-stale';
     }
     if (count(array_filter($manager->rows(), static fn ($r) => $r['status'] === 'VERIFIED' && $r['eligible'])) < 2) {
         $health['alerts'][] = 'insufficient-recovery-points';
     }
-    Cache::put('backup.full.health', $health, now()->addHours(25));
+    Cache::put($cacheKey, $health, now()->addHours(25));
     foreach ($health['alerts'] as $event) {
         BackupAlert::sendOnce($event);
     }

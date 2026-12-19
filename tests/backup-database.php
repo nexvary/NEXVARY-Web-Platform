@@ -83,6 +83,27 @@ if (getenv('APP_ENV') === 'testing' && ini_get('zend.assertions') === '1') {
         assert(count($manager->rows()) === min(2, $cycle));
         assert($server->query('SHOW DATABASES')->fetchAll(PDO::FETCH_COLUMN) === $schemas);
     }
+    // Cut only this test process's fixture connection on its private socket.
+    $prior = $manager->rows();
+    $source = $app['db']->connection('fixture')->getPdo();
+    assert($source->query('SELECT DATABASE()')->fetchColumn() === $prefix.'_source');
+    $connectionId = (int) $source->query('SELECT CONNECTION_ID()')->fetchColumn();
+    $server->exec("KILL CONNECTION $connectionId");
+    try {
+        $manager->run('create');
+        throw new LogicException('Disconnected source was accepted');
+    } catch (PDOException $failure) {
+        assert(in_array((int) $failure->errorInfo[1], [2006, 2013, 4031], true));
+    }
+    $app['db']->purge('fixture');
+    assert($manager->rows() === $prior);
+    foreach ($prior as $id => $row) {
+        $manager->run('verify', $id);
+        $restored = $manager->run('restore', $id);
+        assert($restored['database']['sha256'] === $meta['sha256']);
+        $manager->run('close-stage', $id);
+    }
+    echo "Source connection loss preserved and restored both archives\n";
     $server->exec("CREATE TABLE `$control`.unknown_data(id INT)");
     try {
         $manager->run('create');
