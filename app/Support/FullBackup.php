@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -222,7 +223,7 @@ final class FullBackup
         }
         $name = $prefix.bin2hex(random_bytes(16));
         $control = $target->getPdo();
-        $control->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4");
+        $control->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4");
         $config['database'] = $name;
         unset($config['name']);
         // Never recycle a previous name or drop a failed or uncertain import.
@@ -234,10 +235,25 @@ final class FullBackup
                 || $control->query('SELECT DATABASE()')->fetchColumn() !== $target->getDatabaseName()) {
                 throw new RuntimeException('Drill identity changed');
             }
-            $control->exec("DROP DATABASE `$name`");
+            $control->query("DROP DATABASE `$name`");
         } finally {
             DB::purge($trial->getName());
         }
+    }
+
+    public function reviewRequired(): bool
+    {
+        if ($this->vault()->reviewRequired()) {
+            return true;
+        }
+        $count = 0;
+        foreach (new \FilesystemIterator($this->root) as $item) {
+            if (preg_match('/^(?:input-|trial-|quarantine|recovery-)|\.tar\.gz/i', $item->getFilename()) && ++$count >= 4) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function create(BackupManager $vault, array &$state, bool $deferRetention): void
@@ -396,6 +412,16 @@ final class FullBackup
                 return [];
             }
             $action = $state['job']['action'];
+            if (($state['job']['ownerRequest'] ?? false) && in_array($state['job']['status'], ['Pending', 'Scheduled'], true)) {
+                $owner = User::query()->find($state['job']['actor']);
+                $abilities = config('backup.abilities', []);
+                if (! $owner?->is_admin || $owner->role !== 'owner' || ! $owner->hasVerifiedEmail()
+                    || ! in_array('view', $abilities, true) || ! in_array($action, $abilities, true)
+                    || ($this->site === 'me' && ! $owner->can('personal-owner'))) {
+                    $this->mark($state, 'Cancelled');
+                    throw new RuntimeException('Owner permission revoked');
+                }
+            }
             $id = $state['job']['id'];
             if ($state['job']['status'] === 'Quarantined') {
                 throw new RuntimeException('Manual recovery review required');
@@ -414,7 +440,7 @@ final class FullBackup
             }
             $id = $action === 'create' || $action === 'queue' ? bin2hex(random_bytes(12)) : $id;
             $state['job'] = ['op' => bin2hex(random_bytes(8)), 'action' => $action === 'queue' ? 'create' : $action,
-                'site' => $this->site, 'actor' => $actor, 'id' => $id];
+                'site' => $this->site, 'actor' => $actor, 'id' => $id, 'ownerRequest' => $options['ownerRequest'] ?? false];
             $this->mark($state, 'Pending');
             if ($action === 'queue' || (($options['defer'] ?? false) && in_array($action, ['verify', 'restore'], true))) {
                 return [];
@@ -427,6 +453,12 @@ final class FullBackup
         $this->mark($state, 'Running');
         $result = [];
         try {
+            if (in_array($action, ['create', 'restore', 'export'], true) && $this->reviewRequired()
+                && ! ($action === 'restore' && isset($state['staged'][$id]))
+                && ! ($action === 'create' && $state['job']['status'] === 'Running' && is_dir($this->root.'/input-'.$id))) {
+                BackupAlert::sendOnce('recovery-review-required');
+                throw new RuntimeException('Recovery storage needs inspection');
+            }
             switch ($action) {
                 case 'create':
                     $this->create($vault, $state, $installationLock !== null);

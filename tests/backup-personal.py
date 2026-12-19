@@ -105,3 +105,11 @@ esac
     assert (app/".env").read_text() == "private"
     print("Restored older personal archive")
     print("final", measure())
+    for n in range(4):
+        (root/"me-backups"/f"tmp-interrupted-{n}").mkdir()
+    blocked = measure()
+    for n in range(20):
+        result = subprocess.run(["python3", runner, root, "rehearse", "30", "--offline"], env=env, capture_output=True)
+        assert result.returncode and b"Recovery storage requires review" in result.stderr
+        assert measure() == blocked
+    print("20 blocked rehearsals retained identical workspace counts and bytes")

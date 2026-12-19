@@ -24,3 +24,9 @@ After a verified return to the previous installation, retire only the newest unp
 ## Interruption review
 
 Keep the current signed job separately from the last 64 events. Keep active, staged, pinned, uncertain and historical material out of automatic retirement. A stable count after handled rollback does not bound quarantine or manual exports. Inventory updates, me-backups, me-releases/.incoming, restore and stage directories, rehearsals, temporary ZIPs, history, logs and locks after each failed run. Record owner, operation ID, byte and inode changes. Pause new work on unexplained growth. Preserve both original receipts and historical tarballs. Never delete by age or name alone.
+
+## Phase V admission controls
+
+Preserve unknown, pinned, historical and staged objects. Review the signed registry before taking action. Four unidentified vault entries, a pending registry replacement, any vault link, or two unresolved registry records pause creation. Four input, export, recovery, trial or quarantine entries pause new full work. For the corporate updater inspect two unfinished staging/verification/recovery entries or one interrupted download before proceeding. The personal offline tool stops at four scratch or review entries or a 4 MiB private history. Keep the audit trail in private operator custody. Never truncate evidence to bypass the guard.
+
+Verify both retained IDs on a separate copy before resolving a marker. The guard is an admission limit, not a byte quota on individual protected objects. No age-based cleanup of legacy archives. One fixed lock per subsystem, a single pending registry replacement and 64 journal events per site are independent of the current signed job.

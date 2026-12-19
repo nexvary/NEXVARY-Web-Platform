@@ -44,6 +44,17 @@ final class BackupWorkflowTest extends TestCase
                 return $this->post('/secure-control/backups/'.$op, $params)->assertRedirect()->assertSessionHas('backupStatus', $op);
             };
             $send('queue');
+            $owner->update(['role' => 'viewer']);
+            try {
+                $manager->run('tick');
+                $this->fail('Revoked operator was allowed to create an archive');
+            } catch (\RuntimeException $error) {
+                $this->assertSame('Owner permission revoked', $error->getMessage());
+            }
+            $this->assertSame('Cancelled', $manager->state()['job']['status']);
+            $this->assertCount(0, $manager->rows());
+            $owner->update(['role' => 'owner']);
+            $send('queue');
             $this->get('/secure-control/backups?lang=ar')->assertOk()->assertSee('إلغاء طلب النسخ');
             $send('cancel', ['op' => $manager->state()['job']['op']]);
             $this->assertSame('Cancelled', $manager->state()['job']['status']);
@@ -78,7 +89,21 @@ final class BackupWorkflowTest extends TestCase
             $send('preview');
             $preview = session('preview');
             $this->assertSame([$id], $preview['ids']);
+            $this->post('/secure-control/backups/cleanup', ['confirmed' => 1, 'digest' => str_repeat('0', 64)])->assertSessionHas('backupStatus', 'failed');
+            $this->assertCount(3, $manager->rows());
             $send('cleanup', ['confirmed' => 1, 'digest' => $preview['digest']]);
+            $this->assertCount(2, $manager->rows());
+            for ($i = 0; $i < 4; $i++) {
+                mkdir($manager->directory().'/quarantine-'.$i, 0700);
+            }
+            $this->get('/secure-control/backups?lang=en')->assertSee('Recovery storage needs inspection');
+            $send('queue');
+            try {
+                $manager->run('tick');
+                $this->fail('Unbounded recovery growth');
+            } catch (\RuntimeException $error) {
+                $this->assertSame('Recovery storage needs inspection', $error->getMessage());
+            }
             $this->assertCount(2, $manager->rows());
         } finally {
             $this->app->setBasePath($base);

@@ -38,6 +38,8 @@ now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat()
 def record(event, target):
     with (root/"me-history.jsonl").open("a") as log:
         log.write(json.dumps(dict(time=now(), event=event, target=target))+"\n")
+        log.flush()
+        os.fsync(log.fileno())
 
 def manager(action, identifier="", *params):
     return json.loads(subprocess.check_output(
@@ -49,6 +51,15 @@ if args.action in {"discover", "list", "verify", "preview", "cleanup", "protect"
         raise SystemExit("Resolve interrupted operation first")
     print(json.dumps(manager(args.action, args.target)))
     raise SystemExit(0)
+
+# Refuse additional work before any extraction or migration. Retain all evidence.
+if (vault/"operation").exists() or (vault/"operation").is_symlink():
+    raise SystemExit("Inspect unfinished operation before continuing")
+history = root/"me-history.jsonl"
+if history.exists() and (not history.is_file() or history.stat().st_size >= 4*1024*1024):
+    raise SystemExit("Archive the private update history before continuing")
+if sum(1 for item in vault.iterdir() if item.name.startswith(("tmp", "snapshot-", "quarantine", "rehearsal-"))) >= 4:
+    raise SystemExit("Recovery storage requires review. Preserve interrupted and historical snapshots.")
 
 def php(code, *params):
     return subprocess.check_output(["php","-r",code,*params],cwd=app,text=True).strip()
@@ -189,6 +200,8 @@ if operation.exists() or operation.is_symlink():
 def begin():
     with operation.open("x") as out:
         out.write(args.action)
+        out.flush()
+        os.fsync(out.fileno())
 
 def finish(snapshot_data, recovered=False):
     path, members, identifier = snapshot_data

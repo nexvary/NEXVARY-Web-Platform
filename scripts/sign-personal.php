@@ -7,13 +7,13 @@ if (PHP_SAPI !== 'cli' || getenv('GITHUB_ACTIONS') !== 'true' || getenv('GITHUB_
     exit(1);
 }
 $pin = '1208d43b7c188ba556d3d6555b2cf70f8f9df23705a3b4c7f0fc2fd9f61447f7';
-$base = 'docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.41';
+$base = 'docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.42';
 $raw = file_get_contents($base.'.json');
 $data = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
 if (! hash_equals(hash('sha256', $raw), (string) getenv('APPROVED_MANIFEST')) ||
     ! hash_equals($data['source'], (string) getenv('APPROVED_SOURCE')) ||
-    $data['version'] !== '1.0.0-rc.6.41' || $data['product'] !== 'NEXVARY-ME' ||
-    $data['from'] !== ['1.0.0-rc.6.4'] || $data['signer_sha256'] !== hash('sha256', hex2bin($pin)) ||
+    $data['version'] !== '1.0.0-rc.6.42' || $data['product'] !== 'NEXVARY-ME' ||
+    $data['from'] !== ['1.0.0-rc.6.41'] || $data['signer_sha256'] !== hash('sha256', hex2bin($pin)) ||
     file_get_contents($base.'.pub') !== $pin || hash_file('sha256', $base.'.zip') !== $data['sha256'] ||
     hash_file('sha256', $base.'.files.json') !== $data['files_sha256'] || file_exists($base.'.sig')) {
     exit(1);
