@@ -223,6 +223,28 @@ final class BackupManager
         }
     }
 
+    public function inspect(string $id): void
+    {
+        if (! isset($this->rows[$id])) {
+            throw new RuntimeException('Unknown archive');
+        }
+        try {
+            $this->verify($id);
+        } catch (\Throwable $error) {
+            $row = &$this->rows[$id];
+            if ($row['status'] === 'VERIFIED') {
+                $row['status'] = 'QUARANTINED';
+                $row['eligible'] = false;
+                $row['protected'] = true;
+                $row['failure'] = 'integrity-check-failed';
+                $this->save();
+            }
+            throw $error;
+        }
+        $this->rows[$id]['verified'] = gmdate('c');
+        $this->save();
+    }
+
     public function consumed(string $id): void
     {
         $this->rows[$id]['status'] = 'RESTORED';

@@ -253,7 +253,7 @@ final class CpanelReleaseInstaller
             }
             if ($action === 'verify') {
                 foreach ($id === null ? array_keys($vault->rows()) : [$id] as $key) {
-                    $vault->verify($key);
+                    $vault->inspect($key);
                 }
             } elseif (in_array($action, ['protect', 'unprotect'], true)) {
                 $vault->protect($id, $action === 'protect');
