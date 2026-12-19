@@ -117,8 +117,17 @@ def snapshot():
     for name in ("me-trust.pub", "me-history.jsonl"):
         if (root/name).is_file():
             shutil.copy2(root/name,path/name)
+    def transient(parent, names):
+        parent = Path(parent)
+        excluded = {app/"storage/app": {"updates", "backup-manager"},
+                    app/"storage/framework": {"views", "cache", "sessions"},
+                    app/"storage": {"logs"}, app/"bootstrap": {"cache"}}
+        return excluded.get(parent, set()).intersection(names)
     for src in [app,web]:
-        shutil.copytree(src,path/src.name,symlinks=True)
+        shutil.copytree(src,path/src.name,symlinks=True,ignore=transient)
+    for folder in ("storage/logs", "storage/framework/views", "storage/framework/cache/data",
+                   "storage/framework/sessions", "bootstrap/cache"):
+        (path/app.name/folder).mkdir(parents=True, exist_ok=True)
     (path/"manifest").write_text(json.dumps(dict(driver=driver,name=db["database"],tree=tree_hash(path),sha256=digest(path/"db"))))
     if args.action == "rehearse":
         record("rehearsal-started", path.name)
@@ -217,7 +226,12 @@ if args.action == "restore":
             raise SystemExit("Unknown snapshot")
         begin()
         safety = snapshot()
-        restore(path)
+        try:
+            restore(path)
+        except BaseException:
+            restore(safety[0])
+            record("restore-failed", args.target)
+            raise
         finish(safety)
     raise SystemExit(0)
 
@@ -304,5 +318,6 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
     except BaseException:
         restore(backup)
         record("failed",version)
+        finish(data)
         raise
     finish(data)

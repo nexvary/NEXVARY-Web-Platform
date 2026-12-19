@@ -9,9 +9,10 @@ if (PHP_SAPI !== 'cli' || ! flock(STDIN, LOCK_EX | LOCK_NB)) {
     exit(1);
 }
 umask(0077);
-require __DIR__.'/../app/Support/BackupManager.php';
-require __DIR__.'/../app/Support/BackupPolicy.php';
-require __DIR__.'/../app/Support/StorageHealthMonitor.php';
+$support = is_dir(__DIR__.'/app/Support') ? __DIR__.'/app/Support' : __DIR__.'/../app/Support';
+require $support.'/BackupManager.php';
+require $support.'/BackupPolicy.php';
+require $support.'/StorageHealthMonitor.php';
 
 [, $root, $action, $id] = $argv;
 $store = $root.'/me-backups';

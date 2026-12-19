@@ -101,7 +101,7 @@ final class BackupManager
         return $files;
     }
 
-    public function create(string $id, string $source, string $from, string $to, ?string $vendor = null): array
+    public function create(string $id, string $source, string $from, string $to, ?string $vendor = null, ?array $sources = null): array
     {
         $path = $this->path($id);
         if (isset($this->rows[$id]) || file_exists($path) || str_starts_with($this->dir.'/', $source.'/')) {
@@ -115,11 +115,21 @@ final class BackupManager
             }
             ksort($files);
         }
-        $required = $this->site === 'me'
+        if ($sources !== null) {
+            foreach ($sources as $name => $file) {
+                $this->member($name);
+                if (array_key_exists($name, $files) || ($file !== null && (! is_file($file) || realpath($file) !== $file))) {
+                    throw new RuntimeException('Unsafe full snapshot source');
+                }
+                $files[$name] = $file === null ? null : hash_file('sha256', $file);
+            }
+            ksort($files);
+        }
+        $required = $sources !== null ? ['db', 'manifest', 'app/.env', 'app/artisan', 'app/vendor/autoload.php', 'web/index.php'] : ($this->site === 'me'
             ? ['manifest', 'db', 'nexvary_me/.env', 'nexvary_me/artisan', 'public_html/index.php', 'nexvary_me/vendor/autoload.php']
-            : ['ledger.json', 'old-vendor/autoload.php'];
+            : ['ledger.json', 'old-vendor/autoload.php']);
         foreach ($required as $name) {
-            if (empty($files[$name]) || ! filesize($vendor !== null && str_starts_with($name, 'old-vendor/') ? $vendor.substr($name, 10) : $source.'/'.$name)) {
+            if (empty($files[$name]) || ! filesize($sources[$name] ?? ($vendor !== null && str_starts_with($name, 'old-vendor/') ? $vendor.substr($name, 10) : $source.'/'.$name))) {
                 throw new RuntimeException('Missing recovery component');
             }
         }
@@ -135,7 +145,7 @@ final class BackupManager
                 if (! $zip->addEmptyDir($name)) {
                     throw new RuntimeException('Directory archive failed');
                 }
-            } elseif (! $hash || ! $zip->addFile($vendor !== null && str_starts_with($name, 'old-vendor/') ? $vendor.substr($name, 10) : $source.'/'.$name, $name)
+            } elseif (! $hash || ! $zip->addFile($sources[$name] ?? ($vendor !== null && str_starts_with($name, 'old-vendor/') ? $vendor.substr($name, 10) : $source.'/'.$name), $name)
                 || ! $zip->setEncryptionName($name, ZipArchive::EM_AES_256, $password)) {
                 throw new RuntimeException('Encrypted archive failed');
             }
@@ -149,10 +159,10 @@ final class BackupManager
         }
         $this->rows[$id] = [
             'site' => $this->site, 'source' => $from, 'target' => $to, 'created' => gmdate('c'),
-            'verified' => gmdate('c'), 'type' => $this->site === 'me' ? 'full' : 'delta',
-            'database' => $this->site === 'me', 'bytes' => filesize($path),
+            'verified' => gmdate('c'), 'type' => $sources !== null || $this->site === 'me' ? 'full' : 'delta',
+            'database' => $sources !== null || $this->site === 'me', 'bytes' => filesize($path),
             'files' => count(array_filter($files)), 'sha256' => hash_file('sha256', $path),
-            'schema' => 1, 'status' => $vendor === null ? 'VERIFIED' : 'PENDING', 'protected' => false, 'eligible' => true,
+            'schema' => 1, 'status' => $vendor === null && $sources === null ? 'VERIFIED' : 'PENDING', 'protected' => false, 'eligible' => true,
             'inventory' => hash('sha256', json_encode($files, JSON_THROW_ON_ERROR)),
         ];
         $this->save();
@@ -168,6 +178,20 @@ final class BackupManager
         }
         if ($dest !== null && (! mkdir($dest, 0700) || realpath($dest) !== $dest)) {
             throw new RuntimeException('Extraction requires a new private directory');
+        }
+        $bytes = 0;
+        if ($zip->numFiles > 200000) {
+            throw new RuntimeException('Archive exceeds file budget');
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $bytes += $zip->statIndex($i)['size'];
+            $zip->getExternalAttributesIndex($i, $os, $bits);
+            if ((($bits >> 16) & 0170000) === 0120000 || $bytes > 25000000000) {
+                throw new RuntimeException('Unsafe archive or excessive expansion');
+            }
+        }
+        if ($dest !== null && disk_free_space($dest) < $bytes + 33554432) {
+            throw new RuntimeException('Insufficient recovery headroom');
         }
         $seen = [];
         for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -187,6 +211,9 @@ final class BackupManager
             }
             $stream = $zip->getStream($entry);
             $out = $dest === null ? null : fopen($dest.'/'.$name, 'xb');
+            if (! $stream || ($dest !== null && (! $out || ! chmod($dest.'/'.$name, 0600)))) {
+                throw new RuntimeException('Cannot open private recovery stream');
+            }
             $ctx = hash_init('sha256');
             $size = 0;
             while (! feof($stream)) {
@@ -249,13 +276,15 @@ final class BackupManager
     {
         $this->rows[$id]['status'] = 'RESTORED';
         $this->rows[$id]['eligible'] = false;
-        $this->rows[$id]['protected'] = true;
         $this->save();
     }
 
     public function activate(string $id): void
     {
         $this->verify($id);
+        if (($this->rows[$id]['status'] ?? null) !== 'PENDING') {
+            throw new RuntimeException('Invalid archive promotion');
+        }
         $this->rows[$id]['status'] = 'VERIFIED';
         $this->save();
     }
@@ -263,6 +292,9 @@ final class BackupManager
     public function protect(string $id, bool $value): void
     {
         $this->verify($id);
+        if ($this->rows[$id]['status'] !== 'VERIFIED') {
+            throw new RuntimeException('Inactive recovery record');
+        }
         $this->rows[$id]['protected'] = $value;
         $this->save();
     }
@@ -270,21 +302,46 @@ final class BackupManager
     public function cleanup(bool $execute = false, int $keep = 2, int $history = 0): array
     {
         $bytes = 0;
+        $active = [];
+        $retired = [];
         foreach ($this->rows as $id => $row) {
+            if ($row['status'] === 'EXPIRING') {
+                if (is_file($this->path($id))) {
+                    $this->verify($id);
+                }
+                $retired[] = $id;
+                continue;
+            }
             $this->verify($id);
+            if ($row['status'] === 'RESTORED') {
+                if (! $row['protected']) {
+                    $retired[] = $id;
+                }
+            } else {
+                $active[$id] = $row;
+            }
         }
-        $active = array_filter($this->rows, static fn ($row) => $row['status'] !== 'RESTORED');
         $expired = BackupPolicy::expired($active, $keep, $history);
+        if (count($active) >= $keep) {
+            $expired = array_merge($expired, $retired);
+        }
         foreach ($expired as $id) {
             $bytes += $this->rows[$id]['bytes'];
             if ($execute) {
                 $path = $this->path($id);
-                unset($this->rows[$id]);
+                $this->rows[$id]['status'] = 'EXPIRING';
+                $this->rows[$id]['eligible'] = false;
                 $this->save();
-                // A crash here can orphan a private file, never a referenced backup.
-                if (! unlink($path)) {
+                if (file_exists($path) && ! unlink($path)) {
                     throw new RuntimeException('Expired archive retained');
                 }
+                unset($this->rows[$id]);
+                $this->save();
+            }
+        }
+        if ($execute && $expired) {
+            foreach (array_slice(array_keys($active), -$keep) as $id) {
+                $this->verify($id);
             }
         }
 

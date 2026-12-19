@@ -30,7 +30,7 @@ assert not (app/'.env').exists()
 assert not list(app.glob('database/*.sqlite*'))
 PY
 name=NEXVARY-ME-1.0.0-rc.6.41.zip
-cp scripts/me-update.py app/Support/PersonalRelease.php "$app/"
+cp scripts/me-update.py scripts/me-vault.php app/Support/PersonalRelease.php "$app/"
 (cd "$stage" && zip -qr "$name" nexvary_me public_html INSTALL.md && mv "$name" "$out/")
 (cd "$out" && sha256sum "$name" > "$name.sha256" && sha256sum -c "$name.sha256")
 python3 scripts/personal-manifest.py "$out" "$(git rev-parse HEAD)"
