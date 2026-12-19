@@ -101,18 +101,25 @@ final class BackupManager
         return $files;
     }
 
-    public function create(string $id, string $source, string $from, string $to): array
+    public function create(string $id, string $source, string $from, string $to, ?string $vendor = null): array
     {
         $path = $this->path($id);
         if (isset($this->rows[$id]) || file_exists($path) || str_starts_with($this->dir.'/', $source.'/')) {
             throw new RuntimeException('Unsafe destination');
         }
         $files = self::inventory($source);
+        if ($vendor !== null) {
+            $files['old-vendor'] = null;
+            foreach (self::inventory($vendor) as $name => $digest) {
+                $files['old-vendor/'.$name] = $digest;
+            }
+            ksort($files);
+        }
         $required = $this->site === 'me'
             ? ['manifest', 'db', 'nexvary_me/.env', 'nexvary_me/artisan', 'public_html/index.php', 'nexvary_me/vendor/autoload.php']
             : ['ledger.json', 'old-vendor/autoload.php'];
         foreach ($required as $name) {
-            if (empty($files[$name]) || ! filesize($source.'/'.$name)) {
+            if (empty($files[$name]) || ! filesize($vendor !== null && str_starts_with($name, 'old-vendor/') ? $vendor.substr($name, 10) : $source.'/'.$name)) {
                 throw new RuntimeException('Missing recovery component');
             }
         }
@@ -128,7 +135,7 @@ final class BackupManager
                 if (! $zip->addEmptyDir($name)) {
                     throw new RuntimeException('Directory archive failed');
                 }
-            } elseif (! $hash || ! $zip->addFile($source.'/'.$name, $name)
+            } elseif (! $hash || ! $zip->addFile($vendor !== null && str_starts_with($name, 'old-vendor/') ? $vendor.substr($name, 10) : $source.'/'.$name, $name)
                 || ! $zip->setEncryptionName($name, ZipArchive::EM_AES_256, $password)) {
                 throw new RuntimeException('Encrypted archive failed');
             }
@@ -145,7 +152,7 @@ final class BackupManager
             'verified' => gmdate('c'), 'type' => $this->site === 'me' ? 'full' : 'delta',
             'database' => $this->site === 'me', 'bytes' => filesize($path),
             'files' => count(array_filter($files)), 'sha256' => hash_file('sha256', $path),
-            'schema' => 1, 'status' => 'VERIFIED', 'protected' => false, 'eligible' => true,
+            'schema' => 1, 'status' => $vendor === null ? 'VERIFIED' : 'PENDING', 'protected' => false, 'eligible' => true,
             'inventory' => hash('sha256', json_encode($files, JSON_THROW_ON_ERROR)),
         ];
         $this->save();
@@ -216,6 +223,21 @@ final class BackupManager
         }
     }
 
+    public function consumed(string $id): void
+    {
+        $this->rows[$id]['status'] = 'RESTORED';
+        $this->rows[$id]['eligible'] = false;
+        $this->rows[$id]['protected'] = true;
+        $this->save();
+    }
+
+    public function activate(string $id): void
+    {
+        $this->verify($id);
+        $this->rows[$id]['status'] = 'VERIFIED';
+        $this->save();
+    }
+
     public function protect(string $id, bool $value): void
     {
         $this->verify($id);
@@ -229,7 +251,8 @@ final class BackupManager
         foreach ($this->rows as $id => $row) {
             $this->verify($id);
         }
-        $expired = BackupPolicy::expired($this->rows, $keep, $history);
+        $active = array_filter($this->rows, static fn ($row) => $row['status'] !== 'RESTORED');
+        $expired = BackupPolicy::expired($active, $keep, $history);
         foreach ($expired as $id) {
             $bytes += $this->rows[$id]['bytes'];
             if ($execute) {
