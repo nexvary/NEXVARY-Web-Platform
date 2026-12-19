@@ -120,7 +120,7 @@ foreach (['install' => ['published', 'registry-1', 'move', 'vendor', 'web', 'ver
                 $installer->install($path, $release);
                 throw new \LogicException('unresolved switch accepted');
             } catch (RuntimeException $e) {
-                assert(str_contains($e->getMessage(),'maintenance'));
+                assert(str_contains($e->getMessage(), 'maintenance'));
             }
         }
         echo "$mode $point OK\n";
