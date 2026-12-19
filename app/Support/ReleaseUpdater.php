@@ -90,7 +90,7 @@ final class ReleaseUpdater
         return $this->installer()->rollback();
     }
 
-    private function installer(): CpanelReleaseInstaller
+    public function installer(): CpanelReleaseInstaller
     {
         $root = rtrim(base_path(), '/');
         $defaultWeb = is_file(dirname($root).'/public_html/index.php') ? dirname($root).'/public_html' : public_path();
@@ -128,7 +128,7 @@ PROBE;
             if ($process->run() !== 0) {
                 throw new RuntimeException('Fresh-process application health check failed.');
             }
-        });
+        }, (string) config('app.key'), config('updates.backups', []));
     }
 
     private function phpBinary(): string

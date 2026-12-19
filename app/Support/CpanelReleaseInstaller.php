@@ -19,6 +19,8 @@ final class CpanelReleaseInstaller
         private readonly string $webRoot,
         private readonly string $workRoot,
         private readonly Closure $healthCheck,
+        private readonly ?string $backupKey = null,
+        private readonly array $limits = [],
     ) {}
 
     public function install(string $archive, array $release): array
@@ -26,17 +28,32 @@ final class CpanelReleaseInstaller
         return $this->locked(function () use ($archive, $release): array {
             $id = bin2hex(random_bytes(12));
             $job = $this->workRoot.'/'.$id;
-            $this->directory($job);
-            $manifest = $this->stage($archive, $job.'/stage', $release);
+            $vault = $this->vault();
+            if (! mkdir($job, 0700)) {
+                throw new RuntimeException('Job creation failed.');
+            }
+            $stage = $this->workRoot.'/stage-'.$id;
+            if (! mkdir($stage, 0700)) {
+                throw new RuntimeException('Stage creation failed.');
+            }
+            try {
+                $manifest = $this->stage($archive, $stage, $release);
+            } catch (Throwable $error) {
+                if (scandir($stage) === ['.', '..']) {
+                    rmdir($stage);
+                }
+                rmdir($job);
+                throw $error;
+            }
             $targets = [];
             foreach ($manifest['entries'] as $name => $hash) {
                 $target = $this->target($name);
                 if (isset($targets[$target]) && $targets[$target]['hash'] !== $hash) {
                     throw new RuntimeException('Conflicting split-root payload.');
                 }
-                $targets[$target] = ['source' => $job.'/stage/'.$name, 'hash' => $hash];
+                $targets[$target] = ['source' => $stage.'/'.$name, 'hash' => $hash];
             }
-            if (! is_file($job.'/stage/nexvary_app/vendor/autoload.php')) {
+            if (! is_file($stage.'/nexvary_app/vendor/autoload.php')) {
                 throw new RuntimeException('Complete production vendor is required.');
             }
             $marker = $this->appRoot.'/NEXVARY-RELEASE.json';
@@ -62,6 +79,14 @@ final class CpanelReleaseInstaller
                 $ledger[] = ['target' => $target, 'backup' => $relative, 'existed' => $exists];
             }
             $this->json($job.'/ledger.json', $ledger);
+            $previous = $this->latest();
+            if ($vault) {
+                $this->json($job.'/parent.json', $previous);
+                $inventory = $vault->create($id, $job, $this->version(), $manifest['version'], $this->appRoot.'/vendor');
+            }
+            if ($vault && BackupManager::inventory($this->appRoot.'/vendor') === []) {
+                throw new RuntimeException('Missing live vendor');
+            }
             $this->maintenance(true);
             $moved = false;
             try {
@@ -69,7 +94,7 @@ final class CpanelReleaseInstaller
                     throw new RuntimeException('Cannot back up vendor.');
                 }
                 $moved = true;
-                if (! rename($job.'/stage/nexvary_app/vendor', $this->appRoot.'/vendor')) {
+                if (! rename($stage.'/nexvary_app/vendor', $this->appRoot.'/vendor')) {
                     throw new RuntimeException('Cannot install complete vendor.');
                 }
                 foreach ($targets as $target => $item) {
@@ -88,12 +113,28 @@ final class CpanelReleaseInstaller
                 $this->json($this->workRoot.'/last-backup.json', ['id' => $id, 'version' => $manifest['version']]);
                 $this->maintenance(false);
 
-                return ['installed_version' => $manifest['version'], 'backup_id' => $id, 'verified_files' => count($targets)];
+                $cleanup = 'complete';
+                try {
+                    if ($vault) {
+                        $vault->activate($id);
+                        $this->discard($job, $inventory);
+                        $vault->cleanup(true, $this->limits['keep'] ?? 2, $this->limits['history'] ?? 0);
+                    }
+                    $this->clearStage($stage, $manifest['entries']);
+                } catch (Throwable) {
+                    $cleanup = 'inspection-required';
+                }
+
+                return ['cleanup' => $cleanup, 'installed_version' => $manifest['version'], 'backup_id' => $id, 'verified_files' => count($targets)];
             } catch (Throwable $failure) {
                 if ($moved) {
                     try {
                         $this->restore($job, $ledger);
                         ($this->healthCheck)();
+                        if ($vault) {
+                            $vault->consumed($id);
+                        }
+                        $this->json($this->workRoot.'/last-backup.json', $previous);
                         $this->maintenance(false);
                     } catch (Throwable $rollbackFailure) {
                         throw new RuntimeException('Update and recovery failed; maintenance retained. Use the protected backup.', 0, $rollbackFailure);
@@ -114,6 +155,12 @@ final class CpanelReleaseInstaller
                 throw new RuntimeException('No verified rollback is available.');
             }
             $job = $this->workRoot.'/'.$record['id'];
+            $vault = $this->vault();
+            $managed = $vault && isset($vault->rows()[$record['id']]);
+            if ($managed) {
+                $job = $this->workRoot.'/restore-'.bin2hex(random_bytes(12));
+                $vault->verify($record['id'], $job);
+            }
             $ledger = json_decode((string) file_get_contents($job.'/ledger.json'), true, flags: JSON_THROW_ON_ERROR);
             // The backup is server-generated; revalidate every target before touching it.
             foreach ($ledger as $entry) {
@@ -126,7 +173,15 @@ final class CpanelReleaseInstaller
             try {
                 $this->restore($job, $ledger);
                 ($this->healthCheck)();
-                unlink($this->workRoot.'/last-backup.json');
+                if ($managed) {
+                    $vault->consumed($record['id']);
+                }
+                $parent = $managed ? json_decode(file_get_contents($job.'/parent.json'), true, flags: JSON_THROW_ON_ERROR) : [];
+                if ($parent && (isset($vault->rows()[$parent['id']]) || is_file($this->workRoot.'/'.$parent['id'].'/ledger.json'))) {
+                    $this->json($this->workRoot.'/last-backup.json', $parent);
+                } else {
+                    unlink($this->workRoot.'/last-backup.json');
+                }
                 $this->maintenance(false);
             } catch (Throwable $failure) {
                 throw new RuntimeException('Recovery incomplete; maintenance retained for inspection.', 0, $failure);
@@ -150,9 +205,69 @@ final class CpanelReleaseInstaller
         return is_file($path) ? (json_decode((string) file_get_contents($path), true)['version'] ?? '0.1.0-dev') : '0.1.0-dev';
     }
 
+    private function vault(): ?BackupManager
+    {
+        return $this->backupKey === null ? null : new BackupManager($this->workRoot.'/vault-v1', 'main', $this->backupKey);
+    }
+
+    public function backups(string $action, ?string $id = null): array
+    {
+        return $this->locked(function () use ($action, $id): array {
+            $vault = $this->vault() ?? throw new RuntimeException('Vault unavailable');
+            if ($action === 'preview' || $action === 'cleanup') {
+                if (array_key_last($vault->rows()) !== ($this->latest()['id'] ?? null)) {
+                    throw new RuntimeException('Inspect rollback chain before cleanup');
+                }
+
+                return $vault->cleanup($action === 'cleanup', $this->limits['keep'] ?? 2, $this->limits['history'] ?? 0);
+            }
+            if ($action === 'verify') {
+                foreach ($id === null ? array_keys($vault->rows()) : [$id] as $key) {
+                    $vault->verify($key);
+                }
+            } elseif (in_array($action, ['protect', 'unprotect'], true)) {
+                $vault->protect($id, $action === 'protect');
+            }
+
+            return $vault->rows();
+        });
+    }
+
+    private function discard(string $root, array $inventory): void
+    {
+        if (BackupManager::inventory($root) !== $inventory) {
+            throw new RuntimeException('Recovery tree changed');
+        }
+        foreach (array_reverse($inventory, true) as $name => $hash) {
+            $file = $root.'/'.$name;
+            if (is_link($file) || ($hash === null ? ! rmdir($file) : ! unlink($file))) {
+                throw new RuntimeException('Retained recovery data');
+            }
+        }
+        rmdir($root);
+    }
+
+    private function clearStage(string $stage, array $entries): void
+    {
+        $files = BackupManager::inventory($stage);
+        foreach ($files as $name => $hash) {
+            if ($hash !== null && ($entries[$name] ?? '') !== $hash) {
+                throw new RuntimeException('Unrecognized staging file');
+            }
+        }
+        $this->discard($stage, $files);
+    }
+
     private function locked(Closure $operation): array
     {
+        if (is_link($this->workRoot) || is_link($this->workRoot.'/install.lock')
+            || str_starts_with($this->workRoot.'/', $this->webRoot.'/')) {
+            throw new RuntimeException('Unsafe update directory');
+        }
         $this->directory($this->workRoot);
+        if (realpath($this->workRoot) !== $this->workRoot) {
+            throw new RuntimeException('Noncanonical update directory');
+        }
         $handle = fopen($this->workRoot.'/install.lock', 'c');
         if (! $handle || ! flock($handle, LOCK_EX | LOCK_NB)) {
             throw new RuntimeException('Another update or rollback is running.');
@@ -191,6 +306,11 @@ final class CpanelReleaseInstaller
                 || ($m['version'] ?? '') !== $release['available_version'] || ($m['commit'] ?? '') !== $release['commit']
                 || ($m['migrations'] ?? true) !== false || ! is_array($m['entries'] ?? null) || count($m['entries']) > 20000) {
                 throw new RuntimeException('Incompatible release manifest.');
+            }
+            $peak = $zip->numFiles * 3 + 32;
+            $used = $this->limits['used'] ?? null;
+            if ($used !== null && $used + $peak >= ($this->limits['critical'] ?? 185000)) {
+                throw new RuntimeException('Update peak exceeds inode safety threshold.');
             }
             $seen = [];
             $bytes = 0;
