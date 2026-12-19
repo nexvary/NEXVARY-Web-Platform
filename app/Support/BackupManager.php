@@ -338,6 +338,35 @@ final class BackupManager
         $this->save();
     }
 
+    /** Under the installation lock, after a successful recovery only. */
+    public function retireAttempt(string $id, string $status): void
+    {
+        $row = $this->rows[$id] ?? null;
+        if (! $row || array_key_last($this->rows) !== $id || $row['protected']
+            || $row['status'] !== $status || $status !== ($row['type'] === 'delta' ? 'PENDING' : 'VERIFIED')) {
+            throw new RuntimeException('Ambiguous recovery attempt');
+        }
+        $retained = 0;
+        foreach ($this->rows as $other => $prior) {
+            $this->checkReceipt($other);
+            if ($other !== $id && $prior['status'] === 'VERIFIED' && $prior['eligible']) {
+                $retained++;
+            }
+        }
+        // An independent full snapshot can still fill a vacant retention slot.
+        if ($row['type'] === 'full' && $retained < 2) {
+            return;
+        }
+        $this->rows[$id]['status'] = 'EXPIRING';
+        $this->rows[$id]['eligible'] = false;
+        $this->save();
+        if (! unlink($this->path($id))) {
+            throw new RuntimeException('Attempt archive retained');
+        }
+        unset($this->rows[$id]);
+        $this->save();
+    }
+
     public function cleanup(bool $execute = false, int $keep = 2, int $history = 0): array
     {
         $bytes = 0;

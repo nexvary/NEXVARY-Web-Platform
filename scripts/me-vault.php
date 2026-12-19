@@ -29,6 +29,7 @@ $keep = (int) (getenv('BACKUP_KEEP') ?: 2);
 $history = (int) (getenv('BACKUP_HISTORY') ?: 0);
 $result = match ($action) {
     'create' => (bool) $vault->create($id, $store.'/'.$argv[4], $argv[5], $argv[6]),
+    'retire-attempt' => $vault->retireAttempt($id, 'VERIFIED'),
     'extract' => $vault->verify($id, $store.'/'.$argv[4].'/snapshot'),
     'list' => $vault->rows(),
     'discover' => StorageHealthMonitor::discover($store),

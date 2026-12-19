@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as temp:
     (root/"php").write_text("""#!/bin/sh
 case "$1" in
   *me-vault.php) exec "$TEST_PHP" "$@" ;;
-  artisan) case "$2" in down) touch storage/framework/down ;; up) unlink storage/framework/down ;; esac ;;
+  artisan) case "$2" in migrate) if test -f ../fail; then exit 42; fi ;; down) touch storage/framework/down ;; up) unlink storage/framework/down ;; esac ;;
   -r) case "$2" in
     *'::verify('*) cat ../verified ;;
     *'::VERSION'*) cat app/Support/PersonalRelease.php ;;
@@ -79,6 +79,26 @@ esac
             print(i, measure())
     rows = json.loads(run("list"))
     assert len(rows) == 2
+    run("protect", next(iter(rows)))
+    rows = json.loads(run("list"))
+    baseline = measure()
+    (root/"fail").touch()
+    for attempt in range(30):
+        failed = subprocess.run(["python3", runner, root, "apply", "30", "--offline"],
+                                env=env, text=True, capture_output=True)
+        assert failed.returncode and "exit status 42" in failed.stderr, failed.stderr
+        assert measure() == baseline
+        assert json.loads(run("list")) == rows
+        for key, row in rows.items():
+            archive = root/"me-backups/vault-v1"/(key+".zip")
+            assert hashlib.sha256(archive.read_bytes()).hexdigest() == row["sha256"]
+        assert (web/"index.php").read_text() == "30"
+    (root/"fail").unlink()
+    print("30 failures", baseline, measure(), {k:v["sha256"] for k,v in rows.items()})
+    for key in rows:
+        run("verify", key)
+    run("restore", list(rows)[1])
+    assert (web/"index.php").read_text() == "29"
     run("restore", next(iter(rows)))
     assert (web/"index.php").read_text() == "28"
     assert (app/"storage/media").read_text() == "kept"

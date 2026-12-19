@@ -364,7 +364,17 @@ final class FullBackup
             switch ($action) {
                 case 'create':
                     $this->create($vault, $state, $installationLock !== null);
-                    $state['lastDaily'] = gmdate('Y-m-d');
+                    if ($installationLock !== null) {
+                        $result['id'] = $id;
+                    } else {
+                        $state['lastDaily'] = gmdate('Y-m-d');
+                    }
+                    break;
+                case 'retire-attempt':
+                    if ($installationLock === null || isset($state['staged'][$id])) {
+                        throw new RuntimeException('Installer recovery required');
+                    }
+                    $vault->retireAttempt($id, 'VERIFIED');
                     break;
                 case 'verify':
                     $vault->inspect($id);

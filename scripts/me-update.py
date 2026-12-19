@@ -143,7 +143,7 @@ def snapshot():
             manager("extract", identifier, Path(scratch).name)
             if snapshot_inventory(Path(scratch)/"snapshot") != members:
                 raise RuntimeError("Snapshot extraction mismatch")
-    return path, members
+    return path, members, identifier if args.action != "rehearse" else None
 
 def restore(path):
     manifest=json.loads((path/"manifest").read_text())
@@ -190,8 +190,8 @@ def begin():
     with operation.open("x") as out:
         out.write(args.action)
 
-def finish(snapshot_data):
-    path, members = snapshot_data
+def finish(snapshot_data, recovered=False):
+    path, members, identifier = snapshot_data
     if path.parent != vault or not path.name.startswith("snapshot-") or path.is_symlink():
         raise RuntimeError("Invalid transient snapshot")
     # Only this process's freshly generated private snapshot can reach here.
@@ -206,8 +206,10 @@ def finish(snapshot_data):
         else:
             entry.unlink()
     path.rmdir()
+    if recovered and identifier:
+        manager("retire-attempt", identifier)
     operation.unlink()
-    if args.action != "rehearse":
+    if not recovered and args.action != "rehearse":
         record("retention", manager("cleanup"))
 
 if args.action == "backup":
@@ -320,6 +322,7 @@ with tempfile.TemporaryDirectory(dir=vault) as scratch:
     except BaseException:
         restore(backup)
         record("failed",version)
-        finish(data)
+        php(boot+'Illuminate\\Support\\Facades\\DB::table("users")->count(); if(!Illuminate\\Support\\Facades\\Route::has("personal.home"))exit(1);')
+        finish(data, recovered=True)
         raise
     finish(data)
