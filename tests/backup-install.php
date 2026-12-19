@@ -116,3 +116,19 @@ assert(! glob("$base/updates/*/rejected-vendor-*"));
 assert(! glob("$base/updates/stage-*"));
 echo "No registered rollback workspaces remain\n";
 $measure('final');
+
+$zip = new ZipArchive;
+assert($zip->open($path) === true);
+$zip->addFromString('public_html/build/main.js', 'corrupt');
+$zip->close();
+$release['sha256'] = hash_file('sha256', $path);
+$before = $measure('before invalid payloads');
+for ($i = 0; $i < 30; $i++) {
+    try {
+        $installer->install($path, $release);
+        throw new LogicException('Invalid payload accepted');
+    } catch (RuntimeException $error) {
+        assert(str_contains($error->getMessage(), 'Payload hash mismatch'));
+    }
+}
+assert($measure('after invalid payloads') === $before);

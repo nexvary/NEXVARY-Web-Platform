@@ -42,27 +42,30 @@ final class CpanelReleaseInstaller
             }
             $stage = $this->workRoot.'/stage-'.$id;
             if (! mkdir($stage, 0700)) {
+                rmdir($job);
                 throw new RuntimeException('Stage creation failed.');
             }
             try {
                 $manifest = $this->stage($archive, $stage, $release);
+                $targets = [];
+                foreach ($manifest['entries'] as $name => $hash) {
+                    $target = $this->target($name);
+                    if (isset($targets[$target]) && $targets[$target]['hash'] !== $hash) {
+                        throw new RuntimeException('Conflicting split-root payload.');
+                    }
+                    $targets[$target] = ['source' => $stage.'/'.$name, 'hash' => $hash];
+                }
+                if (! is_file($stage.'/nexvary_app/vendor/autoload.php')) {
+                    throw new RuntimeException('Complete production vendor is required.');
+                }
             } catch (Throwable $error) {
-                if (scandir($stage) === ['.', '..']) {
+                if (isset($manifest) && class_exists(BackupManager::class)) {
+                    $this->clearStage($stage, $manifest['entries']);
+                } elseif (scandir($stage) === ['.', '..']) {
                     rmdir($stage);
                 }
                 rmdir($job);
                 throw $error;
-            }
-            $targets = [];
-            foreach ($manifest['entries'] as $name => $hash) {
-                $target = $this->target($name);
-                if (isset($targets[$target]) && $targets[$target]['hash'] !== $hash) {
-                    throw new RuntimeException('Conflicting split-root payload.');
-                }
-                $targets[$target] = ['source' => $stage.'/'.$name, 'hash' => $hash];
-            }
-            if (! is_file($stage.'/nexvary_app/vendor/autoload.php')) {
-                throw new RuntimeException('Complete production vendor is required.');
             }
             if ($this->full) {
                 try {
@@ -159,14 +162,18 @@ final class CpanelReleaseInstaller
                         ($this->healthCheck)();
                         $this->json($this->workRoot.'/last-backup.json', $previous);
                         $this->maintenance(false);
+                    } catch (Throwable $rollbackFailure) {
+                        throw new RuntimeException('Update and recovery failed; maintenance retained. Use the protected backup.', 0, $rollbackFailure);
+                    }
+                    try {
                         if ($vault) {
                             $this->releaseWorkspace($job, $inventory, $rejected);
                             $this->clearStage($stage, $manifest['entries']);
                             $vault->retireAttempt($id, 'PENDING');
                             $this->full?->run('retire-attempt', $snapshot['id'], installationLock: $handle);
                         }
-                    } catch (Throwable $rollbackFailure) {
-                        throw new RuntimeException('Update and recovery failed; maintenance retained. Use the protected backup.', 0, $rollbackFailure);
+                    } catch (Throwable $cleanupFailure) {
+                        throw new RuntimeException('Update failed; the previous version was restored. Inspect recovery files before retrying.', 0, $cleanupFailure);
                     }
                 } else {
                     $this->maintenance(false);
@@ -355,6 +362,7 @@ final class CpanelReleaseInstaller
         if ($zip->open($archive) !== true) {
             throw new RuntimeException('Invalid ZIP.');
         }
+        $owned = [];
         try {
             $raw = $zip->getFromName('NEXVARY-UPDATE.json');
             if (! is_string($raw) || strlen($raw) > 4 * 1024 * 1024) {
@@ -431,12 +439,21 @@ final class CpanelReleaseInstaller
                     throw new RuntimeException('Unsafe or oversized archive entry.');
                 }
                 $destination = $stage.'/'.$name;
-                $this->directory(dirname($destination));
+                $parent = $stage;
+                foreach (explode('/', dirname($name)) as $part) {
+                    $parent .= '/'.$part;
+                    if (! isset($owned[$parent])) {
+                        if (! mkdir($parent, 0755)) {
+                            throw new RuntimeException('Cannot create staging directory');
+                        }
+                        $owned[$parent] = fileinode($parent);
+                    }
+                }
                 $source = $zip->getStream($name);
-                $out = fopen($destination, 'wb');
-                if (! $source || ! $out) {
+                if (! $source || ! ($out = fopen($destination, 'xb'))) {
                     throw new RuntimeException('Cannot stage entry.');
                 }
+                $owned[$destination] = fstat($out)['ino'];
                 try {
                     stream_copy_to_stream($source, $out, $stat['size'] + 1);
                 } finally {
@@ -451,7 +468,26 @@ final class CpanelReleaseInstaller
                 throw new RuntimeException('Missing payload entries.');
             }
 
+            if (! isset($seen['nexvary_app/vendor/autoload.php'])) {
+                throw new RuntimeException('Complete production vendor is required.');
+            }
+
             return $m;
+        } catch (Throwable $error) {
+            foreach (array_reverse($owned, true) as $path => $inode) {
+                clearstatcache(true, $path);
+                if (! $inode || realpath($path) !== $path || fileinode($path) !== $inode) {
+                    continue;
+                }
+                if (is_dir($path)) {
+                    if (scandir($path) === ['.', '..']) {
+                        rmdir($path);
+                    }
+                } elseif (is_file($path)) {
+                    unlink($path);
+                }
+            }
+            throw $error;
         } finally {
             $zip->close();
         }
@@ -562,9 +598,7 @@ final class CpanelReleaseInstaller
     {
         $this->directory(dirname($destination));
         $temp = $destination.'.updating-'.bin2hex(random_bytes(4));
-        if (! copy($source, $temp) || ! rename($temp, $destination)) {
-            throw new RuntimeException('Atomic file replacement failed.');
-        }
+        $this->replace($temp, $destination, $source, null);
         chmod($destination, 0644);
         if (str_ends_with($destination, '.php') && function_exists('opcache_invalidate')) {
             opcache_invalidate($destination, true);
@@ -575,12 +609,40 @@ final class CpanelReleaseInstaller
     {
         $this->directory(dirname($path));
         $temp = $path.'.tmp-'.bin2hex(random_bytes(4));
-        if (file_put_contents($temp, json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) === false) {
-            throw new RuntimeException('Cannot write update state.');
+        $this->replace($temp, $path, null, json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    private function replace(string $temp, string $path, ?string $source, ?string $json): void
+    {
+        $out = fopen($temp, 'xb');
+        if (! $out) {
+            throw new RuntimeException('Cannot create replacement');
         }
-        chmod($temp, 0600);
-        if (! rename($temp, $path)) {
-            throw new RuntimeException('Cannot persist update state.');
+        $inode = fstat($out)['ino'];
+        try {
+            if (! chmod($temp, 0600)) {
+                throw new RuntimeException('Cannot protect replacement');
+            }
+            if ($source !== null) {
+                $input = fopen($source, 'rb');
+                if (! $input || stream_copy_to_stream($input, $out) !== fstat($input)['size']) {
+                    throw new RuntimeException('Incomplete replacement');
+                }
+                fclose($input);
+            } elseif (fwrite($out, $json) !== strlen($json)) {
+                throw new RuntimeException('Incomplete update state');
+            }
+            if (! fflush($out) || ! fclose($out) || ! rename($temp, $path)) {
+                throw new RuntimeException('Atomic file replacement failed.');
+            }
+        } finally {
+            if (is_resource($out)) {
+                fclose($out);
+            }
+            clearstatcache(true, $temp);
+            if (realpath($temp) === $temp && fileinode($temp) === $inode) {
+                unlink($temp);
+            }
         }
     }
 }
