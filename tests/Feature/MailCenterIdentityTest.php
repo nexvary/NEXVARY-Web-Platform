@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\MailAccount;
+use App\Models\MailDraft;
+use App\Models\MailIdentity;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class MailCenterIdentityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+    }
+
+    public function test_identity_accepts_only_account_addresses_linked_by_the_owner(): void
+    {
+        $owner = $this->owner('one');
+        $other = $this->owner('two');
+        $from = $this->account($owner, 'personal@example.test');
+        $reply = $this->account($owner, 'reply@example.test');
+        $foreign = $this->account($other, 'foreign@example.test');
+        $url = route('admin.mail-center.identities.store');
+        $data = $this->identityData($from, $reply);
+        $this->actingAs($owner)->postJson($url, ['mail_account_id' => $foreign->id, 'reply_account_id' => $foreign->id] + $data)
+            ->assertUnprocessable()->assertJsonValidationErrors(['mail_account_id', 'reply_account_id']);
+        $this->postJson($url, ['display_name' => "A\r\nBcc: third@example.test"] + $data)
+            ->assertUnprocessable()->assertJsonValidationErrors('display_name');
+        $this->post($url, ['address' => 'forged@example.test'] + $data)->assertRedirect();
+
+        $identity = MailIdentity::query()->sole();
+        $this->assertSame('personal@example.test', $identity->mailbox->address);
+        $this->assertSame('reply@example.test', $identity->replyMailbox->address);
+        $this->assertStringNotContainsString($data['mail_signature'], DB::table('mail_identities')->value('signature'));
+        $update = route('admin.mail-center.identities.update', $identity);
+        $delete = route('admin.mail-center.identities.destroy', $identity);
+        $this->actingAs($other)->putJson($update, $data)->assertNotFound();
+        $this->deleteJson($delete)->assertNotFound();
+        $this->actingAs($owner)->put($update, ['active' => false] + $data)->assertRedirect();
+        $this->assertFalse($identity->refresh()->active);
+        $this->delete($delete)->assertRedirect();
+        $this->assertModelMissing($identity);
+    }
+
+    public function test_preview_uses_selected_independent_identity_and_flags_only_observed_references(): void
+    {
+        $owner = $this->owner('one');
+        $from = $this->account($owner, 'personal@example.test');
+        $reply = $this->account($owner, 'reply@example.test');
+        $this->actingAs($owner)->post(route('admin.mail-center.identities.store'), $this->identityData($from, $reply))->assertRedirect();
+        $identity = MailIdentity::query()->sole();
+        $draft = new MailDraft([
+            'recipients' => ['recipient@example.test'],
+            'subject' => 'Research discussion',
+            'body' => 'Read https://example.test/research',
+        ]);
+        $draft->user_id = $owner->id;
+        $draft->save();
+
+        $url = route('admin.mail-center.privacy', ['draft' => $draft, 'identity' => $identity->id]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->component('admin/mail-center/privacy')
+            ->where('preview.from', 'personal@example.test')
+            ->where('preview.replyTo', 'reply@example.test')
+            ->where('preview.signature', 'Personal signature')
+            ->where('preview.links', ['https://example.test/research'])
+            ->where('preview.flags.platformReference', false)
+            ->where('preview.flags.credentials', false)
+            ->where('preview.flags.identifiers', false)
+            ->where('preview.body', 'Read https://example.test/research')
+            ->where('preview.imageSources', []));
+
+        $draft->update(['body' => implode("\n", [
+            'https://nexvary.com password: review-this-value',
+            'رقم جواز السفر: A12345',
+            '<img src="https://example.test/pixel">',
+            'https://example.test/public-photo.webp?size=24',
+        ])]);
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->where('preview.flags.platformReference', true)
+            ->where('preview.flags.credentials', true)
+            ->where('preview.flags.identifiers', true)
+            ->where('preview.imageSources', ['https://example.test/pixel', 'https://example.test/public-photo.webp?size=24']))
+            ->assertDontSee('review-this-value')
+            ->assertDontSee('A12345');
+        $this->assertStringContainsString('review-this-value', $draft->fresh()->body);
+        $this->actingAs($this->owner('two'))->get($url)->assertNotFound();
+    }
+
+    private function owner(string $label): User
+    {
+        return User::query()->create([
+            'name' => 'Identity fixture',
+            'email' => $label.'-identity@example.test',
+            'email_verified_at' => now(),
+            'password' => 'local-identity-test-password',
+            'role' => 'owner',
+            'is_admin' => true,
+        ]);
+    }
+
+    private function account(User $owner, string $address): MailAccount
+    {
+        return MailAccount::query()->create([
+            'user_id' => $owner->id,
+            'provider' => 'google',
+            'remote_id_hash' => hash('sha256', $address),
+            'address' => $address,
+            'credentials' => ['access_token' => 'oauth-fixture'],
+        ]);
+    }
+
+    private function identityData(MailAccount $from, MailAccount $reply): array
+    {
+        return [
+            'label' => 'Research',
+            'mail_account_id' => $from->id,
+            'reply_account_id' => $reply->id,
+            'display_name' => 'Independent Researcher',
+            'mail_signature' => 'Personal signature',
+            'locale' => 'en',
+            'active' => true,
+        ];
+    }
+}

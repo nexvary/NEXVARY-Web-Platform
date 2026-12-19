@@ -1,0 +1,107 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { AdminNav } from '../../../components/admin/admin-nav';
+import { MailCenterPage } from '../../../components/admin/mail-center-page';
+import './mail-center.css';
+
+type Account = { id: number; address: string };
+type Identity = {
+  id: number;
+  label: string;
+  name: string | null;
+  accountId: number;
+  accountAddress: string;
+  replyId: number | null;
+  signature: string | null;
+  locale: 'en' | 'ar';
+  active: boolean;
+  updateUrl: string;
+};
+type Props = { accounts: Account[]; identities: Identity[]; draftsUrl: string; accountsUrl: string; storeUrl: string };
+type Translate = (en: string, ar: string) => string;
+
+export default function MailCenterIdentities({ accounts, identities, draftsUrl, accountsUrl, storeUrl }: Props) {
+  const arabic = usePage<{ locale: string }>().props.locale === 'ar';
+  const t: Translate = (en, ar) => arabic ? ar : en;
+  const title = t('Sender identities', 'هويات الإرسال');
+
+  return (
+    <MailCenterPage>
+      <Head title={title} />
+      <AdminNav active="Mail Center" />
+      <div className="mail-center__surface">
+        <header className="mail-center__header">
+          <h1><img src="/assets/mail-center/document.svg" width={24} height={24} alt="" />{title}</h1>
+          <Link className="mail-center__button" href={draftsUrl}>{t('Drafts', 'المسودات')}</Link>
+        </header>
+        <div className="mail-center__layout">
+          <section className="mail-center__panel">
+            <h2>{t('New identity', 'هوية جديدة')}</h2>
+            {accounts.length > 0 ? <IdentityForm accounts={accounts} url={storeUrl} t={t} /> : (
+              <Link className="mail-center__button" href={accountsUrl}>{t('Connect a mailbox', 'اربط حساب بريد')}</Link>
+            )}
+          </section>
+          <section className="mail-center__panel">
+            <h2>{t('Saved identities', 'الهويات المحفوظة')}</h2>
+            {identities.length === 0 && <p>{t('No identities saved.', 'لا توجد هويات محفوظة.')}</p>}
+            {identities.map(identity => (
+              <details key={identity.id}>
+                <summary>{identity.label} · <bdi>{identity.accountAddress}</bdi></summary>
+                <IdentityForm accounts={accounts} url={identity.updateUrl} identity={identity} t={t} />
+              </details>
+            ))}
+          </section>
+        </div>
+      </div>
+    </MailCenterPage>
+  );
+}
+
+function IdentityForm({ accounts, url, identity, t }: { accounts: Account[]; url: string; identity?: Identity; t: Translate }) {
+  const form = useForm({
+    label: identity?.label ?? '',
+    display_name: identity?.name ?? '',
+    mail_account_id: identity?.accountId?.toString() ?? '',
+    reply_account_id: identity?.replyId?.toString() ?? '',
+    mail_signature: identity?.signature ?? '',
+    locale: identity?.locale ?? 'en',
+    active: identity?.active ?? true,
+  });
+  const deletion = useForm({});
+  const busy = form.processing || deletion.processing;
+  return (
+    <form onSubmit={event => {
+      event.preventDefault();
+      form.submit(identity ? 'put' : 'post', url, { preserveScroll: true, onSuccess: () => { if (!identity) form.reset(); } });
+    }}>
+      <label>{t('Identity label', 'اسم الهوية')}<input required maxLength={100} value={form.data.label} onChange={event => form.setData('label', event.target.value)} /></label>
+      <label>{t('Display name', 'الاسم الظاهر')}<input maxLength={100} value={form.data.display_name} onChange={event => form.setData('display_name', event.target.value)} /></label>
+      <label>{t('Verified from address', 'عنوان المرسل المتحقق منه')}
+        <select dir="ltr" required value={form.data.mail_account_id} onChange={event => form.setData('mail_account_id', event.target.value)}>
+          <option value="">{t('Select a mailbox', 'اختر حساب بريد')}</option>
+          {accounts.map(account => <option key={account.id} value={account.id}>{account.address}</option>)}
+        </select>
+      </label>
+      <label>{t('Reply-to', 'عنوان الرد')}
+        <select dir="ltr" value={form.data.reply_account_id} onChange={event => form.setData('reply_account_id', event.target.value)}>
+          <option value="">{t('Use the from address', 'استخدم عنوان المرسل')}</option>
+          {accounts.map(account => <option key={account.id} value={account.id}>{account.address}</option>)}
+        </select>
+      </label>
+      <label>{t('Default language', 'اللغة الافتراضية')}
+        <select value={form.data.locale} onChange={event => form.setData('locale', event.target.value === 'ar' ? 'ar' : 'en')}>
+          <option value="en">English</option><option value="ar">العربية</option>
+        </select>
+      </label>
+      <label>{t('Signature', 'التوقيع')}<textarea dir="auto" maxLength={3000} rows={3} value={form.data.mail_signature} onChange={event => form.setData('mail_signature', event.target.value)} /></label>
+      <label><input className="mail-center__checkbox" type="checkbox" checked={form.data.active} onChange={event => form.setData('active', event.target.checked)} /> {t('Active', 'نشطة')}</label>
+      {Object.values(form.errors).length > 0 && <ul role="alert" className="mail-center__errors">{Object.values(form.errors).map((error, i) => <li key={i}>{error}</li>)}</ul>}
+      {form.recentlySuccessful && <p role="status">{t('Identity saved.', 'حُفظت الهوية.')}</p>}
+      <div className="mail-center__actions">
+        <button className="mail-center__button mail-center__button--primary" type="submit" disabled={busy}>{t('Save identity', 'حفظ الهوية')}</button>
+        {identity && <button className="mail-center__button mail-center__button--danger" type="button" disabled={busy} onClick={() => {
+          if (window.confirm(t('Delete this sender identity?', 'هل تريد حذف هوية الإرسال؟'))) deletion.delete(url, { preserveScroll: true });
+        }}>{t('Delete identity', 'حذف الهوية')}</button>}
+      </div>
+    </form>
+  );
+}

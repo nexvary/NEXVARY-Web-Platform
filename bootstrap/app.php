@@ -23,11 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/public-seo.php',
             __DIR__.'/../routes/security-command.php',
             __DIR__.'/../routes/deployments.php',
+            __DIR__.'/../routes/mail-center.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trimStrings(except: ['mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview', 'mail_provider_token']);
+
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'app.center' => EnsureAppCenter::class,
@@ -42,5 +45,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Central exception reporting hooks are added in the observability phase.
+        $exceptions->dontFlash(['mail_contact_email', 'mail_recipients', 'mail_cc', 'mail_bcc', 'mail_subject', 'mail_body', 'mail_signature', 'smtp_password', 'imap_password', 'mail_contact_notes', 'mail_search_sender', 'mail_search_subject', 'mail_search_preview', 'mail_folder_name', 'mail_provider_token']);
     })->create();

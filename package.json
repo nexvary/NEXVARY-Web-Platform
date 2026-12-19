@@ -9,6 +9,7 @@
     "format:check": "prettier --check resources/",
     "types:check": "tsc --noEmit",
     "security:gate": "node scripts/security-release-gate.mjs",
+    "mail:acceptance": "python3 scripts/check-mail-acceptance.py",
     "manifest:validate": "node scripts/validate-project-manifest.mjs nexvary-project.json",
     "visual:test": "playwright test tests/visual"
   },
@@ -35,6 +36,10 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@tailwindcss/vite": "^4.1.11",
     "@tanstack/react-table": "^8.21.3",
+    "@tiptap/extension-text-align": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.23.12",

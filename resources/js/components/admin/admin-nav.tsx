@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 const groups = [
   { en: 'Operations', ar: 'العمليات', items: [['Overview', 'نظرة عامة', '', 'overview'], ['Command', 'مركز القيادة', 'security-command', 'command'], ['Audit', 'سجل التدقيق', 'audit', 'audit']] },
   { en: 'Publishing', ar: 'المحتوى والنشر', items: [['Content', 'المحتوى', 'content', 'content'], ['Our Work', 'أعمالنا', 'our-work', 'work'], ['Deployments', 'عمليات النشر', 'deployments', 'deployments'], ['Languages', 'اللغات', 'languages', 'languages'], ['Redirect Manager', 'إدارة الروابط المختصرة', 'redirects', 'redirect-link']] },
-  { en: 'Access & communication', ar: 'الوصول والتواصل', items: [['Contacts', 'طلبات التواصل', 'contacts', 'contacts'], ['Users', 'المستخدمون', 'users', 'users'], ['Sessions', 'الجلسات', 'sessions', 'sessions'], ['Security', 'الأمان', 'security', 'security']] },
+  { en: 'Access & communication', ar: 'الوصول والتواصل', items: [['Mail Center', 'مركز البريد', 'mail-center', 'contacts'], ['Contacts', 'طلبات التواصل', 'contacts', 'contacts'], ['Users', 'المستخدمون', 'users', 'users'], ['Sessions', 'الجلسات', 'sessions', 'sessions'], ['Security', 'الأمان', 'security', 'security']] },
   { en: 'System', ar: 'النظام', items: [['SafeScan', 'SafeScan', 'safescan', 'safescan'], ['Updates', 'التحديثات', 'updates', 'updates'], ['Settings', 'الإعدادات', 'settings', 'settings']] },
 ];
 
@@ -18,7 +18,7 @@ export function AdminNav({ active = 'Overview' }: { active?: string }) {
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
-  const page = usePage<{ locale?: string; adminPrefix?: string; canManageRedirects?: boolean }>();
+  const page = usePage<{ locale?: string; adminPrefix?: string; canManageRedirects?: boolean; canManageMailCenter?: boolean }>();
   const ar = page.props.locale === 'ar';
   const prefix = page.props.adminPrefix ?? '/secure-control';
   const current = page.url.split('?')[0].replace(/\/$/, '');
@@ -51,10 +51,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     {groups.map(group => <section className="nx-admin-nav-group" key={group.en}>
       <h2>{t(group.en, group.ar)}</h2>
       {group.items.map(([en, arabic, path, icon]) => {
+        if (path === 'mail-center' && !page.props.canManageMailCenter) return null;
         if (path === 'redirects' && !page.props.canManageRedirects) return null;
         const href = `${prefix}/${path}`;
-        return <Link key={en} href={href} onClick={close} aria-current={current === href.replace(/\/$/, '') ? 'page' : undefined}>
-          <AdminIcon name={icon} /><span>{t(en, arabic)}</span>
+        return <Link key={en} href={href} onClick={close} aria-current={current === href.replace(/\/$/, '') || (path === 'mail-center' && current.startsWith(href + '/')) ? 'page' : undefined}>
+          {path === 'mail-center' ? <img src="/assets/mail-center/mail.svg" width="32" height="32" className="nx-admin-icon" alt="" /> : <AdminIcon name={icon} />}<span>{t(en, arabic)}</span>
         </Link>;
       })}
     </section>)}

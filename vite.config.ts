@@ -18,5 +18,5 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  build: { sourcemap: false },
+  build: { sourcemap: false, license: { fileName: 'third-party-licenses.txt' } },
 });
