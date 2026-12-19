@@ -22,7 +22,12 @@ Use `/opt/alt/python311/bin/python3.11 -IB` in place of `python3` on this host. 
 * The gate checks the fixed system paths `/bin/uapi` and `/usr/local/cpanel/bin/uapi` for root ownership and unsafe permissions. It can switch clients for a missing or nonfunctional launcher. An API denial or malformed reply does not authorize trying a different client.
 * LangPHP must identify a single matching virtual host. Only the explicit missing MultiPHP feature response permits a DomainInfo lookup. This still needs the exact server name, canonical public directory, `phpversion=ea-php84` and `php_fpm=1`. A selector default, PHP CLI version or successful HTTP response cannot establish those fields. If absent, keep the hold and request authoritative per-domain runtime evidence from the provider.
 * StatsBar needs an exact byte quota and a file count limit. For a formatted `unlimited` disk or an absent file counter, Quota/get_local_quota_info must supply the corresponding numeric pair (`bytes_used` and `byte_limit`, or `inodes_used` and `inode_limit`). Zero, unlimited, ambiguous or inadequate capacity blocks. Filesystem availability is checked independently. No manual override.
-* Previous host observations showed the MultiPHP feature unavailable and no explicit FPM mapping in DomainInfo. The quota display alone could not prove both limits. QA-04 stays open until the complete gate passes on the host. A fixture pass is insufficient.
+
+#### QA-04 account check on 2026-12-19
+
+The operator ran the account functions from `701d84bc965bdac03479e7809e546072f90d4480` in memory using Python 3.11 and the previously measured reserve. The external check returned **BLOCKED** (exit 1). The system UAPI client at `/bin/uapi` worked. Local quota supplied sufficient numeric inode capacity. StatsBar reported unlimited disk and the local byte limit was null. LangPHP reported a missing MultiPHP feature and the domain response omitted the PHP version and FPM fields.
+
+The account check did not run the complete deployment gate or exercise an update. No key was created. The operator ended the session and verified SSH disabled after reload. Keep QA-04 open. Obtain an authoritative, machine-readable account byte bound and domain-specific PHP/FPM mapping before repeating the full read-only gate. Do not infer an account guarantee from shared filesystem space.
 
 The local safety allowance is six times the application plus database size and 512 MiB, and six times the application entry count plus 20,000. This is a conservative estimate. Confirm dump, retention and recovery space separately. A live read-only pass cannot prove write access, database restore privileges, FPM extension parity, web routing after the switch or recovery under load.
 

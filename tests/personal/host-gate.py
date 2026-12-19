@@ -67,6 +67,15 @@ class Hosting(unittest.TestCase):
             self.run_gate(local=dict(quota, byte_limit="unlimited"),
                           domain=dict(servername=host["vhost"], documentroot=str(root)))
 
+    def test_cloudlinux_recovers_inodes_but_not_null_byte_limit(self):
+        # Host response shape, with synthetic account values.
+        with self.assertRaises(SystemExit) as exc:
+            self.run_gate(local=dict(quota, byte_limit=None),
+                          domain=dict(servername=host["vhost"], documentroot=str(root)))
+        self.assertIn("PHP 8.4/FPM", str(exc.exception))
+        self.assertIn("diskusage", str(exc.exception))
+        self.assertNotIn("fileusage", str(exc.exception))
+
     def test_missing_or_conflicting_mapping(self):
         for k, bad in (("servername", "example.test"), ("documentroot", "/other"),
                        ("phpversion", "ea-php83"), ("php_fpm", 0), ("php_fpm", True)):
