@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       manifest:
-        description: Independently verified SHA-256 of the RC6.4.1 manifest
+        description: Independently verified SHA-256 of the RC6.4.2 manifest
         required: true
         type: string
 permissions:
@@ -18,8 +18,8 @@ concurrency:
 env:
   APPROVED_SOURCE: ${{ inputs.source }}
   APPROVED_MANIFEST: ${{ inputs.manifest }}
-  CANDIDATE: 8d2aaa26575161aa557abdfc7e0e0ccee4299e4a
-  BASE: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.41
+  CANDIDATE: 1c0b5fb02192a6be959a9064fdb3bff1e06676c8
+  BASE: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.42
 jobs:
   qualify:
     if: github.repository == 'nexvary/NEXVARY-Web-Platform' && github.actor == 'nexvary' && github.triggering_actor == 'nexvary' && github.ref == 'refs/heads/feature/me-nexvary-personal-portfolio'
@@ -38,8 +38,8 @@ jobs:
       - name: Bind review to the candidate and runtime
         run: |
           set -euo pipefail
-          test "$APPROVED_SOURCE" = 1b5c3f78696ee9424c8dff0f23f102361c3ba41a
-          test "$APPROVED_MANIFEST" = dcacfd6d5408b226c94dcb08a482045cf8bd25edab0f5124b952081ceb44e079
+          test "$APPROVED_SOURCE" = bf45aa8e489ee2b2af71ac09a40953dffe95523b
+          test "$APPROVED_MANIFEST" = 871079840e54530552b726623e711e5ceb2754f11cad5298eb2e9e3f48fbcb26
           git diff --exit-code origin/main "$GITHUB_SHA" -- .github/workflows/personal-release-signing.yml
           git merge-base --is-ancestor "$CANDIDATE" "$GITHUB_SHA"
           git merge-base --is-ancestor "$APPROVED_SOURCE" "$CANDIDATE"
@@ -88,13 +88,13 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/sign-personal.php
-            /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.41.*
+            /docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.42.*
       - name: Check signer code and enforce deployment guardrails
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          echo '0b6f8770f4c0557f2ec48826c8e1977299253c8bfe2fcf2c96ab840982df7a0e  scripts/sign-personal.php' | sha256sum -c -
+          echo 'e6c41c4511878b55520fdb44223b785c3f7b9550ce9139fb8c3e0934afba9285  scripts/sign-personal.php' | sha256sum -c -
           api="repos/$GITHUB_REPOSITORY/environments/personal-release-signing"
           gh api "$api" | jq -e '.can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies == true and any(.protection_rules[]; .type=="required_reviewers" and .prevent_self_review==false and (.reviewers|length)==1 and .reviewers[0].reviewer.id==325503741)'
           gh api "$api/deployment-branch-policies" | jq -e '.total_count==1 and .branch_policies[0].type=="branch" and .branch_policies[0].name=="feature/me-nexvary-personal-portfolio"'
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: detached-signature-${{ github.sha }}
-          path: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.41.sig
+          path: docs/personal-site/dist/NEXVARY-ME-1.0.0-rc.6.42.sig
           if-no-files-found: error
           retention-days: 7
 # Owner-operated two-step approval exception: document every run; independently verify detached signature offline before publication.
