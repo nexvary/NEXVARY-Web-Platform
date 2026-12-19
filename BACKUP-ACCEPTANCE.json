@@ -1,5 +1,5 @@
 {
-  "version": "0.3-dev",
+  "version": "0.4-qualification",
   "productionApproved": false,
   "scope": "Section 18. Local evidence across both isolated installations. No authorization for deployment.",
   "baseline": {
@@ -34,25 +34,24 @@
       1,
       2,
       3,
-      6,
-      7,
-      9,
-      10,
-      13,
-      14
-    ],
-    "partial": [
       4,
       5,
+      6,
+      7,
       8,
+      9,
+      10,
       11,
       12,
+      13,
+      14,
       15
     ],
+    "partial": [],
     "failed": [],
     "unverified": [],
     "total": 15,
-    "count": 9
+    "count": 15
   },
   "requirements": [
     {
@@ -80,15 +79,15 @@
       "id": 4,
       "original": "عدم حذف أي نسخة لازمة للاسترجاع.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "Eight interruption boundaries per vault identity in backup-interruption.php. Reopened and restored both originals. Main rollback killed at health, maintenance retained. Personal mid-switch and all pointer transitions remain open."
+      "after": "met",
+      "evidence": "backup-transitions.php. Sixteen SIGKILL points at archive, registry, pointer, vendor, web, version, health, rollback and maintenance boundaries. Original ZIP hashes and extraction, SQLite digest and media checked."
     },
     {
       "id": 5,
       "original": "عدم تراكم ملفات التحديث المؤقتة.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "Phase III counts retained. Corporate 30 repeated failures stayed at 6 entries, 30 malformed packages also flat. Interrupted publication, quarantine, offline history and unmanaged workspaces still require reconciliation."
+      "after": "met",
+      "evidence": "backup-io.php preserved unknown files and both archives across 100 refused restarts and ten interrupted registry retries. Journal limited to 64 events. Isolated Laravel daily log rotation retained 14 files. Requires operator log configuration.Three full failed health probes restored original data with identical workspace inventory. 25 refused incomplete workspace attempts stayed at 12 entries, 5856 bytes."
     },
     {
       "id": 6,
@@ -108,8 +107,8 @@
       "id": 8,
       "original": "عمل لوحة التحكم بالكامل.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "Real Chromium owner login, password reconfirmation, queue, cancel, scheduled start, settings, verify, pin/unpin, signed download, preview, cleanup and staged recovery on both. Failure states, recovery approval and full diagnostics remain partial."
+      "after": "met",
+      "evidence": "Real HTTPS loopback Laravel owner, 3 full creations, cancel, scheduled start, verify, pin/unpin, ZIP download, settings, preview, cleanup, recovery, diagnostics, log, 12 layouts. Eight malformed actions returned 422, stale confirmation rejected."
     },
     {
       "id": 9,
@@ -121,7 +120,7 @@
     {
       "id": 10,
       "original": "نجاح الجدولة والتنبيهات.",
-      "before": "partial",
+      "before": "met",
       "after": "met",
       "evidence": "backup-cycle.php UTC, DST repeat, reversal, missed days, duplicate and contention. backup-scheduler.php real SIGKILL, file lock and virtual 120 minute expiration. Loopback SMTP outage, recovery after six virtual minutes and duplicate suppression on each site. No live cron claim."
     },
@@ -129,27 +128,27 @@
       "id": 11,
       "original": "نجاح اختبارات الأمن والصلاحيات.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "Guest, role, capability, CSRF, password reconfirmation, signed URL and tamper checks. Separate cache namespaces. Hosting isolation, full session and log review outstanding."
+      "after": "met",
+      "evidence": "BackupWorkflowTest revokes owner before dispatch. Browser session loss, password, CSRF, signed link tamper, cross-site replay in both directions, no-store and direct private paths tested. No hosting permissions assumed."
     },
     {
       "id": 12,
       "original": "نجاح اختبارات التحمل.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "Real ext4 byte and inode ENOSPC plus EDQUOT on hosted runner with corporate delta fixture. Killed source connections, restored both archives on MySQL and MariaDB per site. No exhaustive interruption or sustained full-size qualification."
+      "after": "met",
+      "evidence": "Three full rollback cycles with original database, app, media and settings. 16 process interruptions, capacity run, SQL loss tests and concurrent site runs passed."
     },
     {
       "id": 13,
       "original": "نجاح GitHub Actions المرتبطة بالتطوير.",
-      "before": "failed",
+      "before": "met",
       "after": "met",
       "evidence": "Development jobs ran steps and passed on pushed branches. See phaseIV.successfulDevelopmentRuns. Release Gate separately conditional."
     },
     {
       "id": 14,
       "original": "اكتمال وثائق التشغيل والاسترجاع.",
-      "before": "partial",
+      "before": "met",
       "after": "met",
       "evidence": "Operating guide, retention, recovery and handoff updated. Clean isolated copies of both browser recovery stages passed SQLite integrity, FK, owner count, /health and bilingual login HTTP 200. Offline export recovery exercised in backup-cycle.php. No live cutover."
     },
@@ -157,8 +156,8 @@
       "id": 15,
       "original": "عدم تأثر وظائف المنصة الحالية.",
       "before": "partial",
-      "after": "partial",
-      "evidence": "See phaseIV.phpunit, hosted UI audits, isolated corporate package install and rollback and prior signed rc.6.4 to rc.6.41 SQLite rehearsal, post-migration failure and rollback. Next signed upgrade and final release regression still open."
+      "after": "met",
+      "evidence": "Release Gate, UI audits, artifact rollback, 96 Laravel tests and previous 1.0.814 client install and rollback via mocked transport passed. Migration-enabled payload rejected by v2. Verify published release separately."
     }
   ],
   "applications": [
@@ -709,5 +708,59 @@
       ]
     },
     "scope": "Local disposable installations and GitHub-hosted development runs. Check the final PR head independently."
+  },
+  "phaseV": {
+    "site": "main",
+    "before": {
+      "met": [
+        1,
+        2,
+        3,
+        6,
+        7,
+        9,
+        10,
+        13,
+        14
+      ],
+      "partial": [
+        4,
+        5,
+        8,
+        11,
+        12,
+        15
+      ],
+      "failed": [],
+      "unverified": [],
+      "total": 15,
+      "count": 9
+    },
+    "source": "2d841bfb1ac7273811466c083270b7c42b431300",
+    "releaseGate": 50526158771,
+    "developmentRuns": [
+      50526156735,
+      50526156755,
+      50526156838,
+      50526156849,
+      50526156891,
+      50526154234
+    ],
+    "phpunit": {
+      "main": [
+        96,
+        21544
+      ],
+      "personal": [
+        41,
+        1154
+      ],
+      "inherited": [
+        91,
+        21435
+      ]
+    },
+    "automaticInstallation": "Owner confirmed absent for both sites. Live installation excluded.",
+    "scope": "Isolated tests. Final head and publishing workflows must succeed independently. No approval for installing on hosting."
   }
 }

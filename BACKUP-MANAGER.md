@@ -1,3 +1,7 @@
+## Phase V operational prerequisites
+
+Configure Laravel LOG_CHANNEL=daily and LOG_DAILY_DAYS=14 for the isolated site or equivalent host rotation. The single-file default has no rotation. Verify the active driver after configuration caching. Keep old logs outside automatic cleanup and inspect the alert destination. In a disposable test 25 historical daily fixture files and 100 warnings yielded 14 files. Never apply this drill to real logs. The current operation remains in its own authenticated journal. Review BACKUP-RETENTION-POLICY.md before retrying.
+
 # NEXVARY Backup Manager · isolated qualification
 
 Production hold. Corporate integration [#95](https://github.com/nexvary/NEXVARY-Web-Platform/pull/95) and personal integration [#94](https://github.com/nexvary/NEXVARY-Web-Platform/pull/94) have separate bases. Install neither draft on live hosting. No changes to release signing.

@@ -159,3 +159,21 @@ for ($i = 0; $i < 30; $i++) {
     }
 }
 assert($measure('after invalid payloads') === $before);
+
+// Managed ledgers left between stage removal and workspace retirement.
+foreach (['a', 'b'] as $char) {
+    $review = "$base/updates/".str_repeat($char, 24);
+    mkdir($review, 0700);
+    file_put_contents($review.'/ledger.json', '[]');
+    file_put_contents($review.'/installed-vendor.json', '[]');
+}
+$before = $measure('before review hold');
+for ($i = 0; $i < 25; $i++) {
+    try {
+        $installer->install($path, $release);
+        throw new LogicException('Review hold ignored');
+    } catch (RuntimeException $error) {
+        assert($error->getMessage() === 'Recovery storage needs inspection');
+    }
+}
+assert($measure('after review hold') === $before);

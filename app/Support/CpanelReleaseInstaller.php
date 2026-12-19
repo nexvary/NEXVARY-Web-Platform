@@ -263,7 +263,8 @@ final class CpanelReleaseInstaller
         foreach (new \FilesystemIterator($this->workRoot) as $entry) {
             $name = $entry->getFilename();
             if (preg_match('/^(?:restore-|stage-|verify-|quarantine|last-backup\.json\.tmp-)/i', $name)
-                || (preg_match('/^[0-9a-f]{24}$/D', $name) && ! is_file($entry->getPathname().'/ledger.json'))) {
+                || (preg_match('/^[0-9a-f]{24}$/D', $name) && (! is_file($entry->getPathname().'/ledger.json')
+                    || is_file($entry->getPathname().'/installed-vendor.json')))) {
                 if (++$pending >= 2) {
                     throw new RuntimeException('Recovery storage needs inspection');
                 }
