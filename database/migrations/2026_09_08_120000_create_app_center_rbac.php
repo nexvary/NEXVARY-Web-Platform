@@ -35,9 +35,11 @@ return new class extends Migration
     {
         Schema::dropIfExists('app_center_audit_events');
         Schema::table('portfolio_apps', function (Blueprint $table): void {
+            $table->dropIndex(['review_status']);
             $table->dropColumn(['review_status', 'created_by', 'approved_by', 'approved_at']);
         });
         Schema::table('users', function (Blueprint $table): void {
+            $table->dropIndex(['app_center_role']);
             $table->dropColumn('app_center_role');
         });
     }

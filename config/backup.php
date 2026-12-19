@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'ephemeral_drill' => (bool) env('BACKUP_EPHEMERAL_DRILL', false),
     'drill_connection' => env('BACKUP_DRILL_CONNECTION'),
     'alert_email' => env('BACKUP_ALERT_EMAIL'),
     'key_file' => env('BACKUP_KEY_FILE'),

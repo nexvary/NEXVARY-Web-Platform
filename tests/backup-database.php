@@ -63,23 +63,35 @@ if (getenv('APP_ENV') === 'testing' && ini_get('zend.assertions') === '1') {
     file_put_contents($base.'/vendor/autoload.php', 'fixture');
     $config = ['driver' => $driver, 'unix_socket' => $socket, 'username' => $user,
         'password' => '', 'charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'];
-    $server->query("CREATE DATABASE `{$prefix}_trial` CHARACTER SET utf8mb4");
+    $site = config('nexvary.personal') ? 'me' : 'main';
+    $control = 'nexvary_drill_'.$site.'_'.bin2hex(random_bytes(8));
+    $server->query("CREATE DATABASE `{$control}` CHARACTER SET utf8mb4");
     config(['database.default' => 'fixture', 'database.connections.fixture' => $config + ['database' => $prefix.'_source'],
-        'database.connections.drill' => $config + ['database' => $prefix.'_trial'], 'backup.drill_connection' => 'drill',
+        'database.connections.drill' => $config + ['database' => $control], 'backup.drill_connection' => 'drill',
         'backup.key_file' => $root.'/key', 'backup.public_root' => $base.'/public', 'backup.uapi' => null,
         'backup.account.used' => null, 'backup.account.disk_bytes' => null]);
+    config(['backup.ephemeral_drill' => true]);
     $manager = new FullBackup;
-    $manager->run('create');
-    $id = array_key_first($manager->rows());
-    $restored = $manager->run('restore', $id);
-    assert($restored['database']['sha256'] === $meta['sha256']);
-    $manager->run('close-stage', $id);
+    $schemas = $server->query('SHOW DATABASES')->fetchAll(PDO::FETCH_COLUMN);
+    for ($cycle = 1; $cycle <= 12; $cycle++) {
+        $manager->run('create');
+        $id = array_key_last($manager->rows());
+        $restored = $manager->run('restore', $id);
+        assert($restored['database']['sha256'] === $meta['sha256']);
+        $manager->run('close-stage', $id);
+        $manager->run('unpin', $id);
+        assert(count($manager->rows()) === min(2, $cycle));
+        assert($server->query('SHOW DATABASES')->fetchAll(PDO::FETCH_COLUMN) === $schemas);
+    }
+    $server->exec("CREATE TABLE `$control`.unknown_data(id INT)");
     try {
         $manager->run('create');
         throw new LogicException('Nonempty schema reused');
     } catch (RuntimeException $e) {
         assert(str_contains($e->getMessage(), 'empty isolated'));
     }
-    assert(count($manager->rows()) === 1);
+    assert(count($manager->rows()) === 2);
+    assert($server->query("SHOW TABLES FROM `$control`")->fetchColumn() === 'unknown_data');
+    echo "$site $driver: 12 independent trials and recoveries passed\n";
     echo "Full SQL archive, recovery and nonempty schema refusal passed\n";
 }
